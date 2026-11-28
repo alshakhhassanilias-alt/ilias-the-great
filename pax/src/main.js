@@ -60,7 +60,7 @@ function newGame(scenario, player) {
   const base = scenarioState(scenario)
   G = {
     ...base, id: 'g' + Date.now().toString(36), player, mode: ui.modeSel, goals: [], date: { ...base.start }, turn: 0, actions: [], events: [], summary: '',
-    advisor: [{ role: 'advisor', text: `Welcome. It is ${fmtDate(base.start)} and ${base.countries[player].name} awaits your orders. Write what you want done in the box under the map: anything at all. Message other countries on the right. Ask me anything here. When you are ready, advance time.${ui.modeSel === 'sandbox' || ui.modeSel === 'easy' ? ' And honestly? Dream big. This world bends for us.' : ui.modeSel === 'normal' ? ' Tell me your wildest ambition and I will tell you how we get there.' : ''}` }],
+    advisor: [{ role: 'advisor', text: `Welcome. It is ${fmtDate(base.start)} and ${base.countries[player].name} awaits your orders. Write what you want done in the box under the map: anything at all. Message other countries on the right. Ask me anything here. When you are ready, advance time.${ui.modeSel === 'sandbox' || ui.modeSel === 'easy' ? ' This world is more flexible than the history books suggest. Aim high.' : ui.modeSel === 'normal' ? ' Tell me what you want to achieve and I will tell you how we get there.' : ''}` }],
     chats: {}, created: Date.now(),
   }
   ui.mode = 'game'; ui.selected = null; ui.chat = null; ui.leftTab = 'advisor'; ui.mobile = 'map'
