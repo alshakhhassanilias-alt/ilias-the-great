@@ -1,7 +1,7 @@
 import { createGeo, WorldMap } from './map.js'
 import { askJSON, askText, explain, getSample, isDead, openPermissions, unavailableReason } from './claude.js'
 import {
-  JUMPS, addTime, advisorPrompt, alive, applyChanges, chatPrompt, counts, fmtDate, isoDate, niceColor, normaliseEvents, owned, resolveCountry, turnPrompt,
+  JUMPS, MODES, modeOf, normaliseGoals, addTime, advisorPrompt, alive, applyChanges, chatPrompt, counts, fmtDate, isoDate, niceColor, normaliseEvents, owned, resolveCountry, turnPrompt,
 } from './world.js'
 
 const DATA = JSON.parse(document.getElementById('pax-data').textContent)
@@ -46,7 +46,7 @@ function saveGame() {
 
 // ---------------------------------------------------------------- state
 let G = null
-const ui = { mode: 'menu', leftTab: 'advisor', chat: null, newChat: false, selected: null, scenario: DATA.scenarios[1]?.id || DATA.scenarios[0].id, pick: null,
+const ui = { modeSel: 'normal', mode: 'menu', leftTab: 'advisor', chat: null, newChat: false, selected: null, scenario: DATA.scenarios[1]?.id || DATA.scenarios[0].id, pick: null,
   actionDraft: '', advisorDraft: '', chatDraft: {}, jump: 2, busy: false, claude: 'checking', mobile: 'left', search: '', chatSearch: '', chatPick: [], chatName: '' }
 
 function scenarioState(id) {
@@ -59,8 +59,8 @@ function scenarioState(id) {
 function newGame(scenario, player) {
   const base = scenarioState(scenario)
   G = {
-    ...base, id: 'g' + Date.now().toString(36), player, date: { ...base.start }, turn: 0, actions: [], events: [], summary: '',
-    advisor: [{ role: 'advisor', text: `Welcome. It is ${fmtDate(base.start)} and ${base.countries[player].name} awaits your orders. Write what you want done in the box under the map: anything at all. Message other countries on the right. Ask me anything here. When you are ready, advance time.` }],
+    ...base, id: 'g' + Date.now().toString(36), player, mode: ui.modeSel, goals: [], date: { ...base.start }, turn: 0, actions: [], events: [], summary: '',
+    advisor: [{ role: 'advisor', text: `Welcome. It is ${fmtDate(base.start)} and ${base.countries[player].name} awaits your orders. Write what you want done in the box under the map: anything at all. Message other countries on the right. Ask me anything here. When you are ready, advance time.${ui.modeSel === 'sandbox' || ui.modeSel === 'easy' ? ' And honestly? Dream big. This world bends for us.' : ui.modeSel === 'normal' ? ' Tell me your wildest ambition and I will tell you how we get there.' : ''}` }],
     chats: {}, created: Date.now(),
   }
   ui.mode = 'game'; ui.selected = null; ui.chat = null; ui.leftTab = 'advisor'; ui.mobile = 'map'
@@ -118,6 +118,7 @@ function renderTop() {
     h('div', { class: 'me', onclick: () => { ui.selected = G.player; renderCard(); drawMap(); map.focusOn(G.player) } }, swatch(P.color, 16), h('div', null, h('div', { class: 'me-name' }, P.name), h('div', { class: 'me-sub' }, `${P.gov}${P.ideology ? ' · ' + P.ideology : ''}`))),
     h('div', { class: 'date' }, h('div', { class: 'date-main' }, fmtDate(G.date)), h('div', { class: 'me-sub' }, `Turn ${G.turn + 1} · ${counts(G)[G.player] || 0} regions`)),
     h('div', { class: 'grow' }),
+    h('button', { class: 'pill modepill', title: 'Change mode', onclick: () => menu() }, modeOf(G).name),
     pill,
     h('button', { class: 'btn ghost sm', onclick: () => menu() }, 'Menu'),
   )
@@ -129,8 +130,20 @@ function renderLeft() {
   if (ui.mode === 'menu') return renderNewGame(L)
   const tabs = h('div', { class: 'tabs' },
     ['advisor', 'events'].map(t => h('button', { class: `tab ${ui.leftTab === t ? 'on' : ''}`, onclick: () => { ui.leftTab = t; renderLeft() } }, t === 'advisor' ? 'Advisor' : `Events${G.events.length ? ` (${G.events.length})` : ''}`)))
-  put(L, tabs, ui.leftTab === 'advisor' ? advisorView() : eventsView())
+  put(L, goalsView(), tabs, ui.leftTab === 'advisor' ? advisorView() : eventsView())
   const log = L.querySelector('.scroll'); if (log) log.scrollTop = ui.leftTab === 'advisor' ? log.scrollHeight : 0
+}
+
+function goalBar(g, showPrev) {
+  return h('div', { class: 'goal' },
+    h('div', { class: 'goal-h' }, h('span', { class: 'grow' }, g.progress >= 100 ? '🏆 ' + g.name : g.name), h('b', null, `${g.progress}%`), showPrev && g.progress !== g.prev ? h('span', { class: g.progress > g.prev ? 'up' : 'down' }, ` ${g.progress > g.prev ? '+' : ''}${g.progress - g.prev}`) : null),
+    h('div', { class: 'bar' }, showPrev ? h('div', { class: 'fill prev', style: `width:${Math.min(g.prev, g.progress)}%` }) : null, h('div', { class: `fill ${g.progress >= 100 ? 'done' : ''} ${showPrev ? 'anim' : ''}`, style: `width:${g.progress}%;--from:${showPrev ? g.prev : g.progress}%` })),
+    g.note ? h('div', { class: 'muted small' }, g.note) : null)
+}
+
+function goalsView() {
+  if (!G.goals?.length) return h('div', { class: 'goals empty-goals muted small' }, 'Goals appear here once you declare a big ambition. Try writing something outrageous.')
+  return h('div', { class: 'goals' }, h('div', { class: 'goals-h' }, 'Goals'), G.goals.map(g => goalBar(g, false)))
 }
 
 function advisorView() {
@@ -138,7 +151,7 @@ function advisorView() {
   const input = h('textarea', { class: 'input', rows: 2, placeholder: 'Ask your advisor anything…', value: ui.advisorDraft, oninput: e => { ui.advisorDraft = e.target.value },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); askAdvisor() } } })
   return h('div', { class: 'col' }, log,
-    h('div', { class: 'chips' }, ['What should I do now?', 'Who are my enemies?', 'Explain the last turn'].map(q => h('button', { class: 'chip', onclick: () => { ui.advisorDraft = q; askAdvisor() } }, q))),
+    h('div', { class: 'chips' }, ['What should I do now?', 'How do I take over the world?', 'Who hates us?', 'Explain the last turn'].map(q => h('button', { class: 'chip', onclick: () => { ui.advisorDraft = q; askAdvisor() } }, q))),
     h('div', { class: 'compose' }, input, h('button', { class: 'btn', onclick: askAdvisor, disabled: ui.busy }, 'Ask')))
 }
 
@@ -196,6 +209,9 @@ function renderNewGame(L) {
     h('div', { class: 'scen' }, DATA.scenarios.map(s => h('button', { class: `scard ${ui.scenario === s.id ? 'on' : ''}`, onclick: () => { ui.scenario = s.id; ui.pick = null; menuWorld = null; renderLeft(); drawMap(); map.reset() } },
       h('div', { class: 'syear' }, s.year), h('div', { class: 'sname' }, s.name)))),
     h('div', { class: 'muted small' }, DATA.scenarios.find(s => s.id === ui.scenario)?.desc),
+    h('div', { class: 'h2' }, 'Mode'),
+    h('div', { class: 'modes' }, MODES.map(m => h('button', { class: `mode ${ui.modeSel === m.id ? 'on' : ''}`, onclick: () => { ui.modeSel = m.id; renderLeft() } }, h('div', { class: 'mname' }, m.name), h('div', { class: 'mtag' }, m.tag)))),
+    h('div', { class: 'muted small' }, MODES.find(m => m.id === ui.modeSel).blurb),
     h('div', { class: 'h2' }, 'Choose your country', h('span', { class: 'muted small' }, ' (or click the map)')),
     search, listEl,
     h('button', { class: 'btn primary big', disabled: !ui.pick, onclick: () => newGame(ui.scenario, ui.pick) }, ui.pick ? `Play as ${st.countries[ui.pick].name}` : 'Pick a country')))
@@ -387,7 +403,8 @@ async function advance() {
   ui.busy = true
   renderDock()
   const titles = h('div', { class: 'stream' })
-  const status = h('div', { class: 'muted small' }, 'Claude is simulating the world…')
+  const QUIPS = ['Bribing historians…', 'Consulting the butterfly effect…', 'Waking up every head of state…', 'Rolling the dice of fate…', 'Leaking documents to the press…', 'Redrawing borders with a crayon…']
+  const status = h('div', { class: 'muted small' }, QUIPS[Math.floor(Math.random() * QUIPS.length)])
   const cancel = h('button', { class: 'btn ghost sm', onclick: () => turnCtl?.abort() }, 'Cancel')
   modal(h('div', { class: 'turnbox' }, h('div', { class: 'h' }, `${fmtDate(G.date)} → ${fmtDate(end)}`), h('div', { class: 'spinner' }), status, titles, cancel), { closable: false })
   turnCtl = new AbortController()
@@ -396,7 +413,7 @@ async function advance() {
       signal: turnCtl.signal,
       onText: raw => {
         const ts = [...raw.matchAll(/"title"\s*:\s*"((?:[^"\\]|\\.)*)"/g)].map(m => m[1].replace(/\\"/g, '"'))
-        status.textContent = ts.length ? 'Events so far:' : 'Claude is simulating the world…'
+        if (ts.length) status.textContent = 'Breaking news:'
         put(titles, ...ts.map(t => h('div', { class: 'stream-t' }, '• ' + t)))
       },
     })
@@ -415,7 +432,9 @@ async function advance() {
     }
     if (r.advisor) G.advisor.push({ role: 'advisor', text: String(r.advisor).slice(0, 1500) })
     if (r.summary) G.summary = String(r.summary).slice(0, 3000)
-    const done2 = { events, done, from: fmtDate(G.date), to: fmtDate(end) }
+    const goals = Array.isArray(r.goals) ? normaliseGoals(r.goals, G.goals || []) : (G.goals || [])
+    G.goals = goals.map(({ prev, ...g }) => g)
+    const done2 = { events, done, goals, from: fmtDate(G.date), to: fmtDate(end) }
     G.date = end
     G.turn++
     G.actions = []
@@ -433,10 +452,11 @@ async function advance() {
   }
 }
 
-function showTurn({ events, done, from, to }) {
+function showTurn({ events, done, goals, from, to }) {
   modal(h('div', { class: 'turnres' },
     h('div', { class: 'muted small' }, `${from} → ${to}`),
     h('div', { class: 'h big' }, 'What happened'),
+    goals?.length ? h('div', { class: 'goals inmodal' }, goals.map(g => goalBar(g, true))) : null,
     h('div', { class: 'scroll evs' }, events.map(eventCard)),
     done.length ? h('div', { class: 'changes' }, h('div', { class: 'muted small' }, 'Map changes'), done.map(d => h('span', { class: 'cchip' }, d))) : null,
     G.fallen ? h('div', { class: 'warn' }, `${G.countries[G.player]?.name || 'Your country'} no longer controls any territory. Your story may be over, unless you write your way back.`) : null,
@@ -448,6 +468,8 @@ function menu() {
   if (ui.mode === 'menu') return
   modal(h('div', { class: 'menubox' },
     h('div', { class: 'h' }, 'Menu'),
+    h('div', { class: 'muted small' }, 'Mode (how hard reality fights back). You can change it any time.'),
+    h('div', { class: 'modes' }, MODES.map(m => h('button', { class: `mode ${G.mode === m.id ? 'on' : ''}`, title: m.blurb, onclick: () => { G.mode = m.id; saveGame(); closeModal(); renderTop(); toast(`Mode: ${m.name}. ${m.blurb}`) } }, h('div', { class: 'mname' }, m.name), h('div', { class: 'mtag' }, m.tag)))),
     h('button', { class: 'btn big', onclick: () => { closeModal(); saveGame(); toast('Game saved in this browser.') } }, 'Save'),
     h('button', { class: 'btn big', onclick: () => { const ta = h('textarea', { class: 'input', rows: 8, readonly: true }); ta.value = JSON.stringify(G); modal(h('div', { class: 'menubox' }, h('div', { class: 'h' }, 'Export'), h('div', { class: 'muted small' }, 'Copy this text and keep it somewhere safe. Paste it into Import on the main menu to continue anywhere.'), ta,
       h('button', { class: 'btn primary', onclick: () => { ta.select(); navigator.clipboard?.writeText(ta.value).then(() => toast('Copied.'), () => toast('Select the text and copy it.')) } }, 'Copy'), h('button', { class: 'btn ghost', onclick: closeModal }, 'Close'))); setTimeout(() => ta.select(), 50) } }, 'Export save'),

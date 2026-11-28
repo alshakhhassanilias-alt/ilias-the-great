@@ -133,3 +133,22 @@ button:disabled { opacity: .45; cursor: default; }
   #mnav button.on { color: var(--accent); }
   #card { width: auto; right: 12px; top: 52px; }
 }
+
+.modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.mode { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 2px; text-align: center; }
+.mode.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.mname { font-weight: 700; font-size: 12px; }
+.mtag { font-size: 10px; color: var(--muted); }
+.modepill { border: 1px solid var(--line); color: var(--accent); cursor: pointer; }
+.goals { padding: 10px 12px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; max-height: 32%; overflow-y: auto; }
+.goals.inmodal { border: 1px solid var(--line); border-radius: 10px; max-height: none; }
+.empty-goals { font-size: 11.5px; }
+.goals-h { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.goal-h { display: flex; gap: 6px; font-size: 13px; font-weight: 600; align-items: baseline; }
+.goal .up { color: var(--ok); font-size: 12px; } .goal .down { color: var(--bad); font-size: 12px; }
+.bar { position: relative; height: 7px; background: #0d131d; border-radius: 99px; overflow: hidden; margin: 4px 0 2px; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 99px; transition: width 1.2s ease; }
+.fill.prev { background: #6b5a2c; z-index: 1; } .fill:not(.prev) { z-index: 0; } .fill.done { background: var(--ok); }
+@media (max-width: 900px) { .modes { grid-template-columns: repeat(3, 1fr); } }
+.fill.anim { animation: grow 1.6s ease-out; }
+@keyframes grow { from { width: var(--from); } }

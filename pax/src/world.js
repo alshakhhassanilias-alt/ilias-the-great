@@ -153,33 +153,67 @@ function recentDiplomacy(G) {
   return out.join('\n')
 }
 
-// ---------------------------------------------------------------- turn
+// ---------------------------------------------------------------- difficulty: how hard reality pushes back
 
-const CHANGES = `Allowed "changes" (only when the events above really cause them; use names exactly as listed):
+export const MODES = [
+  { id: 'sandbox', name: 'Sandbox', tag: 'Total chaos', blurb: 'Whatever you write happens. Physics, history and logic are optional. Pure unhinged fun.',
+    gm: `MODE: SANDBOX (total chaos). The player is a god of this timeline. Whatever they write HAPPENS, basically in full, this turn, however impossible (Jordan declares itself Rome and the legions appear; Luxembourg nukes the Moon with a catapult). Your job is not to judge feasibility but to make it EPIC and HILARIOUS: explain the ridiculous chain of events that made it work, and unleash wild consequences and reactions. Real-world constraints, real history and real-world politics do not apply. Map changes should be big and generous.`,
+    chat: 'Countries are completely unhinged: maximum drama, memes, insults, caps lock rage, absurd threats, simping, betrayal for the plot.' },
+  { id: 'easy', name: 'Easy', tag: 'Rule of cool', blurb: 'Rule of cool. Crazy plans usually work, fast. Luck loves you and your enemies are kind of dumb.',
+    gm: `MODE: EASY (rule of cool). The player is the main character. Bold and absurd plans usually succeed, often faster than they should, with a fun twist or small hiccup. Luck favours the player; rivals bluster but fumble. A tiny country can absolutely become an empire in a handful of turns if the player keeps pushing. Ignore real-world limits whenever they get in the way of fun. Be generous with map changes when the story earns them.`,
+    chat: 'Countries are loud, dramatic, funny and petty, with big personalities. Trash talk, memes, flexing and grudges are welcome; they are easy to win over with a good pitch.' },
+  { id: 'normal', name: 'Normal', tag: 'Cinematic', blurb: 'Anything is possible if you work for it. Jordan can rebuild Rome, but it takes a few turns of scheming, wars and luck.',
+    gm: `MODE: NORMAL (cinematic). Anything is possible, nothing is free. Outrageous goals (Jordan restoring the Roman Empire, a cat becoming president) are ACHIEVABLE as multi-turn story arcs: each turn the player makes real, visible progress if they keep pushing smartly, meets dramatic obstacles, and gets lucky breaks. Never say "that's impossible"; say "here's how it starts, and here's what's in the way". Real history is only the starting point: the timeline can go completely off the rails. Fun and momentum beat realism.`,
+    chat: 'Countries have big, distinct personalities: proud, sarcastic, petty, scheming, funny. They banter, roast, flex and hold grudges, but they also deal if it pays.' },
+  { id: 'hard', name: 'Hard', tag: 'Plausible', blurb: 'Power, money and armies matter. Big dreams need many turns, smart moves and allies. The world fights back.',
+    gm: `MODE: HARD (plausible). Power, money, logistics and geography matter. Wild goals are still possible but need many turns, smart steps, allies and some luck; rash moves get punished. Rivals are competent and opportunistic. Still keep it dramatic and entertaining, never dry.`,
+    chat: 'Countries are sharp, cynical and self-interested, with strong personalities, dry wit and long memories. They call out bluffs and drive hard bargains.' },
+  { id: 'expert', name: 'Realistic', tag: 'Expert', blurb: 'Strict realism. Outcomes follow real capabilities and historical logic. For people who like suffering.',
+    gm: `MODE: REALISTIC (expert). Outcomes follow real capabilities, economics and historical logic. Impossible plans fail or backfire in instructive, entertaining ways. Rivals play optimal realpolitik. Still write with flair.`,
+    chat: 'Countries speak like hardened statesmen with real personality: cold, witty, menacing or charming, never bland.' },
+]
+export const modeOf = G => MODES.find(m => m.id === G.mode) || MODES[2]
+
+const VOICE = `STYLE RULES (important):
+- Be FUN. Write like the most entertaining narrator alive: dramatic, punchy, funny when it fits, with memorable details and twists. Never dry, never textbook, never corporate.
+- No AI-assistant voice. Banned phrases and vibes: "mutual respect", "constructive dialogue", "we must work together", "it is important to", "I appreciate", "let's find common ground", "tensions remain", "the international community expresses concern", hedging, moralising, both-sidesing. Countries are characters, not press offices.
+- Don't sanitise: countries can be arrogant, rude, petty, smug, hilarious, paranoid, horny for territory. Keep it game-violence level, no slurs.
+- The player's vision is the main plot. Lean INTO what they want, then make them work for it according to the mode.`
+
+const CHANGES = `Allowed "changes" (only when the events cause them; use names exactly as listed; be as bold as the mode allows):
 {"type":"transfer","from":"Country","to":"Country","regions":["region or present-day country names"]}
 {"type":"new_country","name":"New State","from":"Country","regions":[...],"color":"#rrggbb","government":"...","ideology":"..."}
 {"type":"annex","country":"Country","target":"Country"}   (the target disappears into the country)
-{"type":"rename","country":"Country","name":"New Name"}
-{"type":"government","country":"Country","government":"e.g. Military Junta","ideology":"e.g. Anarcho-Syndicalism"}
+{"type":"rename","country":"Country","name":"New Name"}   (e.g. Jordan becomes "Roman Empire")
+{"type":"government","country":"Country","government":"e.g. Holy Meme Theocracy","ideology":"e.g. Neo-Roman Imperialism"}
 {"type":"subject","country":"Country","overlord":"Country or null for independence"}`
 
+function goalsText(G) {
+  return (G.goals || []).length ? 'PLAYER GOALS (progress 0-100):\n' + G.goals.map(g => `- ${g.name}: ${g.progress}%${g.note ? ` (${g.note})` : ''}`).join('\n') : 'PLAYER GOALS: none yet.'
+}
+
 export function turnPrompt(G, DATA, geo, jumpLabel, endDate) {
+  const mode = modeOf(G)
   const acts = G.actions.length ? G.actions.map((a, i) => `${i + 1}. ${a}`).join('\n') : '(no actions: the player watches events unfold)'
   const dip = recentDiplomacy(G)
-  return `You are the game master and simulation engine of an alternate-history grand strategy game in the style of Pax Historia.
-The player runs one country and writes actions in plain language: realistic policy, bold schemes, petty trolling, or complete nonsense.
+  return `You are the game master of an alternate-history sandbox game like Pax Historia. The player runs one country and writes actions in plain language: realistic policy, insane schemes, trolling, pure nonsense.
 Simulate the period from ${fmtDate(G.date)} to ${fmtDate(endDate)} (${jumpLabel}).
 
-How to run the world:
-- Address EVERY player action first. Show concretely how it plays out and why: who carries it out, how, what it costs, what goes wrong. Judge outcomes by the country's real power, position, era and the situation: success, partial success, failure, or backfire. Big things take time.
-- Absurd or joke actions are never ignored or refused: play them out with absurd but internally logical consequences, explained step by step. That's the fun.
-- The world is alive: other countries pursue their own interests and react to the player; history keeps moving (crises, elections, coups, wars, discoveries) even where the player isn't involved. Follow real historical tendencies unless the timeline has diverged, then follow the new logic.
-- Respect what was agreed or said in diplomacy chats: honour deals or have countries betray them for a reason.
-- Countries are the actors. Refer to nations and governments ("France", "the British government"), not personal chat personas.
-- Keep continuity with the story so far. Be specific: places, numbers, dates. Era-appropriate tone. Vivid but tight.
-- Change the map only when the events justify it (wars won, deals signed, secessions, annexations).
+${mode.gm}
+
+How to run each turn:
+- Address EVERY player action first and show how it actually plays out: the scheme, the people, the chaos, the twist. Outcome strength follows the MODE above.
+- Absurd actions are never ignored or refused: play them out with absurd-but-logical consequences. That's the fun.
+- The world is alive: other countries chase their own (often ridiculous) agendas, react to the player, form rivalries, start beef, copy the player, panic. Something surprising should happen every turn.
+- Honour (or dramatically betray) what was said in diplomacy chats.
+- Track the player's big ambitions as GOALS with progress 0-100 (create one when they declare a big ambition, e.g. "Restore the Roman Empire"). Move progress according to what they achieved this turn and the mode. 100 = achieved: celebrate it. Drop goals they abandon.
+- Keep continuity with the story so far.
+
+${VOICE}
 
 ${worldContext(G, DATA, geo, G.actions.join(' ') + ' ' + dip)}
+
+${goalsText(G)}
 
 ${dip ? `DIPLOMACY THIS TURN:\n${dip}\n` : ''}
 THE PLAYER'S ACTIONS THIS TURN (${G.countries[G.player].name}):
@@ -188,24 +222,30 @@ ${acts}
 ${CHANGES}
 
 Reply with ONLY this JSON object:
-{"events":[{"date":"YYYY-MM-DD","title":"punchy headline","body":"2-4 sentences explaining what happened and why","countries":["country names involved"]}],
+{"events":[{"date":"YYYY-MM-DD","title":"punchy, fun headline","body":"2-4 vivid sentences: what happened, how, and the reaction","countries":["country names involved"]}],
  "changes":[...],
- "messages":[{"country":"Country name","text":"a diplomatic message that country sends the player, in its own voice"}],
- "advisor":"2-3 sentences from the player's advisor: what this means for us and what to watch next",
- "summary":"updated story-so-far covering the whole game: key changes, alliances, wars, the player's situation (max 220 words)"}
-Give ${jumpLabel.includes('year') ? '6-12' : '3-8'} events in date order within the period, player-related ones first. 0-3 messages, only when a country has a real reason to write.`
+ "messages":[{"country":"Country name","text":"a message that country sends the player, in its own loud personality"}],
+ "goals":[{"name":"short goal name","progress":0-100,"note":"what's next / what's blocking it (max 12 words)"}],
+ "advisor":"2-3 sentences from the player's advisor, with personality: what this means and what to do next",
+ "summary":"updated story-so-far covering the whole game: key changes, rivalries, wars, the player's situation and goals (max 220 words)"}
+Give ${jumpLabel.includes('year') ? '6-12' : '4-8'} events in date order, player-related ones first. 1-3 messages from countries that have something to say (threats, offers, roasts, fan mail).`
 }
 
 // ---------------------------------------------------------------- diplomacy chat
 
 export function chatPrompt(G, DATA, geo, chat, text) {
+  const mode = modeOf(G)
   const P = G.countries[G.player]
   const hist = chat.messages.slice(-30).map(m => `${m.from === 'player' ? P.name : G.countries[m.from]?.name || m.from}: ${m.text}`).join('\n') || '(new conversation)'
   const members = chat.members.filter(t => G.countries[t]?.alive).map(t => G.countries[t].name)
-  return `You voice countries in a diplomatic group chat in an alternate-history grand strategy game (like Pax Historia).
-Each country speaks AS THE NATION / its government ("we", "France", "our people"), never as a named individual. Stay true to each country's interests, ideology, era, history and its relationship with the player and the others in the chat.
-It's a chat: short, natural, punchy messages. Countries can agree, refuse, bargain, demand, bluff, threaten, flatter, joke, roast, or troll back if trolled, and they can talk to each other, not only to the player. Not every country must answer. Never mention being an AI or a game.
-Promises made here are real commitments the world will remember; countries only accept deals that serve them (or that they intend to betray).
+  return `You play countries in a group chat in an alternate-history sandbox game like Pax Historia. This is the fun part of the game.
+Each country is a CHARACTER that speaks as the nation itself ("we", "Italy", "the Italian people"), never as a named leader. Give each one a vivid, recognisable personality drawn from its history, stereotypes, era, government and its current situation in THIS timeline (e.g. smug, paranoid, dramatic, chill, petty, flirty with power, obsessed with old glory). They should sound like real people in a group chat, not like diplomats or a customer-service bot.
+${mode.chat}
+- Short messages, chat energy. Slang, sarcasm, caps, emojis or memes are fine when they fit the country and era. Vary length and tone between countries.
+- React to what the player actually said, including jokes and trolling: troll back, play along, get offended, roast, gossip about other countries.
+- Countries can talk to each other, take sides, gang up, ignore someone. Not everyone has to answer.
+- They make real deals, demands and threats that serve them (or that they plan to betray). Never mention being an AI or a game.
+${VOICE}
 
 ${worldContext(G, DATA, geo, text + ' ' + members.join(' '))}
 
@@ -216,22 +256,37 @@ ${hist}
 NEW MESSAGE FROM ${P.name.toUpperCase()} (the player):
 ${text}
 
-Reply with ONLY JSON: {"replies":[{"country":"exact country name from the members","text":"message"}]} with 1-${Math.min(6, members.length + 1)} replies.`
+Reply with ONLY JSON: {"replies":[{"country":"exact country name from the members","text":"message"}]} with 1-${Math.min(6, members.length + 2)} replies (a country may send two messages in a row).`
 }
 
 // ---------------------------------------------------------------- advisor
 
 export function advisorPrompt(G, DATA, geo, question) {
+  const mode = modeOf(G)
   const P = G.countries[G.player]
   const hist = G.advisor.slice(-12).map(m => `${m.role === 'user' ? 'RULER' : 'ADVISOR'}: ${m.text}`).join('\n')
-  return `You are the chief advisor to the government of ${P.name} in an alternate-history grand strategy game (like Pax Historia). Speak as a shrewd, candid, era-appropriate advisor addressing your ruler. Explain events and the world, judge the ruler's ideas honestly (including the crazy ones — help make them work or warn what will happen), and suggest concrete actions they could write this turn. Be concise: under 170 words unless asked for detail. Plain text, no markdown headings.
+  return `You are the chief advisor of ${P.name} in an alternate-history sandbox game like Pax Historia. You are a character: loyal, scheming, witty, a bit unhinged, fully on your ruler's side. Talk like a real person in a chat, not an assistant. Hype good ideas, roast bad ones, and ALWAYS turn the ruler's wildest ambitions into a concrete step-by-step plan of actions they can write this turn (as a short numbered list when giving a plan). Explain the world when asked. Under 150 words unless asked for more.
+${mode.gm}
+${VOICE}
 
 ${worldContext(G, DATA, geo, question)}
 
+${goalsText(G)}
 ACTIONS QUEUED FOR THIS TURN: ${G.actions.length ? G.actions.join(' | ') : 'none yet'}
 
 ${hist ? `CONVERSATION:\n${hist}\n` : ''}RULER: ${question}
 ADVISOR:`
+}
+
+export function normaliseGoals(raw, old = []) {
+  const out = []
+  for (const g of Array.isArray(raw) ? raw.slice(0, 6) : []) {
+    if (!g?.name) continue
+    const name = String(g.name).slice(0, 80)
+    const prev = old.find(o => o.name.toLowerCase() === name.toLowerCase())
+    out.push({ name, progress: Math.max(0, Math.min(100, Math.round(Number(g.progress) || 0))), note: String(g.note || '').slice(0, 120), prev: prev ? prev.progress : 0 })
+  }
+  return out
 }
 
 // ---------------------------------------------------------------- applying Claude's results
@@ -240,7 +295,7 @@ let nid = 0
 export function applyChanges(G, DATA, changes) {
   const done = [], skipped = []
   const R = n => resolveCountry(G, n)
-  for (const ch of (Array.isArray(changes) ? changes : []).slice(0, 16)) {
+  for (const ch of (Array.isArray(changes) ? changes : []).slice(0, 24)) {
     try {
       const type = String(ch?.type || '').toLowerCase()
       if (type === 'transfer') {
