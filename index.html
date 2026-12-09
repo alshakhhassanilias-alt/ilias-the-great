@@ -7589,7 +7589,7 @@ function review(id, ok, q) {
   nS = clamp(nS, 0.1, 3650);
   r[6] = nS; r[7] = g >= 3 ? nD + (D0(3) - nD) * 0.2 : nD; r[5] = Date.now(); r[2] = (11 - nD) / 3;
   if (ok) { r[4]++; r[0] = clamp(Math.round(nS), 1, 365); r[1] = midnight() + r[0] * DAY; }
-  else { r[3]++; r[4] = 0; r[0] = 0; r[1] = Date.now(); }
+  else { r[3]++; r[4] = 0; r[0] = 1; r[1] = midnight() + DAY; }
 }
 const strong = id => S.it[id] && S.it[id][0] >= 21;
 /* skill stats: [correct, total] rolling */
@@ -7638,7 +7638,7 @@ function plan() {
   const daysLeft = Math.max(7, (target - now) / DAY), span = Math.max(30, (target - start) / DAY);
   const sents = allSents(), W = WORDS.length, Sn = sents.length;
   const wl = WORDS.filter(w => learned(w.id)).length, sl = sents.filter(x => learned(x.id)).length;
-  const due = Object.values(S.it).filter(r => r[1] <= now).length, acc = recentAcc(7);
+  const due = Object.keys(S.it).filter(id => S.it[id][1] <= now && getItem(id)).length, acc = recentAcc(7);
   // Quality guard: struggling (low accuracy) or a big review pile means slow down new material a little, never stop it.
   let fac = acc == null ? 1 : acc < 0.6 ? 0.75 : acc < 0.75 ? 0.9 : 1;
   if (due > 250) fac *= 0.75; if (due > 500) fac *= 0.6;
@@ -7665,13 +7665,13 @@ function plan() {
 }
 /* Daily load limits: how much new material and review a brain can usefully take in one day. */
 const revCap = () => Math.round((S.prof.mins || 45) * 2.4);
-const newCap = () => { const p = plan(); return Math.max(clamp(Math.round((S.prof.mins || 45) * 0.55), 12, 50), p.newW + p.newS); };
+const newCap = () => { const p = plan(); return Math.max(clamp(Math.round((S.prof.mins || 45) * 0.8), 20, 60), (p.newW + p.newS) * 2); };
 const TIRED_MS = 3 * 3600e3; // a fatigue stop rests you for 3 hours, then you can do a second session
 function dayState() {
   const h = hget(today()) || {}, mins = (h.s || 0) / 60, goal = S.prof.mins || 45, news = (h.w || 0) + (h.g || 0);
   if (h.tired && Date.now() - (h.tired > 1 ? h.tired : 0) < TIRED_MS) return { enough: true, reason: 'tired', mins, news };
   if (news >= newCap() && mins >= goal * 0.6) return { enough: true, reason: 'new', mins, news };
-  if (mins >= goal * 1.15) return { enough: true, reason: 'time', mins, news };
+  if (mins >= goal * 1.15 && news >= newCap()) return { enough: true, reason: 'time', mins, news };
   return { enough: false, mins, news };
 }
 
@@ -7841,7 +7841,7 @@ function conjRegular(inf, p) {
   const st = inf.slice(0, -2), e = /[td]$/.test(st) || /chn$/.test(st) || /[^aeiouäöülrhmn][mn]$/.test(st), sz = /[sßzx]$/.test(st);
   return { ich: st + 'e', du: st + (e ? 'est' : sz ? 't' : 'st'), 'er/sie': st + (e ? 'et' : 't'), wir: inf, ihr: st + (e ? 'et' : 't') }[p];
 }
-window.__wwTest = () => ({ WORDS, checkWord, checkGram, checkSent, checkClozeWord, conjRegular, isWeakNoun, parseWord, plan, dayState, newCap, revCap, S: () => S, R: () => R, start: (k, o) => start(k, o), dstr, allSents });
+window.__wwTest = () => ({ WORDS, checkWord, checkGram, checkSent, checkClozeWord, conjRegular, isWeakNoun, parseWord, plan, dayState, newCap, revCap, S: () => S, setS: v => { S = v; }, R: () => R, start: (k, o) => start(k, o), dstr, allSents, grade: (ok, g, x) => grade(ok, g, x), next: () => next(), acts: () => acts, dueList, getItem, rightAnswer, H: () => H(), go: n => go(n) });
 const learnedVerbs = () => WORDS.filter(w => w.kind === 'v' && learned(w.id));
 const WEAKN = new Set(['Mensch', 'Herr', 'Nachbar', 'Bär', 'Bauer', 'Held', 'Prinz', 'Pilot', 'Kunde', 'Junge', 'Kollege', 'Name', 'Gedanke', 'Buchstabe', 'Glaube', 'Wille', 'Friede', 'Frieden', 'Herz', 'Graf', 'Fürst', 'Narr', 'Christ', 'Automat', 'Satellit', 'Planet', 'Komet', 'Elefant', 'Affe', 'Löwe', 'Hase', 'Rabe']);
 const isWeakNoun = w => WEAKN.has(w.noun) || (w.g === 'r' && w.pl && (w.pl === w.noun + 'n' || w.pl === w.noun + 'en') && /(e|ent|ant|ist|at|oge|nom|graf|graph|soph|it|et)$/.test(w.noun));
@@ -7926,18 +7926,20 @@ function start(kind, opts) {
   if (kind === 'daily') {
     const p = plan(), due = dueList(), h = H(), ds = dayState();
     const capLeft = Math.max(0, revCap() - (h.rv || 0));
-    const revN = Math.min(capLeft, clamp(Math.round((S.prof.mins || 45) * 1.2), 15, 90));
+    const revN = Math.min(capLeft, clamp(Math.round((S.prof.mins || 45) * 1.6), 25, 90));
     const reviews = due.slice(0, revN).map(x => exFor(x));
-    const newLeft = ds.enough || opts.reviewOnly ? 0 : Math.max(0, newCap() - (h.w || 0) - (h.g || 0));
+    const newLeft = (ds.enough && ds.reason !== 'time') || opts.reviewOnly ? 0 : Math.max(0, newCap() - (h.w || 0) - (h.g || 0));
     const leftW = Math.min(newLeft, Math.max(0, p.newW - p.doneW)), leftS = Math.min(newLeft, Math.max(0, p.newS - p.doneS));
-    const ws = nextNewWords(Math.min(16, leftW || (due.length < 10 && newLeft ? Math.min(5, newLeft) : 0)));
+    const bonus = !leftW && !leftS && newLeft > 0;
+    const ws = nextNewWords(Math.min(16, leftW || (bonus ? Math.min(8, newLeft) : 0)));
     const ws1 = ws.slice(0, 8), ws2 = ws.slice(8);
     let lesson = null, nx = [];
     const st = nextStation();
-    if (st && newLeft && (leftS > 0 || !due.length)) {
+    if (st && newLeft && (leftS > 0 || bonus || !due.length)) {
       if (!S.les[st.id]) lesson = st;
-      nx = sentsOf(st).filter(x => !learned(x.id)).slice(0, S.les[st.id] ? clamp(leftS, 2, 5) : 4);
+      nx = sentsOf(st).filter(x => !learned(x.id)).slice(0, S.les[st.id] ? clamp(bonus ? 3 : leftS, 2, 5) : 4);
     }
+    if (!reviews.length && !ws.length && !nx.length && !lesson) { toast(newLeft || opts.reviewOnly ? 'Nothing is due and nothing new is waiting right now. Train grammar, read or listen in Üben.' : `Today's maximum reached: ${(h.w || 0) + (h.g || 0)} new items learned. More now would push out what you just learned. Train grammar, read or listen in Üben, or come back tomorrow.`); go('home'); return; }
     const sb = newSentBlock(nx), drills = drillSteps(reviews.length + ws.length * 4 > 30 ? 3 : 5);
     q = reviews.slice(0, 6).concat(newWordBlock(ws1), reviews.slice(6, 14), lesson ? lessonSteps(lesson) : [], sb.a, ws2.length ? newWordBlock(ws2) : [], drills, reviews.slice(14, 30), ws1.map(finalWord), reviews.slice(30), ws2.map(finalWord), sb.b);
     title = 'Heute';
@@ -8209,7 +8211,7 @@ VIEWS.onb = () => {
 /* ---------- home ---------- */
 VIEWS.home = () => {
   const p = plan(), mt = minsToday(), goal = S.prof.mins || 45, unit = nextUnit();
-  const revDue = Math.min(p.due, 40), wLeft = Math.max(0, p.newW - p.doneW), sLeft = Math.max(0, p.newS - p.doneS);
+  const revLeftToday = Math.max(0, revCap() - ((hget(today()) || {}).rv || 0)), revDue = Math.min(p.due, revLeftToday, 90), revWait = p.due - revDue, wLeft = Math.max(0, p.newW - p.doneW), sLeft = Math.max(0, p.newS - p.doneS);
   const st = nextStation(), lessonPending = st && !S.les[st.id];
   const allDone = !revDue && !wLeft && !sLeft;
   const hello = (S.prof.name ? 'Hallo ' + esc(S.prof.name) : ['Guten Morgen', 'Guten Tag', 'Guten Abend'][new Date().getHours() < 11 ? 0 : new Date().getHours() < 18 ? 1 : 2]);
@@ -8226,9 +8228,9 @@ VIEWS.home = () => {
     <div class="brow"><span><b>${revDue}</b> reviews</span><span><b>${Math.min(16, wLeft)}</b> new words</span><span><b>${lessonPending ? 'lesson' : Math.min(5, sLeft)}</b>${lessonPending ? '' : ' sentences'}</span></div>
     <div class="tbar"><i style="width:${Math.min(100, mt / goal * 100)}%"></i></div>
     <div class="brow"><span><b>${mt}</b> of ${goal} min today</span></div>
-    <button class="btn pri wide" data-act="daily" data-focus>${allDone ? 'Extra round' : mt ? 'Weiterfahren' : 'Losfahren'}</button></div>
+    <button class="btn pri wide" data-act="daily" data-focus>${allDone ? (Math.max(0, newCap() - ((hget(today()) || {}).w || 0) - ((hget(today()) || {}).g || 0)) ? 'Bonus round · up to 8 more words' : 'Plan done ✓ · reviews only') : mt ? 'Weiterfahren' : 'Losfahren'}</button></div>
   <div class="card"><div class="row"><span class="lab">Today's plan</span><span class="sp"></span>${status}</div>
-    <ul class="ck">${ck(!revDue, revDue ? `Review ${revDue} items` : 'Reviews done', 'Before you forget them')}
+    <ul class="ck">${ck(!revDue, revDue ? `Review ${revDue} items` : 'Reviews done', revDue ? 'Before you forget them' : revWait ? `Today's review limit reached. ${revWait} more come tomorrow` : 'Nothing due right now')}
     ${ck(!wLeft, wLeft ? `Learn ${wLeft} new words` : `${p.doneW} new words learned`, p.fac < 0.8 ? 'Fewer today so your reviews can catch up' : p.fac > 1.05 ? 'More today: your accuracy is high' : 'Taught first, then practised')}
     ${ck(!sLeft && !lessonPending, lessonPending ? 'Grammar lesson: ' + esc(st.name) : sLeft ? `Learn ${sLeft} new sentences` : 'Grammar done', st ? esc(st.sub) : 'All stations complete')}
     ${(() => { const nd = nextDialog(), nr = nextRead(), lr = (hget(today()) || {}).lr; return ck(!!lr, lr ? 'Listening or reading done' : nd ? 'Hören: ' + esc(nd.t) : nr ? 'Lesen: ' + esc(nr.t) : 'Hören oder Lesen', 'One dialogue or text, about 5 minutes', lr ? '' : nd ? `data-act="go" data-v="dialog" data-id="${nd.id}"` : nr ? `data-act="go" data-v="reader" data-id="${nr.id}"` : 'data-act="go" data-v="hoeren"'); })()}
