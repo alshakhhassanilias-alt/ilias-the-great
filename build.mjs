@@ -22,6 +22,8 @@ ${read('styles.css')}</style>
 ${scripts}</script>
 `;
 const version = crypto.createHash('sha1').update(body).digest('hex').slice(0, 10);
+const stamp = new Date().toISOString().slice(0, 10) + ' · ' + version.slice(0, 7);
+const bodyV = body.replace('__WW_BUILD__', stamp);
 
 const head = '<!doctype html><html lang="de"><head><meta charset="utf-8">' +
   '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
@@ -33,7 +35,7 @@ const head = '<!doctype html><html lang="de"><head><meta charset="utf-8">' +
   '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">' +
   '<style>:root{color-scheme:light;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>' +
   '</head><body>';
-fs.writeFileSync(new URL('index.html', root), head + body + '</body></html>\n');
+fs.writeFileSync(new URL('index.html', root), head + bodyV + '</body></html>\n');
 
 fs.writeFileSync(new URL('manifest.webmanifest', root), JSON.stringify({
   name: 'Wortwerk: German A1 to B2', short_name: 'Wortwerk', start_url: './', scope: './', display: 'standalone',
@@ -67,5 +69,5 @@ self.addEventListener('fetch', e => {
 });
 `);
 fs.writeFileSync(new URL('.nojekyll', root), '');
-if (process.argv[2]) fs.writeFileSync(process.argv[2], body);
+if (process.argv[2]) fs.writeFileSync(process.argv[2], bodyV);
 console.log('built', (body.length / 1024).toFixed(0) + ' KB', 'version', version);

@@ -347,8 +347,8 @@ function plan() {
   const wNeed = (W - wl) / usable, sNeed = (Sn - sl) / usable;
   // What your daily minutes can hold: about 2 minutes per new item including its later reviews.
   const capW = mins * 0.42, capS = mins * 0.1;
-  const newW = W - wl ? Math.round(clamp(wNeed * 1.1, 3, capW) * fac) : 0;
-  const newS = Sn - sl ? Math.round(clamp(Math.max(sNeed * 1.1, 1), 1, capS) * fac) : 0;
+  const newW = W - wl ? Math.round(clamp(Math.max(wNeed * 1.1, mins * 0.28), 3, capW) * fac) : 0;
+  const newS = Sn - sl ? Math.round(clamp(Math.max(sNeed * 1.1, mins * 0.05, 1), 1, capS) * fac) : 0;
   const needDay = Math.ceil(wNeed + sNeed), fits = wNeed * 1.1 <= capW + 0.5 && sNeed * 1.1 <= capS + 0.5;
   const needMins = [20, 30, 45, 60, 90].find(m => wNeed * 1.1 <= m * 0.42 + 0.5 && sNeed * 1.1 <= m * 0.1 + 0.5) || 90;
   const frac = (wl + sl) / (W + Sn), base = S.prof.base || 0, tFrac = clamp((now - start) / (target - start || 1), 0, 1);
@@ -655,6 +655,16 @@ function start(kind, opts) {
     if (!S.les[st.id] || opts.relearn) q = q.concat(lessonSteps(st));
     if (fresh_.length) { const sb = newSentBlock(fresh_); q = q.concat(sb.a, sb.b); }
     else if (S.les[st.id] && !opts.relearn) q = shuffle(sentsOf(st)).slice(0, 10).map(x => Object.assign(exFor(x), { free: true }));
+  } else if (kind === 'deep') {
+    title = 'Festigen';
+    const m0 = midnight(), ok = id => getItem(id);
+    let ids = Object.keys(S.it).filter(id => (S.it[id][5] || 0) >= m0 && ok(id));
+    if (ids.length < 14) ids = ids.concat(Object.keys(S.it).filter(id => !ids.includes(id) && ok(id)).sort((a, b) => (S.it[b][5] || 0) - (S.it[a][5] || 0)).slice(0, 20 - ids.length));
+    const used = (H().dpi = H().dpi || []); const fresh = ids.filter(id => !used.includes(id));
+    ids = shuffle(fresh.length >= 8 ? fresh : ids).slice(0, 20); H().dpi = used.concat(ids).slice(-200);
+    const xs = ids.map(getItem), sp = canSpeak();
+    const steps = xs.map(x => Object.assign(x.kind === 's' ? { t: pick(sp ? ['sWrite', 'sWrite', 'sCloze', 'sListen'] : ['sWrite', 'sCloze']), x } : { t: pick(['wType', 'wType'].concat(clozeOf(x) ? ['wCloze', 'wCloze'] : [], sp ? ['wListen'] : [])), x }, { free: true }));
+    q = steps.slice(0, 8).concat(drillSteps(3), steps.slice(8));
   } else if (kind === 'weak') {
     title = 'Schwachstellen';
     const ids = opts.ids ? opts.ids.slice(0, 14) : Object.keys(S.it).filter(id => isWeak(S.it[id])).sort((a, b) => (S.it[b][3] - S.it[a][3]) || ((S.it[b][7] || 5) - (S.it[a][7] || 5))).slice(0, 14);
@@ -800,7 +810,7 @@ function finish() {
     if (sc >= 75) { addXp(100); R.xp += 100; confetti(); if (!S.certs[l]) S.certs[l] = { date: Date.now(), score: sc, kind: 'check' }; }
   } else if (R.kind === 'place') {
     applyPlacement(R.place.passed);
-  } else { addXp(20); R.xp += 20; if (R.nw + R.ns >= 5) confetti(); }
+  } else { addXp(20); R.xp += 20; if (R.nw + R.ns >= 5) confetti(); if (R.kind === 'deep') { const hh = H(); hh.dp = (hh.dp || 0) + 1; } }
   checkBadges(); save(); beep(true); go('done');
 }
 function applyPlacement(passed) {
@@ -910,18 +920,34 @@ VIEWS.onb = () => {
     <button class="btn pri wide" data-act="onbdone" data-v="${Math.round(tgt)}">Start my plan · B2 by ${fmtDate(tgt)}</button>`;
 };
 /* ---------- home ---------- */
+/* The day as a full lesson, sized to your minutes: core → Hören → Lesen → Festigen → Gespräch */
+function dayStops(goal, h) {
+  const out = [], nd = nextDialog(), nr = nextRead(), any = Object.keys(S.it).length >= 6;
+  if (goal >= 45) {
+    out.push({ k: 'hr', done: !!h.hr || !nd, label: nd ? 'Hören · ' + esc(nd.t) : 'Hören', doneLabel: 'Listening done', sub: 'One dialogue, 3 questions · ~6 min', act: nd ? `data-act="go" data-v="dialog" data-id="${nd.id}"` : 'data-act="go" data-v="hoeren"' });
+    out.push({ k: 'rd', done: !!h.rd || !nr, label: nr ? 'Lesen · ' + esc(nr.t) : 'Lesen', doneLabel: 'Reading done', sub: 'One graded text, 3 questions · ~8 min', act: nr ? `data-act="go" data-v="reader" data-id="${nr.id}"` : 'data-act="go" data-v="read"' });
+  } else {
+    out.push({ k: 'lr', done: !!h.lr || (!nd && !nr), label: nd ? 'Hören · ' + esc(nd.t) : nr ? 'Lesen · ' + esc(nr.t) : 'Hören oder Lesen', doneLabel: 'Listening or reading done', sub: 'One dialogue or text · ~6 min', act: nd ? `data-act="go" data-v="dialog" data-id="${nd.id}"` : nr ? `data-act="go" data-v="reader" data-id="${nr.id}"` : 'data-act="go" data-v="hoeren"' });
+  }
+  if (goal >= 30 && any) out.push({ k: 'dp', done: (h.dp || 0) >= 1, label: 'Festigen · use today\'s words', doneLabel: 'Consolidation done', sub: 'Type, fill gaps, translate, write what you hear · ~8 min', act: 'data-act="deep"' });
+  if (goal >= 45 && AI) out.push({ k: 'tu', done: (h.tu || 0) >= 4, label: 'Gespräch mit dem Tutor', doneLabel: 'Conversation done', sub: 'Speak or type, get corrected · ~10 min (4+ messages)', act: 'data-act="chat" data-id="frei" data-v="voice"' });
+  return out;
+}
 VIEWS.home = () => {
   const p = plan(), mt = minsToday(), goal = S.prof.mins || 45, unit = nextUnit();
   const revLeftToday = Math.max(0, revCap() - ((hget(today()) || {}).rv || 0)), revDue = Math.min(p.due, revLeftToday, 90), revWait = p.due - revDue, wLeft = Math.max(0, p.newW - p.doneW), sLeft = Math.max(0, p.newS - p.doneS);
   const st = nextStation(), lessonPending = st && !S.les[st.id];
-  const allDone = !revDue && !wLeft && !sLeft;
+  const allDone = !revDue && !wLeft && !sLeft && !lessonPending;
+  const hT = hget(today()) || {}, newLeftT = Math.max(0, newCap() - (hT.w || 0) - (hT.g || 0)), stops = dayStops(goal, hT), nextStop = stops.find(z => !z.done);
   const hello = (S.prof.name ? 'Hallo ' + esc(S.prof.name) : ['Guten Morgen', 'Guten Tag', 'Guten Abend'][new Date().getHours() < 11 ? 0 : new Date().getHours() < 18 ? 1 : 2]);
   const status = p.aheadDays >= 3 ? `<span class="pill good">${p.aheadDays} days ahead</span>` : p.aheadDays <= -3 ? `<span class="pill warn">${-p.aheadDays} days behind</span>` : '<span class="pill">On schedule</span>';
   const ck = (done, label, sub, act) => `<li class="${done ? 'done' : ''} ${act ? 'tap' : ''}" ${act || ''}><span class="box">${ICON.chk}</span><div><b>${label}</b><span>${sub}</span></div></li>`;
   const days = []; for (let i = 6; i >= 0; i--) { const d = Date.now() - i * DAY, h = hget(dstr(d)), m = h ? h.s / 60 : 0; days.push(`<span class="${i ? '' : 'now'}"><i class="${m >= goal ? 'hit' : m >= 3 ? 'some' : ''}"></i>${'SMTWTFS'[new Date(d).getDay()]}</span>`); }
   const ds = dayState(), wk = weekCard();
-  const restBoard = ds.enough ? `<div class="board rest"><span class="lab">Feierabend · genug für heute</span><h1>${ds.reason === 'tired' ? 'Time to let it settle.' : ds.reason === 'new' ? 'Your brain is full, in a good way.' : 'Daily goal smashed.'}</h1>
+  const restBoard = ds.enough && (ds.reason === 'tired' || !nextStop) ? `<div class="board rest"><span class="lab">Feierabend · genug für heute</span><h1>${ds.reason === 'tired' ? 'Time to let it settle.' : ds.reason === 'new' ? 'Your brain is full, in a good way.' : 'Daily goal smashed.'}</h1>
     <p class="bmute">${ds.reason === 'tired' ? 'Your accuracy dropped during the last session, a sign of fatigue. Stopping now protects what you learned.' : ds.reason === 'new' ? `You took in ${ds.news} new words and sentences today. More new material now would mostly push out what you just learned. Sleep turns today's work into long-term memory.` : `You practised ${Math.round(ds.mins)} minutes today, more than your goal. Memory consolidates between sessions, so tomorrow's session is worth more than another round now.`}</p>
+    ${ds.reason !== 'tired' ? `<p class="bmute">Still have time? These strengthen what you learned without adding new words:</p>
+    <div class="row"><button class="btn wide ghostb" data-act="deep">Festigen · use today's words</button><button class="btn wide ghostb" data-act="drill">Grammar training</button></div>` : ''}
     <p class="bmute">Finish your German day with something relaxed and real:</p>
     ${p.due ? `<button class="btn wide ghostb" data-act="daily" data-v="rev">Only quick reviews (${Math.min(p.due, Math.max(0, revCap() - ((hget(today()) || {}).rv || 0)))})</button>` : ''}</div>` : '';
   return header() + wk + (restBoard ? restBoard + recCard() : '') + `<div class="board" ${restBoard ? 'hidden' : ''}><span class="lab">${hello}</span>
@@ -929,12 +955,14 @@ VIEWS.home = () => {
     <div class="brow"><span><b>${revDue}</b> reviews</span><span><b>${Math.min(16, wLeft)}</b> new words</span><span><b>${lessonPending ? 'lesson' : Math.min(5, sLeft)}</b>${lessonPending ? '' : ' sentences'}</span></div>
     <div class="tbar"><i style="width:${Math.min(100, mt / goal * 100)}%"></i></div>
     <div class="brow"><span><b>${mt}</b> of ${goal} min today</span></div>
-    <button class="btn pri wide" data-act="daily" data-focus>${allDone ? (Math.max(0, newCap() - ((hget(today()) || {}).w || 0) - ((hget(today()) || {}).g || 0)) ? 'Bonus round · up to 8 more words' : 'Plan done ✓ · reviews only') : mt ? 'Weiterfahren' : 'Losfahren'}</button></div>
+    ${!allDone ? `<button class="btn pri wide" data-act="daily" data-focus>${mt ? 'Weiterfahren' : 'Losfahren'}</button>`
+      : nextStop ? `<button class="btn pri wide" ${nextStop.act} data-focus>Weiter: ${nextStop.label}</button>`
+      : `<button class="btn pri wide" ${newLeftT ? 'data-act="daily"' : 'data-act="deep"'} data-focus>${newLeftT ? 'Bonus: up to 8 more words' : 'Festigen: practise today\'s words'}</button>${newLeftT ? '<button class="btn wide ghostb" data-act="deep">Festigen: practise today\'s words</button>' : ''}`}</div>
   <div class="card"><div class="row"><span class="lab">Today's plan</span><span class="sp"></span>${status}</div>
     <ul class="ck">${ck(!revDue, revDue ? `Review ${revDue} items` : 'Reviews done', revDue ? 'Before you forget them' : revWait ? `Today's review limit reached. ${revWait} more come tomorrow` : 'Nothing due right now')}
     ${ck(!wLeft, wLeft ? `Learn ${wLeft} new words` : `${p.doneW} new words learned`, p.fac < 0.8 ? 'Fewer today so your reviews can catch up' : p.fac > 1.05 ? 'More today: your accuracy is high' : 'Taught first, then practised')}
     ${ck(!sLeft && !lessonPending, lessonPending ? 'Grammar lesson: ' + esc(st.name) : sLeft ? `Learn ${sLeft} new sentences` : 'Grammar done', st ? esc(st.sub) : 'All stations complete')}
-    ${(() => { const nd = nextDialog(), nr = nextRead(), lr = (hget(today()) || {}).lr; return ck(!!lr, lr ? 'Listening or reading done' : nd ? 'Hören: ' + esc(nd.t) : nr ? 'Lesen: ' + esc(nr.t) : 'Hören oder Lesen', 'One dialogue or text, about 5 minutes', lr ? '' : nd ? `data-act="go" data-v="dialog" data-id="${nd.id}"` : nr ? `data-act="go" data-v="reader" data-id="${nr.id}"` : 'data-act="go" data-v="hoeren"'); })()}
+    ${stops.map(z => ck(z.done, z.done ? z.doneLabel : z.label, z.sub, z.done ? '' : z.act)).join('')}
     ${ck((S.out[today()] || 0) >= 15, 'Listen to real German', 'A podcast, series or video. Log it below.')}</ul></div>
   <div class="card"><div class="row"><span class="lab">This week</span><span class="sp"></span><span class="small mute">${Math.round(p.hrs)} h of ~${B2_HOURS} h to B2</span></div>
     <div class="week">${days.join('')}</div>
@@ -1130,6 +1158,7 @@ VIEWS.me = () => {
     <div class="row"><span>Play new words automatically</span><span class="sp"></span>${seg('autoplay', [[true, 'On'], [false, 'Off']])}</div>
     <div class="row"><span>Sound effects</span><span class="sp"></span>${seg('sfx', [[true, 'On'], [false, 'Off']])}</div>
     <p class="small mute">${cloudReady ? 'Progress is saved to your Claude account and follows you across devices.' : 'Progress is saved on this device. Make a backup now and then.'}</p></div>
+  <p class="small mute center">Wortwerk version ${'__WW_BUILD__'}</p>
   <div class="card"><span class="lab">Backup</span><p class="small mute">Copy this code somewhere safe, or paste one here to restore progress on another device.</p>
     <div class="row"><button class="btn sm" data-act="export">Copy backup code</button>${IN_CLAUDE && !DL ? '' : '<button class="btn sm" data-act="dl">Download file</button>'}</div>
     <textarea class="inp" id="imp" rows="2" placeholder="Paste a backup code to restore"></textarea><button class="btn sm" data-act="import" style="align-self:flex-start">Restore</button></div>
@@ -1630,7 +1659,7 @@ VIEWS.chat = () => {
     ${C.voice ? `<button class="btn pri wide mic vtalk" data-act="vtalk" ${C.busy ? 'disabled' : ''}>${ICON.mic} <span>Tap, speak, tap again to send</span></button>` : ''}
     <div class="row">${UML('msg')}<span class="sp"></span><button class="btn ${C.voice ? '' : 'pri'}" data-act="send" ${C.busy ? 'disabled' : ''}>Senden</button></div></div>`;
 };
-function send() { const el = document.getElementById('msg'), v = el.value.trim(); if (!v || C.busy) return; micStop(); tick(); C.draft = ''; C.turns.push({ role: 'user', content: v }); ask(); }
+function send() { const el = document.getElementById('msg'), v = el.value.trim(); if (!v || C.busy) return; micStop(); tick(); C.draft = ''; C.turns.push({ role: 'user', content: v }); const hh = H(); hh.tu = (hh.tu || 0) + 1; ask(); }
 async function translate(i) {
   const t = C.turns[i]; if (!t || t.tr) return; t.tr = '…'; render();
   try { t.tr = (await AI('Translate this German into natural English. Output only the translation.\n\n' + t.content.split('###')[0], { modelTier: 'quick' })).text.trim(); } catch (e) { t.tr = ''; toast(aiErr(e)); }
@@ -1695,6 +1724,7 @@ const acts = {
   mins: el => { S.prof.mins = +el.dataset.v; save(); render(); },
   months: el => { V.months = +el.dataset.v; render(); },
   onbdone: el => onbDone(el.dataset.v),
+  deep: () => start('deep'),
   daily: el => start('daily', { reviewOnly: !!(el && el.dataset && el.dataset.v === 'rev') }),
   station: el => start('station', { id: el.dataset.id }),
   relearn: el => start('station', { id: el.dataset.id, relearn: true }),
@@ -1772,7 +1802,7 @@ const acts = {
   dq: el => {
     const d = allDialogs().find(z => z.id === V.id), qi = +el.dataset.q, o = +el.dataset.o; if (V.ans[qi] != null) return;
     V.ans[qi] = o; const ok = o === d.q[qi][2]; beep(ok); if (!V.tx) stat('lis', ok); dayTouch(); const h = H(); h.a++; if (ok) { h.c++; addXp(8); }
-    if (Object.keys(V.ans).length === d.q.length) { const sec = Math.min(Date.now() - V.t0, 12 * 60e3) / 1000; S.secs += sec; h.s += sec; S.heard[d.id] = Math.max(S.heard[d.id] || 0, d.q.filter((q, i) => V.ans[i] === q[2]).length); h.lr = 1; checkBadges(); }
+    if (Object.keys(V.ans).length === d.q.length) { const sec = Math.min(Date.now() - V.t0, 12 * 60e3) / 1000; S.secs += sec; h.s += sec; S.heard[d.id] = Math.max(S.heard[d.id] || 0, d.q.filter((q, i) => V.ans[i] === q[2]).length); h.lr = 1; h.hr = 1; checkBadges(); }
     save(); render();
   },
   exam: el => startExam(el.dataset.v),
@@ -1792,7 +1822,7 @@ const acts = {
   rq: el => {
     const r = READ.find(x => x.id === V.id), qi = +el.dataset.q, o = +el.dataset.o; if (V.ans[qi] != null) return;
     V.ans[qi] = o; const ok = o === r.q[qi][2]; beep(ok); stat('rec', ok); dayTouch(); const h = H(); h.a++; if (ok) { h.c++; addXp(8); }
-    if (Object.keys(V.ans).length === r.q.length) { const sec = Math.min(Date.now() - V.t0, 12 * 60e3) / 1000; S.secs += sec; h.s += sec; S.read[r.id] = Math.max(S.read[r.id] || 0, r.q.filter((q, i) => V.ans[i] === q[2]).length); h.lr = 1; }
+    if (Object.keys(V.ans).length === r.q.length) { const sec = Math.min(Date.now() - V.t0, 12 * 60e3) / 1000; S.secs += sec; h.s += sec; S.read[r.id] = Math.max(S.read[r.id] || 0, r.q.filter((q, i) => V.ans[i] === q[2]).length); h.lr = 1; h.rd = 1; }
     save(); render();
   },
   readsave: el => {
