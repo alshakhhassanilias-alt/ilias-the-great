@@ -322,6 +322,12 @@ a.btn{text-decoration:none;color:inherit;align-self:flex-start}
 .gref ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px} .gref li{font-size:.92rem}
 .gref.locked{opacity:.62} .gtitle{background:none;border:0;padding:0;width:100%;text-align:left;color:inherit}
 .gtitle b{font-family:var(--display);font-stretch:108%;font-weight:800}
+
+/* tap-to-translate (after answering) + encouragement */
+.tw{background:none;border:0;padding:0 1px;margin:0;font:inherit;color:inherit;cursor:pointer;border-bottom:1.5px dotted color-mix(in srgb,var(--mute) 70%,transparent);border-radius:3px;line-height:inherit;text-align:inherit}
+.tw:hover,.tw:focus-visible{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.why.look{border-left:4px solid var(--u3);font-weight:500}
+.cheer{color:var(--ink);font-style:italic}
 </style>
 <main id="app" class="wrap"></main>
 <nav id="nav" aria-label="Sections"></nav>
@@ -7613,7 +7619,7 @@ function dayTouch() {
 }
 function addXp(n) { dayTouch(); S.xp += n; H().xp += n; }
 let lastAct = 0;
-function tick() { const now = Date.now(); if (lastAct && now - lastAct < 5 * 60e3) { const d = Math.min(now - lastAct, 90e3) / 1000; S.secs += d; H().s += d; } lastAct = now; }
+function tick() { const now = Date.now(); { const hk = H(); if (hk.lastT && now - hk.lastT > 10 * 60e3) hk.bk = hk.s || 0; hk.lastT = now; } if (lastAct && now - lastAct < 5 * 60e3) { const d = Math.min(now - lastAct, 90e3) / 1000; S.secs += d; H().s += d; } lastAct = now; }
 const streakNow = () => (S.lastDay === today() || S.lastDay === dstr(Date.now() - DAY) || (S.lastDay === dstr(Date.now() - 2 * DAY) && S.freeze > 0)) ? S.streak : 0;
 const minsToday = () => Math.round(((hget(today()) || {}).s || 0) / 60);
 const playerLvl = () => Math.floor(Math.sqrt(S.xp / 80)) + 1;
@@ -7841,7 +7847,7 @@ function conjRegular(inf, p) {
   const st = inf.slice(0, -2), e = /[td]$/.test(st) || /chn$/.test(st) || /[^aeiouäöülrhmn][mn]$/.test(st), sz = /[sßzx]$/.test(st);
   return { ich: st + 'e', du: st + (e ? 'est' : sz ? 't' : 'st'), 'er/sie': st + (e ? 'et' : 't'), wir: inf, ihr: st + (e ? 'et' : 't') }[p];
 }
-window.__wwTest = () => ({ WORDS, checkWord, checkGram, checkSent, checkClozeWord, conjRegular, isWeakNoun, parseWord, plan, dayState, newCap, revCap, S: () => S, setS: v => { S = v; }, R: () => R, start: (k, o) => start(k, o), dstr, allSents, grade: (ok, g, x) => grade(ok, g, x), next: () => next(), acts: () => acts, dueList, getItem, rightAnswer, H: () => H(), go: n => go(n) });
+window.__wwTest = () => ({ WORDS, checkWord, checkGram, checkSent, checkClozeWord, conjRegular, isWeakNoun, parseWord, plan, dayState, newCap, revCap, S: () => S, setS: v => { S = v; }, R: () => R, start: (k, o) => start(k, o), dstr, allSents, grade: (ok, g, x) => grade(ok, g, x), next: () => next(), acts: () => acts, dueList, getItem, rightAnswer, H: () => H(), go: n => go(n), lookupWord });
 const learnedVerbs = () => WORDS.filter(w => w.kind === 'v' && learned(w.id));
 const WEAKN = new Set(['Mensch', 'Herr', 'Nachbar', 'Bär', 'Bauer', 'Held', 'Prinz', 'Pilot', 'Kunde', 'Junge', 'Kollege', 'Name', 'Gedanke', 'Buchstabe', 'Glaube', 'Wille', 'Friede', 'Frieden', 'Herz', 'Graf', 'Fürst', 'Narr', 'Christ', 'Automat', 'Satellit', 'Planet', 'Komet', 'Elefant', 'Affe', 'Löwe', 'Hase', 'Rabe']);
 const isWeakNoun = w => WEAKN.has(w.noun) || (w.g === 'r' && w.pl && (w.pl === w.noun + 'n' || w.pl === w.noun + 'en') && /(e|ent|ant|ist|at|oge|nom|graf|graph|soph|it|et)$/.test(w.noun));
@@ -8026,11 +8032,7 @@ function grade(ok, given, extra) {
   if (e.first && !e.check && R.kind !== 'place') {
     R.hist = R.hist || []; R.hist.push(ok ? 1 : 0);
     const av = a => a.reduce((x, y) => x + y, 0) / a.length;
-    if (!R.tiredAsked && R.hist.length >= 40) {
-      const a0 = av(R.hist.slice(0, 15)), a1 = av(R.hist.slice(-15));
-      if ((a1 <= a0 - 0.3 && a1 < 0.6) || a1 < 0.4) { R.tiredAsked = true; R.q.splice(R.i + 1, 0, { t: 'pause', why: 'tired', a0, a1, x: { id: 'pause' } }); }
-    }
-    if (!R.timeAsked && R.kind === 'daily' && minsToday() >= (S.prof.mins || 45) * 1.3) { R.timeAsked = true; R.q.splice(R.i + 1, 0, { t: 'pause', why: 'time', x: { id: 'pause' } }); }
+    const hk = H(); if (!R.breakAsked && (hk.s || 0) - (hk.bk || 0) >= 25 * 60) { R.breakAsked = true; R.q.splice(R.i + 1, 0, { t: 'pause', why: 'break', x: { id: 'pause' } }); }
   }
   const sk = e.skill || ({ wMc: 'rec', wMcR: 'rec', wArt: 'art', wType: 'recall', wCloze: 'recall', wListen: 'lis', sListen: 'lis', sSpeak: 'spk', wPlural: 'recall' }[e.t]) || 'gram';
   if (e.first) stat(sk, ok);
@@ -8047,7 +8049,7 @@ function grade(ok, given, extra) {
   if (xp) { R.xp += xp; addXp(xp); }
   if (!ok && e.first && !e.check && R.kind !== 'place' && e.t !== 'pause' && x && x.id && x.id !== 'pause') logMistake(e, x, given);
   save(); beep(ok);
-  R.fb = { ok, given, xp, note: extra.note, word: ok ? pick(['Richtig!', 'Genau!', 'Stark!', 'Sauber!', 'Super!', 'Top!']) : 'Not quite' };
+  R.fb = { ok, given, xp, note: extra.note, word: ok ? pick(['Richtig!', 'Genau!', 'Stark!', 'Sauber!', 'Super!', 'Top!']) : pick(['Fast!', 'Knapp daneben!', 'Noch nicht ganz', 'Gleich sitzt es']), cheer: ok ? '' : pick(CHEER) };
   render();
   if (S.set.audio && !['sSpeak', 'cMc', 'gFix'].includes(e.t)) say(e.solution || (x.kind === 's' ? x.de : x.ans));
 }
@@ -8086,6 +8088,23 @@ function viewFehler() {
     ${g.last.g ? `<p class="small"><span class="mute">${g.last.mc ? 'You chose' : 'You wrote'}:</span> <span class="dbad">${esc(g.last.g)}</span></p>` : ''}<p class="small"><span class="mute">Correct:</span> <b>${esc(g.last.a)}</b></p></div>`).join('')
     : `<div class="card"><p class="mute">${f === 'tricky' && all.length ? 'Nothing tricky left. Every mistake you made has been fixed. Stark!' : 'No mistakes saved yet. They will show up here as you learn.'}</p></div>`}`;
 };
+const FUNCW = { der: 'the (masc.) / of the, to the (fem.)', die: 'the (fem. / plural)', das: 'the (neuter) / that', den: 'the (masc. object) / to the (plural)', dem: 'to the, with the (masc. / neuter)', des: 'of the', ein: 'a, an', eine: 'a, an', einen: 'a, an (masc. object)', einem: 'to a, with a', einer: 'to a / of a (fem.)', eines: 'of a',
+  ich: 'I', du: 'you', er: 'he / it', sie: 'she / they (Sie = you, formal)', es: 'it', wir: 'we', ihr: 'you all / her / their', mich: 'me', dich: 'you', ihn: 'him / it', uns: 'us / to us', euch: 'you all', mir: '(to) me', dir: '(to) you', ihm: '(to) him', ihnen: '(to) them (Ihnen = to you, formal)', sich: 'oneself (himself, herself, themselves)', man: 'one, people, you',
+  nicht: 'not', zu: 'to / too', am: 'at the / on the', im: 'in the', ins: 'into the', zum: 'to the', zur: 'to the', vom: 'from the / of the', beim: 'at the / while', ist: 'is (sein)', sind: 'are (sein)', bin: 'am (sein)', bist: 'are (sein)', seid: 'are (sein, you all)', hat: 'has (haben)', habe: 'have (haben)', hast: 'have (haben)', habt: 'have (haben)', war: 'was (sein)', waren: 'were (sein)', wird: 'will / becomes (werden)', werden: 'will / become', worden: 'been (passive)', jeden: 'every', jede: 'every', jeder: 'every', jedes: 'every', jedem: 'every', da: 'there / then / since', so: 'so, like this', an: 'at, on, to', ans: 'to the', doch: 'but / yes (contradicting) / do… (softener)', damit: 'so that / with it', dabei: 'with it / at the same time', selbst: 'oneself / even', erst: 'only, not until / first', los: 'off, go', möchte: 'would like (mögen)', möchtest: 'would like (mögen)', möchten: 'would like (mögen)', schon: 'already', noch: 'still, yet', mal: 'once, just (softener)', denn: 'because / then (in questions)', ja: 'yes / indeed', aber: 'but', und: 'and', oder: 'or', auch: 'also', sehr: 'very', gern: 'gladly, like to', hier: 'here', dort: 'there', wie: 'how / like, as', was: 'what', wer: 'who', wo: 'where', dass: 'that (conjunction)', als: 'than / when (past) / as', wenn: 'if, when', weil: 'because', ob: 'whether' };
+function lookupWord(tok) {
+  const t = norm(tok); if (!t) return null;
+  const fw = FUNCW[t] || FUNCW[tok.toLowerCase()]; if (fw) return { text: tok + ' = ' + fw };
+  const poss = t.match(/^(mein|dein|sein|ihr|unser|euer|eur|kein)(e|en|em|er|es)?$/); if (poss) return { text: tok + ' = ' + { mein: 'my', dein: 'your', sein: 'his / its', ihr: 'her / their (Ihr = your, formal)', unser: 'our', euer: 'your (all)', eur: 'your (all)', kein: 'no, not a' }[poss[1]] };
+  const f1 = w => norm(w.ans) === t || (w.noun && norm(w.noun) === t) || (w.pl && (norm(w.pl) === t || norm(w.pl) + 'n' === t)) || (w.forms && w.forms.split(',').some(f => f.trim().split(' ').some(p => p.length > 2 && (norm(p) === t || norm(p) + 'st' === t || (norm(p).endsWith('t') && norm(p).slice(0, -1) + 'st' === t)))));
+  let w = WORDS.find(f1); let how = '';
+  if (!w) { w = WORDS.find(w => w.kind === 'v' && !/\s/.test(w.ans) && (() => { const st = norm(w.ans).replace(/(en|n)$/, ''); return st.length >= 3 && (t === 'ge' + st + 't' || t === 'ge' + st + 'et' || (t.startsWith(st) && /^(e|st|t|en|et|est|te|ten|tet|test|tes)?$/.test(t.slice(st.length)))); })()); how = w ? 'a form of ' : ''; }
+  if (!w) { w = WORDS.find(w => w.kind === 'x' && !/\s/.test(w.ans) && w.ans.length >= 3 && t.startsWith(norm(w.ans)) && /^(e|en|em|er|es|ere|eren|erem|erer|eres)$/.test(t.slice(norm(w.ans).length))); how = w ? 'a form of ' : ''; }
+  if (!w) { w = WORDS.find(w => w.noun && (norm(w.noun) + 's' === t || norm(w.noun) + 'es' === t || norm(w.noun) + 'n' === t)); how = w ? 'a form of ' : ''; }
+  return w ? { text: tok + ' = ' + w.en + (how || norm(w.ans) !== t ? '  ·  ' + how + w.ans : '') } : null;
+}
+// German text where every word can be tapped for its meaning (only shown after answering)
+const tapLine = text => `<span class="tapl" data-s="${esc(text)}">` + String(text).split(/(\s+)/).map(p => /\S/.test(p) ? `<button class="tw" data-act="wlook" data-t="${esc(p)}">${esc(p)}</button>` : p).join('') + '</span>';
+const CHEER = ['Mistakes like this are how words stick. It comes back soon, and then it\'s yours.', 'You just told your brain this word matters. Next time it\'ll be there.', 'Wrong now, remembered later: that\'s exactly how memory works.', 'Every learner trips over this one. Saved to your Fehlerheft.', 'Struggling to recall is the training. This is the good kind of hard.', 'One more round with this word and it sticks. Keep going.', 'Fehler sind Lernschritte. Weiter!'];
 function placeStep(ok) {
   const p = R.place; p.n++; if (ok) p.r++;
   if (p.n === 5) {
@@ -8457,7 +8476,7 @@ VIEWS.me = () => {
     <div class="row"><span>Play new words automatically</span><span class="sp"></span>${seg('autoplay', [[true, 'On'], [false, 'Off']])}</div>
     <div class="row"><span>Sound effects</span><span class="sp"></span>${seg('sfx', [[true, 'On'], [false, 'Off']])}</div>
     <p class="small mute">${cloudReady ? 'Progress is saved to your Claude account and follows you across devices.' : 'Progress is saved on this device. Make a backup now and then.'}</p></div>
-  <p class="small mute center">Wortwerk version ${'2026-12-16 · 343b877'}</p>
+  <p class="small mute center">Wortwerk version ${'2026-12-16 · f8ad4ff'}</p>
   <div class="card"><span class="lab">Backup</span><p class="small mute">Copy this code somewhere safe, or paste one here to restore progress on another device.</p>
     <div class="row"><button class="btn sm" data-act="export">Copy backup code</button>${IN_CLAUDE && !DL ? '' : '<button class="btn sm" data-act="dl">Download file</button>'}</div>
     <textarea class="inp" id="imp" rows="2" placeholder="Paste a backup code to restore"></textarea><button class="btn sm" data-act="import" style="align-self:flex-start">Restore</button></div>
@@ -8519,6 +8538,14 @@ VIEWS.ride = () => {
       <button class="btn pri wide" data-act="introok" data-focus>Got it</button>
       <button class="btn ghost wide" data-act="known">I already know this word</button></div>`;
   }
+  if (e.t === 'pause' && e.why === 'break') {
+    const left = e.brk ? Math.max(0, 300 - Math.floor((Date.now() - e.brk) / 1000)) : 300;
+    return top + `<div class="ex"><span class="lab">Kurze Pause · short break</span>
+      <div class="card warnc"><h2>${e.brk ? (left ? 'Pause läuft' : 'Pause vorbei! Weiter geht\'s') : '25 minutes of focus. Nice!'}</h2>
+      ${e.brk ? `<p class="hero-n num" id="brkt">${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</p><p>Stand up, drink some water, look out of the window. No phone. Your brain is filing away what you just learned.</p>`
+        : '<p>A 5-minute break now resets your focus, and what you just learned settles in. You\'ll get more right afterwards.</p>'}</div>
+      ${e.brk ? '<button class="btn pri wide" data-act="brkback" data-focus>I\'m back · weiter</button>' : '<button class="btn pri wide" data-act="brkstart" data-focus>Start 5-minute break</button><button class="btn ghost wide" data-act="brkback">Skip, keep going</button>'}</div>`;
+  }
   if (e.t === 'pause') {
     const tired = e.why === 'tired';
     return top + `<div class="ex"><span class="lab">${tired ? 'Kurze Pause' : 'Genug für heute?'}</span>
@@ -8567,8 +8594,10 @@ VIEWS.ride = () => {
     const showDe = x.kind === 's' ? x.de : x.kind === 'w' ? x.de : x.ans;
     const quiet = e.check || R.kind === 'place';
     foot = `<div class="fb ${fb.ok ? '' : 'no'}"><div class="row"><h3>${esc(fb.word)}</h3><span class="sp"></span>${fb.xp ? `<span class="num small">+${fb.xp} XP</span>` : ''}${quiet ? '' : spk(showDe)}</div>
-      ${quiet ? '' : e.solution ? `<p class="ans">${esc(e.solution)}</p>${e.solNote ? `<p class="small mute">${esc(e.solNote)}</p>` : ''}` : `<p class="ans">${x.kind === 'n' || x.kind === 'v' || x.kind === 'x' ? wordHead(x) : esc(showDe)}</p><p class="small mute">${esc(x.en)}</p>`}
-      ${!quiet && !e.solution && x.ex && x.kind !== 's' ? `<p class="small"><span class="de2">${esc(x.ex)}</span><br><span class="mute">${esc(x.exEn)}</span></p>` : ''}
+      ${!fb.ok && !quiet && fb.cheer ? `<p class="small cheer">${esc(fb.cheer)}</p>` : ''}
+      ${quiet ? '' : e.solution ? `<p class="ans">${/\s/.test(e.solution) ? tapLine(e.solution) : esc(e.solution)}</p>${e.solNote ? `<p class="small mute">${esc(e.solNote)}</p>` : ''}${/\s/.test(e.solution) && AI ? (fb.tr ? `<p class="small mute">${esc(fb.tr)}</p>` : `<button class="btn sm" data-act="trsent" data-t="${esc(e.solution)}" style="align-self:flex-start">Translate sentence</button>`) : ''}` : `<p class="ans">${x.kind === 'n' || x.kind === 'v' || x.kind === 'x' ? wordHead(x) : tapLine(showDe)}</p><p class="small mute">${esc(x.en)}</p>`}
+      ${!quiet && !e.solution && x.ex && x.kind !== 's' ? `<p class="small"><span class="de2">${tapLine(x.ex)}</span><br><span class="mute">${esc(x.exEn)}</span></p>` : ''}
+      ${!quiet ? (fb.look ? `<div class="why look">${esc(fb.look.text)}</div>` : (x.kind === 's' || x.ex || (e.solution && /\s/.test(e.solution)) ? '<p class="small mute">Tap any German word to see what it means.</p>' : '')) : ''}
       ${!quiet && fb.given && fb.given !== 'skip' && (!fb.ok || fb.note) && !isMc && e.t !== 'sBuild' && e.t !== 'sSpeak' ? `<p class="small yw"><span class="mute">You wrote:</span> ${diffHtml(fb.given, e.solution || (x.kind === 's' ? x.de : x.ans))}</p>` : ''}
       ${fb.note ? `<div class="why">${esc(fb.note)}</div>` : ''}${fb.why ? `<div class="why">${esc(fb.why)}</div>` : ''}
       ${!fb.ok && !quiet ? `<div class="row">${AI && x.kind === 's' && !fb.why ? '<button class="btn sm" data-act="why">Why?</button>' : ''}${['wType', 'wCloze', 'wListen', 'sCloze', 'sWrite', 'sSpeak', 'sListen', 'wPlural', 'gConj', 'gTrans'].includes(e.t) && e.first ? '<button class="btn sm" data-act="override">Mine was right too</button>' : ''}</div>` : ''}
@@ -9048,6 +9077,18 @@ const acts = {
   pick: el => { R.q[R.i].pick.push(+el.dataset.k); render(); },
   unpick: el => { R.q[R.i].pick.splice(+el.dataset.k, 1); render(); },
   check: () => doCheck(),
+  wlook: async el => {
+    if (!R || !R.fb) return;
+    const tok = el.dataset.t.replace(/^[^A-Za-zÄÖÜäöüß0-9]+|[^A-Za-zÄÖÜäöüß0-9]+$/g, ''), ctx = (el.closest('[data-s]') || {}).dataset ? el.closest('[data-s]').dataset.s : '';
+    if (!tok) return;
+    const hit = lookupWord(tok), fb = R.fb;
+    fb.look = { w: tok, text: hit ? hit.text : AI ? tok + ' = …asking Claude' : tok + ': not in your word list yet' }; render();
+    if (!hit && AI) { try { const r = await AI(`German sentence: «${ctx}». What does the word «${tok}» mean in this sentence? Answer in English, one short line, format: ${tok} = meaning (base form: X). No other text.`, { modelTier: 'quick' }); if (R && R.fb === fb && fb.look.w === tok) { fb.look.text = r.text.trim().split('\n')[0]; render(); } } catch (e) { if (R && R.fb === fb) { fb.look.text = tok + ': couldn\'t look it up right now'; render(); } } }
+  },
+  trsent: async el => {
+    if (!R || !R.fb || !AI) return; const fb = R.fb, t = el.dataset.t; fb.tr = '…'; render();
+    try { const r = await AI('Translate this German sentence into natural English. Output only the translation.\n\n' + t, { modelTier: 'quick' }); if (R && R.fb === fb) { fb.tr = r.text.trim(); render(); } } catch (e) { if (R && R.fb === fb) { fb.tr = ''; toast('Couldn\'t translate right now.'); render(); } }
+  },
   stopspk: () => stopSpeech(),
   replay: () => { const e = R && R.q[R.i]; if (!e) return; const x = e.x; if (R.fb) say(e.solution || (x.kind === 's' ? x.de : x.ans)); else if (e.audio) say(e.audio); else if (['wIntro', 'wListen', 'wMc', 'wArt'].includes(e.t)) say(x.ans); else if (['sListen', 'sSpeak'].includes(e.t)) say(x.de); else toast('No audio for this question before you answer.'); },
   mfilt: el => { V.mf = el.dataset.v; render(); },
@@ -9132,6 +9173,8 @@ const acts = {
   },
   fixtap: el => { const e = R.q[R.i]; if (R.fb) return; const k = +el.dataset.k; grade(e.errs.includes(k), e.toks[k], { note: '' }); if (R.fb) { R.fb.tap = k; render(); } },
   tiredstop: () => { const h = H(); if (R.q[R.i].why === 'tired') h.tired = Date.now(); save(); finish(); },
+  brkstart: () => { const e = R.q[R.i]; e.brk = Date.now(); tick(); render(); clearInterval(window.__brk); window.__brk = setInterval(() => { const el = document.getElementById('brkt'); if (!el || !R || R.q[R.i] !== e) { clearInterval(window.__brk); return; } const left = Math.max(0, 300 - Math.floor((Date.now() - e.brk) / 1000)); el.textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); if (!left) { clearInterval(window.__brk); beep(true); render(); } }, 1000); },
+  brkback: () => { clearInterval(window.__brk); const hk = H(); hk.bk = hk.s || 0; lastAct = Date.now(); hk.lastT = Date.now(); R.fb = { ok: true }; next(); },
   tiredgo: () => { R.fb = { ok: true }; next(); },
   drill: el => start('drill', { type: el.dataset.v || '' }),
   wtab: el => { V.tab = el.dataset.v; V.open = null; render(); },

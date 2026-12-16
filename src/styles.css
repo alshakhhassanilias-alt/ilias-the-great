@@ -318,3 +318,9 @@ a.btn{text-decoration:none;color:inherit;align-self:flex-start}
 .gref ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px} .gref li{font-size:.92rem}
 .gref.locked{opacity:.62} .gtitle{background:none;border:0;padding:0;width:100%;text-align:left;color:inherit}
 .gtitle b{font-family:var(--display);font-stretch:108%;font-weight:800}
+
+/* tap-to-translate (after answering) + encouragement */
+.tw{background:none;border:0;padding:0 1px;margin:0;font:inherit;color:inherit;cursor:pointer;border-bottom:1.5px dotted color-mix(in srgb,var(--mute) 70%,transparent);border-radius:3px;line-height:inherit;text-align:inherit}
+.tw:hover,.tw:focus-visible{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.why.look{border-left:4px solid var(--u3);font-weight:500}
+.cheer{color:var(--ink);font-style:italic}
