@@ -22,6 +22,9 @@ import { CHOICE_TIERS, ensureResearch, pickKey } from '../../sim/research';
 import { ensureIndustry } from '../../sim/industry';
 import { focusById } from '../../sim/focus';
 import { playerWars } from '../../sim/warmode';
+import { SWAY_PC, actSway, brinksOf, swayCost, swayWait, weeksLeft, whyText } from '../../sim/spread';
+import { warSideOf } from '../../sim/relations';
+import { inText, upperFirst } from '../../sim/log';
 import { SCHEMES, actAnswerScheme } from '../../sim/rivals';
 import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
 
@@ -47,6 +50,14 @@ export function deskItems(s: GameState, c: Country, geo: Geo, opts: { missionSho
   for (const { w, x } of playerWars(s)) {
     if (x.council) out.push({ key: `council:${w.id}`, tone: 'urgent', icon: 'sword', title: `The war council for the ${w.name} is waiting`, sub: `${x.label}: set the war aim, mobilisation and strategy.`, act: { label: 'Convene', open: () => store.notify() } });
     else if (x.tier >= 2) out.push({ key: `war:${w.id}`, tone: 'urgent', icon: 'sword', title: `${x.label}: ${w.name}`, sub: `Week ${s.tick - w.start + 1} · ${(c.mob ?? 0) === 0 && x.tier >= 3 ? 'the country is still on a peacetime footing' : 'the war room has the fronts, the toll and the options'}`, badge: `tier ${x.tier}`, act: { label: 'War room', open: () => store.openWarRoom(w.id) } });
+  }
+  // a country about to join your war, on either side (spread.ts)
+  for (const { w } of playerWars(s)) for (const b of brinksOf(s, w.id)) {
+    const us = b.side === warSideOf(w, s.player), n = weeksLeft(s, b);
+    if (b.why === 'road' || swayWait(s, b) || b.heat < 0.48 || (us && b.go !== undefined)) continue;
+    const able = (c.politics?.pc ?? 99) >= SWAY_PC;
+    out.push({ key: `brink:${w.id}:${b.c}`, tone: us ? 'chance' : 'urgent', icon: us ? 'handshake' : 'sword', title: `${upperFirst(inText(s, b.c))} could join ${us ? 'you' : 'your enemies'}${b.go !== undefined ? ` in ${n} week${n === 1 ? '' : 's'}` : ''}`, sub: whyText(s, b),
+      act: able ? { label: us ? 'Bring them in' : 'Keep them out', price: `${fmtMoney(swayCost(s, b.c))} · ${SWAY_PC} capital`, run: (g) => actSway(g, w.id, b.c) } : { label: 'See the war', tab: 'military' } });
   }
   // the nemesis's latest scheme (rivals.ts)
   const sch = s.rivals?.scheme;

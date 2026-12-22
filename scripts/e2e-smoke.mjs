@@ -231,6 +231,25 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
       check('an attack being prepared against you is announced, with the place and the weeks', t.includes(seen) && /about 4 weeks/.test(t), t.slice(0, 120));
       await pg.evaluate(() => { const st = window.__store, s = st.state, w = s.wars.find((x) => x.attackers.includes(s.player) || x.defenders.includes(s.player)); delete w.offs; st.notify(); });
     }
+    // a country about to join the war: on the home screen and in the Military tab, with a price to keep it out
+    const third = await pg.evaluate(() => {
+      const st = window.__store, s = st.state, w = s.wars.find((x) => x.attackers.includes(s.player) || x.defenders.includes(s.player));
+      if (!w) return null;
+      const c = s.countries.find((x) => x.alive && x.id !== s.player && !s.wars.some((v) => v.attackers.includes(x.id) || v.defenders.includes(x.id)));
+      s.brink = [{ w: w.id, c: c.id, side: w.attackers.includes(s.player) ? 1 : 0, against: s.player, why: 'chance', heat: 0.62, since: s.tick, go: s.tick + 3 }];
+      s.countries[s.player].politics.pc = 40; s.inbox = []; s.countries[s.player].eco.cash = 1e5; st.select(s.player, null, false); st.setTab('overview'); st.notify();
+      return c.name;
+    });
+    if (third) {
+      await sleep(400);
+      check('a country about to join your enemies is on the home screen, with the weeks', /could join your enemies in 3 weeks/.test(await pg.locator('.needs').innerText()));
+      await pg.click('.tabs button:has-text("Military")'); await sleep(200);
+      const row = pg.locator('.wj-row.them').first();
+      check('the war panel says who could join, why, and what it costs to keep them out', (await row.innerText()).includes(third) && /and you are busy/.test(await row.innerText()) && /8 capital/.test(await row.innerText()));
+      await row.locator('button').click(); await sleep(200);
+      const after = await pg.evaluate(() => { const s = window.__store.state; return { pc: s.countries[s.player].politics.pc, left: s.brink.length }; });
+      check('keeping them out costs the price and sends them home', after.pc === 32 && after.left === 0, JSON.stringify(after));
+    }
   } else check('war support shows in the top bar and opens the home front with supply lines', true, '(war already over: skipped)');
   // goals tab
   await pg.evaluate(() => window.__store.select(window.__store.state.player, null, false));

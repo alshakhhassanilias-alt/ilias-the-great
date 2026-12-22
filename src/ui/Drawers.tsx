@@ -18,6 +18,8 @@ import { EXTRA_ORDER, PEACE_EXTRAS, extraBlocked, extraCost, type PeaceExtra } f
 import { strength } from '../sim/military';
 import { dateLabel } from '../sim/tick';
 import { areAtWar, warBetween } from '../sim/relations';
+import { brinksOf, weeksLeft, whyText } from '../sim/spread';
+import { isDesk } from './desk';
 import type { Difficulty, VictoryMode } from '../sim/types';
 import { computeBlocs, RES_LABEL, tensionIndex } from '../sim/politics';
 import { HelpModal } from './Help';
@@ -183,6 +185,11 @@ function WorldDrawer({ onClose }: { onClose: () => void }) {
                 <span className="good">Defenders:</span> {w.defenders.map((x) => <button key={x} className="pill" style={{ margin: 2, cursor: 'pointer' }} onClick={() => pick(x)}>{s.countries[x].name}</button>)}
               </div>
               <div className="faint" style={{ fontSize: 12, marginTop: 4 }}>Attacker war score {(warScore(s, w, w.attackers[0]) * 100).toFixed(0)} · {fmtNum(Object.values(w.casualties).reduce((a, b) => a + b, 0))} casualties · {w.fronts.length} fronts</div>
+              {isDesk() && brinksOf(s, w.id).length > 0 && (
+                <div style={{ fontSize: 13, marginTop: 4 }}>
+                  <span className="muted">Could join:</span> {brinksOf(s, w.id).slice(0, 5).map((b) => <button key={b.c} className="pill" style={{ margin: 2, cursor: 'pointer' }} title={whyText(s, b)} onClick={() => pick(b.c)}>{s.countries[b.c].name}, against {s.countries[b.against].name}{b.go !== undefined ? ` in ${weeksLeft(s, b)} wk` : ''}</button>)}
+                </div>
+              )}
               <button className="btn sm" style={{ marginTop: 6 }} onClick={() => store.openWarRoom(w.id)}>⚔ Open the war room</button>
             </div>
           ))

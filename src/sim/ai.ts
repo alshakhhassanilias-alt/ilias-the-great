@@ -347,6 +347,12 @@ function managePeace(s: GameState, geo: Geo, c: Country) {
       if (!s.countries[e].provinces.some((p) => s.core[p] === c.id)) continue;
       terms = { kind: 'restore' };
     }
+    // an ally that came to help takes no land for itself, and does not go home after a few weeks
+    if (terms && c.id !== w.attackers[0] && c.id !== w.defenders[0] && s.stats[`opp:${w.id}:${c.id}`] === undefined && c.mil.exhaustion < 0.7) {
+      if (terms.kind === 'demand' || s.tick - (s.stats[`sprT:${c.id}`] ?? -999) < 30) continue;
+    }
+    // whoever came for a piece of land asks it of the country it attacked, and has to win it first
+    if (terms?.kind === 'demand' && s.stats[`opp:${w.id}:${c.id}`] !== undefined && (s.stats[`opp:${w.id}:${c.id}`] !== e || s.tick - (s.stats[`sprT:${c.id}`] ?? -999) < 16)) continue;
     if (!terms) continue;
     if (e === s.player) {
       if (!s.offers.some((o) => o.from === c.id && o.kind === 'peace') && (s.tick - (s.stats[`peaceAsk:${c.id}`] ?? -99)) >= 12 && (s.stats[`peaceAsk:${c.id}`] = s.tick) >= 0) s.offers.push({ id: s.nextOfferId++, from: c.id, kind: 'peace', terms, tick: s.tick });

@@ -1067,6 +1067,7 @@ export class MapRenderer {
     if (!this.planning) this.drawArmies(ctx, state, now); else { this.armyHits = []; showPlan(); }
     // an attack being prepared against the player is the one thing nobody may miss: on top of all of it
     this.planLayer!.threats(ctx, state, k, now, this.running, UI_FONT);
+    this.planLayer!.brinks(ctx, state, k, now, this.running, UI_FONT);
   }
   /** the war plan to show (planlayer.ts), the stroke being drawn, and whether the player is drawing now */
   plan: PlanView | null = null;

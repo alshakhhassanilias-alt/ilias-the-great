@@ -49,3 +49,19 @@
   .war-strip { bottom: 114px; }
   .needs .desk-more { display: block; margin-bottom: 8px; }
 }
+
+/* who could join the war (WarCouncil.tsx), and who would come if you declared one (DiplomacyTab.tsx) */
+.wj { margin: 12px 0; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .08); display: grid; gap: 8px; }
+.wj h4 { margin: 0; font-size: 14px; }
+.wj > p { margin: 0; font-size: 13px; line-height: 1.45; }
+.wj-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); font-size: 13px; }
+.wj-txt { min-width: 0; }
+.wj-txt p { margin: 2px 0 6px; line-height: 1.4; }
+.wj-txt small { color: var(--muted, #9a8f78); font-size: 12px; }
+.wj-heat { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-bottom: 4px; }
+.wj-heat i { display: block; height: 100%; background: #e2563f; }
+.wj-row.us .wj-heat i { background: #7dbb74; }
+.wj-row .btn { max-width: 132px; white-space: normal; }
+.wj-row .btn small { display: block; font-size: 11.5px; }
+.who-comes { margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; line-height: 1.5; }
+.who-comes li + li { margin-top: 4px; }

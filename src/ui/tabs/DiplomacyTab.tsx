@@ -17,6 +17,8 @@ import { relLabel } from '../format';
 import { OPS as OPDEFS, opChance, type OpKind } from '../../sim/ops';
 import { actOp } from '../../sim/actions';
 import { fmtMoney } from '../format';
+import { isDesk } from '../desk';
+import { namesOf, upperFirst } from '../../sim/log';
 import { previewReactions } from '../../sim/politics';
 import { actAid, actGuarantee, actMediate, actUltimatum } from '../../sim/actions';
 import { LeaderCard } from '../Summit';
@@ -27,8 +29,16 @@ import { GOAL_DESC, GOAL_LABEL, stanceOf, type Goal } from '../../sim/negotiate'
 import { alliesOf, areAtWar, baseRelation, relationBreakdown, getRelation, getTreaty, partnersOf, sanctionLevel, warsOf } from '../../sim/relations';
 import { grudgesOf } from '../../sim/leaders';
 import { assessAttack } from '../../sim/ai';
+import { whoComes } from '../../sim/spread';
 
 /** attack-vs-defence ratio in words a player reads at a glance */
+/** Before the first shot: the countries that would probably come, by name (spread.ts). */
+function WhoComes({ id }: { id: number }) {
+  const s = store.state!, f = whoComes(s, store.geo, s.player, id);
+  const line = (label: string, ids: number[], cls: string) => (ids.length ? <li><b className={cls}>{label}</b> {upperFirst(namesOf(s, ids, 4))}</li> : null);
+  if (!f.sworn.length && !f.powers.length && !f.against.length && !f.beside.length) return <p className="who-comes">Nobody has promised to defend them. That can change if you win quickly.</p>;
+  return <ul className="who-comes">{line('Sworn to defend them:', f.sworn, 'bad')}{line('Would send weapons, perhaps soldiers:', f.powers, 'bad')}{line('Could attack you while you are busy:', f.against, 'bad')}{line('Could join you:', f.beside, 'good')}</ul>;
+}
 const oddsText = (r: number) => r >= 1.15 ? `Your attack is about ${r >= 10 ? Math.round(r) : r.toFixed(1)} times their defence` : r > 0.87 ? 'Your attack and their defence are about even' : `Their defence is about ${1 / r >= 10 ? Math.round(1 / r) : (1 / r).toFixed(1)} times your attack`;
 import { claimStrength } from '../../sim/war';
 
@@ -214,6 +224,7 @@ export function DiplomacyTab({ id }: { id: number }) {
           <div className="note bad">
             <b>Declare war on {c.name}?</b>
             <div style={{ margin: '6px 0' }}>{oddsText(as.ratio)}{as.allies > 0 ? ' (counting allies who may join them)' : ''}{as.nuclear ? '; they have a nuclear deterrent' : ''}. {t?.nap || t?.alliance ? 'This breaks a treaty and hurts your reputation. ' : ''}Other nations will react and your economy will be strained.</div>
+            {isDesk() && <WhoComes id={id} />}
             <div className="btnrow">
               <button className="btn danger" onClick={() => { const r = store.act((g) => actDeclareWar(g, geo, g.player, id)); if (r.ok) { store.setTab('military'); } setConfirmWar(false); }}>Declare war</button>
               <button className="btn" onClick={() => setConfirmWar(false)}>Cancel</button>

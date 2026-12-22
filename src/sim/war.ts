@@ -250,7 +250,7 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
       const X = s.countries[x];
       if (x === s.player) {
         // the player decides whether to honour the alliance (see the "ally_attacked" event)
-        s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: d, aggressor: a, war: war.id } });
+        s.stats[`aa:${war.id}:${d}`] = s.tick; s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: d, aggressor: a, war: war.id } });
         continue;
       }
       if (joinsDefense(s, x, d, a, war)) {
@@ -282,7 +282,7 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
   if (coal?.members.includes(d)) {
     for (const x of coal.members) {
       if (x === d || war.defenders.includes(x) || !s.countries[x]?.alive || hasAlliance(s, x, a)) continue;
-      if (x === s.player) { s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: d, aggressor: a, war: war.id } }); continue; }
+      if (x === s.player) { s.stats[`aa:${war.id}:${d}`] = s.tick; s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: d, aggressor: a, war: war.id } }); continue; }
       if (nextRand(s) < 0.7) { war.defenders.push(x); war.startProvs[x] = s.countries[x].provinces.length; onEnterWar(s, s.countries[x], 'ally'); logJoint(s, `coal:${war.id}`, x, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'keep their' : 'keeps its'} promise to the coalition and ${ids.length > 1 ? 'join' : 'joins'} the war against ${inText(s, a)}.`, 'war', [a, d], true); }
     }
   }

@@ -20,6 +20,8 @@ import { warSupport } from '../sim/warsupport';
 import { actCallAllies } from '../sim/actions';
 import { RUNG_LABEL, threatOf, warReactions } from '../sim/redlines';
 import { warSideOf } from '../sim/relations';
+import { SWAY_PC, WATCH, actSway, brinksOf, swayCost, swayWait, weeksLeft, whyText } from '../sim/spread';
+import { inText, upperFirst } from '../sim/log';
 import { dateLabel } from '../sim/tick';
 import { fmtMoney, fmtNum } from './format';
 import { Emblem } from './art/Emblem';
@@ -187,6 +189,46 @@ function Reactions({ s, w }: { s: GameState; w: War }) {
   );
 }
 
+/** Who could join the war, on which side, why and when, with one button each (spread.ts); below it, who has stepped in already. */
+function CouldJoin({ s, w }: { s: GameState; w: War }) {
+  const mine = warSideOf(w, s.player), list = brinksOf(s, w.id).filter((b) => b.heat >= WATCH || b.go !== undefined).slice(0, 5), P = s.countries[s.player];
+  const rs = warReactions(s, w).filter((r) => r.rung > 0 && !list.some((b) => b.c === r.f));
+  const said = (r: (typeof rs)[number]) => (r.rung === 3 && warSideOf(w, r.f) < 0 ? 'left' : RUNG_LABEL[r.rung]);
+  return (
+    <div className="wj">
+      <h4>Who could join</h4>
+      {!list.length && <p className="faint">Nobody is about to join. That changes when a side starts to lose, or when a great power steps in.</p>}
+      {list.map((b) => {
+        const C = s.countries[b.c], us = b.side === mine, wait = swayWait(s, b), cost = swayCost(s, b.c), poor = (P.politics?.pc ?? 99) < SWAY_PC, n = weeksLeft(s, b);
+        return (
+          <div key={b.c} className={`wj-row ${us ? 'us' : 'them'}`}>
+            <Emblem c={C} size={26} crest={false} />
+            <div className="wj-txt">
+              <b>{C.name}</b> <span className={us ? 'good' : 'bad'}>{us ? 'for us' : 'against us'}</span>
+              <p>{whyText(s, b)}</p>
+              <div className="wj-heat" role="img" aria-label={`${Math.round(b.heat * 100)}% ready to join`}><i style={{ width: `${Math.round((b.go !== undefined ? 1 : b.heat) * 100)}%` }} /></div>
+              <small>{b.go !== undefined ? `Its army is ready: it joins in ${n} week${n === 1 ? '' : 's'}` : b.heat >= 0.5 ? 'Close to a decision' : 'Watching'}</small>
+            </div>
+            {b.why !== 'road' && !(us && b.go !== undefined) && (
+              <button className="btn sm" disabled={wait > 0 || poor} title={wait ? `You spoke to them a short time ago` : poor ? `This takes ${SWAY_PC} political capital` : undefined} onClick={() => store.act((g) => actSway(g, w.id, b.c))}>
+                {us ? 'Bring them in' : 'Keep them out'}<small>{wait ? `again in ${wait} wk` : `${fmtMoney(cost)} · ${SWAY_PC} capital`}</small>
+              </button>
+            )}
+          </div>
+        );
+      })}
+      {rs.length > 0 && <>
+        <h4>Who has stepped in</h4>
+        {([mine, mine ? 0 : 1] as const).map((side) => { const xs = rs.filter((r) => r.side === side); return xs.length ? (
+          <div className="wp-react" key={side}><small>{side === mine ? 'For us' : 'For them'}</small>
+            {xs.slice(0, 6).map((r) => <span key={`${r.x}:${r.f}`} className={`wr-chip r${r.rung}`}><Emblem c={s.countries[r.f]} size={16} crest={false} />{s.countries[r.f].name}<i>{said(r)}</i></span>)}
+            {xs.length > 6 && <span className="faint">and {xs.length - 6} more</span>}
+          </div>) : null; })}
+      </>}
+    </div>
+  );
+}
+
 /** The war in one card (the desktop's home screen): how it goes, what it costs, and the two ways on. The rest is in the Military tab. */
 export function WarBrief() {
   const s = store.state!, mw = mainWar(s);
@@ -201,6 +243,12 @@ export function WarBrief() {
       <h3>{w.name}<small>week {s.tick - w.start + 1}</small></h3>
       <div className={`war-panel t${x.tier}`}>
         <p><b className={/winning\.$|gaining/.test(say) && !/^Neither/.test(say) ? 'good' : /losing/.test(say) ? 'bad' : ''}>{say}</b> {fallen > 0 ? `They hold ${regions(fallen)} of your country. ` : ''}{taken > 0 ? `You hold ${regions(taken)} of theirs. ` : ''}Losses: {big(w.casualties[c.id] ?? 0)} of your soldiers, {big(theirs)} of theirs. {ws < 0.35 ? <span className="bad">Only {Math.round(ws * 100)}% at home still back the war.</span> : `${Math.round(ws * 100)}% at home back the war.`}</p>
+        {(() => {
+          const b = brinksOf(s, w.id).find((x) => x.go !== undefined && s.countries[x.c].alive);
+          if (!b) return null;
+          const n = weeksLeft(s, b), us = b.side === warSideOf(w, s.player);
+          return <p className={us ? 'good' : 'bad'}>{upperFirst(inText(s, b.c))} joins {us ? 'us' : 'them'} in {n} week{n === 1 ? '' : 's'}, unless something changes.</p>;
+        })()}
         <div className="wp-acts">
           <button className="btn primary" onClick={() => store.openWarRoom(w.id)}>War room</button>
           <button className="btn" onClick={() => store.openWarPlan()}>Plan the war</button>
@@ -235,7 +283,7 @@ export function WarPanel() {
           <div><small>Exhaustion</small><b>{Math.round(c.mil.exhaustion * 100)}% / {Math.round((E?.mil.exhaustion ?? 0) * 100)}%</b></div>
           <div><small>War aim</small><b>{goal ? GOALS_META[goal as WarGoal].title : '—'}</b></div>
         </div>
-        <Reactions s={s} w={w} />
+        {isDesk() ? <CouldJoin s={s} w={w} /> : <Reactions s={s} w={w} />}
         <div className="wp-row"><small>Mobilisation</small>
           <div className="wp-seg">{MOBILISATION.map((m) => <button key={m.level} className={`${M.level === m.level ? 'on' : ''} m${m.level}`} title={[...m.pros, ...m.cons].join(' · ')} onClick={() => store.act((g) => actMobilise(g, m.level))}>{m.short}</button>)}</div>
         </div>

@@ -47,6 +47,10 @@ const WEIGHTS: [RegExp, number][] = [
   [/declares .+'s year:|sets a long-term aim|📖|is done\b|completes "|first nation to master|settles for the union|now feels secure|applauded|objected/, 0],
   [/non-aggression pact|military cooperation|lifted its sanctions|lifts its (ban|tariffs)/, 0.6],
   [/WORLD (CRISIS|BOOM)|wiped off the map|GREAT-POWER WAR|has used|will use every weapon/, 12],
+  [/SECOND FRONT|TWO WARS BECOME ONE|has outgrown its name/, 9],
+  [/could join the .+ within weeks|enters the .+ beside|before it is (its|your) turn|marches into .+ refused to open/, 7.6],
+  [/opens? (its|your) roads and airfields|demands that .+ let its army through|refuses?: no foreign army/, 6],
+  [/sends its soldiers home: it stays out|the land (it|they) came for/, 4.6],
   [/declared war on|CAPITAL FALLS|INTERVENTION|IS DISSOLVED|secretly building a nuclear/, 10],
   [/A NEW NATION|INDEPENDENCE|UNION|UNITE|A MERGER|A NEW BLOC|SCHISM|LEAVES|walks out of its alliance|BECOMES AN ALLIANCE|THE ALLIES STOP|mysterious explosion/, 8],
   [/RED LINE|sign peace|has ended|CAPITAL IS RETAKEN|at the gates|is wound up/, 7.5],
@@ -131,7 +135,7 @@ function stale(s: GameState, old: Story, e: LogEntry): boolean {
 const PICT = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F1E6}-\u{1F1FF}]/gu;
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** labels that only shout: the sentence after them says it all */
-const LABEL = /^(CAPITAL FALLS|THE CAPITAL IS RETAKEN|WORLD CRISIS|WORLD BOOM|WORLD MARKETS|RED LINE|INTERVENTION|A NEW NATION|COALITION|GREAT-POWER WAR|SCHISM|A MERGER|A NEW BLOC|REGIME CHANGE|RESEARCH COMPLETE|THE ALLIES STOP|INDUSTRY|SUCCESSION|COUP|SCANDAL|COURTING YOUR ALLY|MONEY FOR YOUR OPPOSITION|ENCIRCLED|BETRAYED|GOVERNMENT CRISIS|ELECTION|PARTY CONGRESS)$/;
+const LABEL = /^(CAPITAL FALLS|THE CAPITAL IS RETAKEN|WORLD CRISIS|WORLD BOOM|WORLD MARKETS|RED LINE|INTERVENTION|A NEW NATION|COALITION|GREAT-POWER WAR|SCHISM|A MERGER|A NEW BLOC|REGIME CHANGE|RESEARCH COMPLETE|THE ALLIES STOP|INDUSTRY|SUCCESSION|COUP|SCANDAL|COURTING YOUR ALLY|MONEY FOR YOUR OPPOSITION|SECOND FRONT|TWO WARS BECOME ONE|ENCIRCLED|BETRAYED|GOVERNMENT CRISIS|ELECTION|PARTY CONGRESS)$/;
 /** "EGYPT OVERTAKES BELGIUM" → "Egypt overtakes Belgium" */
 function calm(s: GameState, shout: string): string {
   let t = shout.toLowerCase();

@@ -9,6 +9,7 @@ import { stepFiscalRule } from './levers';
 import { stepEpochs } from './epochs';
 import { stepLoans, stepTracks } from './detente';
 import { stepCoalitions } from './coalitions';
+import { stepSpread } from './spread';
 import { stepMinds } from './minds';
 import { stepMembership } from './membership';
 import { threatLevel } from './ai';
@@ -183,6 +184,7 @@ export function* tickSlices(s: GameState, geo: Geo): Generator<void> {
   yield;
   mark('stepCoalitions');
   stepCoalitions(s, geo);
+  stepSpread(s, geo);
   yield;
   mark('stepMinds');
   stepMinds(s, geo, (c) => s.stats[`th:${c.id}`] ?? threatLevel(s, geo, c));

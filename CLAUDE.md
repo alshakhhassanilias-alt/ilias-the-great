@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 350, a few minutes) | `npx vitest run` |
+| Unit tests (about 360, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -64,7 +64,7 @@ Verdicts: `OK`, `CRASH`, `BROKEN INVARIANTS`, `FREEZE` (no territory changed han
 order (each `mark()` label): `stepEconomiesGen` → `stepWars` (then operations, campaigns, peace deals) → `stepArmies`
 → `stepPartisans`/occupation → `stepAIGen` (AI budgets, diplomacy every 4-8 weeks, war declarations every 12, peace and
 reinforcements every 4) → `stepAgency` (planned moves, strained ties, arms races, stand-offs) → `stepArcs` (cabinet, domestic politics, bills, legacy) → `stepCharacter` → `stepTrade` →
-`stepCoalitions` → `stepMinds` → membership, alignment, courses, stories, world events → `stepPolitics` (world) →
+`stepCoalitions` → `stepSpread` → `stepMinds` → membership, alignment, courses, stories, world events → `stepPolitics` (world) →
 rivals, doctrines, `stepIndustry`, influence → trophies → `stepUnrest` → `weekEnd`.
 
 ### Provinces and territory
@@ -138,6 +138,14 @@ end of each week. Lines about one thing share a key (`story` on the log entry, o
 much a kind of line weighs, `closeness` how near a country is to the player. For a new kind of event, pass `story` (and
 `news`, a plain sentence, if the line is written for a banner) to `logEvent`, and add its weight. Show text through
 `plainNews`.
+
+A war spreads through `spread.ts` (`stepSpread`, right after `stepCoalitions`). `s.brink` lists the outsiders being drawn in:
+`pullOf` gives the reason and the heat, `go` is the announced week of entry, and nobody enters that way without having been
+announced. Every entry goes through `enterWar` or `openRoads` (a host whose army stays at home, `host:<war>:<id>`). The other
+way in is a protector's intervention (`redlines.ts`; `mayFight` says who sends soldiers and not only weapons). `opp:<war>:<id>`
+marks whoever came for land: only they may ask for some in a separate peace. `mergeWars` joins two wars; anything new kept per
+war must be carried over there. `whoComes` is the forecast in the Declare-war box and must not change the state. Player:
+`actSway`, and the decisions in `events16.ts`.
 
 The words of a war live in `warwords.ts`. News that several countries make in the same week goes through `logJoint`
 (`log.ts`), so it is one line, not twenty; use `inText`/`namesOf` for country names inside sentences. Captures carry

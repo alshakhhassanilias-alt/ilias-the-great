@@ -24,7 +24,7 @@ import type { Country, CountryId, GameState, War } from './types';
 import { clamp } from './util';
 import { nextRand } from './rng';
 import { inText, logEvent, logJoint, namesOf, upperFirst } from './log';
-import { addRelation, capitalLost, getRelation, hasAlliance, sanctionLevel, warSideOf, warsOf } from './relations';
+import { addRelation, capitalLost, getRelation, guarantorsOf, hasAlliance, sanctionLevel, warSideOf, warsOf } from './relations';
 import { imposeSanction } from './diplomacy';
 import { strength } from './military';
 import { isMajor } from './drama';
@@ -244,12 +244,16 @@ function climb(s: GameState, w: War, x: CountryId, f: CountryId, commit: number,
     return;
   }
   // rung 3: the line is crossed (or the danger is existential): they fight
+  // far away, with no alliance to keep: it goes on sending weapons, but its soldiers stay at home (South Korea used to
+  // go to war over Azerbaijan)
+  if (!mineF && !mayFight(s, f, x)) return;
   const crossed = r.rung === 2 && (t.v >= (r.line ?? 0) + 0.12 || (t.capital && s.tick - r.tick > 4)) && r.answer !== 'halt';
   const existential = t.v >= 0.5 && r.rung >= 1;
   const halted = r.answer === 'halt' && t.v < (r.line ?? 0) + 0.2;
   if ((crossed || existential) && !halted) {
     if (mineF) {
-      if (!s.stats[`aa:${w.id}:${x}`]) { s.stats[`aa:${w.id}:${x}`] = s.tick; s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: x, aggressor: lead, war: w.id } }); }
+      // one war, one question: an answer holds for a year, whichever friend is in danger next
+      if (!Object.keys(s.stats).some((k) => k.startsWith(`aa:${w.id}:`) && (k === `aa:${w.id}:${x}` || s.tick - s.stats[k] < 52))) { s.stats[`aa:${w.id}:${x}`] = s.tick; s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: x, aggressor: lead, war: w.id } }); }
       return;
     }
     const bluffed = r.answer === 'bluff';
@@ -275,6 +279,14 @@ function climb(s: GameState, w: War, x: CountryId, f: CountryId, commit: number,
     if (mineX) cable(s, f, 'warm');
     if (mineE) cable(s, f, 'sanctions_you');
   }
+}
+
+/** Would `f` send its own soldiers for `x`? An ally, a patron, a neighbour in the same part of the world, or one of the few that can fight anywhere. */
+function mayFight(s: GameState, f: CountryId, x: CountryId): boolean {
+  if (hasAlliance(s, f, x) || patronOf(s, x)?.patron === f || guarantorsOf(s, x).includes(f)) return true;
+  const F = s.countries[f], near = (r: string) => (r === 'RU' ? 'EU' : r === 'SEA' || r === 'OC' ? 'EA' : r);
+  if (near(F.region) === near(s.countries[x].region)) return true;
+  return s.countries.filter((c) => c.alive && strength(c) > strength(F)).length < 2;
 }
 
 /** Weapons and money for the one in danger, every month; a great power also sanctions the enemy. */

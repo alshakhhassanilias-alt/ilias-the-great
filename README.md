@@ -67,6 +67,29 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 57: wars that spread
+
+* **Outsiders are drawn in, each for a reason you can see coming** (`spread.ts`): an old rival uses the moment and opens a
+  **second front**; a neighbour of a winning aggressor joins **before it is next**; friends of one side answer the
+  **great powers** that came in on the other; a strong army that cannot reach its enemy **demands passage** through a
+  weak neutral country, which opens its roads or may be marched through.
+* **It is announced.** A country about to join moves its army to the border four to eight weeks ahead. The news gives the
+  reason, the map shows from where, and the home screen puts it among the things that need you. If the reason goes
+  away, it goes home.
+* **You can act on it**: *Keep them out* or *Bring them in*, for 8 political capital and money. When the chance or the
+  road is yours, you are asked. Before you declare war you read **by name** who would probably come.
+* **Two wars against one enemy become one**, unless a peace in the small war would end the big one. A war of many
+  countries gets a new name (European War, World War).
+* **No more silly rescues**: a far country with no alliance sends weapons, not soldiers. An ally that came to help takes
+  no land for itself. Whoever came for a piece of land goes home when it has it.
+* **One war asks you once a year** to come to a friend's rescue. It used to ask again for every friend in danger (four
+  times in 36 weeks), and every no cost reputation again.
+* The phone's war panel is unchanged; the warnings, decisions and map markers are there too.
+* **Measured** on the same 12 worlds over 10 years, before and after: wars with latecomers on both sides 1 → 10;
+  latecomers for the attacker 3 → 15; the median war 54 → 24 weeks. The number of wars that draw anyone in did not rise
+  (16 → 14): the AI starts few wars a year, and mostly the same ones. In 24 wars started by hand, a rival opened a
+  second front in 8.
+
 ## Round 56: simpler screens (desktop)
 
 * **A home screen** instead of the long Overview (`Home.tsx`): at most **three things that need you**, most pressing first,

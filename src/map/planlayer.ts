@@ -145,6 +145,35 @@ export class PlanLayer {
     }
   }
 
+  /** Countries whose army stands ready to join the player's war: where they would come from, and when. */
+  brinks(ctx: CanvasRenderingContext2D, state: GameState, k: number, now: number, moving: boolean, font: string) {
+    const geo = this.geom.geo;
+    for (const w of state.wars) {
+      const mine = w.attackers.includes(state.player) ? 0 : w.defenders.includes(state.player) ? 1 : -1;
+      if (mine < 0) continue;
+      for (const b of state.brink ?? []) {
+        if (b.w !== w.id || b.go === undefined || !state.countries[b.c].alive) continue;
+        const us = b.side === mine, foe = state.countries[b.against].provinces, own = state.countries[b.c].provinces;
+        let best: [number, number] | null = null, far = Infinity;
+        for (const p of own) for (const q of geo.adj[p]) if (state.owner[q] === b.against && geo.dist(p, q) < far) { far = geo.dist(p, q); best = [p, q]; }
+        const S = geo.provinces[best ? best[0] : state.countries[b.c].capital].seed;
+        let x = S[0], y = S[1];
+        if (best && foe.length) {
+          const T = geo.provinces[best[1]].seed, d = Math.hypot(T[0] - S[0], T[1] - S[1]) || 1, l = Math.max(d, 96 / k);
+          x = T[0] - ((T[0] - S[0]) / d) * l; y = T[1] - ((T[1] - S[1]) / d) * l;
+          this.arrow(ctx, smooth([[x, y], [T[0], T[1]]]), true, 'ready', k, now, moving, us ? BRONZE : RED);
+          y += (T[1] - S[1] < 0 ? 20 : -20) / k;
+        }
+        const n = Math.max(1, b.go - state.tick), text = `${state.countries[b.c].name}: ${us ? 'joins you' : 'joins them'} in ${n} week${n === 1 ? '' : 's'}`;
+        ctx.font = `700 ${12.5 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const wd = ctx.measureText(text).width / 2 + 8 / k;
+        ctx.fillStyle = us ? 'rgba(20,34,20,0.95)' : 'rgba(58,10,5,0.95)'; ctx.strokeStyle = us ? '#a8d8a0' : '#ff9a86'; ctx.lineWidth = 1 / k;
+        ctx.beginPath(); ctx.roundRect(x - wd, y - 11 / k, wd * 2, 22 / k, 5 / k); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = us ? '#e2f5de' : '#ffe1d9'; ctx.fillText(text, x, y);
+      }
+    }
+  }
+
   private arrow(ctx: CanvasRenderingContext2D, sp: [number, number][], main: boolean, mode: PlanView['mode'], k: number, now: number, moving: boolean, tint?: string[]) {
     const col = tint ?? (main ? GOLD : BRONZE);
     const len: number[] = [0];

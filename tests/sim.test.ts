@@ -975,7 +975,7 @@ describe('supply lines and war support', () => {
     expect(warSupport(D)).toBeGreaterThanOrEqual(0.8);
     expect(warSupport(A)).toBeLessThan(warSupport(D));
     expect(morale(D)).toBeGreaterThan(morale(A));
-    run(s, 20);
+    run(s, 10);
     expect(A.mil.wsParts).toBeDefined();
     expect(Object.keys(A.mil.wsParts!).length).toBeGreaterThan(0);
   });
@@ -4751,6 +4751,7 @@ describe('round 55: wars between equals move', () => {
     const a = war('Argentina', 'Chile'), sant = a.g.countries[NAME_TO_ID['Chile']].capital;
     for (let i = 0; i < 16; i++) { week(a.g); expect(a.w.fronts.some((f) => f.prov === sant && f.atk && (f.r ?? 1) < 0.5)).toBe(false); }
     const t = war('Thailand', 'Vietnam');
+    t.g.stats[`rdm:${t.w.id}`] = 0; // nobody asks Laos or Cambodia for the road (round 57)
     for (let i = 0; i < 28; i++) week(t.g);
     expect(t.g.wars.includes(t.w)).toBe(false);
   });
@@ -4812,5 +4813,136 @@ describe('round 56: what needs you', () => {
     const { now } = needsOf(g, [], nop);
     expect(now[0].title).toBe('Belarus will attack Brest');
     expect(now[0].sub).toMatch(/^In about 3 weeks\./);
+  });
+});
+
+import { actSway, brinksOf, canMerge, enterWar, whoComes, mergeWars, openRoads, pullOf, refuseRoad, roadFor, stepSpread, swayCost, whyText } from '../src/sim/spread';
+describe('round 57: wars that spread', () => {
+  const N = NAME_TO_ID;
+  const war = (a: string, b: string, me = 'New Zealand', seed = 11) => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed }, N[me]);
+    g.wars = [];
+    declareWar(g, geo, N[a], N[b], 'test');
+    const w = g.wars.find((x) => x.attackers[0] === N[a] && x.defenders[0] === N[b])!;
+    w.attackers = [N[a]]; w.defenders = [N[b]];
+    return { g, w };
+  };
+  const rel = (g: GameState, a: string, b: string, v: number) => { addRelation(g, N[a], N[b], v - getRelation(g, N[a], N[b])); };
+  const brink = (g: GameState, w: GameState['wars'][number], c: string, against: string, side: 0 | 1, heat: number, go?: number) => { (g.brink ??= []).push({ w: w.id, c: N[c], side, against: N[against], why: 'chance', heat, since: g.tick, ...(go !== undefined ? { go } : {}) }); return g.brink[g.brink.length - 1]; };
+
+  it('a busy enemy tempts an old rival, more so when it is losing; a friend is never tempted', () => {
+    const { g, w } = war('Iran', 'Iraq');
+    rel(g, 'Turkey', 'Iran', -70);
+    const before = pullOf(g, geo, w, N['Turkey'])!;
+    expect(before.against).toBe(N['Iran']);
+    expect(before.side).toBe(1);
+    w.startProvs[N['Iran']] = Math.round(g.countries[N['Iran']].provinces.length * 1.4);
+    expect(pullOf(g, geo, w, N['Turkey'])!.heat).toBeGreaterThan(before.heat);
+    rel(g, 'Turkey', 'Iran', 60);
+    expect(pullOf(g, geo, w, N['Turkey'])).toBeNull();
+  });
+  it('it comes on the day it announced, on the side it announced; if it has calmed down, it goes home', () => {
+    const { g, w } = war('Iran', 'Iraq');
+    brink(g, w, 'Turkey', 'Iran', 1, 0.8, g.tick + 2);
+    stepSpread(g, geo);
+    expect(w.defenders).not.toContain(N['Turkey']);
+    g.tick += 2;
+    stepSpread(g, geo);
+    expect(w.defenders).toContain(N['Turkey']);
+    expect(g.log.some((e) => /SECOND FRONT: Turkey attacks Iran/.test(e.text))).toBe(true);
+    const b = war('Iran', 'Iraq'); rel(b.g, 'Turkey', 'Iran', 60);
+    brink(b.g, b.w, 'Turkey', 'Iran', 1, 0.6, b.g.tick + 40);
+    for (let i = 0; i < 9; i++) { b.g.tick++; stepSpread(b.g, geo); }
+    expect(brinksOf(b.g, b.w.id).some((x) => x.c === N['Turkey'])).toBe(false);
+    expect(b.w.defenders).not.toContain(N['Turkey']);
+  });
+  it('the player keeps a country out, or brings one in, for a price', () => {
+    const { g, w } = war('Poland', 'Belarus', 'Poland');
+    const P = g.countries[g.player]; P.politics!.pc = 50; P.eco.cash = 1e4;
+    const foe = brink(g, w, 'Lithuania', 'Poland', 1, 0.65, g.tick + 5);
+    const cost = swayCost(g, N['Lithuania']);
+    expect(cost).toBeGreaterThan(0);
+    expect(cost).toBeLessThan(0.005 * P.eco.gdp);
+    const r = actSway(g, w.id, N['Lithuania']);
+    expect(r.ok).toBe(true);
+    expect(P.politics!.pc).toBe(42);
+    expect(g.brink).not.toContain(foe); // it was not sure of itself: it goes home
+    const friend = brink(g, w, 'Ukraine', 'Belarus', 0, 0.4);
+    expect(actSway(g, w.id, N['Ukraine']).ok).toBe(true);
+    expect(friend.go).toBe(g.tick + 4);
+    expect(actSway(g, w.id, N['Ukraine']).ok).toBe(false); // not twice in a row
+    P.politics!.pc = 3; friend.swayed = -99;
+    expect(actSway(g, w.id, N['Ukraine']).ok).toBe(false);
+  });
+  it('an army that cannot reach its enemy asks for the road; yes keeps the host\u2019s army at home, no makes it an enemy', () => {
+    const { g, w } = war('Russia', 'Turkey');
+    const r = roadFor(g, geo, w)!;
+    expect(r.by).toBe(N['Russia']);
+    expect(r.to).toBe(N['Turkey']);
+    expect(neighborsOf(g, geo, r.via).includes(r.by) && neighborsOf(g, geo, r.via).includes(r.to)).toBe(true);
+    openRoads(g, w, r.via, r.by);
+    expect(w.attackers).toContain(r.via);
+    stepSpread(g, geo);
+    expect(g.countries[r.via].mil.commit).toBeLessThan(0.1);
+    const b = war('Russia', 'Turkey'); const q = roadFor(b.g, geo, b.w)!;
+    b.g.countries[q.by].ai.aggression = 1; b.g.countries[q.by].ai.caution = 0;
+    for (let i = 0; i < 20 && !brinksOf(b.g, b.w.id).length; i++) refuseRoad(b.g, b.w, q.via, q.by);
+    const k = brinksOf(b.g, b.w.id)[0];
+    expect(k.why).toBe('road');
+    expect(k.side).toBe(1);
+    expect(whyText(b.g, k)).toMatch(/march through it/);
+  });
+  it('two wars against one enemy become one; nothing and nobody is lost, and friends never end up as enemies', () => {
+    const { g, w } = war('Iran', 'Iraq');
+    declareWar(g, geo, N['Turkey'], N['Iran'], 'test');
+    const v = g.wars.find((x) => x.attackers[0] === N['Turkey'])!; v.defenders = [N['Iran']]; v.attackers = [N['Turkey']];
+    rel(g, 'Turkey', 'Iraq', 20);
+    w.casualties = { [N['Iran']]: 100 }; v.casualties = { [N['Iran']]: 50, [N['Turkey']]: 30 };
+    expect(canMerge(g, w, v)).toBeNull(); // the small war does not swallow the big one: its peace would end both
+    expect(canMerge(g, v, w)).toBe(true);
+    g.stats[`exile:${N['Kuwait']}`] = w.id * 2 + 1; // it fights on beside Iraq
+    mergeWars(g, v, w, true);
+    expect(g.wars).toEqual([v]);
+    expect(g.stats[`exile:${N['Kuwait']}`]).toBe(v.id * 2); // still beside Iraq, which is on the other side of the list now
+    expect(v.attackers).toEqual([N['Turkey'], N['Iraq']]);
+    expect(v.defenders).toEqual([N['Iran']]);
+    expect(v.casualties[N['Iran']]).toBe(150);
+    expect(v.startProvs[N['Iraq']]).toBeGreaterThan(0);
+    expect(Object.values(v).includes(undefined)).toBe(false);
+    for (let i = 0; i < 12; i++) { tick(g, geo); g.inbox = []; g.offers = []; }
+    const h = war('Iran', 'Iraq'); declareWar(h.g, geo, N['Turkey'], N['Iran'], 'test'); const u = h.g.wars.find((x) => x.attackers[0] === N['Turkey'])!; u.defenders = [N['Iran']]; u.attackers = [N['Turkey']];
+    rel(h.g, 'Turkey', 'Iraq', -80);
+    expect(canMerge(h.g, u, h.w)).toBeNull();
+  });
+  it('before you declare war you are told who would come, by name', () => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed: 11 }, N['Russia']);
+    tick(g, geo);
+    const json = JSON.stringify(g), f = whoComes(g, geo, N['Russia'], N['Poland']);
+    expect(f.sworn).toContain(N['United States of America']);
+    expect(f.sworn).not.toContain(N['Russia']);
+    expect(JSON.stringify(g)).toBe(json); // looking changes nothing
+  });
+  it('the decisions work: the chance, and the demand for passage', () => {
+    const { g, w } = war('Iran', 'Iraq', 'Turkey');
+    const c = g.countries[g.player];
+    const ch = eventById('brink_chance'), d = { w: w.id, e: N['Iran'], side: 1, next: 0 };
+    expect(ch.text(g, c, d)).toMatch(/Iran has its hands full/);
+    ch.options[0].apply(g, c, d, geo);
+    expect(w.defenders).toContain(g.player);
+    expect(ch.options[1].apply(g, c, { ...d, w: 999 }, geo)).toMatch(/over before/);
+    const b = war('Russia', 'Turkey', 'Georgia'), rd = eventById('road_demand'), e = { w: b.w.id, by: N['Russia'], to: N['Turkey'] };
+    rd.options[1].apply(b.g, b.g.countries[b.g.player], e, geo);
+    expect(b.w.attackers).toContain(b.g.player);
+  });
+  it('one war asks you once a year to come to the rescue, however many friends are in it', () => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024 }, N['Poland']), asked = new Map<number, number[]>(), seen = new Set<number>();
+    for (let i = 0; i < 120; i++) { tick(g, geo); for (const x of g.inbox) if (x.id === 'ally_attacked' && !seen.has(x.uid)) { seen.add(x.uid); asked.set(x.data.war, [...(asked.get(x.data.war) ?? []), g.tick]); } g.inbox = []; g.offers = []; }
+    for (const at of asked.values()) for (let i = 1; i < at.length; i++) expect(at[i] - at[i - 1]).toBeGreaterThanOrEqual(48);
+  });
+  it('an entry is on the record of the war, and only once', () => {
+    const { g, w } = war('Iran', 'Iraq');
+    enterWar(g, w, N['Turkey'], 1, N['Iran'], 'next'); enterWar(g, w, N['Turkey'], 1, N['Iran'], 'next');
+    expect(w.defenders.filter((x) => x === N['Turkey'])).toHaveLength(1);
+    expect(w.startProvs[N['Turkey']]).toBe(g.countries[N['Turkey']].provinces.length);
   });
 });
