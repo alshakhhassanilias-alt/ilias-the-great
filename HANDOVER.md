@@ -37,6 +37,14 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - **After every round of work: build, commit, push** to the working branch, and **give both links** above (the mirror
   link and the GitHub file link). Rebuild with `npm run build && python3 scripts/make-single-file.py`; the single file
   `play/world-order.html` is committed.
+- **The main version is the hosted page with the live AI** (the owner asked for this after round 51):
+  https://claude.ai/artifact/XaSBmg4XxawyjYXcc1DktG (slug `f79d39b6-c139-43a4-b1ac-b84f1855c829`). After every round,
+  publish `dist-page/` to it (written by `scripts/make-single-file.py`: `index.html` and `music/*.mp3`; send the music only
+  if it changed) and give this link first. It declares the capabilities `sample` (the AI, on the owner's plan)
+  and `downloads` (exporting saves). **The AI works for the owner only:** the host's help pages say parts that use the AI
+  do not work for people who open a shared link or were invited by email; they get the built-in brains. A public AI would
+  need the players' own API keys, or a server with a key the owner pays for. Only the owner can share the page; if it has
+  been shared, a republish must state who it is shared with, and the owner may have to move the shared version forward.
 - **Do not change the mobile layout** ("dont touch th mobile version"): new components and features are fine on phones,
   but do not rearrange the existing phone layout.
 - **Commit message trailers:** end commit messages with the attribution lines the session's system reminder gives (for
@@ -85,8 +93,8 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   defends it, `war.ts` `defTroops`; the player draws the front, main attack and timing); 4 simple to play (one main
   screen, at most three things that need you); 5 feels real (leader art, no emoji icons, real-sounding news, about 50
   items a year that matter; it is 350-400 now).
-- **The live AI** works only in the private page version (publish `play/world-order.html` as an artifact with the
-  `sample` capability). The public play link has no AI and uses the built-in brains.
+- **The live AI** works only on the hosted page (section 3). The mirror link and the file have no AI and use the
+  built-in brains.
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **51** Countries act on their own, stand-offs, typed orders, calls, jump ahead, the live AI layer, worn fronts.

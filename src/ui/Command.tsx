@@ -18,7 +18,7 @@ import { Emblem } from './art/Emblem';
 import type { CountryId } from '../sim/types';
 
 const LIVE = () => (ai.state === 'on' ? 'Live AI' : ai.state === 'checking' ? 'Looking for the AI…' : 'Built-in brains');
-const LIVE_TIP = () => (ai.state === 'on' ? 'Orders, calls and jumps ahead are read by the AI in your own account. Each one uses some of your plan.' : ai.state === 'checking' ? 'Checking whether this page may use your AI.' : 'No live AI on this page. The game’s own leaders answer, and simple orders are understood.');
+const LIVE_TIP = () => (ai.state === 'on' ? 'Orders, calls and jumps ahead are read by the AI in your own account. Each one uses some of your plan.' : ai.state === 'checking' ? 'Checking whether this page may use your AI.' : 'claude' in globalThis ? 'The live AI works only for the owner of this page. The game’s own leaders answer, and simple orders are understood.' : 'No live AI on this page. The game’s own leaders answer, and simple orders are understood.');
 const clean = (t: string) => t.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{1F1E6}-\u{1F1FF}]/gu, '').replace(/\s+/g, ' ').trim();
 
 function Waiting({ what }: { what: string }) {

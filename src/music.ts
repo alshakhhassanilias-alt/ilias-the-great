@@ -28,6 +28,8 @@ const MOOD_HOLD = 12000;
 const MIN_PLAY = 25000;
 /** where the files are: next to the game, or (in the single-file build) wherever WO_MUSIC_BASE points */
 const BASE = (typeof window !== 'undefined' && (window as { WO_MUSIC_BASE?: string }).WO_MUSIC_BASE) || 'music/';
+/** the hosted page carries the tracks as MP3 (WO_MUSIC_EXT = '.mp3'): that plays everywhere, iPhones included */
+const EXT = (typeof window !== 'undefined' && (window as { WO_MUSIC_EXT?: string }).WO_MUSIC_EXT) || '';
 
 /**
  * The player keeps one track going at all times while music is on: a watchdog checks every second and starts the
@@ -103,7 +105,7 @@ class Music {
     if (!this.enabled() || !this.unlocked) return;
     const tr = this.pick();
     if (!tr) { this.stop(); return; }
-    const el = new Audio(`${BASE}${tr.file}`);
+    const el = new Audio(`${BASE}${EXT ? tr.file.replace(/\.ogg$/, EXT) : tr.file}`);
     el.preload = 'auto';
     el.volume = 0;
     el.addEventListener('error', () => { this.broken.add(tr.file); if (this.broken.size >= TRACKS.length) this.broken.clear(); });

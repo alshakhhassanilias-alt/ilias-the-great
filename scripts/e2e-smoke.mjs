@@ -146,13 +146,24 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.evaluate(() => window.__store.openInbox(null));
   await pg.evaluate(() => { const s = window.__store.state; const R = window.__renderer; const b = R.geom.focusBox(s, s.player); R.focusBox([b[0], b[1], b[2] + 12, b[3]], 0, 440, false); });
   await sleep(900);
-  const hits = await pg.evaluate(() => window.__renderer.battleHits);
-  if (hits.length) {
-    const mapBox = await pg.locator('.map-wrap').boundingBox();
-    // click a marker that no panel covers (the decision tray sits over the bottom-left of the map)
-    const free = await pg.evaluate(({ hs, bx, by }) => hs.find((h) => document.elementFromPoint(bx + h.x, by + h.y)?.classList.contains('map-canvas')) ?? hs[0], { hs: hits, bx: mapBox.x, by: mapBox.y });
-    await pg.mouse.click(mapBox.x + free.x, mapBox.y + free.y);
-    await sleep(300);
+  // a war scene may still be moving the camera, or this war's fronts may be off the screen: look at a real front, and wait
+  // until the markers stand still before clicking one that no panel covers (the decision tray sits over the bottom-left)
+  let hits = [];
+  for (let a = 0; a < 4 && !(await pg.locator('.battle-card').count()); a++) {
+    await pg.evaluate((n) => {
+      const st = window.__store, s = st.state, R = window.__renderer; st.closeCine(); st.closeSplash();
+      const fr = s.wars.flatMap((w) => w.fronts), f = fr[n % Math.max(1, fr.length)];
+      if (n > 0 && f) { const [x, y] = st.geo.provinces[f.prov].seed; R.focusBox([x - 14, y - 10, x + 14, y + 10], 0, 440, false); }
+    }, a);
+    let free = null;
+    for (let k = 0, last = ''; k < 12; k++) {
+      await sleep(250);
+      hits = await pg.evaluate(() => window.__renderer.battleHits);
+      const box = await pg.locator('.map-wrap').boundingBox();
+      free = await pg.evaluate(({ hs, bx, by }) => { const h = hs.find((q) => document.elementFromPoint(bx + q.x, by + q.y)?.classList.contains('map-canvas')); return h ? { x: bx + h.x, y: by + h.y } : null; }, { hs: hits, bx: box.x, by: box.y });
+      const now = JSON.stringify(free); if (free && now === last) break; last = now;
+    }
+    if (free) { await pg.mouse.click(free.x, free.y); await sleep(300); }
   }
   check('clicking a battle opens the battle report', hits.length > 0 && (await pg.locator('.battle-card').count()) === 1, `(${hits.length} battles)`);
   if (await pg.locator('.battle-card .x').count()) await pg.click('.battle-card .x');

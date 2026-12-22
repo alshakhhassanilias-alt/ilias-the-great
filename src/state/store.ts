@@ -22,6 +22,7 @@ import { prefs, setPrefs } from '../prefs';
 import { dateLabel } from '../sim/tick';
 import { thrillOf, type Cine, type Jolt } from '../thrill';
 import { ai, aiOn, connectAi } from '../ai/bridge';
+import { saveFile } from '../saveFile';
 import { askOrder, askSeason, askTalk } from '../ai/brief';
 import { applyAct, applyFx, inOffice, noteOrder, noteTalk, plainAnswer, readOrder, takeAnswer, type Done } from '../sim/will';
 import { headlines, markOf, type Mark } from '../sim/digest';
@@ -747,11 +748,7 @@ class Store {
     if (!this.state) return;
     this.flushTick();
     const blob = new Blob([serialize(this.state)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `world-order-${this.state.countries[this.state.player].iso3}-${this.state.tick}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    void saveFile(blob, `world-order-${this.state.countries[this.state.player].iso3}-${this.state.tick}.json`).then((r) => { if (r === 'no') this.toast('This page cannot hand out files. Your game is still saved here in the browser.', 'info'); });
   }
   importText(text: string) {
     try {

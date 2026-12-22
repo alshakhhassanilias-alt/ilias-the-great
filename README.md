@@ -11,6 +11,11 @@ negotiate peace — in a living world where ~190 AI-controlled countries develop
   provinces (with their population and output) and the national borders are re-drawn live.
 * **Runs locally.** React + TypeScript + Vite, a canvas map, no backend, no API keys, no costs.
 
+## The hosted page with the live AI (the owner's main version)
+**https://claude.ai/artifact/XaSBmg4XxawyjYXcc1DktG** — private. The AI that reads your orders and speaks for the other
+leaders works there for the owner only, on the owner's own AI plan. If the page is shared by link, visitors get the whole
+game with its built-in leaders, but not the AI: the host switches that off for everyone else.
+
 ## Play without installing anything
 Download **`play/world-order.html`** (single file, about 8 MB) and double-click it. It runs offline in any modern browser (Chrome, Edge, Firefox, Safari, phone browsers too). Saves go to that browser's storage. The music streams from this repository when you are online; offline the game plays without it.
 

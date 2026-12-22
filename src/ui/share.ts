@@ -2,6 +2,8 @@
  * A result card you can share: drawn as an SVG (no external images, no fonts to download), turned into a PNG, then
  * handed to the system share sheet (phones) or downloaded (desktops).
  */
+import { saveFile } from '../saveFile';
+
 export interface CardSpec { kicker: string; title: string; big: string; stars?: number; lines: string[]; foot: string; color?: string; won?: boolean }
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -48,10 +50,6 @@ export async function shareCard(c: CardSpec, name: string, text: string): Promis
     const file = new File([blob], `${name}.png`, { type: 'image/png' });
     const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean };
     if (nav.share && nav.canShare?.({ files: [file] })) { await nav.share({ files: [file], text, title: 'World Order' }); return 'shared'; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `${name}.png`;
-    document.body.appendChild(a); a.click(); a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    return 'saved';
+    return (await saveFile(blob, `${name}.png`)) === 'saved' ? 'saved' : 'failed';
   } catch { return 'failed'; }
 }
