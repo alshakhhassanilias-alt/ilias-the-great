@@ -25,7 +25,7 @@ import { playerWars } from '../../sim/warmode';
 import { SCHEMES, actAnswerScheme } from '../../sim/rivals';
 import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
 
-type Tone = 'urgent' | 'deadline' | 'promise' | 'goal' | 'idle' | 'chance';
+type Tone = 'urgent' | 'decision' | 'offer' | 'deadline' | 'promise' | 'goal' | 'idle' | 'chance';
 interface Act { label: string; price?: string; run?: (s: GameState, geo: Geo) => ActionResult; tab?: Tab; open?: () => void; note?: string }
 export interface DeskItem { key: string; tone: Tone; icon: string; title: string; sub?: string; p?: number; act?: Act; badge?: string }
 
@@ -101,21 +101,20 @@ export function deskItems(s: GameState, c: Country, geo: Geo, opts: { missionSho
   return out;
 }
 
-const TONE_LABEL: Record<Tone, string> = { urgent: 'Urgent', deadline: 'Deadline', promise: 'Promise', goal: 'Objective', idle: 'Idle', chance: 'Opportunity' };
+const TONE_LABEL: Record<Tone, string> = { urgent: 'Urgent', decision: 'Decision', offer: 'Offer', deadline: 'Deadline', promise: 'Promise', goal: 'Objective', idle: 'Idle', chance: 'Opportunity' };
 
 let deskCache: { key: string; s: GameState; items: DeskItem[] } | null = null;
-export function DeskSection() {
-  const s = store.state!;
-  const geo = store.geo;
-  const c = s.countries[s.player];
-  const [all, setAll] = useState(false);
+export function deskNow(): DeskItem[] {
+  const s = store.state!, c = s.countries[s.player];
   // the desk is costly to build (the advisor, law forecasts): once a week, and again after anything you do
   const key = `${s.tick}|${store.actSeq}|${s.player}|${c.focus ?? ''}|${s.plan?.pending ? 1 : 0}`;
-  if (deskCache?.key !== key || deskCache.s !== s) deskCache = { key, s, items: deskItems(s, c, geo, { missionShown: true }) };
-  const items = deskCache.items;
-  if (!items.length) return null;
-  const shown = all ? items : items.slice(0, 5);
-  const F = focusById(c.focus);
+  if (deskCache?.key !== key || deskCache.s !== s) deskCache = { key, s, items: deskItems(s, c, store.geo, { missionShown: true }) };
+  return deskCache.items;
+}
+
+/** One line of the desk: what it is, and the one button that does it. */
+export function DeskRow({ it }: { it: DeskItem }) {
+  const s = store.state!, geo = store.geo;
   const doIt = (a: Act, ev?: { clientX: number; clientY: number; currentTarget: EventTarget }) => {
     const el = ev?.currentTarget as HTMLElement | undefined;
     const box = el?.getBoundingClientRect();
@@ -129,24 +128,35 @@ export function DeskSection() {
     else if (a.tab) { store.deskActs++; store.select(s.player, null, false); store.setTab(a.tab); }
   };
   return (
+    <div className={`desk-item t-${it.tone}`}>
+      <span className="desk-ic" aria-hidden="true"><Glyph name={it.icon} size={19} /></span>
+      <div className="desk-txt">
+        <div className="desk-kind">{TONE_LABEL[it.tone]}{it.badge ? <em>{it.badge}</em> : null}</div>
+        <div className="desk-title">{it.title}</div>
+        {it.sub && <div className="desk-sub">{it.sub}</div>}
+        {it.p !== undefined && <div className="desk-bar"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, it.p)) * 100)}%` }} /></div>}
+      </div>
+      {it.act && (it.act.note && !it.act.run && !it.act.tab ? <div className="desk-note">{it.act.note}</div> : (
+        <button className="desk-do" title={it.act.note} onClick={(e) => doIt(it.act!, e)}>
+          <b>{it.act.label}</b>{it.act.price ? <small>{it.act.price}</small> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The phone's desk (the desktop has the shorter list of Home.tsx). */
+export function DeskSection() {
+  const s = store.state!;
+  const [all, setAll] = useState(false);
+  const items = deskNow();
+  if (!items.length) return null;
+  const shown = all ? items : items.slice(0, 5);
+  const F = focusById(s.countries[s.player].focus);
+  return (
     <Section title="Your desk" hint={`${items.length} thing${items.length === 1 ? '' : 's'} want you${F ? ` · ${F.name}` : ''}`}>
       <div className="desk">
-        {shown.map((it) => (
-          <div key={it.key} className={`desk-item t-${it.tone}`}>
-            <span className="desk-ic" aria-hidden="true"><Glyph name={it.icon} size={19} /></span>
-            <div className="desk-txt">
-              <div className="desk-kind">{TONE_LABEL[it.tone]}{it.badge ? <em>{it.badge}</em> : null}</div>
-              <div className="desk-title">{it.title}</div>
-              {it.sub && <div className="desk-sub">{it.sub}</div>}
-              {it.p !== undefined && <div className="desk-bar"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, it.p)) * 100)}%` }} /></div>}
-            </div>
-            {it.act && (it.act.note && !it.act.run && !it.act.tab ? <div className="desk-note">{it.act.note}</div> : (
-              <button className="desk-do" title={it.act.note} onClick={(e) => doIt(it.act!, e)}>
-                <b>{it.act.label}</b>{it.act.price ? <small>{it.act.price}</small> : null}
-              </button>
-            ))}
-          </div>
-        ))}
+        {shown.map((it) => <DeskRow key={it.key} it={it} />)}
       </div>
       {items.length > 5 && <button className="linkbtn desk-more" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${items.length}`}</button>}
     </Section>

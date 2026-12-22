@@ -25,6 +25,9 @@ import { traitsText } from '../sim/leaders';
 import { adviceOf, presenterOf, roleTitle } from '../sim/cabinet';
 import { placeLabel } from '../sim/places';
 import { storyChip } from '../sim/story';
+import { isDesk } from './desk';
+import { waiting } from './needs';
+import { Glyph } from './art/Glyphs';
 import type { GameState, InboxItem } from '../sim/types';
 
 const DOMESTIC = new Set(['strike', 'disaster', 'quake', 'flood', 'refugees', 'separatists', 'pandemic', 'housing', 'harvest', 'famine', 'oil_province', 'deposit', 'mutiny', 'cyber_blackout', 'olympics', 'world_cup', 'bank_run', 'brain_drain', 'investment', 'tech_giant', 'free_zone', 'coup_plot', 'coup', 'scandal', 'pension', 'green_transition']);
@@ -112,7 +115,8 @@ export function NotesColumn() {
   const s = store.state!;
   const [all, setAll] = useState(false);
   const cards: { key: string; el: ReactElement }[] = [
-    ...s.offers.map((o) => ({ key: `o${o.id}`, el: <OfferCard o={o} /> })),
+    // an offer waits in the home screen's list and opens here when you read it
+    ...s.offers.filter((o) => o.id === store.offerOpen).map((o) => ({ key: `o${o.id}`, el: <div className="offer-read"><button className="x" aria-label="Decide later" onClick={() => { store.offerOpen = null; store.notify(); }}>×</button><OfferCard o={o} /></div> })),
     ...(voiceNow(s) ? [{ key: 'voices', el: <VoicesCard /> }] : []),
     ...(rippleNow(s) ? [{ key: 'ripple', el: <RippleCard /> }] : []),
     ...(reviewNow(s) ? [{ key: 'review', el: <YearReview /> }] : []),
@@ -229,6 +233,16 @@ export function MapModes() {
     blocs: ['linear-gradient(90deg,#c8503c,#c89a3c,#4aa86a,#3c8cc8,#8a5cc8)', 'each colour = one alliance bloc', 'grey = non-aligned'],
   };
   const g = gradients[store.mapMode];
+  const [open, setOpen] = useState(false);
+  if (isDesk()) return (
+    <>
+      <div className="mm-pick" onMouseLeave={() => setOpen(false)}>
+        <button className="mm-now" aria-expanded={open} aria-label="Choose the map" onClick={() => setOpen(!open)}><Glyph name="globe" size={15} />{modes.find((m) => m.v === store.mapMode)!.label} map</button>
+        {open && <div className="mm-list" role="group" aria-label="Map mode">{modes.map((m) => <button key={m.v} className={store.mapMode === m.v ? 'on' : ''} onClick={() => { store.setMapMode(m.v); setOpen(false); }}>{m.label}</button>)}</div>}
+      </div>
+      {g && <div className="legend"><div className="ramp" style={{ background: g[0] }} /><div className="ends"><span>{g[1]}</span><span>{g[2]}</span></div></div>}
+    </>
+  );
   return (
     <>
       <div className="mapmodes-top" role="group" aria-label="Map mode">
@@ -261,13 +275,23 @@ function optionFunding(c: Country, hint: string) {
   return d ? `adds ${fmtM((Number(d[1]) / 100) * c.eco.gdp)} to debt (${pct((c.eco.debt + (Number(d[1]) / 100) * c.eco.gdp) / c.eco.gdp)} of GDP), with interest every year` : null;
 }
 
-/** Decisions wait here, most urgent first. While one is open the clock holds (unless switched off in the menu). */
+/** Desktop, away from the home screen: how many decisions and offers wait there. */
+function WaitingPill({ s }: { s: GameState }) {
+  const n = waiting(s);
+  if (!n || store.inboxOpen !== null || (store.selected === s.player && store.tab === 'overview')) return null;
+  const last = s.inbox.some((x) => x.urgent || x.expires - s.tick <= 4);
+  return <button className={`waiting-pill ${last ? 'hot' : ''}`} onClick={() => { store.select(s.player, null, false); store.setTab('overview'); }}>{n === 1 ? '1 thing needs' : `${n} things need`} your answer</button>;
+}
+
+/** Decisions wait here, most urgent first (desktop: in the home screen's list; only the one you read opens here). While one is open the clock holds (unless switched off in the menu). */
 export function InboxTray() {
   useStore();
-  const s = store.state;
-  if (!s || !s.inbox.length) return null;
+  const s = store.state, desk = isDesk();
+  if (!s) return null;
+  if (desk && !s.inbox.some((x) => x.uid === store.inboxOpen)) return <WaitingPill s={s} />;
+  if (!s.inbox.length) return null;
   const c = s.countries[s.player];
-  const items = [...s.inbox].sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
+  const items = [...s.inbox].filter((x) => !desk || x.uid === store.inboxOpen).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
   return (
     <div className="inbox" role="region" aria-label="Decisions waiting">
       {items.length > 1 && <div className="inbox-head">{items.length} decisions waiting · most urgent first</div>}

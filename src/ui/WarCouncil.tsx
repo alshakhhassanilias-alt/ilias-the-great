@@ -5,6 +5,7 @@
  *   - the war strip over the map for as long as you are at war;
  *   - the war panel at the top of the Overview: the phase, the numbers, mobilisation and strategy, the war room.
  */
+import { isDesk } from './desk';
 import { PlanStripButton } from './WarPlan';
 import { OP_KIND, activeOp } from '../sim/operations';
 import { useEffect, useState } from 'react';
@@ -138,6 +139,8 @@ export function WarStrip() {
   useStore();
   const s = store.state;
   if (!s || store.preview) return null;
+  // (the desktop's home screen and Military tab have the war at the top: not twice)
+  if (isDesk() && store.selected === s.player && (store.tab === 'overview' || store.tab === 'military')) return null;
   const mw = mainWar(s);
   if (!mw) return null;
   const { w, x } = mw;
@@ -181,6 +184,30 @@ function Reactions({ s, w }: { s: GameState; w: War }) {
       {row(us, 'For us')}
       {row(them, 'For them')}
     </div>
+  );
+}
+
+/** The war in one card (the desktop's home screen): how it goes, what it costs, and the two ways on. The rest is in the Military tab. */
+export function WarBrief() {
+  const s = store.state!, mw = mainWar(s);
+  if (!mw) return null;
+  const { w, x } = mw, c = s.countries[s.player], foes = sides(s, w).theirs, E = s.countries[foes[0]], sc = warScore(s, w, s.player), ws = warSupport(c);
+  // what the map says comes before what the score says
+  const taken = c.provinces.filter((p) => s.core[p] !== c.id && foes.includes(s.core[p])).length, fallen = foes.reduce((t, f) => t + s.countries[f].provinces.filter((p) => s.core[p] === c.id).length, 0);
+  const say = sc > 0.15 ? 'You are winning.' : sc < -0.15 ? 'You are losing.' : taken > fallen ? 'You are gaining ground.' : fallen > taken ? 'You are losing ground.' : 'Neither side is winning.';
+  const regions = (n: number) => `${n} region${n === 1 ? '' : 's'}`, theirs = foes.reduce((t, f) => t + (w.casualties[f] ?? 0), 0);
+  return (
+    <section className="section war-brief">
+      <h3>{w.name}<small>week {s.tick - w.start + 1}</small></h3>
+      <div className={`war-panel t${x.tier}`}>
+        <p><b className={/winning\.$|gaining/.test(say) && !/^Neither/.test(say) ? 'good' : /losing/.test(say) ? 'bad' : ''}>{say}</b> {fallen > 0 ? `They hold ${regions(fallen)} of your country. ` : ''}{taken > 0 ? `You hold ${regions(taken)} of theirs. ` : ''}Losses: {big(w.casualties[c.id] ?? 0)} of your soldiers, {big(theirs)} of theirs. {ws < 0.35 ? <span className="bad">Only {Math.round(ws * 100)}% at home still back the war.</span> : `${Math.round(ws * 100)}% at home back the war.`}</p>
+        <div className="wp-acts">
+          <button className="btn primary" onClick={() => store.openWarRoom(w.id)}>War room</button>
+          <button className="btn" onClick={() => store.openWarPlan()}>Plan the war</button>
+          {E && <button className="btn" onClick={() => store.openPeace(E.id)}>Offer peace</button>}
+        </div>
+      </div>
+    </section>
   );
 }
 

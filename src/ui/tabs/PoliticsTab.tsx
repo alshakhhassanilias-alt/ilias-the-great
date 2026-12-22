@@ -1,3 +1,4 @@
+import { isDesk } from '../desk';
 import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
 import { useState, type ReactElement } from 'react';
 import { store } from '../../state/store';
@@ -82,7 +83,7 @@ export function PoliticsTab() {
         </Section>
       )}
 
-      <Section title="The factions" hint="their mood drives stability, approval and your elections">
+      <Section quiet="factions" title="The factions" hint={isDesk() ? `${P.factions.filter((f) => f.mood < 40).length || 'none'} unhappy` : 'their mood drives stability, approval and your elections'}>
         {P.unrest && s.tick < P.unrest.until && <div className="card hot" style={{ marginBottom: 8 }}><b>🔥 {factionMeta(P.unrest.f).name}: {REVOLT[P.unrest.f]}</b><div className="faint" style={{ fontSize: 12 }}>Until {dateLabel(P.unrest.until)}. It costs you every week.</div></div>}
         <div className="factions">
           {ORDER.map((id) => {
@@ -109,12 +110,12 @@ export function PoliticsTab() {
         </div>
       </Section>
 
-      <Section fold="parliament" title={c.gov === 'D' ? 'Parliament' : c.gov === 'F' ? 'Parliament (managed)' : 'The council'} hint={law ? `${law.title}: ${fc!.mode === 'decree' ? 'by decree' : `${Math.round(fc!.yes * 100)}% expected yes`}` : 'seats by faction'}>
+      <Section fold="parliament" quiet="parliament" title={c.gov === 'D' ? 'Parliament' : c.gov === 'F' ? 'Parliament (managed)' : 'The council'} hint={law ? `${law.title}: ${fc!.mode === 'decree' ? 'by decree' : `${Math.round(fc!.yes * 100)}% expected yes`}` : 'seats by faction'}>
         <Hemicycle c={c} yesBy={fc && fc.mode !== 'decree' ? Object.fromEntries(fc.by.map((b) => [b.id, b.p + (fc.yes - fc.by.reduce((t, x) => t + (x.seats / 100) * x.p, 0))])) : undefined} />
         <div className="hemi-legend">{ORDER.map((id) => <span key={id}><i style={{ background: factionMeta(id).color }} />{factionMeta(id).short}</span>)}</div>
       </Section>
 
-      <Section fold="laws" title="Laws" hint={`${P.laws.length} in force`}>
+      <Section fold="laws" quiet="laws" title="Laws" hint={`${P.laws.length} in force`}>
         {bill && (() => { const h = headcount(s, bill); const L = lawById(bill.law)!; return (
           <button className={`card bill-card ${h.yes >= h.need ? 'ahead' : 'behind'}`} onClick={() => store.openDrawer('bill')}>
             <b>{L.icon} The {L.title} is before {chamberName(bill)}</b>

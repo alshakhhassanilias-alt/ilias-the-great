@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isDesk } from '../desk';
 import { store } from '../../state/store';
 import { Meter, Section } from '../widgets';
 import { activeGoals, goalById } from '../../sim/goals';
@@ -36,15 +37,15 @@ export function GoalsTab() {
   const checks = level === 'none' ? [] : countryChecks(s, c, geo);
   const top = level === 'limited' ? topPriority(checks) : null;
   const [showDone, setShowDone] = useState(false);
+  const desk = isDesk();
+  // the nation's long-term direction, in one place: its path, its doctrines and its character (desktop: folded, below what to do now)
+  const long = <><NationPath /><DoctrinesSection /><CharacterSection c={c} /></>;
   return (
     <>
       <ScenarioPanel />
       <GreatPanel />
       <StorylinePanel />
-      <NationPath />
-      {/* the nation's long-term direction, in one place: its path (above), its doctrines and its character */}
-      <DoctrinesSection />
-      <CharacterSection c={c} />
+      {!desk && long}
       <div className={`guide-level ${level}`}>
         {level === 'full' && <><b>Guides: full</b> (Easy). Tips and one-tap fixes for everything below.</>}
         {level === 'limited' && <><b>Guides: limited</b> (Normal). Status lights and one top priority; the rest is up to you.</>}
@@ -74,7 +75,7 @@ export function GoalsTab() {
       </Section>
 
       {level !== 'none' && (
-        <Section title="Country check-up" hint={level === 'full' ? 'what to fix, and how' : 'status at a glance'}>
+        <Section quiet="checkup" title="Country check-up" hint={level === 'full' ? 'what to fix, and how' : 'status at a glance'}>
           {top && (
             <div className="card top-priority">
               <div className="why-title">Top priority</div>
@@ -104,7 +105,8 @@ export function GoalsTab() {
         </Section>
       )}
 
-      <Section title="Completed" hint={`${done.length}`}>
+      {desk && long}
+      <Section quiet="completed" title="Completed" hint={`${done.length}`}>
         <button className="linkbtn" onClick={() => setShowDone(!showDone)}>{showDone ? 'Hide' : 'Show'} completed objectives</button>
         {showDone && (
           <div className="card" style={{ marginTop: 6 }}>

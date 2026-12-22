@@ -110,7 +110,7 @@ export function EconomyTab({ id }: { id: number }) {
 
       {mine && !delegated && (
         <>
-          <Section fold="taxes" title="Taxes" hint="immediate effect on revenue">
+          <Section fold="taxes" quiet="taxes" title="Taxes" hint="immediate effect on revenue">
             <div className="card">
               <Slider label="Income tax" value={c.budget.taxIncome} min={BUDGET_LIMITS.taxIncome[0]} max={BUDGET_LIMITS.taxIncome[1]} step={0.005} format={fmtPct} onChange={(v) => set('taxIncome', v)}
                 hint={`Yields ≈ ${fmtMoney(0.5 * c.budget.taxIncome * e.collection * e.gdp)}/yr. Above ~30% it discourages work.`} />
@@ -123,7 +123,7 @@ export function EconomyTab({ id }: { id: number }) {
             </div>
           </Section>
 
-          <Section fold="spending" title="Government spending" hint="% of GDP">
+          <Section fold="spending" quiet="spending" title="Government spending" hint="% of GDP">
             <div className="card">
               <Slider label="Public services & pensions" value={c.budget.social} min={0} max={0.35} step={0.0025} format={fmtPct} onChange={(v) => set('social', v)}
                 hint={`${fmtMoney(c.budget.social * e.gdp)}/yr · baseline ${pct(e.baseSocial)}. Cutting it saves money but erodes stability and population health.`} />

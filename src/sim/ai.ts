@@ -34,6 +34,8 @@ import { posture } from './agency';
 import { startStandoff, standoffBetween } from './standoff';
 import type { Country, GameState } from './types';
 
+/** how long a foreign offer waits for the player's answer */
+export const OFFER_WEEKS = 12;
 const rand = (s: GameState) => nextRand(s);
 
 export function mainThreat(s: GameState, geo: Geo, c: Country): { th: number; who: number } {
@@ -370,7 +372,7 @@ export function stepAI(s: GameState, geo: Geo) {
 }
 export function* stepAIGen(s: GameState, geo: Geo): Generator<void> {
   // expire stale offers
-  s.offers = s.offers.filter((o) => s.tick - o.tick < 12 && s.countries[o.from].alive);
+  s.offers = s.offers.filter((o) => s.tick - o.tick < OFFER_WEEKS && s.countries[o.from].alive);
   let n = 0;
   for (const c of s.countries) {
     if (!c.alive || c.isPlayer) continue;

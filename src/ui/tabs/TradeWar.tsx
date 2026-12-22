@@ -74,7 +74,7 @@ export function TradeWeapons({ id }: { id: number }) {
   const dep = dependence(s, s.player, id), theirDep = dependence(s, id, s.player);
   const myTariff = hasTariff(s, s.player, id), theirTariff = hasTariff(s, id, s.player);
   return (
-    <Section title="Trade weapons" hint={`${pct(dep)} of your trade is with them`}>
+    <Section quiet="tradewar" title="Trade weapons" hint={`${pct(dep)} of your trade is with them`}>
       <div className="card tw-card">
         <div className="tw-row">
           <div><b>🧱 Tariffs</b><small>A little revenue and happier unions and nationalists; trade with them shrinks on both sides. {T.eco.gdp > 0.3 * me.eco.gdp ? 'They are big enough to hit back.' : 'They are probably too small to hit back.'}{theirTariff ? ' They already have tariffs on you.' : ''}</small></div>

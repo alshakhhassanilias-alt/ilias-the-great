@@ -2,6 +2,7 @@
  * Game store: owns the GameState, the simulation clock (pause / speeds), selection, notifications and saves.
  * The simulation itself is plain TypeScript (src/sim); React only reads from here.
  */
+import { isDesk } from '../ui/desk';
 import { MAX_ARROWS, readStroke, type PlanDraft } from '../sim/warplan';
 import { breakAway, peripheryOf, unite } from '../sim/epochs';
 import type { Goal } from '../sim/negotiate';
@@ -213,6 +214,8 @@ class Store {
   get sound() { return audio.enabled; }
   setSound(on: boolean) { setSound(on); this.notify(); }
   inboxOpen: number | null = null;
+  /** desktop: the foreign offer being read (it opens from the home screen's list) */
+  offerOpen: number | null = null;
   /** the negotiating table, when open */
   nego: { them: number; goal: Goal } | null = null;
   /** the war room, when open (a running war, or a past one from the history) */
@@ -502,7 +505,8 @@ class Store {
         if (!it.urgent && !def.lapse) continue;
         this.lapseWarned.add(it.uid);
         if (this.speed !== 0) { this.lastSpeed = this.speed; this.speed = 0; }
-        this.toast(`⏳ “${def.title}” needs your answer`, 'danger');
+        // (the desktop says it once: first in the home screen's list, or on the red button over the map)
+        if (!isDesk()) this.toast(`⏳ “${def.title}” needs your answer`, 'danger');
       }
     }
   }

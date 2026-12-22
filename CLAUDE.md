@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 340, a few minutes) | `npx vitest run` |
+| Unit tests (about 350, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -195,6 +195,13 @@ approval boost of up to +4), never silently lost.
 ### UI
 `src/state/store.ts` owns the game loop, speed, drawers and the log-driven reactions (pauses, cinematic moments). The
 interface is React in `src/ui/`, and the map canvas renderer is in `src/map/`.
+
+Desktop (from 901 px, `isDesk()` in `ui/desk.ts`) and phone differ on purpose; the phone layout must not change. On the
+desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/needs.ts`) ranks everything that needs the
+player and shows `NEEDS_SHOWN` (3); a new kind of thing to do goes into `deskItems` (`tabs/Desk.tsx`) and gets its rank in
+`needsOf`, never a pop-up of its own. Decisions and offers open only when the player reads them (`store.inboxOpen`,
+`store.offerOpen`). `Section quiet="key"` starts folded on the desktop only: use it for whatever is not a tab's main job,
+with the key number in `hint`. The styles are in `home.css`. Out of power, only what is inside `.opp-wrap` can be clicked.
 
 ## Rules for changes
 - Keep the sim deterministic and free of DOM access. Test new mechanics in `tests/sim.test.ts` and check them with

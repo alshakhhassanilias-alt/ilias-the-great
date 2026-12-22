@@ -57,7 +57,7 @@ export function DangerPulse() {
   return (
     <>
       <div className={`danger-vig ${d.level >= 0.6 ? 'hot' : ''}`} aria-hidden="true" style={{ ['--d' as string]: d.level.toFixed(2), ['--beat' as string]: `${period}ms` }} />
-      {d.level >= 0.5 && d.why && <div className="danger-why desk-only" role="status"><i />{d.why}</div>}
+      {d.level >= 0.5 && d.why && !/^A decision/i.test(d.why) && <div className="danger-why desk-only" role="status"><i />{d.why}</div>}
     </>
   );
 }

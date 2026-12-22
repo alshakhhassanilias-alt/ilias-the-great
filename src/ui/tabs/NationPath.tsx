@@ -65,7 +65,7 @@ export function NationPath() {
   const doneN = c.nat?.done.length ?? 0;
   const node = sel ? path.nodes.find((n) => n.id === sel) : undefined;
   return (
-    <Section title={path.title} hint={`national path · ${doneN} of ${path.nodes.length} done`}>
+    <Section quiet="path" title={path.title} hint={`national path · ${doneN} of ${path.nodes.length} done`}>
       <p className="path-intro">{path.intro}</p>
       {actNode && act && (
         <div className="path-active">

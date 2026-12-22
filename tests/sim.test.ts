@@ -4772,3 +4772,45 @@ describe('round 55: wars between equals move', () => {
     expect(JSON.parse(JSON.stringify(a.w)).offs).toEqual(a.w.offs);
   });
 });
+
+import { needsOf, NEEDS_SHOWN, waiting } from '../src/ui/needs';
+import type { DeskItem } from '../src/ui/tabs/Desk';
+describe('round 56: what needs you', () => {
+  const game = () => { const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024 }, NAME_TO_ID['Poland']); g.inbox = []; g.offers = []; g.wars = []; return g; };
+  const nop = { place: () => 'Brest', decision: () => {}, offer: () => {}, threat: () => {} };
+  const dec = (g: GameState, uid: number, left: number, urgent = false) => g.inbox.push({ uid, id: 'tax_demand', tick: g.tick, expires: g.tick + left, urgent, data: {} });
+  const item = (key: string, tone: DeskItem['tone'], badge?: string): DeskItem => ({ key, tone, icon: 'star', title: key, ...(badge ? { badge } : {}) });
+  it('never more than three, the most pressing first, and nothing is lost', () => {
+    const g = game();
+    dec(g, 1, 30); dec(g, 2, 2); dec(g, 3, 9, true); dec(g, 4, 300);
+    const desk = [item('goal:x', 'goal'), item('dem:a', 'deadline'), item('dem:b', 'deadline', 'due soon'), item('focus', 'promise'), item('war:1', 'urgent')];
+    const { now, later } = needsOf(g, desk, nop);
+    expect(now).toHaveLength(NEEDS_SHOWN);
+    expect(now.map((x) => x.key)).toEqual(['in:3', 'in:2', 'dem:b']);
+    // a decision with a year to go still comes before a suggestion; the war has its own card
+    expect(later.map((x) => x.key)).toEqual(['in:1', 'in:4', 'focus', 'goal:x', 'dem:a']);
+  });
+  it('an offer that matters is on the list; a dwarf state\u2019s pact can wait; peace never waits', () => {
+    const g = game(), de = NAME_TO_ID['Germany'], small = g.countries.find((c) => c.alive && c.eco.gdp < 0.005 * g.countries[g.player].eco.gdp)!.id;
+    g.offers = [{ id: 1, from: small, kind: 'trade', tick: g.tick }, { id: 2, from: de, kind: 'trade', tick: g.tick }] as GameState['offers'];
+    let r = needsOf(g, [], nop);
+    expect(r.now.map((x) => x.key)).toEqual(['offer:2']);
+    expect(r.now[0].title).toBe('Germany proposes a trade agreement');
+    expect(r.now[0].sub).toBe('12 weeks to answer');
+    expect(r.later.map((x) => x.key)).toEqual(['offer:1']);
+    expect(waiting(g)).toBe(1); // the button over the map counts the same way
+    g.offers = [{ id: 3, from: small, kind: 'peace', terms: { kind: 'restore' }, tick: g.tick }] as GameState['offers'];
+    r = needsOf(g, [], nop);
+    expect(r.now.map((x) => x.key)).toEqual(['offer:3']);
+  });
+  it('a seen attack is at the top, in words, and a quiet week says so', () => {
+    const g = game();
+    expect(needsOf(g, [item('goal:x', 'goal')], nop).now).toHaveLength(0);
+    declareWar(g, geo, NAME_TO_ID['Belarus'], g.player, 'test');
+    g.wars.find((w) => w.defenders.includes(g.player))!.offs = [{ by: NAME_TO_ID['Belarus'], prov: g.countries[g.player].capital, set: g.tick, go: g.tick + 3, blow: 0, won: 0, seen: true }];
+    dec(g, 1, 20);
+    const { now } = needsOf(g, [], nop);
+    expect(now[0].title).toBe('Belarus will attack Brest');
+    expect(now[0].sub).toMatch(/^In about 3 weeks\./);
+  });
+});

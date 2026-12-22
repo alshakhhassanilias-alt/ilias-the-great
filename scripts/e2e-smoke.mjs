@@ -32,6 +32,10 @@ async function startGame(pg, country, opts = {}) {
 }
 // quiet: no ordinary events and no new situations from the director (director.ts), so the checks see only what they set up
 const quiet = (pg, on) => pg.evaluate((o) => { const s = window.__store.state; s.lastEventTick = o ? 1e9 : s.tick; s.dir = o ? { next: 1e9, opened: true, told: [] } : { ...(s.dir ?? { opened: true, told: [] }), next: s.tick }; if (o && !s.crisis) s.nextCrisis = 1e9; }, on);
+// the desktop's tabs open short, the detail folded: open every fold of the tab on the screen
+const unfold = async (pg) => { for (let i = 0; i < 12; i++) { const f = pg.locator('.side-body .fold.shut > h3 > .fold-h').first(); if (!(await f.count())) break; await f.click(); } await new Promise((r) => setTimeout(r, 150)); };
+// a decision waits in the home screen's list and opens beside it
+const readOne = async (pg) => { await pg.evaluate(() => { const st = window.__store; st.select(st.state.player, null, false); st.setTab('overview'); }); await pg.locator('.needs .t-urgent .desk-do:has-text("Decide"), .needs .t-decision .desk-do').first().click(); };
 async function answerEvent(pg) {
   const o = pg.locator('.event-opt:not([disabled])').first();
   if (await o.count()) { await o.click(); return true; }
@@ -64,13 +68,14 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await clearSotn(pg); await pg.click('button[aria-label="Very fast"]');
   await sleep(1500);
   // (every new game is its own world, so another decision, such as a storyline act, may also have arrived by now)
-  check('a decision waits in the inbox without stopping the game', (await pg.evaluate(() => window.__store.state.inbox.some((x) => x.uid === 99))) && (await pg.locator('.inbox-item').count()) >= 1 && (await S(pg)).speed === 4 && (await S(pg)).tick > 5);
-  await pg.click('.inbox-row');
+  check('a decision waits in the inbox without stopping the game', (await pg.evaluate(() => window.__store.state.inbox.some((x) => x.uid === 99))) && (await pg.locator('.needs .desk-do:has-text("Decide")').count()) >= 1 && (await pg.locator('.inbox-item').count()) === 0 && (await S(pg)).speed === 4 && (await S(pg)).tick > 5, JSON.stringify(await pg.evaluate(() => ({ speed: window.__store.speed, tick: window.__store.state.tick, needs: [...document.querySelectorAll('.needs .desk-item')].map((x) => x.innerText.replace(/\n/g, ' ')) }))));
+  check('home: at most three things need you, one goal, and the rest is folded', (await pg.locator('.needs .desk-item').count()) <= 3 && (await pg.locator('.aim').count()) === 1 && (await pg.locator('.home-more .fold.shut').count()) === 1);
+  await readOne(pg);
   check('expanding a decision shows its choices', (await pg.locator('.inbox .event-opt').count()) >= 2);
   await pg.locator('.inbox .event-opt:not([disabled])').first().click();
   check('answering a decision clears it', (await pg.locator('.inbox-item').count()) === 0);
   await pg.evaluate(() => { const s = window.__store.state; s.inbox.push({ uid: 98, id: 'tax_demand', tick: s.tick, expires: s.tick + 200, urgent: false, data: {} }); window.__store.notify(); });
-  await pg.click('.inbox-row');
+  await readOne(pg);
   const ht = (await S(pg)).tick; await sleep(1200);
   check('the clock holds while a decision is open', (await S(pg)).tick === ht && (await pg.evaluate(() => window.__store.heldBy)) === 'a decision');
   check('an open decision says what happens if it lapses', (await pg.locator('.lapse-line').count()) === 1);
@@ -80,7 +85,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await sleep(1200);
   check('breaking news shows a banner', (await pg.locator('.breaking').count()) === 1);
   await quiet(pg, true);
-  check('the news ticker shows headlines', (await pg.locator('.ticker-text').count()) > 0);
+  check('home: the latest headlines, three at most, and no news line over the map', (await pg.locator('.head-line').count()) > 0 && (await pg.locator('.head-line').count()) <= 3 && (await pg.locator('.ticker').count()) === 0);
   await pg.evaluate(() => { const st = window.__store; st.openDrawer('world', 'news'); }); await sleep(150);
   check('the News tab tells stories in plain words, with the full record behind them', (await pg.locator('.nw h4').count()) > 0 && !/\p{Extended_Pictographic}/u.test(await pg.locator('.nw-list').innerText()));
   await pg.evaluate(() => { const st = window.__store; st.drawer = { ...st.drawer, open: 'none' }; st.notify(); });
@@ -91,6 +96,8 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   // (the 1 January State of the Nation can open just as the clock crosses the year: put it away so it cannot cover the tabs)
   await pg.evaluate(() => { const s = window.__store.state; if (s.plan?.pending) { s.plan.pending = false; window.__store.notify(); } });
   await pg.click('.tabs button:has-text("Economy")');
+  check('a tab opens on its main job, with the detail folded and its key number on the fold', (await pg.locator('.fin-grid').count()) === 0 && /(deficit|surplus) \$/.test(await pg.locator('.fold:has-text("Government finances") small').first().innerText()));
+  await unfold(pg);
   {
     const fin = await pg.locator('.fin-grid').innerText();
     const top = await pg.locator('.kpi:has-text("Treasury") small').innerText();
@@ -132,8 +139,8 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   // wait for the moment itself (how many weeks pass per second depends on the machine)
   for (let i = 0; i < 32 && (await S(pg)).speed !== 0; i++) { if (await clearSotn(pg)) continue; await sleep(250); }
   // an urgent decision about to lapse stops the clock and says so; answer it and carry on
-  const lastChance = (await S(pg)).speed === 0 && (await pg.locator('.toast:has-text("needs your answer")').count()) > 0;
-  if (!(await pg.locator('.inbox .event-opt').count())) await pg.locator('.inbox-row').first().click().catch(() => {});
+  const lastChance = (await S(pg)).speed === 0 && (await pg.locator('.needs .t-urgent, .waiting-pill').count()) > 0;
+  if (!(await pg.locator('.inbox .event-opt').count())) await readOne(pg).catch(() => {});
   await answerEvent(pg);
   await pg.evaluate(() => window.__store.openInbox(null));
   const tAns = (await S(pg)).tick;
@@ -227,9 +234,9 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   } else check('war support shows in the top bar and opens the home front with supply lines', true, '(war already over: skipped)');
   // goals tab
   await pg.evaluate(() => window.__store.select(window.__store.state.player, null, false));
-  await pg.click('.tabs button:has-text("Goals")');
+  await pg.click('.tabs button:has-text("Goals")'); await unfold(pg);
   check('the Goals tab shows objectives and the country check-up', (await pg.locator('.goal-card').count()) >= 1 && (await pg.locator('.check-row').count()) >= 5);
-  await pg.click('.tabs button:has-text("Overview")');
+  await pg.click('.tabs button:has-text("Home")'); await unfold(pg);
   check('the cabinet briefs you: four named ministers with portraits', (await pg.locator('.minister').count()) === 4 && (await pg.locator('.minister .portrait').count()) === 4);
   await pg.click('.min-head >> nth=0');
   check('a minister reports concrete numbers and can be replaced', /GDP/.test(await pg.locator('.min-more').innerText()) && (await pg.locator('.min-more button:has-text("Replace")').count()) === 1);
@@ -241,7 +248,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await sleep(200);
   check("a leader's latest message is in their dossier", /cable desk/.test(await pg.locator('.leader-quote').first().innerText()));
   await pg.evaluate(() => { const st = window.__store; st.select(st.state.player, null, false); });
-  await pg.click('.tabs button:has-text("Politics")');
+  await pg.click('.tabs button:has-text("Politics")'); await unfold(pg);
   check('the Politics tab shows six factions, a parliament and political capital', (await pg.locator('.faction').count()) === 6 && (await pg.locator('.hemicycle circle').count()) >= 95 && (await pg.locator('.pc-big b').count()) === 1);
   const lawsBefore = await pg.evaluate(() => { const s = window.__store.state; const c = s.countries[s.player]; c.politics.pc = 100; window.__store.notify(); return c.politics.laws.length; });
   await pg.click('.law-head:has-text("Universal Healthcare")');
@@ -258,13 +265,13 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.waitForSelector('.vn-verdict');
   check('vote night: the roll call ends in a verdict and the law is in force', /PASSES|LANDMARK/.test(await pg.locator('.vn-verdict').innerText()) && (await pg.evaluate(() => { const s = window.__store.state; return s.countries[s.player].politics.laws.length; })) === lawsBefore + 1);
   await pg.click('.vn-verdict .btn');
-  await pg.click('.tabs button:has-text("Goals")');
-  check('the Goals tab shows the national path for the country', (await pg.locator('.path-node').count()) >= 6 && /Bastion of the East/i.test(await pg.locator('.side-body').innerText()));
+  await pg.click('.tabs button:has-text("Goals")'); await unfold(pg);
+  check('the Goals tab shows the national path for the country', (await pg.locator('.path-node').count()) >= 6 && /Bastion of the East/i.test(await pg.locator('.side-body').evaluate((el) => el.textContent ?? '')));
   await pg.evaluate(() => { const s = window.__store.state; const c = s.countries[s.player]; c.politics.pc = 100; c.eco.cash = 1e13; window.__store.notify(); });
   await pg.click('.path-node:has-text("Silicon Vistula")');
   await pg.click('.path-detail .btn.primary');
   check('a national project can be started', (await pg.evaluate(() => { const s = window.__store.state; return s.countries[s.player].nat?.active?.id; })) === 'pl_vistula');
-  await pg.click('.tabs button:has-text("Military")');
+  await pg.click('.tabs button:has-text("Military")'); await unfold(pg);
   await pg.click('.prog:has-text("Drone Corps") .btn');
   check('a weapons programme can be started from the Military tab', (await pg.evaluate(() => { const s = window.__store.state; return (s.countries[s.player].progs ?? []).length; })) === 1);
   await clearSotn(pg); await pg.click('button[aria-label="Pause"]');
@@ -383,7 +390,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.waitForSelector('.app'); await sleep(600);
   const sc = await pg.evaluate(() => { const s = window.__store.state; return { id: s.scen?.id, player: s.countries[s.player].name, year: s.settings.startYear }; });
   check('the scenario starts as its nation, in its year, with the clock and stars in the top bar', sc.id === 'poland' && sc.player === 'Poland' && sc.year === 2024 && (await pg.locator('.scen-chip').count()) === 1, JSON.stringify(sc));
-  check('the scenario goals sit at the top of the Overview', (await pg.locator('.scen-panel .scen-goal').count()) === 3);
+  check('the scenario goals sit at the top of the home screen', (await pg.locator('.scen-panel .scen-goal').count()) === 3);
   await pg.close();
 }
 // ---------------- a first-time player ----------------
@@ -401,6 +408,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.click('.walk-card .btn.primary'); await sleep(500);
   check('the walkthrough points at the desk', /desk/i.test(await pg.locator('.walk-card h3').innerText()) && (await pg.locator('.walk-ring').count()) === 1);
   await pg.click('.walk-card button:has-text("Skip tour")'); await sleep(300);
+  await pg.click('.tabs button:has-text("Politics")'); await sleep(200);
   check('the tour can be skipped, and then each tab explains itself once', (await pg.locator('.walk-card').count()) === 0 && (await pg.locator('.tab-tip').count()) === 1);
   await pg.click('.tab-tip button:has-text("Got it")'); await sleep(200);
   check('a tab tip is read once', (await pg.locator('.tab-tip').count()) === 0);
@@ -460,7 +468,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.evaluate(() => window.__store.setTab('politics')); await sleep(400);
   check('politics: the coalition panel lists the partners', (await pg.locator('.coal-card').count()) >= 1);
   await pg.evaluate(() => { const st = window.__store; const id = st.state.countries.findIndex((c) => c.name === 'Lithuania'); st.select(id, null, true); st.setTab('diplomacy'); });
-  await sleep(500);
+  await sleep(500); await unfold(pg);
   check('influence: a foreign country shows who holds sway there', (await pg.locator('.inf-acts .btn').count()) === 5);
   await pg.evaluate(() => window.__store.setMapMode('spheres')); await sleep(400);
   check('influence: the Spheres map mode is available', (await pg.evaluate(() => window.__store.mapMode)) === 'spheres');

@@ -29,5 +29,6 @@ import './command.css';
 import './warlines.css';
 import './warplan.css';
 import './news.css';
+import './home.css';
 
 createRoot(document.getElementById('root')!).render(<CrashGuard><App /></CrashGuard>);

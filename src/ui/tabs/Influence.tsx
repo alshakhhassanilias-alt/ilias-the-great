@@ -19,7 +19,7 @@ export function InfluenceSection({ id }: { id: number }) {
   const lead = st[0];
   const gap = lead && lead.id !== s.player ? lead.v - (mine?.v ?? 0) : 0;
   return (
-    <Section title={`Influence in ${t.name}`} hint={ph ? `in ${ph.patron === s.player ? 'your' : `${s.countries[ph.patron].name}'s`} sphere` : 'no one’s sphere'}>
+    <Section quiet="influence" title={`Influence in ${t.name}`} hint={ph ? `in ${ph.patron === s.player ? 'your' : `${s.countries[ph.patron].name}'s`} sphere` : 'no one’s sphere'}>
       <p className="faint inf-intro">
         {ph?.patron === s.player ? `${t.name} is in your sphere: it votes with you in the Assembly, favours your treaties and pays you about ${fmtMoney(0.0015 * t.eco.gdp)} a year in contracts. Keep your lead: rivals are always buying.`
           : ph ? `${s.countries[ph.patron].name} holds ${t.name} in its sphere. To pull it out, cut their lead to less than 1.12 times the next power (or their share below 30%); to take it yourself you then need 1.4 times theirs and 40% of all influence there.`

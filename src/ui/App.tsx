@@ -27,6 +27,7 @@ import { ScenarioResult } from './Scenario';
 import { CineBanner, DangerPulse, ElectionNight, ImpactLayer } from './Thrill';
 import { CampaignBanner } from './Campaign';
 import { BillBanner } from './Bill';
+import { isDesk } from './desk';
 import { CommandBar, CommandRoom } from './Command';
 
 const insetBottom = () => {
@@ -102,7 +103,7 @@ export function App() {
   }, []);
   if (!store.state) return null;
   if (store.preview) return <><StartScreen /><Drawers /><AskDialog /></>;
-  const desk = window.matchMedia?.('(min-width: 901px)').matches ?? window.innerWidth > 900;
+  const desk = isDesk();
   const bottom = window.innerWidth < 900 ? (store.sheet === 'peek' ? '112px' : store.sheet === 'half' ? '50vh' : '92vh') : '0px';
   return (
     <div className="app" style={{ ['--map-bottom' as string]: bottom }}>
@@ -112,7 +113,7 @@ export function App() {
           <MapView insetBottom={insetBottom} insetRight={insetRight} />
           <MapModes />
           <TimeControls />
-          <Ticker />
+          {!desk && <Ticker />}
           <CommandBar desk={desk} />
           <Toasts />
           {desk ? <NotesColumn /> : <><Offers /><RippleCard /></>}

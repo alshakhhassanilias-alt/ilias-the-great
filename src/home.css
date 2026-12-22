@@ -1,0 +1,51 @@
+/* The desktop's home screen (ui/tabs/Home.tsx) and the clear map around it. The phone never sees any of this. */
+@media (min-width: 901px) {
+  .desk-item.t-decision { --tc: var(--brass, #d6ab52); }
+  .desk-item.t-offer { --tc: var(--teal); }
+  .needs-calm { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; }
+  .needs .desk-title { font-size: 14.5px; }
+  .needs .desk-sub { font-size: 12.5px; }
+
+  .aim-race { display: grid; gap: 3px; width: 100%; padding: 11px 13px 12px; text-align: left; color: var(--text); background: var(--leather, var(--panel-2)); border: 1px solid var(--line); border-radius: 6px 6px 0 0; }
+  .aim-race > b { font-family: var(--display); font-size: 18px; letter-spacing: .02em; color: #f6ecd3; }
+  .aim-race > span { font-size: 13px; color: var(--muted); }
+  .aim-race .mr-bar { margin-top: 5px; }
+  .aim-race:last-child { border-radius: 6px; }
+  .aim-race:hover > b { color: var(--brass-hi, #f5da8f); }
+  .aim-step { display: flex; align-items: center; gap: 12px; padding: 10px 13px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; background: rgba(0, 0, 0, .18); }
+  .aim-step > div { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .aim-step small { color: var(--brass); font-size: 11.5px; } .aim-step b { font-size: 14px; } .aim-step span { font-size: 12.5px; color: var(--muted); }
+  .aim-step .btn { flex: none; max-width: 170px; } .aim-step .btn small { display: block; color: inherit; opacity: .75; }
+
+  .head-line { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; width: 100%; padding: 9px 2px; text-align: left; color: var(--text); background: none; border: 0; border-top: 1px solid var(--line-soft, var(--line)); }
+  .heads h3 + .head-line { border-top: 0; }
+  .head-line b { flex: 1; font: italic 600 17px/1.25 'Cormorant Garamond', Georgia, serif; color: #eadcb8; }
+  .head-line small { flex: none; color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .head-line:hover b { color: #fff6dc; }
+  .head-line.k-war b, .head-line.k-danger b { color: #ffc0b2; }
+
+  .war-brief p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+
+  /* what you chose to read opens beside the list, on the right of the map */
+  .inbox { left: auto; right: 12px; top: 56px; bottom: auto; width: 390px; max-height: calc(100% - 200px); z-index: 29; }
+  .inbox-body { max-height: none; }
+  .app:has(.inbox-item.open) .notes-col { display: none; }
+  .offer-read { position: relative; }
+  .offer-read > .x { position: absolute; right: 6px; top: 6px; z-index: 1; width: 30px; height: 30px; background: none; border: 0; color: var(--muted); font-size: 20px; }
+  .offer-read > .x:hover { color: var(--text); }
+  .waiting-pill { position: absolute; right: 12px; top: 56px; z-index: 27; min-height: 38px; padding: 0 16px; font: 600 14px var(--cond); letter-spacing: .03em; color: #1d1404; background: var(--brass-grad); border: 1px solid #7a5a22; border-radius: 5px; box-shadow: var(--shadow); }
+  .waiting-pill.hot { color: #fff; background: #a93825; border-color: #ff9a86; }
+  .app:has(.waiting-pill) .notes-col { top: 104px; }
+
+  /* one button for the seven maps */
+  .mm-pick { position: absolute; right: 12px; top: 12px; z-index: 30; display: flex; flex-direction: column; align-items: stretch; min-width: 142px; }
+  .mm-now, .mm-list button { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 13px; text-align: left; font: 600 14px var(--cond); letter-spacing: .03em; color: #d9c79b; background: var(--leather); border: 1px solid #5a4829; }
+  .mm-now { border-radius: 5px; box-shadow: var(--shadow); } .mm-now:hover, .mm-list button:hover { color: #fff3d2; }
+  .mm-list { display: grid; box-shadow: var(--shadow); } .mm-list button { border-top: 0; }
+  .mm-list button.on { color: #1d1404; background: var(--brass-grad); }
+
+  /* the news line is gone from the map: the orders stand on its floor, beside the clock */
+  .cmd { bottom: 12px; }
+  .war-strip { bottom: 114px; }
+  .needs .desk-more { display: block; margin-bottom: 8px; }
+}

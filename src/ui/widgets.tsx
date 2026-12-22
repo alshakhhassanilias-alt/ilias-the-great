@@ -1,14 +1,19 @@
 import { useState, type ReactNode } from 'react';
 import { clamp } from '../sim/util';
 import { sfx } from '../audio';
+import { isDesk } from './desk';
 
 const foldKey = (k: string) => `wo-fold:${k}`;
 function readFold(k: string, dflt: boolean) { try { const v = localStorage.getItem(foldKey(k)); return v === null ? dflt : v === '1'; } catch { return dflt; } }
 /**
  * A section of a tab. With `fold`, the section can be collapsed (its title is a button) and remembers whether it was
  * open; `closed` makes it start collapsed, so the important things stay on top and the detail is one tap away.
+ * `quiet` (a fold name) does that on the desktop only: the phone keeps the section as it was. Put the number that matters
+ * in `hint`: it is all one sees of a closed section.
  */
-export function Section({ title, hint, children, fold, closed }: { title: string; hint?: ReactNode; children: ReactNode; fold?: string; closed?: boolean }) {
+export function Section({ title, hint, children, fold: named, closed: shut, quiet }: { title: string; hint?: ReactNode; children: ReactNode; fold?: string; closed?: boolean; quiet?: string }) {
+  const [hush] = useState(() => !!quiet && isDesk());
+  const fold = hush ? `q-${quiet}` : named, closed = hush || shut;
   const [open, setOpen] = useState(() => (fold ? readFold(fold, !closed) : true));
   if (!fold) return (
     <section className="section">

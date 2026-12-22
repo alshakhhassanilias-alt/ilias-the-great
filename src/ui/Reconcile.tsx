@@ -22,7 +22,7 @@ export function ReconcilePanel({ id }: { id: number }) {
   };
   const bc = backChannelOdds(s, id);
   return (
-    <Section title="Reconciliation" hint="no enemy is forever: a process, step by step">
+    <Section quiet="reconcile" title="Reconciliation" hint="no enemy is forever: a process, step by step">
       <div className="card recon">
         <div className="recon-steps">
           {STAGES.map((l, i) => <div key={l} className={`recon-step ${i + 1 < stage || (i + 1 === 5 && stage === 5) ? 'done' : i + 1 === stage ? 'now' : ''}`}><i>{i + 1}</i><span>{l}</span></div>)}

@@ -16,6 +16,7 @@ import { Portrait, faceFor } from './art/Portrait';
 import { TAB_ICONS } from './art/Icons';
 import { traitById } from '../sim/leaders';
 import { OppositionDesk } from './Legacy';
+import { isDesk } from './desk';
 import { isFree } from '../sim/legacy';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -72,13 +73,13 @@ export function SidePanel() {
             {c.id !== s.player && <button className="iconbtn" title="Back to your country" aria-label="Back to your country" onClick={() => store.select(s.player, null, true)}>⌂</button>}
           </div>
           <nav className="tabs" role="tablist">
-            {TABS.filter((t) => (t.id !== 'goals' && t.id !== 'politics' && t.id !== 'research') || c.id === s.player).map((t) => (
+            {TABS.map((t) => (t.id === 'overview' && c.id === s.player && isDesk() ? { ...t, label: 'Home' } : t)).filter((t) => (t.id !== 'goals' && t.id !== 'politics' && t.id !== 'research') || c.id === s.player).map((t) => (
               <button key={t.id} role="tab" aria-selected={store.tab === t.id} className={store.tab === t.id ? 'on' : ''} onClick={() => { store.setTab(t.id); if (store.sheet === 'peek') store.setSheet('half'); }}>{(() => { const Ic = TAB_ICONS[t.id]; return <span className="desk-only tab-ic"><Ic /></span>; })()}{t.label}</button>
             ))}
           </nav>
           <div className={`side-body ${opposition ? 'locked' : ''}`} key={`${c.id}-${store.tab}`}>
             {opposition && c.id === s.player && <div className="opp-wrap"><div className="note warn" style={{ marginBottom: 8 }}>{isFree(c.gov) ? `You lead the opposition. ${s.legacy!.opposition!.gov}'s government runs ${c.name}; you can watch, campaign and wait for the vote.` : `You are in exile. ${s.legacy!.opposition!.gov} rules ${c.name}.`}</div><OppositionDesk /></div>}
-            {!opposition && c.id === s.player && !store.preview && <TabTip tab={store.tab} />}
+            {!opposition && c.id === s.player && !store.preview && !(store.tab === 'overview' && isDesk()) && <TabTip tab={store.tab} />}
             {opposition && c.id !== s.player && <div className="opp-wrap"><div className="note warn" style={{ marginBottom: 8 }}>Out of power, you can only watch the world.</div></div>}
             {(store.tab === 'overview' || ((store.tab === 'goals' || store.tab === 'politics' || store.tab === 'research') && c.id !== s.player)) && <OverviewTab id={c.id} />}
             {store.tab === 'research' && c.id === s.player && <ResearchTab />}

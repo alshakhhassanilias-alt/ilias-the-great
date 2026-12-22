@@ -140,7 +140,7 @@ export function DiplomacyTab({ id }: { id: number }) {
         </div>
       </Section>
 
-      <Section title="Statecraft" hint="shape the world around them">
+      <Section quiet="statecraft" title="Statecraft" hint="shape the world around them">
         <div className="btnrow">
           <button className={`btn ${hasGuarantee(s, s.player, id) ? 'primary' : ''}`} onClick={() => store.act((g) => actGuarantee(g, g.player, id, !hasGuarantee(g, g.player, id)))}>
             {hasGuarantee(s, s.player, id) ? 'Withdraw guarantee' : 'Guarantee their security'}<small>if attacked you must decide to defend</small>
@@ -258,7 +258,7 @@ function OwnDiplomacy() {
           ))}
         </Section>
       )}
-      <Section fold="treaties" title="Alliances & treaties" hint={s.settings.defensiveAlliances ? 'defensive alliances ON' : 'defensive alliances OFF'}>
+      <Section fold="treaties" quiet="treaties" title="Alliances & treaties" hint={s.settings.defensiveAlliances ? 'defensive alliances ON' : 'defensive alliances OFF'}>
         <div className="card" style={{ display: 'grid', gap: 10 }}>
           <div><div className="hint" style={{ marginBottom: 4 }}>Allies ({allies.length})</div>{chips(allies)}</div>
           <div><div className="hint" style={{ marginBottom: 4 }}>Trade agreements ({list('trade').length})</div>{chips(list('trade'))}</div>

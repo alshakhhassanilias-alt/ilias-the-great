@@ -1,5 +1,7 @@
 import { OperationsSection } from '../Operations';
 import { PlanCard } from '../WarPlan';
+import { WarPanel } from '../WarCouncil';
+import { isDesk } from '../desk';
 import { GOALS_META, PROGRAMMES, actMissileStrike, actStartProgramme, goalOf, hasProg } from '../../sim/wargoals';
 import { nationalColor } from '../../map/palette';
 import { store } from '../../state/store';
@@ -58,9 +60,10 @@ export function MilitaryTab({ id }: { id: number }) {
   return (
     <>
       {mine && <AutopilotBanner area="military" />}
+      {mine && isDesk() && <WarPanel />}
       {mine && <PlanCard />}
       {mine && <OperationsSection />}
-      <Section title="Forces" hint={`#${rank} in the world`}>
+      <Section quiet={mine && wars.length ? 'forces' : undefined} title="Forces" hint={`#${rank} in the world`}>
         <div className="grid2">
           <Stat label="Active troops" value={f(m.troops, 'troops')} sub={mine ? `manpower pool ${fmtNum(mpool)}` : undefined} />
           <Stat label="Power index" value={f(total * 1000, 'idx')} sub={m.nuclear ? '☢ nuclear deterrent' : 'troop-equivalents'} />
@@ -85,7 +88,7 @@ export function MilitaryTab({ id }: { id: number }) {
 
       {mine && milCtl === 'hands' && (
         <>
-          <Section title="Military budget" hint="% of GDP">
+          <Section quiet="milbudget" title="Military budget" hint={isDesk() ? `${pct(c.budget.military)} of GDP` : '% of GDP'}>
             <div className="card">
               <Slider label="Defence spending" value={c.budget.military} min={BUDGET_LIMITS.military[0]} max={BUDGET_LIMITS.military[1]} step={0.0025} format={(v) => pct(v)} onChange={(v) => set('military', v)}
                 tone={budget < upkeep ? 'var(--red)' : undefined}
@@ -176,7 +179,7 @@ export function MilitaryTab({ id }: { id: number }) {
       )}
 
       {mine && wars.length > 0 && milCtl !== 'auto' && (
-        <Section fold="ops" title="Operations">
+        <Section fold="ops" quiet="ops" title={isDesk() ? 'Strikes and commitment' : 'Operations'}>
           <div className="card">
             <Slider label="Offensive commitment" value={m.commit} min={0.05} max={1} step={0.05} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => store.act((g) => setCommit(g, g.player, v), true)}
               hint="Share of the army sent on offensive operations. The rest defends; committing more leaves your own front thinner." />
@@ -240,7 +243,7 @@ function Programmes() {
   const c = s.countries[s.player];
   const running = (c.progs ?? []).filter((p) => !p.done).length;
   return (
-    <Section fold="progs" title="Weapons programmes" hint={`${(c.progs ?? []).filter((p) => p.done).length} operational · 2 at a time`}>
+    <Section fold="progs" quiet="progs" title="Weapons programmes" hint={`${(c.progs ?? []).filter((p) => p.done).length} operational · 2 at a time`}>
       <div className="progs">
         {PROGRAMMES.map((p) => {
           const st = c.progs?.find((x) => x.id === p.id);

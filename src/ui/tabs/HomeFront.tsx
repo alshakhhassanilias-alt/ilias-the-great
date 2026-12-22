@@ -122,7 +122,7 @@ export function HighCommand({ id }: { id: number }) {
   const fallen = (c.generals ?? []).filter((g) => g.status === 'fallen').slice(-3);
   const guide = guideLevel(s);
   return (
-    <Section fold="command" title="High command" hint={`${gens.length} general${gens.length === 1 ? '' : 's'}`}>
+    <Section fold="command" quiet="command" title="High command" hint={`${gens.length} general${gens.length === 1 ? '' : 's'}`}>
       {gens.length === 0 && <div className="faint" style={{ fontSize: 12.5 }}>Your general staff forms when you go to war.</div>}
       {gens.map((g) => {
         const tr = gtrait(g.trait);

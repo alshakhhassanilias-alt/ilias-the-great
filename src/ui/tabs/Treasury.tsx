@@ -2,6 +2,7 @@
  * Government finances, explained: what comes in and goes out every year, what is in the treasury now, how long
  * it lasts, where recent one-off money went, and concrete ways to close a deficit.
  */
+import { isDesk } from '../desk';
 import { store } from '../../state/store';
 import { Section, Stat } from '../widgets';
 import { fmtMoney, pct } from '../format';
@@ -47,7 +48,7 @@ export function TreasurySection({ c }: { c: Country }) {
   const fixes = mine && deficit ? balanceFixes(s, c) : [];
   const ledger = (e.ledger ?? []).filter((x) => s.tick - x.t < 52).slice().reverse();
   return (
-    <Section title="Government finances" hint="annual figures at today's settings">
+    <Section quiet="finances" title="Government finances" hint={isDesk() ? `${deficit ? 'deficit' : 'surplus'} ${fmtMoney(Math.abs(B.balance))} a year` : 'annual figures at today\'s settings'}>
       <div className="fin-grid">
         <div className="fin-col">
           <div className="fin-kicker">Every year</div>

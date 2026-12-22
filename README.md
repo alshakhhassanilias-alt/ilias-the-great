@@ -67,6 +67,21 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 56: simpler screens (desktop)
+
+* **A home screen** instead of the long Overview (`Home.tsx`): at most **three things that need you**, most pressing first,
+  each with one button; **one goal** with its next step and price; the last three headlines. Rivals, ministers and the
+  numbers are in one fold below. In a war, one card on top says how it goes and what it costs.
+* **One list, not four.** Decisions, offers, attacks being prepared, deadlines and emergencies used to be spread over the
+  map, pop-ups, the goals card and the desk. They are ranked in one place (`needs.ts`); the rest "can wait". A pact offered
+  by a dwarf state never takes one of the three places.
+* **A clear map.** No stack of decision cards, no offers popping up, no news line. What you choose to read opens beside
+  the list. On another tab, one button says how many things need your answer. One button holds the seven maps.
+* **Every other tab opens on its main job.** The rest is folded, with the key number on the fold.
+* **The phone is unchanged**, checked pixel by pixel on eight screens.
+* **Measured** (Poland, 1440×900, spring 2021): the first panel 3,550 → about 800 pixels; words on the screen 358 → about
+  200; buttons 44 → 32. Politics 4,054 → 1,406, Economy 3,523 → 1,505, Goals 2,773 → 1,540 pixels.
+
 ## Round 55: wars between equals move
 
 * **Armies gather, strike and run out of breath** (`offensives.ts`). A general who faces an equal no longer pushes

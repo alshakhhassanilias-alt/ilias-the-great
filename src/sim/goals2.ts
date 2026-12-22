@@ -72,7 +72,7 @@ export function dynGoal(s: GameState, id: string): Goal | null {
       if (!T?.alive) return null;
       const r0 = base(s, id, () => c.eco.gdp / Math.max(1, T.eco.gdp));
       return { id, theme: 'economy', title: `Overtake ${T.name}`, desc: `Grow your economy past ${T.name}'s (${fmtMoney(T.eco.gdp)} today).`, reward: 'Reward: 1% of GDP · reputation +3',
-        progress: (s2, c2) => { const r = c2.eco.gdp / Math.max(1, s2.countries[arg].eco.gdp); return { value: r >= 1 ? 1 : clamp((r - r0) / Math.max(0.02, 1 - r0), 0, 0.99), text: `${Math.round(r * 100)}% of ${T.name}` }; }, pay: both(cash(0.01), rep(3)) };
+        progress: (s2, c2) => { const r = c2.eco.gdp / Math.max(1, s2.countries[arg].eco.gdp); return { value: r >= 1 ? 1 : clamp((r - r0) / Math.max(0.02, 1 - r0), 0, 0.99), text: `${r >= 1 ? Math.round(r * 100) : Math.min(99, Math.round(r * 100))}% of ${T.name}` }; }, pay: both(cash(0.01), rep(3)) };
     }
     case 'outgun': {
       if (!T?.alive) return null;

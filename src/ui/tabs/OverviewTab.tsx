@@ -17,11 +17,12 @@ import { SituationSection } from './Situation';
 import { DoctrinesSection } from './Doctrines';
 import { ProvincePanel } from './ProvincePanel';
 import { CharacterSection } from './Character';
-import { MissionCard } from './Mission';
 import { DeskSection } from './Desk';
 import { RivalsSection } from './Rivals';
 import { ScenarioPanel } from '../Scenario';
 import { WarPanel } from '../WarCouncil';
+import { HomeTab } from './Home';
+import { isDesk } from '../desk';
 
 const TIP = {
   gdp: 'Gross domestic product: the total value of everything the economy produces in a year (nominal US dollars).',
@@ -48,12 +49,12 @@ export function OverviewTab({ id }: { id: number }) {
   const maxStab = Math.max(6, ...parts.map((p) => Math.abs(p.v)));
   const partners = tradeProfile(s, c);
 
-  return (
+  const home = mine && isDesk(); // the desktop's home screen is short (Home.tsx); all of this is its last fold
+  const body = (
     <>
-      {mine && <WarPanel />}
-      {mine && <ScenarioPanel />}
-      {mine && <MissionCard />}
-      {mine && <DeskSection />}
+      {mine && !home && <WarPanel />}
+      {mine && !home && <ScenarioPanel />}
+      {mine && !home && <DeskSection />}
       {mine && <RivalsSection />}
       {mine && <SituationSection />}
       {mine && <CabinetSection />}
@@ -90,7 +91,7 @@ export function OverviewTab({ id }: { id: number }) {
         </Section>
       )}
 
-      {pr !== null && <ProvincePanel p={pr} />}
+      {pr !== null && !home && <ProvincePanel p={pr} />}
 
 
       <Section title="Snapshot" hint={`${sizeClass(c)} · #${rank} economy`}>
@@ -108,7 +109,7 @@ export function OverviewTab({ id }: { id: number }) {
 
       {!mine && <CharacterSection c={c} />}
 
-      <Section fold="sectors" closed={mine} title="Economy by sector" hint="game estimate">
+      <Section fold="sectors" closed={mine} quiet="sectors" title="Economy by sector" hint="game estimate">
         <div className="card">
           <div className="stack" role="img" aria-label="Sector shares">{sectors.map((x) => <i key={x.key} style={{ width: `${x.share * 100}%`, background: x.color }} title={`${x.label} ${(x.share * 100).toFixed(0)}%`} />)}</div>
           <div className="legend-row" style={{ marginTop: 8 }}>{sectors.map((x) => <span key={x.key}><i style={{ background: x.color }} />{x.label} {(x.share * 100).toFixed(0)}%</span>)}</div>
@@ -135,7 +136,7 @@ export function OverviewTab({ id }: { id: number }) {
       )}
 
       {partners.length > 0 && (
-        <Section fold="partners" closed={mine} title="Main trade partners" hint="est. share of exports">
+        <Section fold="partners" closed={mine} quiet="partners" title="Main trade partners" hint="est. share of exports">
           <div className="card">
             {partners.map((p) => (
               <button key={p.id} className="listitem" style={{ padding: '6px 2px' }} onClick={() => store.select(p.id, null, true)}>
@@ -179,7 +180,7 @@ export function OverviewTab({ id }: { id: number }) {
         </Section>
       )}
 
-      <Section fold="ecohist" closed={mine} title="Economic history" hint="GDP (nominal)">
+      <Section fold="ecohist" closed={mine} quiet="ecohist" title="Economic history" hint="GDP (nominal)">
         <div className="card"><LineChart endTick={s.tick} series={[{ label: 'GDP', color: 'var(--teal)', data: c.hist.gdp, fmt: (v) => fmtMoney(v) }]} /></div>
       </Section>
       {mine && <Section fold="stabhist" closed title="Stability history"><div className="card"><LineChart endTick={s.tick} series={[{ label: 'Stability', color: 'var(--amber)', data: c.hist.stab, fmt: (v) => v.toFixed(0) }]} height={80} /></div></Section>}
@@ -190,4 +191,5 @@ export function OverviewTab({ id }: { id: number }) {
       {!mine && <Note>Intel quality: yours {(s.countries[s.player].mil.intel * 100).toFixed(0)} vs theirs {(c.mil.intel * 100).toFixed(0)}. A weaker intelligence service shows only estimates (≈); the Diplomacy tab has operations to see the real numbers.</Note>}
     </>
   );
+  return home ? <HomeTab>{body}</HomeTab> : body;
 }
