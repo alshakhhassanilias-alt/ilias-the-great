@@ -149,6 +149,7 @@ export function voicesOn(s: GameState, kind: VoiceKind, t = -1, lead = ''): Voic
   (s.voices ??= []).push(set);
   if (s.voices.length > 12) s.voices.splice(0, s.voices.length - 12);
   const angry = voices.filter((v) => v.tone === 'angry').map((v) => nm(s, v.cid)), warm = voices.filter((v) => v.tone === 'warm').map((v) => nm(s, v.cid));
-  if (angry.length || warm.length) logEvent(s, `${ICON[kind]} ${[warm.length ? `${warm.join(', ')} ${warm.length === 1 ? 'backs' : 'back'} you` : '', angry.length ? `${angry.join(', ')} ${angry.length === 1 ? 'condemns' : 'condemn'} you` : ''].filter(Boolean).join('; ')}.`, 'diplo', [s.player, ...voices.map((v) => v.cid)], true);
+  const both = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
+  if (angry.length || warm.length) logEvent(s, `${ICON[kind]} ${[warm.length ? `${both(warm)} ${warm.length === 1 ? 'backs' : 'back'} you` : '', angry.length ? `${both(angry)} ${angry.length === 1 ? 'condemns' : 'condemn'} you` : ''].filter(Boolean).join('; ')}.`, 'diplo', [s.player, ...voices.map((v) => v.cid)], true);
   return set;
 }

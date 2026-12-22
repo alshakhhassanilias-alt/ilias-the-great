@@ -178,7 +178,7 @@ function Report() {
     <>
       <p className="faint">{dateLabel(a.tick)} to {dateLabel(b.tick)} · {weeks} week{weeks === 1 ? '' : 's'}</p>
       {r.outlook && <p className="cmd-outlook">{r.outlook}</p>}
-      {r.news.length ? <ol className="cmd-news">{r.news.map((e) => <li key={e.seq} className={e.countries.includes(s.player) ? 'mine' : ''}><small>{dateLabel(e.tick)}</small><span>{clean(e.text)}</span></li>)}</ol> : <p>A quiet stretch. Nothing that made the front page.</p>}
+      {r.news.length ? <ol className="cmd-news">{r.news.map((e) => <li key={e.seq} className={e.mine ? 'mine' : ''}><small>{dateLabel(e.tick)}</small><span>{e.head}{e.why && <em className="news-why">{e.why}</em>}</span></li>)}</ol> : <p>A quiet stretch. Nothing that made the front page.</p>}
       <h3>Your country</h3>
       <div className="cmd-stats">{moved.length ? moved.map(([k, v, d]) => <div key={k}><span>{k}</span><b className={d > 0 ? 'good' : d < 0 ? 'bad' : ''}>{v}</b></div>) : <span className="faint">Much as you left it.</span>}</div>
       {todo.length > 0 && <><h3>Waiting for you</h3><ul className="cmd-todo">{todo.map((i) => <li key={i.uid}>{clean(eventById(i.id)?.title ?? 'A decision')}{i.urgent ? <b className="bad"> · urgent</b> : ''}</li>)}</ul></>}

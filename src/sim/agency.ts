@@ -152,7 +152,9 @@ function armsRaces(s: GameState) {
     }
     if (push > 0.05) addArms(s, c.id, push * 0.2);
     // (one such announcement a quarter is news; five are a list)
-    if (push > 0.12 && who >= 0 && s.tick !== s.stats.raceNews && s.tick - (s.stats[`race:${c.id}`] ?? -999) > 156) {
+    // (told only when it makes sense to a reader: a neighbour, the same part of the world, or two great powers)
+    const near = who >= 0 && (s.stats[`nb:${c.id}:${who}`] === 1 || s.countries[who].region === c.region || (big.indexOf(c) < 8 && big.indexOf(s.countries[who]) < 8));
+    if (push > 0.12 && near && s.tick !== s.stats.raceNews && s.tick - (s.stats[`race:${c.id}`] ?? -999) > 156) {
       s.stats[`race:${c.id}`] = s.tick;
       s.stats.raceNews = s.tick;
       logEvent(s, `${c.name} orders its largest arms programme in years, naming ${nm(s, who)}'s build-up as the reason.`, 'war', [c.id, who], who === s.player);

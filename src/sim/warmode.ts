@@ -12,7 +12,7 @@
  * the turning point, peace feelers) and ends with an aftermath (a parade, a memorial, reconstruction).
  */
 import { clamp } from './util';
-import { logEvent } from './log';
+import { logEvent, namesOf } from './log';
 import { manpower, strength } from './military';
 import { powerRank } from './power';
 import { protectorsOf } from './redlines';
@@ -232,7 +232,7 @@ export function stepWarMode(s: GameState) {
     const tops = [...w.attackers, ...w.defenders].filter((x) => powerRank(s, x) <= 6);
     if (tops.some((x) => w.attackers.includes(x)) && tops.some((x) => w.defenders.includes(x))) {
       s.stats[`gpw:${w.id}`] = s.tick;
-      logEvent(s, `🌍 GREAT-POWER WAR: the ${w.name} sets ${tops.map((x) => s.countries[x].name).join(' against ')}. Markets fall; every capital recalculates.`, 'war', [c.id, ...tops], true, { big: true });
+      logEvent(s, `🌍 GREAT-POWER WAR: the ${w.name} sets ${namesOf(s, tops.filter((x) => w.attackers.includes(x)))} against ${namesOf(s, tops.filter((x) => w.defenders.includes(x)))}. Markets fall; every capital recalculates.`, 'war', tops, true, { big: true, story: `war:${w.id}`, news: `It is a war of great powers now: ${namesOf(s, tops.filter((x) => w.attackers.includes(x)))} against ${namesOf(s, tops.filter((x) => w.defenders.includes(x)))}. Markets fall.` });
     }
   }
   void goalOf;

@@ -127,6 +127,8 @@ function demandProgressRaw(s: GameState, c: Country, def: DemandDef, m: { base: 
 
 // ------------------------------------------------------------------ the weekly step
 const fname = (f: FactionId) => factionMeta(f).name;
+const spoken = (f: FactionId) => fname(f).replace(/^The Military$/, 'The generals').replace(' & ', ' and ');
+const ask = (t: string) => t.replace(/^Pass the (.+?)(?<! Act)$/, 'Pass the $1 law').replace(/^./, (x) => x.toLowerCase());
 export function stepCoalition(s: GameState, onFall: (why: string) => void) {
   const c = s.countries[s.player];
   const G = ensureCoalition(s, c);
@@ -136,7 +138,7 @@ export function stepCoalition(s: GameState, onFall: (why: string) => void) {
   for (const f of G.partners) {
     if (!G.demands.some((d) => d.f === f) && s.tick - G.formed > 8 && s.tick - (s.stats[`demDone:${f}`] ?? -999) > 20) {
       const d = newDemand(s, c, f);
-      if (d) { G.demands.push(d); logEvent(s, `🤝 ${fname(f)} (${demo ? 'in your coalition' : 'a pillar of the regime'}) demands: ${demandDef(d.id)!.text(d, c)}, within ${Math.round((d.due - s.tick) / 4.33)} months.`, 'info', [c.id], true); }
+      if (d) { G.demands.push(d); logEvent(s, `🤝 ${fname(f)} (${demo ? 'in your coalition' : 'a pillar of the regime'}) demands: ${demandDef(d.id)!.text(d, c)}, within ${Math.round((d.due - s.tick) / 4.33)} months.`, 'info', [c.id], true, { story: 'partners', news: `${spoken(f)} want you to ${ask(demandDef(d.id)!.text(d, c))} within ${Math.round((d.due - s.tick) / 4.33)} months.` }); }
     }
   }
   for (const d of [...G.demands]) {
@@ -164,7 +166,7 @@ export function stepCoalition(s: GameState, onFall: (why: string) => void) {
       G.patience[d.f] = (G.patience[d.f] ?? 2) - 1;
       G.broken = (G.broken ?? 0) + 1;
       if ((G.patience[d.f] ?? 0) <= 0 || fac.mood < 16) leave(s, c, d.f, `after you failed to ${def.text(d, c).replace(/^./, (x) => x.toLowerCase())}`);
-      else logEvent(s, `⚠ Demand missed: ${def.text(d, c)}. ${fname(d.f)} are angry (mood −15) and their patience is wearing thin.`, 'danger', [c.id], true);
+      else logEvent(s, `⚠ Demand missed: ${def.text(d, c)}. ${fname(d.f)} are angry (mood −15) and their patience is wearing thin.`, 'danger', [c.id], true, { story: 'partners', news: `${spoken(d.f)} are angry: you did not ${ask(def.text(d, c))}. Their patience is wearing thin.` });
     }
   }
   // a partner whose mood collapses walks out regardless
@@ -190,7 +192,7 @@ function leave(s: GameState, c: Country, f: FactionId, why: string) {
   G.demands = G.demands.filter((d) => d.f !== f);
   const demo = isDemocracy(c);
   const left = demo ? (seatsOf(c, G.partners) < 50 ? ' You have lost your majority: laws are harder to pass and a vote of confidence looms.' : ' Your majority holds without them.') : ' The regime has lost a pillar.';
-  logEvent(s, `💥 ${fname(f)} ${demo ? 'leave your coalition' : 'turn against the regime'} ${why}.${left}`, 'danger', [c.id], true, { big: true, prov: c.capital });
+  logEvent(s, `💥 ${fname(f)} ${demo ? 'leave your coalition' : 'turn against the regime'} ${why}.${left}`, 'danger', [c.id], true, { big: true, prov: c.capital, story: 'partners' });
   if (demo && seatsOf(c, G.partners) < 50) G.nextVote = Math.min(G.nextVote ?? 9e9, s.tick + 13);
 }
 /** After a fall: a new government forms from whoever is willing (fresh demands, patience reset). */

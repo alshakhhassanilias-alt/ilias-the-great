@@ -444,7 +444,7 @@ export interface Offer { id: number; from: CountryId; kind: OfferKind; terms?: {
 
 export type LogKind = 'info' | 'war' | 'peace' | 'diplo' | 'econ' | 'danger' | 'territory';
 /** `big` entries get a full-width BREAKING banner, a sound and a ring on the map at `prov` */
-export interface LogEntry { seq: number; tick: number; text: string; kind: LogKind; countries: CountryId[]; important?: boolean; big?: boolean; prov?: number; /** what kind of moment it is, for the interface */ tag?: LogTag; /** a story several countries make together (log.ts logJoint): its key, and who is in it */ grp?: string; who?: CountryId[] }
+export interface LogEntry { seq: number; tick: number; text: string; kind: LogKind; countries: CountryId[]; important?: boolean; big?: boolean; prov?: number; /** what kind of moment it is, for the interface */ tag?: LogTag; /** a story several countries make together (log.ts logJoint): its key, and who is in it */ grp?: string; who?: CountryId[]; /** the story it belongs to (newsroom.ts) */ story?: string; /** how the newsroom should put it, when the line itself is written for a banner */ news?: string }
 /** a region taken from the enemy; a friend's region freed and given back */
 export type LogTag = 'capture' | 'freed';
 
@@ -486,6 +486,8 @@ export interface GameState {
   offers: Offer[];
   nextOfferId: number;
   logSeq: number;
+  /** the stories of the last years, latest last (newsroom.ts) */
+  news?: import('./newsroom').Story[];
   /** last tick each AI proposal was sent to the player (prevents nagging) */
   offerLog: Record<string, number>;
   /** decision event waiting for the player (the game pauses until it is answered) */

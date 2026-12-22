@@ -1,3 +1,4 @@
+import { plainNews } from '../sim/newsroom';
 import { extrasText } from '../sim/peaceterms';
 import { previewLapse } from '../sim/events';
 import { FOLLOW_UPS } from '../sim/events7';
@@ -22,7 +23,6 @@ import { previewReactions } from '../sim/politics';
 import { actReplyCable } from '../sim/cables';
 import { traitsText } from '../sim/leaders';
 import { adviceOf, presenterOf, roleTitle } from '../sim/cabinet';
-import { isMajor } from '../sim/drama';
 import { placeLabel } from '../sim/places';
 import { storyChip } from '../sim/story';
 import type { GameState, InboxItem } from '../sim/types';
@@ -344,19 +344,20 @@ function EventText({ text }: { text: string }) {
   );
 }
 
-const KIND_ICON: Record<string, string> = { war: '⚔', peace: '🕊', diplo: '🤝', econ: '💰', danger: '⚠', territory: '🏴', info: '●' };
 export function Ticker() {
   useStore();
   const s = store.state!;
   const [i, setI] = useState(0);
   useEffect(() => { const t = setInterval(() => setI((x) => x + 1), 4200); return () => clearInterval(t); }, []);
-  const items = s.log.filter((e) => e.countries.includes(s.player) || e.big || e.important || ((e.kind === 'war' || e.kind === 'territory' || e.kind === 'peace') && e.countries.some((x) => isMajor(s, x)))).slice(-8).reverse();
+  // the last few stories that still matter, newest first; before the first one, the line that opened the game
+  const items = (s.news ?? []).filter((x) => s.tick - x.tick < 20).slice(-5).reverse().map((x) => ({ seq: x.seq, tick: x.tick, kind: x.kind, text: x.head }));
+  if (!items.length) { const e = s.news?.at(-1), l = s.log.filter((x) => x.countries.includes(s.player)).at(-1); if (e) items.push({ seq: e.seq, tick: e.tick, kind: e.kind, text: e.head }); else if (l) items.push({ seq: l.seq, tick: l.tick, kind: l.kind, text: plainNews(s, l.text) }); }
   if (!items.length) return null;
   const e = items[i % items.length];
   return (
     <button className="ticker" onClick={() => store.openDrawer('world', 'news')} aria-label="Open the news feed">
       <span className="ticker-tag">NEWS</span>
-      <span key={e.seq} className={`ticker-text k-${e.kind}`}><span aria-hidden="true">{KIND_ICON[e.kind] ?? '●'}</span> {e.text}</span>
+      <span key={e.seq} className={`ticker-text k-${e.kind}`}>{e.text}</span>
       <span className="ticker-date">{dateLabel(e.tick)}</span>
     </button>
   );

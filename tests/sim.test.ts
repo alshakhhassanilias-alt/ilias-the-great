@@ -37,9 +37,8 @@ import { choosePlan, pursuePlan } from '../src/sim/plans';
 import { memberValue, stepMembership } from '../src/sim/membership';
 import { backlashDue, crisisOf, policyTfp, stepThaw, turningLeader } from '../src/sim/turns';
 import { alliesOf, sanctionLevel } from '../src/sim/relations';
-import { standoffBetween, startStandoff } from '../src/sim/standoff';
+import { goToWar, refuse, standoffBetween, startStandoff } from '../src/sim/standoff';
 import { applyAct, applyFx, findCountry, plainAnswer, readOrder, takeAnswer } from '../src/sim/will';
-import { headlines } from '../src/sim/digest';
 const geo = loadGeo();
 const id = (n: string) => NAME_TO_ID[n];
 const fresh = (player = 'Germany', over: Partial<typeof DEFAULT_SETTINGS> = {}) => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, ...over }, id(player));
@@ -4403,8 +4402,9 @@ describe('round 51: countries act on their own', () => {
   it('a line fought over for months wears thin: equal armies do not freeze for ever', () => {
     const s = fresh('Iceland', { seed: 11 } as Partial<typeof DEFAULT_SETTINGS>);
     declareWar(s, geo, id('Germany'), id('France'), 'test');
-    run(s, 20);
-    expect(s.wars.flatMap((w) => w.fronts).some((f) => (f.worn ?? 0) > 5)).toBe(true);
+    let worn = 0; // (looked at every week: a worn front that falls is gone from the list)
+    for (let i = 0; i < 30; i++) { run(s, 1); worn = Math.max(worn, ...s.wars.flatMap((w) => w.fronts).map((f) => f.worn ?? 0)); }
+    expect(worn).toBeGreaterThan(10);
   });
   it('the same seed still gives the same world', () => {
     const a = fresh('Poland', { seed: 9 } as Partial<typeof DEFAULT_SETTINGS>), b = fresh('Poland', { seed: 9 } as Partial<typeof DEFAULT_SETTINGS>);
@@ -4451,13 +4451,13 @@ describe('round 51: orders in your own words', () => {
     expect(s.log.some((e) => e.text.includes('The new port opens.'))).toBe(true);
   });
   it('the report keeps a handful of stories, wars first', () => {
-    const s = fresh('Germany'), from = s.logSeq;
+    const s = fresh('Germany'), from = s.tick;
     declareWar(s, geo, id('India'), id('Pakistan'), 'test');
     run(s, 26);
-    const h = headlines(s, s.log.filter((e) => e.seq >= from));
+    const h = topStories(s, from);
     expect(h.length).toBeGreaterThan(0);
     expect(h.length).toBeLessThanOrEqual(7);
-    expect(h.some((e) => /declared war on Pakistan/.test(e.text))).toBe(true);
+    expect(h.some((x) => [x.head, ...x.past.map((p) => p.text)].some((t) => /declared war on Pakistan/.test(t)))).toBe(true);
   });
 });
 
@@ -4616,5 +4616,69 @@ describe('round 53: the war plan you draw on the map', () => {
       actClearWarPlan(g);
     }
     expect(g.warplan).toBeUndefined();
+  });
+});
+import { logEvent } from '../src/sim/log';
+import { plainNews, stepNews, topStories } from '../src/sim/newsroom';
+describe('round 54: the newsroom', () => {
+  const game = (me: string, seed = 11) => createGame(geo, { ...DEFAULT_SETTINGS, seed }, NAME_TO_ID[me]);
+  const run = (g: GameState, n: number, each?: () => void) => { for (let i = 0; i < n; i++) { tick(g, geo); g.inbox = []; g.offers = []; each?.(); } };
+  it('a year is a few dozen stories out of hundreds of lines, in plain words', () => {
+    const g = game('Germany'), from = g.logSeq, seen = new Map<number, string[]>();
+    run(g, 52, () => { for (const x of g.news ?? []) seen.set(x.seq, [x.head, ...(x.more ?? []), x.why ?? '']); });
+    expect(g.logSeq - from).toBeGreaterThan(150);
+    expect(seen.size).toBeGreaterThan(8);
+    expect(seen.size).toBeLessThan(60);
+    for (const t of [...seen.values()].flat()) {
+      expect(t).not.toMatch(/\p{Extended_Pictographic}|undefined|NaN|United States of America|Dem\. Rep\.|\bthe the\b/u);
+      expect(t).not.toMatch(/[A-Z]{5,} [A-Z]{4,}/); // nobody shouts
+      if (t) expect(t).toMatch(/^[\p{Lu}\d"$]/u);
+    }
+  });
+  it('a stand-off is one story that moves on, and the war it ends in is the same story', () => {
+    const g = game('Germany'), cn = NAME_TO_ID['China'], tw = NAME_TO_ID['Taiwan'];
+    const k = startStandoff(g, geo, cn, tw, { kind: 'arms' })!;
+    run(g, 1);
+    expect(g.news!.filter((x) => x.key === `so:${k.id}`)).toHaveLength(1);
+    expect(g.news!.find((x) => x.key === `so:${k.id}`)!.why).toMatch(/chips/);
+    refuse(g, k); run(g, 1);
+    const st = g.news!.filter((x) => x.countries.includes(cn) && x.countries.includes(tw));
+    expect(st).toHaveLength(1);
+    expect(st[0].head).toMatch(/^China demands that Taiwan take the missiles away\. Taiwan /);
+    expect(st[0].past).toHaveLength(1);
+    goToWar(g, geo, k); run(g, 1);
+    const war = g.news!.filter((x) => x.countries.includes(cn) && x.countries.includes(tw));
+    expect(war).toHaveLength(1);
+    expect(war[0].key).toMatch(/^war:/);
+    expect(war[0].past.length).toBeGreaterThanOrEqual(2);
+  });
+  it('a pact between two far-away countries stays in the record; a fourth arms delivery is not news', () => {
+    const g = game('Germany');
+    logEvent(g, 'Haiti and Dominican Rep. signed a non-aggression pact.', 'diplo', [NAME_TO_ID['Haiti'], NAME_TO_ID['Dominican Rep.']]);
+    stepNews(g, geo);
+    expect((g.news ?? []).some((x) => /Haiti/.test(x.head))).toBe(false);
+    expect(g.log.some((x) => /Haiti/.test(x.text))).toBe(true);
+    declareWar(g, geo, NAME_TO_ID['Russia'], NAME_TO_ID['Ukraine']); stepNews(g, geo);
+    const w = g.wars.find((x) => x.attackers[0] === NAME_TO_ID['Russia'] && x.defenders[0] === NAME_TO_ID['Ukraine'])!;
+    const arms = () => { g.tick += 2; logEvent(g, 'Poland sends weapons to Ukraine, but no soldiers.', 'war', [NAME_TO_ID['Poland'], w.defenders[0], w.attackers[0]], false, { story: `war:${w.id}` }); stepNews(g, geo); };
+    arms(); const n = g.news!.find((x) => x.key === `war:${w.id}`)!.past.length;
+    arms(); arms();
+    expect(g.news!.find((x) => x.key === `war:${w.id}`)!.past.length).toBe(n);
+  });
+  it('what your own people ask of you in one week is one story, and the full log keeps what matters', () => {
+    const g = game('Germany');
+    run(g, 14);
+    expect(g.news!.filter((x) => x.key === 'partners')).toHaveLength(1);
+    for (let i = 0; i < 500; i++) logEvent(g, `small ${i}`, 'info', [NAME_TO_ID['Peru']]);
+    expect(g.log.length).toBeLessThanOrEqual(400);
+    expect(g.log.some((x) => /You lead Germany/.test(x.text))).toBe(true); // yours is kept, small lines from abroad go first
+    expect(plainNews(g, '🏛 CAPITAL FALLS: Russia has taken Kyiv; the government of United States of America flees.')).toBe('Russia has taken Kyiv; the government of the United States flees.');
+    expect(plainNews(g, '📈 EGYPT OVERTAKES BELGIUM: now #28.')).toBe('Egypt overtakes Belgium: now #28.');
+  });
+  it('the news is the same in the same game, and survives a save', () => {
+    const a = game('Brazil'), b = game('Brazil');
+    run(a, 20); run(b, 20);
+    expect(a.news).toEqual(b.news);
+    expect(JSON.parse(JSON.stringify(a)).news).toEqual(a.news);
   });
 });

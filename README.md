@@ -67,6 +67,22 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 54: news worth reading
+
+* **A newsroom** (`newsroom.ts`) reads the week's events and decides what a head of government would be told. Another
+  country's small pact stays in the record; a crisis over the island that makes your chips is on the front page.
+* **One event, one story.** A stand-off moves on in one place (shots, a demand, an ultimatum, war or a deal), and the war
+  it ends in is the same story. **How it came to this** shows the steps.
+* **Why it matters to you**, from the real state of the world: "Taiwan makes 40% of the world's chips, and your industry
+  buys them", "Lithuania is your ally. An attack on it is an attack on you."
+* **Plain words**: no emoji, no capitals, names as people say them. Each quarrel has its own demand and answer, not
+  "an apology and compensation" every time. Banners and pop-ups speak the same way.
+* The line at the bottom, the News tab, the report after a jump ahead and the live AI all read the same stories. The
+  **Full record** of every small event is one tap away.
+* A friendly neighbour of the same size is no longer your "main rival" (Germany had Switzerland; now it has Russia).
+* **Measured** (six countries, two years each): about 250 recorded lines a year become 17-30 stories and developments
+  in a peaceful game, and 40 for Poland in a big war.
+
 ## Round 53: you draw the front
 
 * **Draw your war on the map.** At war, press **Plan** under the zoom buttons (on a phone: "Draw your plan" in the war

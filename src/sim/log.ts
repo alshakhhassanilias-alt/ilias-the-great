@@ -1,9 +1,12 @@
 import type { CountryId, GameState, LogKind, LogTag } from './types';
 import { shortName } from './util';
 
-export function logEvent(s: GameState, text: string, kind: LogKind, countries: CountryId[], important = false, extra?: { big?: boolean; prov?: number; tag?: LogTag }) {
-  s.log.push({ seq: s.logSeq++, tick: s.tick, text, kind, countries, important: important || !!extra?.big, ...(extra?.big ? { big: true } : {}), ...(extra?.prov !== undefined ? { prov: extra.prov } : {}), ...(extra?.tag ? { tag: extra.tag } : {}) });
-  if (s.log.length > 400) s.log.splice(0, s.log.length - 400);
+const LOG_MAX = 400;
+export interface LogExtra { big?: boolean; prov?: number; tag?: LogTag; story?: string; news?: string }
+export function logEvent(s: GameState, text: string, kind: LogKind, countries: CountryId[], important = false, extra?: LogExtra) {
+  s.log.push({ seq: s.logSeq++, tick: s.tick, text, kind, countries, important: important || !!extra?.big, ...(extra?.big ? { big: true } : {}), ...(extra?.prov !== undefined ? { prov: extra.prov } : {}), ...(extra?.tag ? { tag: extra.tag } : {}), ...(extra?.story ? { story: extra.story } : {}), ...(extra?.news ? { news: extra.news } : {}) });
+  // small lines about other countries go first, so that what matters stays on record for years
+  while (s.log.length > LOG_MAX) { const i = s.log.findIndex((e, k) => k < LOG_MAX - 120 && !e.important && !e.countries.includes(s.player)); s.log.splice(i < 0 ? 0 : i, 1); }
 }
 
 /** A town taken from the enemy (old saves have only the words to go by). */
@@ -29,7 +32,7 @@ export const upperFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
  * News that several countries make together in the same week is one story, not one each: "Germany, Italy and 9 others
  * send weapons to Poland". `grp` names the story, `who` joins it, `make` writes the sentence for everyone in it so far.
  */
-export function logJoint(s: GameState, grp: string, who: CountryId, make: (ids: CountryId[]) => string, kind: LogKind, about: CountryId[], important = false, extra?: { big?: boolean; prov?: number }) {
+export function logJoint(s: GameState, grp: string, who: CountryId, make: (ids: CountryId[]) => string, kind: LogKind, about: CountryId[], important = false, extra?: LogExtra) {
   for (let i = s.log.length - 1; i >= 0 && s.log[i].tick === s.tick; i--) {
     const e = s.log[i];
     if (e.grp !== grp) continue;

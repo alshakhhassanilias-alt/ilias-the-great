@@ -1,3 +1,4 @@
+import { stepNews } from './newsroom';
 import { stepOngoing } from './ongoing';
 import { stepGreat } from './great';
 import { stepWarMode } from './warmode';
@@ -248,6 +249,7 @@ export function* tickSlices(s: GameState, geo: Geo): Generator<void> {
   turningPoint(s, (id) => !!pushInbox(s, id, {}, 20));
   stepLegacy(s, geo);
   checkVictory(s, geo);
+  stepNews(s, geo);
 }
 
 export const yearOf = (tick: number) => START_YEAR + tick / TICKS_PER_YEAR;

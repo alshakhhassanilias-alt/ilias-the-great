@@ -1,4 +1,5 @@
 /** What the live AI is told about the world, and how its answers become moves (sim/will.ts checks every one of them). */
+import type { Story } from '../sim/newsroom';
 import { think } from './bridge';
 import { dateLabel } from '../sim/tick';
 import { isCapture } from '../sim/log';
@@ -41,7 +42,8 @@ export function worldBrief(s: GameState, extra: CountryId[] = []): string {
   const c = s.countries[s.player], e = c.eco, ids = cast(s, extra);
   const pairs: string[] = [];
   for (let i = 0; i < Math.min(ids.length, 12); i++) for (let j = i + 1; j < Math.min(ids.length, 12); j++) { const r = getRelation(s, ids[i], ids[j]); if (r < -25 || r > 70) pairs.push(`${nm(s, ids[i])}/${nm(s, ids[j])} ${Math.round(r)}`); }
-  const news = s.log.filter((l) => (l.important || l.kind === 'war') && !isCapture(l)).slice(-26).map((l) => `${dateLabel(l.tick)}: ${plain(l.text).slice(0, 190)}`);
+  // a story with its last two steps says more than the same lines scattered over the list
+  const news = (s.news ?? []).slice(-22).map((x: Story) => `${dateLabel(x.tick)}: ${plain(x.head).slice(0, 190)}${x.past.length ? ` (before that: ${x.past.slice(-2).map((p) => plain(p.text).slice(0, 110)).join(' / ')})` : ''}`);
   return [
     `DATE: ${dateLabel(s.tick)}. This is an alternate history that left the real one in ${dateLabel(0)}; every person in it is fictional.`,
     `THE PLAYER leads ${c.name}${s.legacy?.leader ? ` as ${s.legacy.leader}` : ''} (gov ${c.gov}). GDP ${T(e.gdp)}, growth ${pc(e.growth)}, inflation ${pc(e.inflation)}, unemployment ${pc(e.unemployment)}, debt ${pc(e.debt / e.gdp, 0)} of GDP, cash ${T(Math.max(0, e.cash))}, stability ${Math.round(e.stability)}/100, approval ${Math.round(approval(s, c))}/100, reputation ${Math.round(c.reputation)}/100, army ${Math.round(c.mil.troops / 1000)}k, defence budget ${pc(c.budget.military)} of GDP, income tax ${pc(c.budget.taxIncome)}, VAT ${pc(c.budget.taxVat)}, corporate tax ${pc(c.budget.taxCorporate)}.`,

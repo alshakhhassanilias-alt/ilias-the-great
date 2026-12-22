@@ -79,6 +79,9 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('breaking news shows a banner', (await pg.locator('.breaking').count()) === 1);
   await quiet(pg, true);
   check('the news ticker shows headlines', (await pg.locator('.ticker-text').count()) > 0);
+  await pg.evaluate(() => { const st = window.__store; st.openDrawer('world', 'news'); }); await sleep(150);
+  check('the News tab tells stories in plain words, with the full record behind them', (await pg.locator('.nw h4').count()) > 0 && !/\p{Extended_Pictographic}/u.test(await pg.locator('.nw-list').innerText()));
+  await pg.evaluate(() => { const st = window.__store; st.drawer = { ...st.drawer, open: 'none' }; st.notify(); });
   await clearSotn(pg); await pg.click('button[aria-label="Pause"]');
   await clearSotn(pg); await pg.click('button[aria-label="Very fast"]'); await sleep(2800); await clearSotn(pg); await pg.click('button[aria-label="Pause"]');
   const s1 = await S(pg);

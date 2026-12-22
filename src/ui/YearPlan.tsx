@@ -3,6 +3,7 @@
  * ahead: a national focus and one promise. Also opened by hand from the desk (a mid-year change of course costs
  * political capital).
  */
+import { plainNews } from '../sim/newsroom';
 import { useEffect, useState } from 'react';
 import { store, useStore } from '../state/store';
 import { FOCI, focusById, type FocusId } from '../sim/focus';
@@ -34,7 +35,7 @@ export function yearHeadlines(s: GameState): string[] {
     if (e.tick < since || !e.countries.includes(me) || !e.important) continue;
     const w = WEIGHTS.find(([re]) => re.test(e.text))?.[1] ?? 0;
     if (w < 3) continue;
-    const t = e.text.replace(/^[^A-Za-z0-9]+/, '').split(/(?<=[.!])\s/)[0].replace(/\.$/, '');
+    const t = plainNews(s, e.news ?? e.text).split(/(?<=[.!])\s/)[0].replace(/\.$/, '');
     if (!picked.some((p) => p.t === t)) picked.push({ t, w: w + e.tick / 1e6 });
   }
   return picked.sort((a, b) => b.w - a.w).slice(0, 3).map((p) => p.t.length > 110 ? `${p.t.slice(0, 107)}…` : p.t);

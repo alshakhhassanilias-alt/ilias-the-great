@@ -1,3 +1,4 @@
+import { NewsTab } from './News';
 import { nationalColor } from '../map/palette';
 import { RecordPanel } from './Record';
 import { CampaignHQ } from './Campaign';
@@ -67,8 +68,6 @@ function WorldDrawer({ onClose }: { onClose: () => void }) {
   const tab = store.drawer.worldTab;
   const [metric, setMetric] = useState<'power' | 'gdp' | 'gdppc' | 'pop' | 'mil' | 'land'>('power');
   const pw = new Map(powerTable(s).map((r) => [r.id, r.score]));
-  const [onlyImportant, setOnlyImportant] = useState(true);
-  const [newsKind, setNewsKind] = useState<'all' | 'you' | 'war' | 'diplo' | 'econ'>('all');
   const alive = s.countries.filter((c) => c.alive);
   const val = (c: (typeof alive)[number]) => metric === 'power' ? pw.get(c.id) ?? 0 : metric === 'gdp' ? c.eco.gdp : metric === 'gdppc' ? c.eco.gdp / c.eco.pop : metric === 'pop' ? c.eco.pop : metric === 'mil' ? strength(c) : c.provinces.length;
   const fmt = (v: number) => metric === 'power' ? v.toFixed(1) : metric === 'gdp' ? fmtMoney(v) : metric === 'gdppc' ? fmtMoney(v, 1) : metric === 'pop' ? fmtNum(v) : metric === 'mil' ? fmtNum(v) : `${v}`;
@@ -77,10 +76,6 @@ function WorldDrawer({ onClose }: { onClose: () => void }) {
   const rows = ranked.slice(0, 20);
   const worldGdp = alive.reduce((t, c) => t + c.eco.gdp, 0);
   const pick = (id: number) => { store.select(id, null, true); onClose(); };
-  const news = [...s.log].reverse()
-    .filter((l) => !onlyImportant || l.important || l.countries.includes(s.player))
-    .filter((l) => newsKind === 'all' || (newsKind === 'you' ? l.countries.includes(s.player) : newsKind === 'war' ? l.kind === 'war' || l.kind === 'territory' || l.kind === 'danger' : newsKind === 'diplo' ? l.kind === 'diplo' || l.kind === 'peace' : l.kind === 'econ'))
-    .slice(0, 120);
   return (
     <Modal title="World overview" onClose={onClose}>
       <Segmented value={tab} onChange={(v) => store.openDrawer('world', v)} label="World tabs" options={[{ v: 'rankings', label: 'Rankings' }, { v: 'blocs', label: 'Blocs' }, { v: 'assembly', label: 'Assembly' }, { v: 'wars', label: `Wars (${s.wars.length})` }, { v: 'trophies', label: `Trophies ${Object.keys(s.trophies).length}/${TROPHIES.length}` }, { v: 'history', label: 'History' }, { v: 'news', label: 'News' }]} />
@@ -193,21 +188,7 @@ function WorldDrawer({ onClose }: { onClose: () => void }) {
           ))
       )}
       {tab === 'history' && <HistoryTab onClose={onClose} />}
-      {tab === 'news' && (
-        <>
-          <Segmented value={newsKind} onChange={setNewsKind} label="News filter" options={[{ v: 'all', label: 'All' }, { v: 'you', label: 'You' }, { v: 'war', label: 'War' }, { v: 'diplo', label: 'Diplomacy' }, { v: 'econ', label: 'Economy' }]} />
-          <label className="check" style={{ padding: '8px 0' }}><input type="checkbox" checked={onlyImportant} onChange={(e) => setOnlyImportant(e.target.checked)} /><span>Only major events and those involving you</span></label>
-          <div className="list">
-            {news.map((l) => (
-              <div className={`row news k-${l.kind}`} key={l.seq} style={{ alignItems: 'flex-start', cursor: l.prov !== undefined ? 'pointer' : undefined }}
-                onClick={() => { if (l.prov !== undefined) { store.select(s.owner[l.prov], l.prov, true); onClose(); } }}>
-                <span className="t" style={{ minWidth: 78 }}>{dateLabel(l.tick)}</span><span className="grow">{l.text}{l.prov !== undefined && <span className="faint"> · show on map</span>}</span>
-              </div>
-            ))}
-            {news.length === 0 && <p className="muted">Nothing yet.</p>}
-          </div>
-        </>
-      )}
+      {tab === 'news' && <NewsTab onClose={onClose} />}
     </Modal>
   );
 }

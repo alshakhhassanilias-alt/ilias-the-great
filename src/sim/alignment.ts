@@ -88,14 +88,14 @@ export function leaveOrg(s: GameState, o: Org, c: CountryId, why: string) {
   if (o.kind === 'defence') for (const m of o.members) { const t = getTreaty(s, c, m); if (t?.alliance && !bilateral(s, c, m, o)) t.alliance = false; }
   for (const m of o.members) addRelation(s, c, m, o.kind === 'economic' ? -4 : -10);
   touchOrgs(s); touchTreaties(s);
-  logEvent(s, `${o.icon} ${nameOf(s, c).toUpperCase()} LEAVES ${o.name.replace(/^the /, '').toUpperCase()}: ${why}`, 'diplo', [c, ...o.members.slice(0, 3)], true, { big: touchesPlayer(s, o, c) || o.kind === 'defence' || o.members.length > 8 });
+  logEvent(s, `${o.icon} ${nameOf(s, c).toUpperCase()} LEAVES ${o.name.replace(/^the /, '').toUpperCase()}: ${why}`, 'diplo', [c, ...o.members.slice(0, 3)], true, { big: touchesPlayer(s, o, c) || o.kind === 'defence' || o.members.length > 8, news: `${nameOf(s, c)} ${/vote to expel/.test(why) ? 'is thrown out of' : 'leaves'} ${o.name}: ${why}${/[.!]$/.test(why) ? '' : '.'}` });
   if (o.members.length < 3) dissolveOrg(s, o, `only ${o.members.length} member${o.members.length === 1 ? '' : 's'} left`);
 }
 export function dissolveOrg(s: GameState, o: Org, why: string) {
   if (o.kind === 'defence') for (let i = 0; i < o.members.length; i++) for (let j = i + 1; j < o.members.length; j++) { const t = getTreaty(s, o.members[i], o.members[j]); if (t?.alliance && !bilateral(s, o.members[i], o.members[j], o)) t.alliance = false; }
   s.orgs = (s.orgs ?? []).filter((x) => x !== o);
   touchOrgs(s); touchTreaties(s);
-  logEvent(s, `${o.icon} ${o.name.replace(/^the /, '').toUpperCase()} IS DISSOLVED: ${why}. The alliance it stood for is gone.`, 'diplo', o.members.slice(0, 4), true, { big: true });
+  logEvent(s, `${o.icon} ${o.name.replace(/^the /, '').toUpperCase()} IS DISSOLVED: ${why}. The alliance it stood for is gone.`, 'diplo', o.members.slice(0, 4), true, { big: true, news: `${o.name.replace(/^the /, 'The ')} is dissolved: ${why}.` });
 }
 /** Is a pair also allied through another defence organisation? (then leaving one does not end the alliance) */
 function bilateral(s: GameState, a: CountryId, b: CountryId, except: Org) {

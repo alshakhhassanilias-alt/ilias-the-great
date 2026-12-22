@@ -26,7 +26,8 @@ import { ai, aiOn, connectAi } from '../ai/bridge';
 import { saveFile } from '../saveFile';
 import { askOrder, askSeason, askTalk } from '../ai/brief';
 import { applyAct, applyFx, inOffice, noteOrder, noteTalk, plainAnswer, readOrder, takeAnswer, type Done } from '../sim/will';
-import { headlines, markOf, type Mark } from '../sim/digest';
+import { markOf, type Mark } from '../sim/digest';
+import { plainNews, topStories, type Story } from '../sim/newsroom';
 import { isCapture, logEvent } from '../sim/log';
 
 export type Tab = 'overview' | 'politics' | 'goals' | 'research' | 'economy' | 'military' | 'diplomacy';
@@ -291,7 +292,7 @@ class Store {
     this.speed = 0;
     this.toasts = [];
     this.unread = 0;
-    this.lastSeq = s.logSeq - 1;
+    this.lastSeq = s.logSeq - 1; this.lastStory = s.logSeq - 1;
     this.lastInboxUid = s.nextInbox - 1;
     this.lastHist = s.warHistory?.length ?? 0;
     this.termSeen = s.stats.reviewTerm ?? 0;
@@ -415,6 +416,7 @@ class Store {
     if (this.autosaveDue(s.tick)) this.autosave();
   }
   private campPause = -1;
+  private lastStory = -1;
   private processLog() {
     const s = this.state!;
     // the campaign is played week by week: a full hand of campaign days stops the clock so it is never over in seconds
@@ -423,11 +425,12 @@ class Store {
       this.campPause = s.tick; this.lastSpeed = this.speed; this.speed = 0;
       this.toast('🗳 Three campaign days in hand: spend them in Campaign HQ, or your team acts without you.', 'info');
     }
+    // the badge counts stories, not lines
+    for (const x of s.news ?? []) if (x.seq > this.lastStory) { this.unread++; this.lastStory = x.seq; }
     for (const e of s.log) {
       if (e.seq <= this.lastSeq) continue;
       this.lastSeq = e.seq;
       const mine = e.countries.includes(s.player);
-      if (e.important) this.unread++;
       // an election is not a headline: it is a night of counting (ui/Thrill.tsx), so the banner must not give the result away
       const vote = !this.preview && mine && s.stats.lastVote !== undefined && /^🗳 (ELECTION|PARTY CONGRESS|PALACE COUP):.*( wins a | loses with |is ousted)/.exec(e.text);
       if (e.big && !vote) this.announce(e);
@@ -458,7 +461,7 @@ class Store {
       }
       // a toast only for what really happens to you (a war, land won or lost, peace, real danger); the rest of the
       // world is in the news ticker and the News tab, not in your face
-      if (!e.big && mine && e.important && (e.kind === 'war' || e.kind === 'territory' || e.kind === 'peace' || e.kind === 'danger')) this.toast(e.text, e.kind);
+      if (!e.big && mine && e.important && (e.kind === 'war' || e.kind === 'territory' || e.kind === 'peace' || e.kind === 'danger')) this.toast(plainNews(s, e.news ?? e.text), e.kind);
       if (this.pauseOnWar && e.kind === 'war' && mine && e.countries[0] !== s.player && /declared war|join/.test(e.text) && this.speed !== 0) {
         this.speed = 0;
         this.toast('Simulation paused: a war involving your country began.', 'danger');
@@ -516,7 +519,7 @@ class Store {
     if (prio >= 2 && this.autoSlow && this.speed > 2) { this.speed = 2; this.acc = 0; } // big news about you: ease off so you can read it
     if (this.breaking && now - this.breakAt < 5500 && prio <= this.breakPrio) return; // let the current one be read
     if (prio < 2 && now - this.breakAt < 8000) return;
-    this.breaking = { seq: e.seq, text: e.text, kind: e.kind, prov: e.prov };
+    this.breaking = { seq: e.seq, text: plainNews(s, e.news ?? e.text), kind: e.kind, prov: e.prov };
     this.breakPrio = prio; this.breakAt = now;
     if (e.prov !== undefined) { this.pingSeq++; this.pingProv = e.prov; this.pingColor = e.kind === 'war' || e.kind === 'danger' ? '#ff6b5a' : '#ffd36a'; }
     sfx(momentSound(e.text, s.countries[s.player].name) ?? (/TROPHY|complete!/.test(e.text) ? 'success' : e.kind === 'war' || e.kind === 'danger' ? 'war' : 'breaking'));
@@ -600,7 +603,7 @@ class Store {
   /** the answer to the last order */
   orderCard: { text: string; reply: string; did: Done[]; note: string } | null = null;
   talkNotes: string[] = [];
-  report: { from: Mark; to: Mark; news: LogEntry[]; outlook: string; stopped: string | null } | null = null;
+  report: { from: Mark; to: Mark; news: Story[]; outlook: string; stopped: string | null } | null = null;
   openRoom(r: Store['room'], who?: CountryId) { this.room = r; if (who !== undefined) { this.talkWith = who; this.talkNotes = []; } this.hold('the command room', r !== 'none'); this.notify(); }
   private async wait<T>(what: NonNullable<Store['waiting']>, fn: (sig: AbortSignal) => Promise<T>): Promise<T | null> {
     const s = this.state;
@@ -666,8 +669,8 @@ class Store {
       if (this.state !== s) return;
       if (r) { outlook = r.outlook; (s.moves ??= []).push(...r.moves); } else if (ai.note) this.toast(ai.note, 'info');
     }
-    const from = markOf(s), news: LogEntry[] = [];
-    let seq = s.logSeq - 1, stopped: string | null = null;
+    const from = markOf(s);
+    let stopped: string | null = null;
     this.waiting = 'jump'; this.jumping = true; this.notify();
     const ctl = (this.abort = new AbortController());
     try {
@@ -676,7 +679,6 @@ class Store {
         const uid = s.nextInbox;
         this.speed = 1; // processLog sets it to 0 when something must not be missed
         simTick(s, this.geo);
-        for (const e of s.log) if (e.seq > seq) { news.push(e); seq = e.seq; }
         this.processLog();
         if ((this.speed as number) === 0) { stopped = this.jumpStop(s); break; }
         const urgent = s.inbox.find((x) => x.uid >= uid && x.urgent);
@@ -689,7 +691,7 @@ class Store {
     if (this.state !== s) return;
     this.autosave();
     this.breaking = null; this.toasts = [];
-    this.report = { from, to: markOf(s), news: headlines(s, news), outlook, stopped };
+    this.report = { from, to: markOf(s), news: topStories(s, from.tick), outlook, stopped };
     this.openRoom('report');
   }
   private jumping = false;

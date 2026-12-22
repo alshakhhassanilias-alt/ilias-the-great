@@ -81,9 +81,9 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 | `npm run audit:ui` | After a build: plays three years on desktop, laptop and phone sizes, opens every tab, view switch, drawer and map mode; reports console errors, broken text, empty panels, sideways scrolling on the phone. |
 | `npm run e2e` | Browser smoke test of the main loop (after a build). |
 
-## 6. Where things stand (end of round 53)
+## 6. Where things stand (end of round 54)
 
-- 336 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
+- 341 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
   audit reports 0 errors in Legacy and Sandbox; the browser test and UI sweep pass.
 - **The owner judged the game up to round 50 harshly** ("boring", "no life", "surface level") and asked for a living
   world: a mix of Pax Historia and Hearts of Iron, simple to play but deep, with a real AI model paid for by their own
@@ -92,12 +92,13 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   (stand-offs are in, long memory is not); 3 wars that spread (**allies done, round 52**: `alliedwar.ts`,
   `warwords.ts`; **drawing the front done, round 53**: `warplan.ts`; still to do: wars that really spread); 4 simple to play (one main
   screen, at most three things that need you); 5 feels real (leader art, no emoji icons, real-sounding news, about 50
-  items a year that matter; it is 350-400 now).
+  items a year that matter: **the news is done, round 54**, `newsroom.ts`).
 - **The live AI** works only on the hosted page (section 3). The mirror link and the file have no AI and use the
   built-in brains.
 - The owner asked to go **one step at a time, every detail done well**, instead of big rounds (after round 51).
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
+  - **54** The newsroom: one story per event, only what matters to the player, why it matters, plain words.
   - **53** The player draws the war plan on the map: attacks, the main attack, a line to hold, how hard, when.
   - **52** Allies fight as one side (troops for each other, freed land goes home, exile, overseas supply, defenders stop
     at a nuclear power's border), and the words of a war.

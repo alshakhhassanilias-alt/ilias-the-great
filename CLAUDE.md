@@ -124,6 +124,12 @@ stop after a strip of a nuclear attacker's border (`holdsBack`, `s.stats['stop:<
 most a fifth of a country that only helped the attacker. An occupied country whose friends are strong keeps fighting
 (`carried` in `evaluatePeace` and `forcePeaceAll`).
 
+The log (`log.ts`) is the full record; the player reads `s.news`, the stories `stepNews` (`newsroom.ts`) makes of it at the
+end of each week. Lines about one thing share a key (`story` on the log entry, or found by `threadOf`). `WEIGHTS` says how
+much a kind of line weighs, `closeness` how near a country is to the player. For a new kind of event, pass `story` (and
+`news`, a plain sentence, if the line is written for a banner) to `logEvent`, and add its weight. Show text through
+`plainNews`.
+
 The words of a war live in `warwords.ts`. News that several countries make in the same week goes through `logJoint`
 (`log.ts`), so it is one line, not twenty; use `inText`/`namesOf` for country names inside sentences. Captures carry
 `tag: 'capture' | 'freed'` on the log entry: test that (`isCapture`), never the wording.
