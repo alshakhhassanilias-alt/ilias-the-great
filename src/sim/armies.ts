@@ -29,6 +29,9 @@ export const MAX_ARMIES = 6;
 /** Armies are in use when the player commands the military (not on Auto). */
 export const armiesActive = (s: GameState) => ctl(s, 'military') !== 'auto' && (s.armies?.length ?? 0) > 0;
 
+/** Nobody has given the army groups an order of their own: the generals decide where to attack (offensives.ts). */
+export const generalsDecide = (s: GameState) => !s.countries[s.player].mil.focus.length && (s.armies ?? []).every((a) => a.target < 0 && (a.order === 'advance' || a.order === 'defend'));
+
 export function ensureArmies(s: GameState) {
   if (s.armies && s.armies.length) return;
   const c = s.countries[s.player];

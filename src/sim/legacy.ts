@@ -193,7 +193,7 @@ export function stepLegacy(s: GameState, geo: Geo) {
     o.support = clamp(o.base + o.boost, 5, 85);
     // the government that replaced you does not fight your wars for ever: it makes peace once the public tires of the
     // war, and within about a year of taking over in any case (nobody else ends a war for a country you no longer run)
-    if (s.tick % 4 === 0 && isAtWar(s, c.id) && ((c.mil.warSupport ?? 0.6) < 0.5 || (s.tick - o.since > 26 && nextRand(s) < 0.1))) {
+    if (s.tick % 4 === 0 && isAtWar(s, c.id) && ((c.mil.warSupport ?? 0.6) < 0.5 || (s.tick - o.since > 26 && nextRand(s) < 0.1) || s.tick - o.since > 56)) {
       forcePeaceAll(s, geoRefGet(), c.id);
       logEvent(s, `🕊 The government of ${o.gov} ends the war: ceasefires on every front.`, 'peace', [c.id], true);
     }

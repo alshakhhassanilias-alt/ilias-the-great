@@ -282,7 +282,8 @@ describe('war & territory', () => {
     expect(ex).toBeGreaterThan(0.02);
     actPeace(s, geo, id('Germany'), id('Poland'), { kind: 'status_quo' }); // may or may not be accepted
     s.countries[id('Poland')].mil.exhaustion = 1;
-    expect(actPeace(s, geo, id('Germany'), id('Poland'), { kind: 'status_quo' }).ok || !areAtWar(s, id('Germany'), id('Poland'))).toBe(true);
+    // (its land back: with an ally still fighting for it, even an exhausted country signs nothing less)
+    expect(actPeace(s, geo, id('Germany'), id('Poland'), { kind: 'restore' }).ok || !areAtWar(s, id('Germany'), id('Poland'))).toBe(true);
     run(s, 20);
     expect(s.countries[id('Germany')].mil.exhaustion).toBeLessThan(ex * 0.95 + 0.001);
   });
@@ -440,8 +441,8 @@ describe('things to do: events, goals, covert ops, war actions', () => {
     const s = fresh('Russia', { defensiveAlliances: true });
     s.tick = 60;
     declareWar(s, geo, id('Russia'), id('Ukraine'));
-    run(s, 3);
     const w = s.wars[0];
+    for (let i = 0; i < 12 && !w.fronts.some((f) => f.by === id('Russia') && f.atk); i++) run(s, 1); // (the army gathers first)
     const fr = w.fronts.find((f) => f.by === id('Russia'))!;
     const p0 = fr.progress;
     s.countries[id('Russia')].eco.cash = 1e12;
@@ -878,8 +879,8 @@ describe('battles, guides and objectives', () => {
     const s = fresh('Poland');
     s.nextCrisis = 1e9;
     declareWar(s, geo, id('Poland'), id('Belarus'));
-    run(s, 6);
     const w = s.wars[0];
+    for (let i = 0; i < 12 && !w.fronts.some((f) => f.by === id('Poland') && f.atk); i++) run(s, 1); // (the army gathers first)
     const fr = w.fronts.find((f) => f.by === id('Poland'))!;
     expect(fr).toBeDefined();
     const r = battleReport(s, geo, w.id, fr.prov, fr.by)!;
@@ -1946,7 +1947,7 @@ describe('round 18: national storylines for every country, steered by the player
   });
   it('a different road gives a different story', () => {
     const s = fresh('Turkey', { randomEvents: false });
-    playStory(s, [0, 3, 3, 4], 52 * 8);
+    playStory(s, [0, 3, 3, 4], 52 * 7); // (to the ending; the next chapter can open in the eighth year)
     const c = s.countries[s.player];
     expect(c.story!.arch).toBe('reform');
     expect(c.story!.ending).toBe('The Reformed Social Market');
@@ -4402,9 +4403,9 @@ describe('round 51: countries act on their own', () => {
   it('a line fought over for months wears thin: equal armies do not freeze for ever', () => {
     const s = fresh('Iceland', { seed: 11 } as Partial<typeof DEFAULT_SETTINGS>);
     declareWar(s, geo, id('Germany'), id('France'), 'test');
-    let worn = 0; // (looked at every week: a worn front that falls is gone from the list)
+    let worn = 0; // (it starts to wear after five weeks; looked at every week: a worn front that falls is gone from the list)
     for (let i = 0; i < 30; i++) { run(s, 1); worn = Math.max(worn, ...s.wars.flatMap((w) => w.fronts).map((f) => f.worn ?? 0)); }
-    expect(worn).toBeGreaterThan(10);
+    expect(worn).toBeGreaterThan(5);
   });
   it('the same seed still gives the same world', () => {
     const a = fresh('Poland', { seed: 9 } as Partial<typeof DEFAULT_SETTINGS>), b = fresh('Poland', { seed: 9 } as Partial<typeof DEFAULT_SETTINGS>);
@@ -4477,13 +4478,14 @@ describe('round 52: allies fight as one side', () => {
       if (!w.defenders.includes(g.player)) w.defenders.push(g.player);
       setHelpLevel(g, w.id, lvl);
       for (let i = 0; i < 8; i++) { tick(g, geo); g.inbox = []; }
-      const h = helpersOf(w, NAME_TO_ID['Estonia']);
-      return { all: h.reduce((t, x) => t + x.n, 0), mine: h.find((x) => x.f === g.player)?.n ?? 0, own: g.countries[NAME_TO_ID['Estonia']].mil.troops };
+      // (wherever on the Baltic front the attack came)
+      const host = [...w.defenders].sort((x, y) => helpersOf(w, y).length - helpersOf(w, x).length)[0], h = helpersOf(w, host);
+      return { all: h.reduce((t, x) => t + x.n, 0), mine: h.find((x) => x.f === g.player)?.n ?? 0, own: g.countries[host].mil.troops };
     };
     const none = run(0), much = run(2);
     expect(none.mine).toBe(0);
     expect(much.mine).toBeGreaterThan(5000);
-    expect(none.all).toBeGreaterThan(none.own); // more allied soldiers than Estonians
+    expect(none.all).toBeGreaterThan(none.own); // more allied soldiers than its own
   });
   it('a town freed by an ally goes home, and an overrun country comes back from exile', () => {
     const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 11 }, NAME_TO_ID['New Zealand']);
@@ -4619,6 +4621,9 @@ describe('round 53: the war plan you draw on the map', () => {
   });
 });
 import { logEvent } from '../src/sim/log';
+import { sectorOdds } from '../src/sim/war';
+import { generalsDecide } from '../src/sim/armies';
+import { offMult, offOf, offTempo, spentMult, threatsTo } from '../src/sim/offensives';
 import { plainNews, stepNews, topStories } from '../src/sim/newsroom';
 describe('round 54: the newsroom', () => {
   const game = (me: string, seed = 11) => createGame(geo, { ...DEFAULT_SETTINGS, seed }, NAME_TO_ID[me]);
@@ -4680,5 +4685,90 @@ describe('round 54: the newsroom', () => {
     run(a, 20); run(b, 20);
     expect(a.news).toEqual(b.news);
     expect(JSON.parse(JSON.stringify(a)).news).toEqual(a.news);
+  });
+});
+describe('round 55: wars between equals move', () => {
+  const war = (a: string, b: string, me = 'Iceland', seed = 11) => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed }, NAME_TO_ID[me]);
+    declareWar(g, geo, NAME_TO_ID[a], NAME_TO_ID[b], 'test');
+    return { g, w: g.wars.find((x) => x.attackers.includes(NAME_TO_ID[a]) && x.defenders.includes(NAME_TO_ID[b]))! };
+  };
+  const week = (g: GameState) => { tick(g, geo); g.inbox = []; g.offers = []; };
+  it('Germany and France: the front moves within half a year, and both sides prepare their blows', () => {
+    const { g, w } = war('Germany', 'France');
+    let first = -1; const struck = new Set<number>();
+    for (let i = 0; i < 40; i++) { week(g); for (const o of w.offs ?? []) if (o.begun !== undefined) struck.add(o.by); if (first < 0 && Object.keys(w.taken ?? {}).length) first = i; }
+    expect(first).toBeGreaterThan(3);
+    expect(first).toBeLessThan(26);
+    expect(struck.size).toBe(2);
+  });
+  it('an army that gathers does not attack; the blow lands harder and faster; the army that spent itself is weak', () => {
+    const { g, w } = war('Germany', 'France'), fr = NAME_TO_ID['France'];
+    week(g);
+    const o = offOf(w, fr)!;
+    expect(o.begun).toBeUndefined();
+    expect(w.fronts.some((f) => f.by === fr && f.atk)).toBe(false);
+    o.begun = g.tick; o.blow = 0.3; delete o.seen;
+    expect(offMult(g, w, fr, o.prov)).toBeCloseTo(1.3);
+    expect(offTempo(g, w, fr, o.prov)).toBeGreaterThan(1.8);
+    o.seen = true;
+    expect(offTempo(g, w, fr, o.prov)).toBeCloseTo(1.4);
+    expect(spentMult(g, w, fr)).toBe(1);
+    o.end = g.tick;
+    expect(spentMult(g, w, fr)).toBeLessThan(0.85);
+    expect(offMult(g, w, fr, o.prov)).toBe(1);
+  });
+  it('your scouts can see an attack being prepared: it is on the map, in the news, and your reserves go there', () => {
+    let hit = false;
+    for (let seed = 1; seed < 12 && !hit; seed++) {
+      const { g, w } = war('Germany', 'France', 'Germany', seed);
+      for (let i = 0; i < 9 && !hit; i++) {
+        week(g);
+        const t = threatsTo(g)[0];
+        if (!t) continue;
+        hit = true;
+        expect(g.owner[t.prov]).toBe(g.player);
+        // the warning keeps its word: the blow lands in that week, not before
+        const o = offOf(w, t.by)!, c = structuredClone(g), cw = c.wars.find((x) => x.id === w.id)!;
+        for (let k = 1; k <= t.weeks; k++) { tick(c, geo); c.inbox = []; const co = offOf(cw, t.by); if (co?.prov === o.prov && k < t.weeks) expect(co.begun).toBeUndefined(); else if (co?.prov === o.prov) expect(co.begun).toBeDefined(); }
+        expect(g.log.some((e) => /^Your scouts see France's soldiers gathering opposite /.test(e.text))).toBe(true);
+        expect(g.news!.some((x) => [x.head, ...(x.more ?? [])].some((y) => /Your scouts see/.test(y)))).toBe(true);
+        expect(w.gar![`${g.player}:${t.prov}`]).toBeGreaterThan(0.6);
+      }
+    }
+    expect(hit).toBe(true);
+  });
+  it('fear of the bomb protects a nuclear power at home, not the land it has just taken', () => {
+    const { g, w } = war('Germany', 'France'), de = NAME_TO_ID['Germany'], fr = NAME_TO_ID['France'];
+    const p = g.countries[de].provinces.find((q) => geo.adj[q].some((x) => g.owner[x] === fr))!;
+    transferProvince(g, geo, p, fr);
+    const free = sectorOdds(g, geo, w, p, 400_000, 0.9, false, 1, 1, 1, de);
+    g.core[p] = fr;
+    const invade = sectorOdds(g, geo, w, p, 400_000, 0.9, false, 1, 1, 1, de);
+    expect(free.weeks).toBeLessThan(invade.weeks * 0.7);
+  });
+  it('nobody storms a place it cannot take, and a war nobody can reach ends', () => {
+    const a = war('Argentina', 'Chile'), sant = a.g.countries[NAME_TO_ID['Chile']].capital;
+    for (let i = 0; i < 16; i++) { week(a.g); expect(a.w.fronts.some((f) => f.prov === sant && f.atk && (f.r ?? 1) < 0.5)).toBe(false); }
+    const t = war('Thailand', 'Vietnam');
+    for (let i = 0; i < 28; i++) week(t.g);
+    expect(t.g.wars.includes(t.w)).toBe(false);
+  });
+  it('your own orders are never overruled by the generals', () => {
+    const { g, w } = war('Turkey', 'Greece', 'Turkey');
+    ensureArmies(g);
+    expect(generalsDecide(g)).toBe(true);
+    const goal = attackCandidates(g, geo, g.countries[g.player], w).find((c) => !c.amphibious)!.prov;
+    for (const a of g.armies!.slice(0, 2)) actArmyTarget(g, geo, a.id, goal);
+    expect(generalsDecide(g)).toBe(false);
+    week(g);
+    expect(offOf(w, g.player)).toBeUndefined();
+    expect(w.fronts.some((f) => f.by === g.player && f.prov === goal && f.atk)).toBe(true);
+  });
+  it('the same seed gives the same war, saved and loaded half way', () => {
+    const a = war('Kenya', 'Tanzania'), b = war('Kenya', 'Tanzania');
+    for (let i = 0; i < 14; i++) { week(a.g); week(b.g); }
+    expect(JSON.stringify(a.g)).toBe(JSON.stringify(b.g));
+    expect(JSON.parse(JSON.stringify(a.w)).offs).toEqual(a.w.offs);
   });
 });

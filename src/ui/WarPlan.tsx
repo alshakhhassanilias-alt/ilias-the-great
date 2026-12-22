@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { store, useStore } from '../state/store';
 import { actAttackNow, actClearWarPlan, actSetWarPlan, blowFor, digMax, noticeChance, oddsWord, PLAN_FORCE, preparing, reportPlan, warFor, type ArrowReport } from '../sim/warplan';
 import { men } from '../sim/warwords';
+import { threatsTo } from '../sim/offensives';
+import { inText, upperFirst } from '../sim/log';
 import { warsOf } from '../sim/relations';
 
 const Ico = ({ k }: { k: 'attack' | 'line' }) => (
@@ -116,13 +118,15 @@ export function PlanCard() {
   const s = store.state!;
   if (!warsOf(s, s.player).length) return null;
   const p = s.warplan, r = p ? reportPlan(s, store.geo, { ...p, blow: p.blow ?? 0 })[0] : undefined, line = Object.keys(p?.hold ?? {}).length;
-  const say = !p ? 'Your generals choose where to attack. Draw on the map to decide it yourself.'
+  const own = s.wars.flatMap((w) => w.offs ?? []).find((o) => o.by === s.player && o.end === undefined), threat = threatsTo(s)[0];
+  const say = !p && own ? (own.begun === undefined ? `Your generals prepare an attack on ${nm(own.prov)}. It starts ${own.go - s.tick <= 1 ? 'next week' : `in about ${own.go - s.tick} weeks`}.` : `Your generals' offensive is at ${nm(own.prov)}.`)
+    : !p ? 'Your generals choose where to attack. Draw on the map to decide it yourself.'
     : p.done ? 'Your plan is complete. The army holds and waits for the next one.'
       : !r ? `Your army holds a line of ${line} region${line === 1 ? '' : 's'}. Nobody attacks.`
         : preparing(s) ? `The army gathers against ${nm(r.next)}. ${p.go < 0 ? 'It attacks on your word.' : `It attacks in ${Math.max(0, p.go - s.tick)} weeks.`}`
           : `Your main attack is at ${nm(r.next)}${r.next === r.goal ? '' : `, on the way to ${nm(r.goal)}`}.`;
   return (
-    <div className="pl-card"><Ico k="attack" /><span className="grow">{say}</span>
+    <div className="pl-card"><Ico k="attack" /><span className="grow">{say}{threat && <b className="pl-threat">{upperFirst(inText(s, threat.by))} gathers for an attack on {nm(threat.prov)}, in about {threat.weeks} week{threat.weeks === 1 ? '' : 's'}. A line drawn there would hold better.</b>}</span>
       <button className="btn primary sm" onClick={() => { store.warRoom = null; store.openWarPlan(); }}>{!p || p.done ? 'Draw your plan' : 'Change it'}</button>
     </div>
   );

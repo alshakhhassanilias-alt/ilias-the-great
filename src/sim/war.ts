@@ -40,7 +40,8 @@ import { addGrudge } from './leaders';
 import { isBigNews, MILESTONES } from './drama';
 import { bumpSupply, isPocket, landSupply, neighbours, supplyNet, supplyReach } from './supply';
 import { opsOf } from './specops';
-import { armiesActive, armyStrikes, holdBonus } from './armies';
+import { armiesActive, armyStrikes, generalsDecide, holdBonus } from './armies';
+import { drive, offMult, offTempo, freshMult, spentMult, surprised } from './offensives';
 import { lineDefence, lineWeight, mainTarget, planAttackMult, planStrikes, planTempo } from './warplan';
 import { bumpSupport, morale, onEnterWar, stepWarSupport, warSupport } from './warsupport';
 import { campDef, campLoss, campOff } from './campaigns';
@@ -568,28 +569,28 @@ export function attackCandidates(s: GameState, geo: Geo, c: Country, w: War): Ca
  * about 0.67) and the weeks to take the region at that pace. The same terms as the battle below, with the enemy's
  * reserves as they will stand once they have come up; `attacks` is how many sectors they have to watch.
  */
-export function sectorOdds(s: GameState, geo: Geo, w: War, p: ProvId, men: number, supply: number, amphibious: boolean, blow: number, attacks: number, tempo = 1): { ratio: number; weeks: number; def: number; held: boolean } {
-  const C = s.countries[s.player], e = s.owner[p], E = s.countries[e];
+export function sectorOdds(s: GameState, geo: Geo, w: War, p: ProvId, men: number, supply: number, amphibious: boolean, blow: number, attacks: number, tempo = 1, by: CountryId = s.player): { ratio: number; weeks: number; def: number; held: boolean } {
+  const C = s.countries[by], e = s.owner[p], E = s.countries[e];
   const foes = new Set(warSideOf(w, e) === 0 ? w.defenders : w.attackers);
   let n = 0;
   for (const q of E.provinces) if (geo.adj[q].some((x) => foes.has(s.owner[x]))) n++;
   const f = w.fronts.filter((x) => x.prov === p);
   // others attack this enemy too, and its reserves are split between all of it
-  const busy = new Set([...w.fronts.filter((x) => s.owner[x.prov] === e && x.by !== s.player && (x.atk ?? 0) > 0).map((x) => x.prov), p]).size + attacks - 1;
+  const busy = new Set([...w.fronts.filter((x) => s.owner[x.prov] === e && x.by !== by && (x.atk ?? 0) > 0).map((x) => x.prov), p]).size + attacks - 1;
   const own = (E.mil.troops * (1 - 0.6 * E.mil.commit) * E.mil.readiness / wr(s, e)) * (0.35 / Math.max(1, n) + 0.65 * Math.max(w.gar?.[`${e}:${p}`] ?? 0, Math.min(0.85, 1 / busy))) * (1 + 0.25 * E.eco.infra / 100);
   const aid = Math.max(0, ...f.map((x) => x.aid ?? 0));
   const terrain = geo.provinces[p].terrain, pocket = isPocket(s, geo, p);
-  const ground = (1.15 + 0.2 * (E.eco.infra / 100) + (p === E.capital ? 0.8 : 0)) * fortBonus(s, p) * (1 + 0.9 * terrain) * (pocket ? 0.55 : 1);
-  const Pd = Math.max(1, landPower(E.mil, own + 0.9 * aid) * ground * competence(s, E) * mods(E).def * morale(E) * defenceBonus(homeCommander(E)) * campDef(s, E) * charDef(E));
+  const ground = (1.15 + 0.2 * (E.eco.infra / 100) + (p === E.capital ? 0.8 : 0)) * freshMult(s, w, p) * fortBonus(s, p) * (1 + 0.9 * terrain) * (pocket ? 0.55 : 1);
+  const Pd = Math.max(1, landPower(E.mil, own + 0.9 * aid) * ground * competence(s, E) * mods(E).def * morale(E) * defenceBonus(homeCommander(E)) * (E.isPlayer ? holdBonus(s, geo, p) * lineDefence(s, p) : 1) * spentMult(s, w, e) * campDef(s, E) * charDef(E));
   const air = clamp(airSuperiority(C, E) + 0.03 * C.mil.bld.airbase - 0.015 * E.mil.bld.airbase, -1, 1.3);
-  const Pa = blow * landPower(C.mil, men) * supply * (1 + 0.18 * air) * (1 + 0.2 * (C.mil.intel - E.mil.intel)) * (amphibious ? 0.55 + 0.3 * Math.max(0, navalSuperiority(C, E)) : 1) * mods(C).off * morale(C) * campOff(s, C, e);
+  const Pa = blow * landPower(C.mil, men) * supply * (1 + 0.18 * air) * (1 + 0.2 * (C.mil.intel - E.mil.intel)) * (amphibious ? 0.55 + 0.3 * Math.max(0, navalSuperiority(C, E)) : 1) * competence(s, C) * mods(C).off * morale(C) * campOff(s, C, e);
   // friends already fighting there
-  const help = f.filter((x) => x.by !== s.player && (x.atk ?? 0) > 0 && (x.r ?? 0) > 0), mine = f.find((x) => x.by === s.player);
+  const help = f.filter((x) => x.by !== by && (x.atk ?? 0) > 0 && (x.r ?? 0) > 0), mine = f.find((x) => x.by === by);
   const with_ = help.length && !mine?.atk ? help[0].r! * 1 : 0;
   const ratio = Pa / Pd + with_;
   const raw = 0.08 * clamp(Math.log(ratio) + 0.4, -1.2, 1.6) * Math.pow(140 / Math.max(22, geo.provinces[p].area), 0.35);
   // fear of a nuclear answer and the world's red lines slow any advance, however strong
-  const brake = (E.mil.nuclear ? (C.mil.nuclear ? 0.85 : 0.45) : 1) * (s.core[p] === e ? advanceBrake(s, w, e) : 1);
+  const brake = (E.mil.nuclear && s.core[p] === e ? (C.mil.nuclear ? 0.85 : 0.45) : 1) * (s.core[p] === e ? advanceBrake(s, w, e) : 1);
   const pace = Math.min(raw * tempo, tempo * (pocket ? 0.1 : 0.065) * (1 + 0.6 * clamp(Math.log(ratio / 2), 0, 1.2))) * brake * (amphibious ? 0.7 : 1);
   const left = 1 - Math.max(0, ...f.map((x) => x.progress));
   return { ratio, weeks: pace > 0.004 ? Math.ceil((1.15 * left) / pace) : Infinity, def: own + aid, held: brake < 0.7 };
@@ -618,6 +619,8 @@ export function stepWars(s: GameState, geo: Geo) {
   for (const w of [...s.wars]) {
     if (!s.wars.includes(w)) continue;
     const sides: CountryId[][] = [w.attackers, w.defenders];
+    w.moved ??= s.tick;
+    if (w.fronts.length) w.fought ??= s.tick;
     // --- 1. choose targets
     const strikes = new Map<ProvId, Strike[]>();
     for (let si = 0; si < 2; si++) {
@@ -644,6 +647,20 @@ export function stepWars(s: GameState, geo: Geo) {
             const lead = s.armies?.filter((a) => a.target === st.prov).map((a) => c.generals?.find((g) => g.id === a.general && g.status === 'active')).find((g) => g && !g.pinned);
             if (lead && !generalAt(c, st.prov)) lead.front = st.prov;
             if (!w.fronts.some((f) => f.prov === st.prov && f.by === cid)) w.fronts.push({ prov: st.prov, by: cid, progress: 0, amphibious: st.amphibious });
+          }
+          continue;
+        }
+        // the rhythm of a war between equals: gather, strike, tire (offensives.ts). `null`: strong enough to press on
+        const big = !many || c.mil.troops > 0.3 * Math.max(...sides[si].map((x) => s.countries[x].mil.troops));
+        const plan = big && (!c.isPlayer || (!s.warplan && !opFocus(s) && generalsDecide(s))) ? drive(s, geo, w, c, cands.filter((x) => c.isPlayer || !holdsBack(s, w, x.prov)), off) : null;
+        if (plan) {
+          for (const { cand: ch, share } of plan) {
+            const list = strikes.get(ch.prov) ?? [];
+            list.push({ c, supply: ch.supply, amphibious: ch.amphibious, share, from: ch.from });
+            if (many) spread.add(ch.prov, share);
+            strikes.set(ch.prov, list);
+            if (!w.fronts.some((f) => f.prov === ch.prov && f.by === cid)) w.fronts.push({ prov: ch.prov, by: cid, progress: 0, amphibious: ch.amphibious });
+            if (c.isPlayer && ch.from >= 0) for (const a of s.armies ?? []) if (a.order === 'advance') a.at = ch.from;
           }
           continue;
         }
@@ -716,6 +733,7 @@ export function stepWars(s: GameState, geo: Geo) {
       }
     }
 
+    if (strikes.size) w.fought = s.tick;
     // --- 2. defenders' field troops are reinforced where the pressure is (capital gets a bonus)
     const pressure = new Map<ProvId, number>();
     for (const [p, list] of strikes) pressure.set(p, list.reduce((t, st) => t + landPower(st.c.mil, st.share) * st.supply, 0));
@@ -749,13 +767,16 @@ export function stepWars(s: GameState, geo: Geo) {
       for (const q of tp) {
         const k = `${o}:${q}`, tgt = defW(q, o) / sumD;
         const prev = gar[k];
-        const v = prev === undefined ? 0.45 * tgt : prev + (tgt - prev) * 0.4;
+        // (a blow nobody saw coming: it takes them weeks to understand where it is, and to get there)
+        const v = prev === undefined ? 0.45 * tgt : prev + (tgt - prev) * (surprised(s, w, q) ? 0.2 : 0.4);
         garShare.set(q, v); tot += v; seen.add(k);
       }
       if (tot > 1) for (const q of tp) garShare.set(q, garShare.get(q)! / tot);
       for (const q of tp) gar[`${o}:${q}`] = Math.round(garShare.get(q)! * 1000) / 1000;
     }
     // reserves drift away from sectors no longer under attack
+    // (but they stay where an attack is expected: offensives.ts)
+    for (const o of w.offs ?? []) if (o.seen && o.begun === undefined) seen.add(`${s.owner[o.prov]}:${o.prov}`);
     for (const k of Object.keys(gar)) if (!seen.has(k)) { const [o, q] = k.split(':').map(Number); const v = gar[k] * 0.6; if (v < 0.01 || s.owner[q] !== o) delete gar[k]; else gar[k] = Math.round(v * 1000) / 1000; }
 
     // --- 2b. allies send troops to hold each other's ground (they arrive over weeks)
@@ -785,8 +806,8 @@ export function stepWars(s: GameState, geo: Geo) {
       const posted = pocket ? 0 : garShare.get(p) ?? defW(p, e) / sumDef;
       const helpers = helpersOf(w, e).map(({ f, n }) => ({ c: s.countries[f], n: Math.min(n * posted, s.countries[f].mil.troops) })).filter((h) => h.n >= 1);
       const aid = helpers.reduce((t, h) => t + h.n, 0);
-      const ground = fort * fortBonus(s, p) * (1 + 0.9 * terrain) * (pocket ? 0.55 : 1);
-      const Pd = Math.max(1, helpers.reduce((t, h) => t + 0.9 * landPower(h.c.mil, h.n) * competence(s, h.c) * mods(h.c).def * morale(h.c), 0) * ground + landPower(E.mil, defTroops) * ground * competence(s, E) * mods(E).def * morale(E) * defenceBonus(homeCommander(E)) * (E.isPlayer ? holdBonus(s, geo, p) * opDefenceMult(s, p) * lineDefence(s, p) : 1) * campDef(s, E) * charDef(E));
+      const ground = fort * freshMult(s, w, p) * fortBonus(s, p) * (1 + 0.9 * terrain) * (pocket ? 0.55 : 1);
+      const Pd = Math.max(1, helpers.reduce((t, h) => t + 0.9 * landPower(h.c.mil, h.n) * competence(s, h.c) * mods(h.c).def * morale(h.c), 0) * ground + landPower(E.mil, defTroops) * ground * competence(s, E) * mods(E).def * morale(E) * defenceBonus(homeCommander(E)) * (E.isPlayer ? holdBonus(s, geo, p) * opDefenceMult(s, p) * lineDefence(s, p) : 1) * spentMult(s, w, e) * campDef(s, E) * charDef(E));
       let Pa = 0;
       const contrib: { st: Strike; pa: number; air: number }[] = [];
       for (const st of list) {
@@ -796,23 +817,23 @@ export function stepWars(s: GameState, geo: Geo) {
         const gen = generalAt(C, p);
         st.supply = Math.min(1, st.supply * supplyBonus(gen));
         const pa = (st.order === 'encircle' && pocket ? 1.25 : 1) * attackBonus(gen, pocket) * landPower(C.mil, st.share) * st.supply * (1 + 0.18 * air) * intel * (st.amphibious ? 0.55 + 0.3 * Math.max(0, navalSuperiority(C, E)) : 1) * competence(s, C) * mods(C).off * morale(C) * campOff(s, C, e);
-        contrib.push({ st, pa: pa * (st.c.isPlayer ? opAttackMult(s, p) * planAttackMult(s, p) : 1), air }); // (a planned operation on this sector: operations.ts)
+        contrib.push({ st, pa: pa * (st.c.isPlayer ? opAttackMult(s, p) * planAttackMult(s, p) : 1) * offMult(s, w, C.id, p), air }); // (a planned operation on this sector: operations.ts)
         Pa += contrib[contrib.length - 1].pa;
       }
       if (Pa <= 0) continue;
       const noise = 1 + (nextRand(s) - 0.5) * 0.16;
-      // a line fought over for months wears thin once the enemy has a foothold in it: after ten such weeks it loses 1.5% of
+      // a line fought over for months wears thin once the enemy has a foothold in it: after five such weeks it loses 2% of
       // its strength a week, down to 70%. Without this two equal armies could face each other for a year without a yard moving
       const worn = Math.max(0, ...w.fronts.filter((f) => f.prov === p).map((f) => f.worn ?? 0));
-      const ratio = (Pa * noise) / (Pd * (1 - Math.min(0.3, 0.015 * Math.max(0, worn - 10))));
+      const ratio = (Pa * noise) / (Pd * (1 - Math.min(0.3, 0.02 * Math.max(0, worn - 5))));
       const sizeScale = Math.pow(140 / Math.max(22, geo.provinces[p].area), 0.35);
-      const nuclearBrake = E.mil.nuclear ? contrib.reduce((t, x) => t + (x.st.c.mil.nuclear ? 0.85 : 0.45) * x.pa, 0) / Pa : 1; // fear of escalation limits advances on nuclear powers
+      const nuclearBrake = E.mil.nuclear && s.core[p] === e ? contrib.reduce((t, x) => t + (x.st.c.mil.nuclear ? 0.85 : 0.45) * x.pa, 0) / Pa : 1; // fear of escalation limits advances into a nuclear power's own land (not the freeing of what it took)
       const amph = contrib.every((x) => x.st.amphibious) ? 0.7 : 1;
       const raw = 0.08 * clamp(Math.log(ratio) + 0.4, -1.2, 1.6) * sizeScale; // breaks even at about 0.67: the defenders' bonuses are already in Pd
       // red lines and nuclear warnings hold back an advance into the defender's own homeland (redlines.ts)
       const redLine = s.core[p] === e ? advanceBrake(s, w, e) : 1;
       // a planned operation on this sector moves at an operation's tempo (operations.ts)
-      const tempo = contrib.some((x) => x.st.c.isPlayer) ? Math.max(opTempo(s, p), planTempo(s, p)) : 1;
+      const tempo = Math.max(contrib.some((x) => x.st.c.isPlayer) ? Math.max(opTempo(s, p), planTempo(s, p)) : 1, ...contrib.map((x) => offTempo(s, w, x.st.c.id, p)));
       // an overwhelming edge breaks through faster than a narrow one (the weekly cap rises above 2:1, up to +70%)
       const rush = 1 + 0.6 * clamp(Math.log(ratio / 2), 0, 1.2);
       const delta = (raw > 0 ? Math.min(raw * tempo, (pocket ? 0.1 : 0.065) * tempo * rush) * nuclearBrake * redLine : raw) * (raw > 0 ? amph : 1);
@@ -849,7 +870,8 @@ export function stepWars(s: GameState, geo: Geo) {
         front.rate = front.rate === undefined ? inc : front.rate * 0.7 + inc * 0.3;
         front.stall = delta < 0.004 ? (front.stall ?? 0) + 1 : 0; // (the battle's progress: a small ally in a joint push is not stuck)
         front.t0 ??= s.tick;
-        front.progress = clamp(ground0 + inc, 0, 1.2);
+        // the last corner of a region that is nearly all theirs does not hold out for months
+        front.progress = clamp(ground0 + (ground0 >= 0.85 && ratio >= 0.55 && !front.amphibious ? Math.max(inc, 0.03 * nuclearBrake * redLine) : inc), 0, 1.2);
         if (front.progress >= 0.2) front.worn = (front.worn ?? 0) + 1;
       }
       // the army that did most of the fighting takes the town
@@ -873,6 +895,7 @@ export function stepWars(s: GameState, geo: Geo) {
       if (best && best.progress >= 1) {
         const winner = best.by;
         const wasCapital = p === E.capital;
+        w.moved = s.tick; (w.fell ??= {})[p] = s.tick;
         // a friend's town is freed, not conquered: it goes back to its owner
         const home = rightfulOwner(s, w, winner, p);
         // (named with it: only those who carried a real part of the fight, the biggest first)

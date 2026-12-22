@@ -332,6 +332,8 @@ function managePeace(s: GameState, geo: Geo, c: Country) {
     else if (score < -0.35 && years > 1 && support < 0.45) terms = { kind: 'concede', share: 0.15 }; // losing and the public knows it
     else if (score > 0.35 && years > 0.3) terms = { kind: 'demand', share: clamp(score * 0.5, 0.05, 0.6), extras: aiExtras(s, c.id, e, score, w.defenders.includes(c.id)) };
     else if (myWill > 0.45 || support < 0.25) terms = { kind: 'status_quo' };
+    else if (w.fought === undefined ? s.tick - w.start >= 20 : s.tick - w.fought >= 26) terms = { kind: 'status_quo' }; // the armies cannot get at each other
+    else if (Math.abs(score) < 0.2 && s.tick - (w.moved ?? w.start) >= 40 && rand(s) < 0.3) terms = { kind: 'status_quo' }; // nothing has moved for most of a year
     else if (Math.abs(score) < 0.12 && years > 2.5 && rand(s) < 0.3) terms = { kind: 'status_quo' }; // a long stalemate
     // a nation fighting for its survival does not give up land while it can still fight (ongoing.ts)
     if (terms && (terms.kind === 'concede' || terms.kind === 'surrender') && (w.resolve?.[c.id] ?? 0) > 0 && c.mil.exhaustion < 0.85 && !capitalLost(s, c)) terms = null;
@@ -350,7 +352,8 @@ function managePeace(s: GameState, geo: Geo, c: Country) {
     }
     // proposing party is c; recipient e evaluates (swap perspective for evaluatePeace)
     const ev = evaluatePeace(s, geo, c.id, e, terms);
-    if (terms.kind === 'concede') {
+    if (terms.kind === 'status_quo' && (w.fought === undefined || s.tick - (w.moved ?? w.start) >= 40) && (ev.willingness > 0.1 || w.fought === undefined)) makePeace(s, geo, c.id, e, terms);
+    else if (terms.kind === 'concede') {
       if (ev.accept || E.mil.exhaustion > 0.3 || rand(s) < 0.2) makePeace(s, geo, c.id, e, terms);
     } else if (ev.accept) makePeace(s, geo, c.id, e, terms);
     else if (terms.kind === 'status_quo' && years > 3 && Math.abs(score) < 0.15 && warSupport(E) < 0.4 && rand(s) < 0.25) makePeace(s, geo, c.id, e, terms); // both sides are worn out

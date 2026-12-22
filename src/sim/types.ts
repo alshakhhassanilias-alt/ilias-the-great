@@ -405,6 +405,12 @@ export interface War {
   /** where each defender's field army stands: `defender:province` → share of its defensive pool there. Reserves take
    *  weeks to arrive, so a new or shifted attack meets a thin line at first (war.ts) */
   gar?: Record<string, number>;
+  /** each army's prepared offensive (offensives.ts) */
+  offs?: { by: CountryId; prov: ProvId; set: number; go: number; begun?: number; blow: number; seen?: boolean; won: number; last?: number; end?: number }[];
+  /** the last week with any fighting on land, and the last week a region changed hands */
+  fought?: number; moved?: number;
+  /** region → the week it was last taken: whoever has just arrived is not dug in yet (offensives.ts) */
+  fell?: Record<number, number>;
   /** soldiers allies have sent to hold each other's land: `sender:host` → troops (alliedwar.ts) */
   help?: Record<string, number>;
   /** casualty milestone already reported (index into drama.MILESTONES) */

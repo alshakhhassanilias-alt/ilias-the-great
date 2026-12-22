@@ -40,6 +40,8 @@ async function answerEvent(pg) {
 // the State of the Nation stops the clock every January: check it, choose a focus and begin the year
 const sotn = { n: 0, ok: true };
 const clearSotn = async (pg) => {
+  // a war that escalates calls the war council, which wears the same frame: take its default plan
+  if (await pg.locator('.wc-go').count()) { await pg.click('.wc-go'); await new Promise((r) => setTimeout(r, 200)); }
   if (!(await pg.locator('.sotn').count())) return false;
   // a situation that just arrived may be open over the plan: fold the inbox first
   await pg.evaluate(() => window.__store.openInbox(null)); await new Promise((r) => setTimeout(r, 100));
@@ -207,6 +209,21 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
     const ws0 = await pg.evaluate(() => window.__store.state.countries[window.__store.state.player].mil.warSupport);
     await pg.click('button:has-text("Propaganda campaign")');
     check('a propaganda campaign raises war support', (await pg.evaluate(() => window.__store.state.countries[window.__store.state.player].mil.warSupport)) > ws0);
+    // an attack the scouts have seen: a red arrow on the map, a sentence on the war plan card
+    const seen = await pg.evaluate(() => {
+      const st = window.__store, s = st.state, w = s.wars.find((x) => x.attackers.includes(s.player) || x.defenders.includes(s.player));
+      if (!w) return null;
+      const by = (w.attackers.includes(s.player) ? w.defenders : w.attackers)[0], prov = s.countries[s.player].provinces[0];
+      st.speed = 0; for (const x of s.wars) delete x.offs; // (real ones may be under way; the generals make new plans next week)
+      w.offs = [{ by, prov, set: s.tick, go: s.tick + 4, blow: 0, won: 0, seen: true }]; st.notify();
+      return st.geo.provinces[prov].name;
+    });
+    if (seen) {
+      await sleep(500);
+      const t = await pg.locator('.pl-threat').first().innerText().catch(() => '');
+      check('an attack being prepared against you is announced, with the place and the weeks', t.includes(seen) && /about 4 weeks/.test(t), t.slice(0, 120));
+      await pg.evaluate(() => { const st = window.__store, s = st.state, w = s.wars.find((x) => x.attackers.includes(s.player) || x.defenders.includes(s.player)); delete w.offs; st.notify(); });
+    }
   } else check('war support shows in the top bar and opens the home front with supply lines', true, '(war already over: skipped)');
   // goals tab
   await pg.evaluate(() => window.__store.select(window.__store.state.player, null, false));

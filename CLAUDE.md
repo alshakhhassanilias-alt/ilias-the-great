@@ -113,6 +113,15 @@ For each war:
    (breakthrough exploitation).
 5. **Decay.** A front its attacker abandons loses 0.06 progress a week.
 
+Offensives (`offensives.ts`, `w.offs`): `drive` decides where a country attacks. It gathers for 4-8 weeks, strikes (`offMult`,
+`offTempo`), and is then weak for seven weeks (`spentMult`). `drive` returns `null` when the army is so strong it needs no
+preparation: then the target choice above applies. The player's generals use it only while `generalsDecide(s)` (no plan, no
+operation, no orders for an army). `sectorOdds` takes the attacker as its last argument and must match the battle formula. The
+blow and the tempo follow the player's plan (`rushOf`, `noticeChance` in `warplan.ts`). Land just taken is easier to take back
+(`freshMult`, `w.fell`). `w.moved` and `w.fought` are the last weeks land changed hands and armies fought; `managePeace`
+ends wars that do neither. `threatsTo(s)` lists the attacks the player's scouts have seen; `PlanLayer.threats` draws them.
+The nuclear brake protects only the defender's own land (`s.core`).
+
 Allies fight as one side (`alliedwar.ts`). They send troops to hold each other's ground (`w.help`, `sender:host` → soldiers;
 they arrive over weeks and take their share of the losses; the player sets how many with `setHelpLevel`). Allies attacking
 the same region share one advance, and `Spread` keeps them from all choosing the same target; for display use
@@ -174,7 +183,7 @@ the buttons; foreign acts are checked for plausibility, and `applyFx` bounds fre
 `src/ai/` is the only place that talks to a live AI, and it is outside the simulation: it returns `Act`s, never touches
 state, is called only from a player's click, and is absent on most pages, so every feature needs its built-in fallback.
 What the AI returns is untrusted text. A game that used it is still deterministic from the resulting state on.
-A front fought over for more than ten weeks with 20%+ progress wears its defence down (`front.worn`, `war.ts`).
+A front fought over for more than five weeks with 20%+ progress wears its defence down (`front.worn`, `war.ts`).
 
 ### Domestic politics and legacy
 Factions, laws and political capital are in `domestic.ts`; bills are fought seat by seat in `bill.ts`; coalitions are in

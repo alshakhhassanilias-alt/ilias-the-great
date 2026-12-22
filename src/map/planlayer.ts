@@ -1,6 +1,7 @@
 /** The war plan on the map (sim/warplan.ts): attack arrows, the line to hold, and the stroke being drawn. */
 import type { MapGeometry } from './geometry';
 import type { GameState, ProvId } from '../sim/types';
+import { threatsTo } from '../sim/offensives';
 import { warFor } from '../sim/warplan';
 
 export interface PlanView {
@@ -11,7 +12,7 @@ export interface PlanView {
 }
 export interface StrokeView { pts: [number, number][]; kind: 'attack' | 'hold' | 'none' }
 
-const GOLD = ['#ffe6a0', '#e8a92e', '#3a2406'], BRONZE = ['#f3cfa0', '#c07a3c', '#2e1606'];
+const GOLD = ['#ffe6a0', '#e8a92e', '#3a2406'], BRONZE = ['#f3cfa0', '#c07a3c', '#2e1606'], RED = ['#ff9a86', '#d23a26', '#2e0804'];
 
 /** Catmull-Rom through the points, so an arrow bends like a pencil line and not like a railway map. */
 function smooth(p: [number, number][], n = 14): [number, number][] {
@@ -125,8 +126,27 @@ export class PlanLayer {
     }
   }
 
-  private arrow(ctx: CanvasRenderingContext2D, sp: [number, number][], main: boolean, mode: PlanView['mode'], k: number, now: number, moving: boolean) {
-    const col = main ? GOLD : BRONZE;
+  /** Attacks the scouts have seen being prepared against you: on top of everything, armies included. */
+  threats(ctx: CanvasRenderingContext2D, state: GameState, k: number, now: number, moving: boolean, font: string) {
+    const geo = this.geom.geo;
+    for (const t of threatsTo(state)) {
+      const T = geo.provinces[t.prov].seed, near = geo.adj[t.prov].filter((q) => state.owner[q] === t.by);
+      const from = (near.length ? near : state.countries[t.by].provinces).reduce((a, b) => (geo.dist(b, t.prov) < geo.dist(a, t.prov) ? b : a)), S = geo.provinces[from].seed;
+      // it starts well behind their line, so it can be seen at any zoom
+      const d = Math.hypot(T[0] - S[0], T[1] - S[1]) || 1, l = Math.max(d, 96 / k), ux = (T[0] - S[0]) / d, uy = (T[1] - S[1]) / d;
+      const A: [number, number] = [T[0] - ux * l, T[1] - uy * l];
+      this.arrow(ctx, smooth([A, [T[0], T[1]]]), true, 'ready', k, now, moving, RED);
+      const x = A[0], y = A[1] - (uy < -0.3 ? -20 : 20) / k, text = t.weeks === 1 ? 'Attack next week' : `Attack in about ${t.weeks} weeks`;
+      ctx.font = `700 ${12.5 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const wd = ctx.measureText(text).width / 2 + 8 / k;
+      ctx.fillStyle = 'rgba(58,10,5,0.95)'; ctx.strokeStyle = '#ff9a86'; ctx.lineWidth = 1 / k;
+      ctx.beginPath(); ctx.roundRect(x - wd, y - 11 / k, wd * 2, 22 / k, 5 / k); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe1d9'; ctx.fillText(text, x, y);
+    }
+  }
+
+  private arrow(ctx: CanvasRenderingContext2D, sp: [number, number][], main: boolean, mode: PlanView['mode'], k: number, now: number, moving: boolean, tint?: string[]) {
+    const col = tint ?? (main ? GOLD : BRONZE);
     const len: number[] = [0];
     for (let i = 1; i < sp.length; i++) len.push(len[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));
     const L = len[len.length - 1];
@@ -152,7 +172,7 @@ export class PlanLayer {
     P.closePath();
     ctx.strokeStyle = 'rgba(12,7,2,0.55)'; ctx.lineWidth = 5 / k; ctx.stroke(P);
     const g = ctx.createLinearGradient(sp[0][0], sp[0][1], tip[0], tip[1]);
-    const thin = mode === 'go' ? 'ee' : mode === 'ready' ? '66' : 'c4';
+    const thin = mode === 'go' ? 'ee' : tint ? 'd0' : mode === 'ready' ? '66' : 'c4';
     g.addColorStop(0, col[1] + (mode === 'go' ? '99' : '33')); g.addColorStop(1, col[0] + thin);
     ctx.fillStyle = g; ctx.fill(P);
     ctx.strokeStyle = mode === 'go' ? col[2] : col[0]; ctx.lineWidth = (mode === 'go' ? 1.4 : 1.8) / k;

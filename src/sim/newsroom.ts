@@ -55,6 +55,10 @@ const WEIGHTS: [RegExp, number][] = [
   [/demands |Shots at the border|satellite pictures|tells a crowd|seizes a ship|act of hostility|as spies|recalls the ambassador|picks a fight|defaulted/, 5],
   [/^🏛 [^a-z]+: /, 4.5],
   [/The world takes sides|to join|joins? the war|threatens to leave|drops its threat|A trade war is on|WORLD MARKETS|The coalition against/, 4.5],
+  [/Your scouts see|have seen your army/, 6],
+  [/offensive begins/, 5.2],
+  [/offensive has (failed|run out)/, 5.1],
+  [/soldiers are leaving the border|prepare an offensive/, 3.4],
   [/takes over|promises to defend|sends? weapons|slaps tariffs|UPRISING/, 3.6],
   [/arms programme/, 3],
   [/under sanctions/, 2.8],
@@ -113,11 +117,13 @@ const parties = (s: GameState, e: LogEntry, key: string): CountryId[] => {
   const w = key.startsWith('war:') ? s.wars.find((x) => `war:${x.id}` === key) : undefined;
   return w?.attackers.length && w.defenders.length ? [w.attackers[0], w.defenders[0]] : e.countries.slice(0, /^(so|war):/.test(key) ? 2 : key === 'arms' || /to join |joins |to leave |LEAVES/.test(e.text) ? 1 : 3);
 };
+/** Towns you win and towns you lose are different news. */
+const townKind = (s: GameState, e: LogEntry) => (e.countries[0] === s.player || (e.tag === 'freed' && e.countries[1] === s.player) ? 'won' : 'town');
 /** Has this story said the same kind of thing lately? The fourth arms delivery of a war is not news. */
 function stale(s: GameState, old: Story, e: LogEntry): boolean {
-  const kind = (t: string) => WEIGHTS.findIndex(([re]) => re.test(t)), k = e.tag ? 'town' : kind(e.text);
-  if (k === -1 || (k !== 'town' && WEIGHTS[k][1] >= 8)) return false;
-  const wait = k === 'town' ? 10 : WEIGHTS[k][1] < 5 ? 40 : 12;
+  const kind = (t: string) => WEIGHTS.findIndex(([re]) => re.test(t)), k = e.tag ? townKind(s, e) : kind(e.text);
+  if (k === -1 || (typeof k === 'number' && WEIGHTS[k][1] >= 8)) return false;
+  const wait = typeof k !== 'number' ? 10 : WEIGHTS[k][1] < 5 ? 40 : 12;
   return Object.entries(old.said ?? {}).some(([x, at]) => x === `${k}` && s.tick - at < wait);
 }
 
@@ -147,7 +153,7 @@ export function plainNews(s: GameState, text: string): string {
     const say = inText(s, c.id);
     if (say !== c.name) t = t.replace(new RegExp(`(?<![\\p{L}.])(?:the )?${esc(c.name)}(?![\\p{L}])`, 'gu'), say);
   }
-  t = t.replace(/(?<=s)'s\b/g, "'").replace(/\bthe the\b/g, 'the');
+  t = t.replace(/(?<=s)'s\b/g, "'").replace(/\b(the) the\b/gi, '$1');
   return t.replace(/(^|[.!?:]"? )(\p{Ll})/gu, (m, a: string, b: string) => (a.startsWith(':') ? m : a + b.toUpperCase()));
 }
 
@@ -201,8 +207,7 @@ export function stepNews(s: GameState, geo: Geo) {
   }
   let abroad = 0;
   const groups = [...desk].map(([key, xs]) => ({ key, xs: xs.sort((a, b) => b.w - a.w || a.e.seq - b.e.seq) })).sort((a, b) => b.xs[0].w - a.xs[0].w || a.xs[0].e.seq - b.xs[0].e.seq);
-  for (const { key, xs } of groups) {
-    const top = xs[0], e = top.e, mine = xs.some((x) => x.e.countries.includes(s.player));
+  for (const { key, xs: all } of groups) {
     let old = news.find((x) => x.key === key && s.tick - x.tick < 78);
     // a stand-off that ends in war is one story
     if (!old && key.startsWith('war:')) {
@@ -210,9 +215,12 @@ export function stepNews(s: GameState, geo: Geo) {
       old = a === undefined || d === undefined ? undefined : news.find((x) => x.key.startsWith('so:') && s.tick - x.tick < 30 && x.countries.includes(a) && x.countries.includes(d));
       if (old) old.key = key;
     }
+    // (what this story has just said is left out; the rest of the week's news about it is not)
+    const xs = old && /^(war|sanc|arms)/.test(key) ? all.filter((x) => !stale(s, old!, x.e)) : all;
+    if (!xs.length) continue;
+    const top = xs[0], e = top.e, mine = xs.some((x) => x.e.countries.includes(s.player));
     if (old ? top.w < (mine ? 3 : 1.9) : mine ? top.w < 4 : top.w < bar || abroad >= PER_WEEK) continue;
-    if (old && /^(war|sanc|arms)/.test(key) && stale(s, old, e)) continue;
-    const kind = e.tag ? 'town' : `${WEIGHTS.findIndex(([re]) => re.test(e.text))}`;
+    const kind = e.tag ? townKind(s, e) : `${WEIGHTS.findIndex(([re]) => re.test(e.text))}`;
     const say = (x: LogEntry) => plainNews(s, x.news ?? x.text);
     const partners = key === 'partners' && xs.length > 1;
     const head = partners ? `${list(xs.length)} groups in your camp name their price.` : say(e);

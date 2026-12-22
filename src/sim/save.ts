@@ -114,7 +114,7 @@ function remapProvinces(s: GameState) {
   const byNew = (rec?: Record<number, number>) => { if (!rec) return rec; const out: Record<number, number> = {}; newToOld.forEach((o, p) => { if (rec[o] !== undefined) out[p] = rec[o]; }); return out; };
   s.resist = byNew(s.resist); s.resent = byNew(s.resent);
   for (const k of Object.keys(s.stats)) if (/^(held|flips):\d+$/.test(k)) delete s.stats[k];
-  for (const w of s.wars) { w.fronts = []; for (const id of Object.keys(w.startProvs)) w.startProvs[+id] = Math.round(w.startProvs[+id] * ratio(+id)); }
+  for (const w of s.wars) { w.fronts = []; delete w.offs; delete w.fell; delete w.gar; for (const id of Object.keys(w.startProvs)) w.startProvs[+id] = Math.round(w.startProvs[+id] * ratio(+id)); }
   for (const a of s.armies ?? []) a.target = -1;
   for (const it of s.inbox) for (const k of ['p', 'p0', 'prov'] as const) if (typeof it.data[k] === 'number' && oldToNew[it.data[k]] !== undefined) it.data[k] = oldToNew[it.data[k]];
   for (const e of [...s.log, ...(s.news ?? [])]) if (e.prov !== undefined) e.prov = oldToNew[e.prov];

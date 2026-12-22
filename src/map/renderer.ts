@@ -8,6 +8,7 @@
  * a GPU-composited CSS transform while the player pans or zooms, then re-rendered crisply once the view
  * settles. Per-frame overlays (hover, selection, fronts, effects, labels) are cheap and drawn on top.
  */
+import { threatsTo } from '../sim/offensives';
 import { PlanLayer, type PlanView, type StrokeView } from './planlayer';
 import { MapGeometry, edgeLod, type EdgePath, type LabelCurve } from './geometry';
 import type { GameState } from '../sim/types';
@@ -520,7 +521,7 @@ export class MapRenderer {
     // nothing on the overlay at all (no hover, no selected region, no battle, army or effect): once it is clear, it stays
     // clear, whatever the view does (dragging the map at peace no longer redraws it every frame)
     const bd = this.battleData;
-    const nothingShown = !live && !this.plan && this.hoverOwner < 0 && this.selectedProv === null && !!this.lctx && !state.armies?.length
+    const nothingShown = !live && !this.plan && !threatsTo(state).length && this.hoverOwner < 0 && this.selectedProv === null && !!this.lctx && !state.armies?.length
       && !bd.fronts.length && !bd.markers.length && !bd.pockets.length && !bd.planes.length && !bd.counters.length && !bd.supplies.length && !bd.arrows?.length;
     // only while the map moves: at rest the overlay is drawn as usual, which is also when it finds what came into view
     // (garrisons when you zoom in, battles when you pan to them)
@@ -1064,6 +1065,8 @@ export class MapRenderer {
     // the player's army groups (on top of everything, they are what you command)
     // while drawing, the plan lies over the battles and the army groups step aside
     if (!this.planning) this.drawArmies(ctx, state, now); else { this.armyHits = []; showPlan(); }
+    // an attack being prepared against the player is the one thing nobody may miss: on top of all of it
+    this.planLayer!.threats(ctx, state, k, now, this.running, UI_FONT);
   }
   /** the war plan to show (planlayer.ts), the stroke being drawn, and whether the player is drawing now */
   plan: PlanView | null = null;

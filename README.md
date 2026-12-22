@@ -67,6 +67,22 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 55: wars between equals move
+
+* **Armies gather, strike and run out of breath** (`offensives.ts`). A general who faces an equal no longer pushes
+  everywhere from the first week. Soldiers gather opposite one place for 4 to 8 weeks, then the blow lands harder and
+  faster. When it has spent itself, that army is weak for seven weeks, and the other side strikes back.
+* **Surprise matters.** An attack nobody saw coming goes faster and the reserves come late. One that was seen meets a
+  full line, or is moved elsewhere.
+* **You are warned.** When your scouts see an attack being prepared, a red arrow on the map says where and in how many
+  weeks, the news says so, and your reserves start moving. Your own generals prepare and strike in the same way until
+  you give an order or draw a plan; the attack you draw also lands faster than before.
+* **Nobody storms a place it cannot take**, and enemies who cannot reach each other sign a ceasefire after about 20 weeks.
+* **Fixed:** the fear of a nuclear power slowed a country that was freeing its own land; "The the United Kingdom" in the
+  news; one stale line hid a whole week of a war's news; a government that replaced you could keep your war for years.
+* **Measured** (60 wars between neighbours, up to 78 weeks each): the first region falls in week 8, not 15. Wars with 20
+  or more quiet weeks: 9, not 22. Wars in which both sides took land: 24, not 5. The land taken per year is about the same.
+
 ## Round 54: news worth reading
 
 * **A newsroom** (`newsroom.ts`) reads the week's events and decides what a head of government would be told. Another

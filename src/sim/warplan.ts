@@ -27,6 +27,12 @@ export const PLAN_FORCE = [
 /** The main attack's share of the attacking soldiers when there are others. */
 export const MAIN_SHARE = 0.6;
 const MAX_PREP = 8;
+/**
+ * How much faster a prepared attack moves in its first weeks (the player's and everyone else's): +40% if the enemy was
+ * waiting for it, up to +140% if nobody saw it coming and the army gathered for eight weeks.
+ */
+export const FRESH = 8;
+export const rushOf = (blow: number, seen: boolean | undefined, age: number) => (!blow || age >= FRESH ? 1 : 1.4 + (seen ? 0 : clamp(blow / blowFor(MAX_PREP), 0, 1)));
 
 const nameOf = (geo: Geo, p: ProvId) => geo.provinces[p].name || 'the next region';
 /** The player's war with whoever holds this region, if any. */
@@ -99,8 +105,8 @@ export const preparing = (s: GameState, p: WarPlan | undefined = s.warplan): boo
 /** Weeks of preparation → how much harder the first blow lands. */
 export const blowFor = (weeks: number) => 0.045 * clamp(weeks, 0, MAX_PREP);
 /** The chance that the enemy sees the army gathering, each week. */
-export function noticeChance(s: GameState, foe: CountryId): number {
-  const P = s.countries[s.player], E = s.countries[foe];
+export function noticeChance(s: GameState, foe: CountryId, by: CountryId = s.player): number {
+  const P = s.countries[by], E = s.countries[foe];
   return clamp(0.06 * (1 - 0.5 * P.mil.intel) * (1 + 0.5 * E.mil.intel), 0.02, 0.09);
 }
 /** The attack multiplier the plan gives this week: full for six weeks after the start, then it fades over eight. */
@@ -109,11 +115,11 @@ export function planAttackMult(s: GameState, p: ProvId): number {
   if (!pl || pl.begun === undefined || !pl.blow || !pl.arrows.some((a) => a.path.includes(p))) return 1;
   return 1 + pl.blow * clamp(1 - (s.tick - pl.begun - 6) / 8, 0, 1);
 }
-/** An attack the enemy did not see coming moves faster for its first six weeks (up to +80% after eight weeks of gathering). */
+/** A prepared attack moves faster for its first eight weeks. */
 export function planTempo(s: GameState, p: ProvId): number {
   const pl = s.warplan;
-  if (!pl || pl.begun === undefined || !pl.blow || pl.seen || s.tick - pl.begun >= 6 || !pl.arrows.some((a) => a.path.includes(p))) return 1;
-  return 1 + 0.8 * (pl.blow / blowFor(MAX_PREP));
+  if (!pl || pl.begun === undefined || !pl.arrows.some((a) => a.path.includes(p))) return 1;
+  return rushOf(pl.blow ?? 0, pl.seen, s.tick - pl.begun);
 }
 /** How big a share of the defenders a region of the player's gets (1: like any other region of the frontier). */
 export const lineWeight = (s: GameState, o: CountryId, p: ProvId): number => (o === s.player && s.warplan?.hold[p] !== undefined ? 2.2 : 1);
@@ -180,7 +186,7 @@ export function reportPlan(s: GameState, geo: Geo, pl: Pick<WarPlan, 'arrows' | 
       const left = a.path.filter((p) => warFor(s, p) === w), c = all[i], base = { id: a.id, goal: a.path[a.path.length - 1], left: left.length, war: w.id };
       const x = c && st.find((y) => y.prov === c.prov);
       if (!c || !x) { out.push({ ...base, next: left[0], men: 0, foe: 0, supply: 0, ratio: 0, weeks: Infinity, blocked: true }); return; }
-      const o = sectorOdds(s, geo, w, c.prov, x.share, c.supply, c.amphibious, 1 + pl.blow, st.length, pl.seen ? 1 : 1 + 0.4 * (pl.blow / blowFor(MAX_PREP)));
+      const o = sectorOdds(s, geo, w, c.prov, x.share, c.supply, c.amphibious, 1 + pl.blow, st.length, 1 + 0.6 * (rushOf(pl.blow, pl.seen, 0) - 1));
       out.push({ ...base, next: c.prov, men: x.share, foe: o.def, supply: c.supply, ratio: o.ratio, weeks: o.weeks, blocked: false, held: o.held });
     });
   }
