@@ -43,6 +43,7 @@ import { stepAutopilot } from './modes';
 import { stepLegacy } from './legacy';
 import { stepCabinet } from './cabinet';
 import { stepArmies } from './armies';
+import { stepWarPlan } from './warplan';
 import { stepAIGen } from './ai';
 import { stepAgency } from './agency';
 import { nextRand } from './rng';
@@ -147,6 +148,7 @@ export function* tickSlices(s: GameState, geo: Geo): Generator<void> {
   yield;
   mark('stepArmies');
   stepArmies(s, geo);
+  stepWarPlan(s, geo);
   yield;
   mark('stepPartisans');
   stepPartisans(s);

@@ -14,9 +14,16 @@ const place = (geo: Geo, s: GameState, p: ProvId) => geo.provinces[p].name || `a
 
 export interface Capture { w: War; p: ProvId; winner: CountryId; loser: CountryId; with: CountryId[]; la: number; ld: number; weeks: number; general?: string; first: boolean; /** nobody has said yet that the capital is next */ road: boolean }
 
+const sideFoe = (s: GameState, w: War, q: ProvId) => { const a = warSideOf(w, s.player), b = warSideOf(w, s.owner[q]); return a >= 0 && b >= 0 && a !== b; };
 /** Why losing this place matters: the most important thing about it, or what it cost. */
 function matters(s: GameState, geo: Geo, c: Capture): string {
   const L = s.countries[c.loser], you = c.loser === s.player, them = you ? 'You have' : `${upperFirst(inText(s, c.loser))} has`;
+  const drawn = c.winner === s.player ? s.warplan?.arrows.find((a) => a.path.includes(c.p)) : undefined;
+  if (drawn && L.alive && L.provinces.length > 2) {
+    const next = drawn.path.find((q) => q !== c.p && c.w && sideFoe(s, c.w, q)), main = drawn === s.warplan!.arrows[0] ? 'your main attack' : 'this attack';
+    return next === undefined ? `That was the goal of ${main}.` : `Next on ${main === 'your main attack' ? 'the road of your main attack' : 'its road'}: ${place(geo, s, next)}.`;
+  }
+  if (you && L.alive && s.warplan?.hold[c.p] !== undefined) return 'Your line is broken there.';
   if (L.alive && L.provinces.length <= 2) return `${them} ${L.provinces.length === 1 ? 'one region' : 'two regions'} left.`;
   if (L.alive && c.road && neighbours(geo)[c.p].includes(L.capital)) return `Next on the road is the capital, ${place(geo, s, L.capital)}.`;
   if (c.first) return 'It is the first town to fall in this war.';

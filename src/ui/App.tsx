@@ -16,6 +16,7 @@ import { BreakingBanner, Splash, YearReview, InboxTray, MapModes, NotesColumn, O
 import { StartScreen } from './StartScreen';
 import { BattleCard } from './BattleCard';
 import { ArmyPanel } from './ArmyPanel';
+import { PlanBar } from './WarPlan';
 import { AgendaDraft, TermReview } from './Legacy';
 import { CareerEnd, Succession } from './Dynasty';
 import { YearPlanModal } from './YearPlan';
@@ -45,6 +46,7 @@ export function App() {
       const t = e.target as HTMLElement;
       const typing = t.tagName === 'INPUT' && !['checkbox', 'radio', 'range'].includes((t as HTMLInputElement).type) || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA';
       if (typing && e.code !== 'Escape') return;
+      if (e.code === 'Escape' && store.planDraft) { e.preventDefault(); store.closeWarPlan(); return; }
       if (e.code === 'Escape' && store.room !== 'none') { e.preventDefault(); store.stopWaiting(); store.openRoom('none'); return; }
       if (typing && t.closest('.cmd')) { t.blur(); return; }
       const a = actionFor(e.code);
@@ -117,6 +119,7 @@ export function App() {
           <InboxTray />
           <BattleCard />
           <ArmyPanel />
+          <PlanBar />
           <BreakingBanner />
           <WarStrip />
           {!desk && <YearReview />}

@@ -41,7 +41,9 @@ export function ArmyPanel() {
       <label className="ap-row">Strength
         <input type="range" min={0.2} max={3} step={0.1} value={a.weight} onChange={(e) => store.act((g) => actArmyWeight(g, a.id, Number(e.target.value)), true)} />
       </label>
-      <div className="ap-orders">
+      {s.warplan ? (
+        <div className="ap-obj"><span>{a.order === 'advance' && a.target >= 0 ? <>Attacking <b>{geo.provinces[a.target].name}</b>, as your plan says</> : <>Holding at <b>{geo.provinces[a.at]?.name}</b>, as your plan says</>}</span><button className="btn primary" onClick={() => store.openWarPlan()}>Change the plan</button></div>
+      ) : <><div className="ap-orders">
         {(Object.keys(ORDERS) as ArmyOrder[]).map((o) => (
           <button key={o} className={`btn ${a.order === o ? 'primary' : ''}`} title={ORDERS[o].desc} onClick={() => store.act((g) => actArmyOrder(g, a.id, o), true)}>
             <span aria-hidden="true">{ORDERS[o].icon}</span>{ORDERS[o].label}
@@ -54,7 +56,7 @@ export function ArmyPanel() {
         <button className={`btn ${store.armyAim ? 'primary' : ''}`} onClick={() => { store.armyAim = !store.armyAim; store.notify(); }}>{store.armyAim ? 'Click a region…' : 'Pick on map'}</button>
         {a.target >= 0 && <button className="btn" onClick={() => store.act((g) => actArmyTarget(g, geo, a.id, -1), true)}>Clear</button>}
       </div>
-      <div className="ap-tip">Drag the banner onto a region, or right-click a region, to send this army there.</div>
+      <div className="ap-tip">Drag the banner onto a region, or right-click a region, to send this army there.</div></>}
     </div>
   );
 }

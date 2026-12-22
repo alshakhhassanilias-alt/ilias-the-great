@@ -1,4 +1,5 @@
 import { OperationsSection } from '../Operations';
+import { PlanCard } from '../WarPlan';
 import { GOALS_META, PROGRAMMES, actMissileStrike, actStartProgramme, goalOf, hasProg } from '../../sim/wargoals';
 import { nationalColor } from '../../map/palette';
 import { store } from '../../state/store';
@@ -57,6 +58,7 @@ export function MilitaryTab({ id }: { id: number }) {
   return (
     <>
       {mine && <AutopilotBanner area="military" />}
+      {mine && <PlanCard />}
       {mine && <OperationsSection />}
       <Section title="Forces" hint={`#${rank} in the world`}>
         <div className="grid2">

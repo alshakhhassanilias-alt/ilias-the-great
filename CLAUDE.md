@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 330, a few minutes) | `npx vitest run` |
+| Unit tests (about 340, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -146,6 +146,13 @@ supply under 0.2. It opens a second sector only when it clearly outnumbers the e
 
 The player gets extra layers on top: army groups (`armies.ts`), named operations (`operations.ts`), campaigns
 (`campaigns.ts`), war councils (`warmode.ts`). The same `stepWars` resolves everyone's battles.
+
+The war plan the player draws is `s.warplan` (`warplan.ts`; not `plan.ts`, which is the yearly plan). `readStroke` turns a
+stroke into an attack (a road of connected enemy regions) or a line to hold. In `stepWars`, `planStrikes` replaces the
+army groups' and generals' targets: `null` means the generals decide, `[]` means nobody attacks (gathering, or a line
+only). Its other effects are `planAttackMult` and `planTempo` (a prepared blow), `lineWeight` and `lineDefence` (a dug-in
+line). `reportPlan` and `sectorOdds` give the odds on the screen: change them together with the battle formula. The
+drawing is in `map/planlayer.ts`, the gestures in `MapView.tsx`, the bar in `ui/WarPlan.tsx`.
 
 Chip and mineral output belongs to the land (`producersNow` in `trade.ts`). A defence industry (`armsCostMult`) makes
 equipment and its upkeep cheaper, not pay. AI governments' share of industry growth is paid for and brings the same

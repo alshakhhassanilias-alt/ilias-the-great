@@ -9,6 +9,7 @@ import {
 } from '../sim/campaigns';
 import { OCC_ORDER, OCC_POLICIES, actOccPolicy, occPolicy, occupationSummary, resistanceParts } from '../sim/occupation';
 import { fmtMoney } from '../sim/util';
+import { PlanCard } from './WarPlan';
 import type { CountryId, GameState } from '../sim/types';
 
 const KINDS: CampKind[] = ['offensive', 'bombing', 'blockade', 'dig_in'];
@@ -104,6 +105,8 @@ function Occupation({ s }: { s: GameState }) {
 export function WarCommand({ s, foe }: { s: GameState; foe: CountryId }) {
   return (
     <>
+      <h4 className="wr-h">Your plan</h4>
+      <PlanCard />
       <h4 className="wr-h">Campaigns against {s.countries[foe].name}</h4>
       <Campaigns s={s} foe={foe} />
       <Occupation s={s} />

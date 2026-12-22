@@ -120,7 +120,7 @@ export function armyStrikes(s: GameState, geo: Geo, c: Country, cands: { prov: P
 
 /** Extra defence for regions guarded by a holding or defending army. */
 export function holdBonus(s: GameState, geo: Geo, p: ProvId): number {
-  if (!s.armies || !armiesActive(s) || s.owner[p] !== s.player) return 1;
+  if (!s.armies || s.warplan || !armiesActive(s) || s.owner[p] !== s.player) return 1; // (under a drawn plan the line does this: warplan.ts)
   const total = s.armies.reduce((t, a) => t + a.weight, 0) || 1;
   let b = 1;
   const cap = s.countries[s.player].capital;
@@ -138,6 +138,7 @@ export function stepArmies(s: GameState, geo: Geo) {
   if (!s.armies) { if (ctl(s, 'military') !== 'auto' && isAtWar(s, s.player)) ensureArmies(s); return; }
   const c = s.countries[s.player];
   for (const a of s.armies) {
+    if (s.warplan) { if (a.general >= 0 && !c.generals?.some((g) => g.id === a.general && g.status === 'active')) a.general = -1; continue; } // (they follow the plan)
     if (a.general >= 0 && !c.generals?.some((g) => g.id === a.general && g.status === 'active')) a.general = -1;
     if (a.target >= 0 && ORDERS[a.order].attack && s.owner[a.target] === c.id) {
       logEvent(s, `🎯 ${a.name} has taken its objective, ${geo.provinces[a.target].name}.`, 'territory', [c.id], true, { prov: a.target });

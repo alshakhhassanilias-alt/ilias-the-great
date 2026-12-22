@@ -67,6 +67,22 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 53: you draw the front
+
+* **Draw your war on the map.** At war, press **Plan** under the zoom buttons (on a phone: "Draw your plan" in the war
+  strip). A stroke into the enemy is an attack, and the army takes those regions in that order. A stroke along your own
+  land is a line to hold. A tap works too.
+* **The first arrow is the main attack** and gets 60% of the attackers; up to three more share the rest. Your army
+  attacks only what you drew. Each arrow says who goes, against how many, the odds and about how long it takes.
+* **How hard**: careful, balanced or all in. The more soldiers attack, the fewer hold everything else.
+* **When**: now, in four weeks, in eight, or on your word. While the army gathers nobody attacks, and the first blow
+  gets harder every week (up to +36%). Every week the enemy may notice, and then half of that is lost.
+* **A line digs in**, up to +30% defence for up to six regions, less for a longer one. More soldiers stand on it, and
+  the rest of the border gets thinner.
+* **The news follows your plan**: when the attack begins and whether they saw it coming, what is next on the road, when a
+  goal falls, when the line breaks, when an attack is getting nowhere.
+* Army groups follow the plan, so there is one set of orders. Drop the plan, and the generals choose again.
+
 ## Round 52: allies fight as one side, and the war is told in words
 
 * **Allies hold the line together** (`alliedwar.ts`). They send soldiers to whoever is under attack; the troops take weeks

@@ -10,7 +10,7 @@ import { manpower, strength } from '../src/sim/military';
 import { battles, helpersOf, rightfulOwner, setHelpLevel } from '../src/sim/alliedwar';
 import { warStory } from '../src/sim/warwords';
 import { restoreFromExile } from '../src/sim/epochs';
-import { evaluatePeace, transferProvince, declareWar, warScore } from '../src/sim/war';
+import { attackCandidates, evaluatePeace, transferProvince, declareWar, warScore } from '../src/sim/war';
 import { neighborsOf } from '../src/sim/diplomacy';
 import { ALL_EVENTS as EVENTS, eventById, resolveEvent, rollPlayerEvent } from '../src/sim/events';
 import { GOALS, stepGoals } from '../src/sim/goals';
@@ -4537,5 +4537,84 @@ describe('round 52: allies fight as one side', () => {
     const story = warStory(g, geo, g.wars[g.wars.length - 1]).join(' ');
     expect(story).toMatch(/hardest fighting/);
     expect(story).not.toMatch(/undefined|NaN/);
+  });
+});
+
+import { actAttackNow, actClearWarPlan, actSetWarPlan, lineDefence, planStrikes, planTempo, readStroke, reportPlan, roadLeft } from '../src/sim/warplan';
+describe('round 53: the war plan you draw on the map', () => {
+  const start = (me = 'Turkey', foe = 'Greece') => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 11, randomEvents: false, defensiveAlliances: false }, NAME_TO_ID[me]);
+    g.nextCrisis = 1e9;
+    declareWar(g, geo, g.player, NAME_TO_ID[foe]);
+    const E = g.countries[NAME_TO_ID[foe]], w = g.wars[g.wars.length - 1];
+    const land = attackCandidates(g, geo, g.countries[g.player], w).filter((c) => !c.amphibious).map((c) => c.prov);
+    return { g, E, w, land };
+  };
+  const len = (ps: number[]) => ps.map((p) => ({ p, len: 40 }));
+  const borderOf = (g: GameState, e: number) => g.countries[g.player].provinces.filter((p) => geo.adj[p].some((q) => g.owner[q] === e));
+  const order = (g: GameState, path: number[], wait = 0, hold: number[] = []) => actSetWarPlan(g, geo, { arrows: path.length ? [{ id: 1, path }] : [], hold, force: 1, wait });
+
+  it('a stroke into the enemy is an attack along a connected road, one along your own land is a line', () => {
+    const { g, E } = start();
+    const own = borderOf(g, E.id)[0];
+    const a = readStroke(g, geo, len([own, E.capital]));
+    expect(a.kind).toBe('attack');
+    expect(a.path[a.path.length - 1]).toBe(E.capital);
+    expect(geo.adj[own]).toContain(a.path[0]); // it goes in where the stroke began
+    for (let i = 1; i < a.path.length; i++) expect(neighbours50(geo)[a.path[i - 1]]).toContain(a.path[i]);
+    expect(readStroke(g, geo, len([own])).kind).toBe('hold');
+    const third = readStroke(g, geo, len([g.countries[NAME_TO_ID['Bulgaria']].capital]));
+    expect(third.kind).toBe('none');
+    expect(third.why).toMatch(/not at war with Bulgaria/);
+  });
+  it('the army attacks only what you drew, region by region, and the main attack gets most of the soldiers', () => {
+    const { g, E, w, land } = start('India', 'Pakistan');
+    const main = readStroke(g, geo, len([E.capital])).path, other = land.find((p) => !main.includes(p))!;
+    actSetWarPlan(g, geo, { arrows: [{ id: 1, path: main }, { id: 2, path: [other] }], hold: [], force: 1, wait: 0 });
+    const st = planStrikes(g, geo, w, attackCandidates(g, geo, g.countries[g.player], w), 100000)!;
+    expect(st.map((x) => x.prov)).toEqual([main[0], other]);
+    expect(st[0].share).toBeCloseTo(60000);
+    for (let i = 0; i < 6; i++) { tick(g, geo); g.inbox = []; }
+    for (const f of w.fronts) if (f.by === g.player && (f.atk ?? 0) > 0 && f.t0 !== undefined) expect([main[0], other]).toContain(f.prov);
+    expect(g.armies!.some((a) => a.target === roadLeft(g, g.warplan!.arrows[0])[0])).toBe(true); // the army groups follow it
+  });
+  it('until the day comes nobody attacks; gathering makes the first weeks harder and faster', () => {
+    const { g, E, w } = start();
+    order(g, readStroke(g, geo, len([borderOf(g, E.id)[0], E.capital])).path, 4);
+    for (let i = 0; i < 3; i++) { tick(g, geo); g.inbox = []; }
+    expect(w.fronts.filter((f) => f.by === g.player)).toHaveLength(0);
+    delete g.warplan!.seen;
+    expect(actAttackNow(g, geo).ok).toBe(true);
+    expect(g.warplan!.blow).toBeGreaterThan(0.1);
+    expect(planTempo(g, g.warplan!.arrows[0].path[0])).toBeGreaterThan(1.1);
+    expect(g.log[g.log.length - 1].text).toMatch(/Your attack begins: .* They did not see it coming\./);
+    tick(g, geo);
+    expect(w.fronts.some((f) => f.by === g.player)).toBe(true);
+  });
+  it('a line digs in, a short one deeper than a long one, and changing the plan does not undo it', () => {
+    const { g, E } = start('India', 'Pakistan');
+    const b = g.countries[g.player].provinces, one = borderOf(g, E.id)[0];
+    order(g, [], 0, [one]);
+    g.tick += 20;
+    expect(lineDefence(g, one)).toBeCloseTo(1.3);
+    order(g, [], 0, [...new Set([one, ...b.slice(0, 12)])]);
+    expect(g.warplan!.hold[one]).toBeLessThan(g.tick);
+    expect(lineDefence(g, one)).toBeLessThan(1.2);
+  });
+  it('the plan survives a save, says when it is done, and hands back to the generals when dropped', () => {
+    const { g, E, w } = start();
+    const path = readStroke(g, geo, len([borderOf(g, E.id)[0], E.capital])).path;
+    order(g, path);
+    expect(JSON.parse(JSON.stringify(g)).warplan).toEqual(g.warplan);
+    const r = reportPlan(g, geo, { ...g.warplan!, blow: 0 })[0];
+    expect(r.men).toBeGreaterThan(1000); expect(r.foe).toBeGreaterThan(0); expect(r.next).toBe(path[0]);
+    for (const p of path) transferProvince(g, geo, p, g.player);
+    tick(g, geo);
+    if (g.wars.includes(w)) {
+      expect(g.warplan!.done).toBe(true);
+      expect(g.log.some((l) => /Your plan is complete/.test(l.text))).toBe(true);
+      actClearWarPlan(g);
+    }
+    expect(g.warplan).toBeUndefined();
   });
 });

@@ -167,6 +167,33 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   }
   check('clicking a battle opens the battle report', hits.length > 0 && (await pg.locator('.battle-card').count()) === 1, `(${hits.length} battles)`);
   if (await pg.locator('.battle-card .x').count()) await pg.click('.battle-card .x');
+  // drawing the war plan: a stroke into the enemy with the real mouse, a date, the order
+  {
+    const at = await pg.evaluate(() => {
+      const st = window.__store, s = st.state;
+      if (!s.wars.some((w) => w.attackers.includes(s.player) || w.defenders.includes(s.player))) return null;
+      const before = st.speed; st.openWarPlan(); void before;
+      return true;
+    });
+    if (at) {
+      await sleep(1300);
+      const line = await pg.evaluate(() => {
+        const st = window.__store, s = st.state, r = window.__renderer, box = document.querySelector('.map-wrap').getBoundingClientRect(), bar = document.querySelector('.plan-bar').getBoundingClientRect();
+        const xy = (p) => { const q = st.geo.provinces[p].seed; return { x: q[0] * r.view.k + r.view.x + box.left, y: q[1] * r.view.k + r.view.y + box.top }; };
+        const ok = (a) => a.x > box.left + 70 && a.x < box.right - 10 && a.y > box.top + 10 && a.y < bar.top - 8;
+        const foes = new Set(s.wars.flatMap((w) => (w.attackers.includes(s.player) ? w.defenders : w.defenders.includes(s.player) ? w.attackers : [])));
+        for (const p of s.countries[s.player].provinces) for (const q of st.geo.adj[p]) if (foes.has(s.owner[q]) && ok(xy(p)) && ok(xy(q))) return { a: xy(p), b: xy(q) };
+        return null;
+      });
+      if (line) {
+        await pg.mouse.move(line.a.x, line.a.y); await pg.mouse.down(); await pg.mouse.move(line.b.x, line.b.y, { steps: 12 }); await pg.mouse.up(); await sleep(200);
+        check('drawing into the enemy makes an attack, with its odds', (await pg.locator('.pl-list li.main').count()) === 1 && /against/.test(await pg.locator('.pl-list li.main').innerText()));
+        await pg.click('.pl-set button:has-text("In 4 weeks")'); await pg.click('.plan-bar .primary'); await sleep(200);
+        check('the order is given: the army gathers and the map button counts the weeks', await pg.evaluate(() => window.__store.state.warplan?.go === window.__store.state.tick + 4) && /wk/.test(await pg.locator('.pl-btn').innerText()));
+        await pg.evaluate(() => { const st = window.__store; delete st.state.warplan; st.speed = 0; st.notify(); });
+      } else { check('drawing into the enemy makes an attack, with its odds', true, '(no land border in view: skipped)'); await pg.evaluate(() => window.__store.closeWarPlan()); }
+    }
+  }
   // war support + supply lines: the top bar pill opens the home front
   const atWarNow = await pg.evaluate(() => window.__store.state.wars.some((w) => w.attackers.includes(window.__store.state.player) || w.defenders.includes(window.__store.state.player)));
   if (atWarNow) {

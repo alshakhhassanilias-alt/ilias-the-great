@@ -1,0 +1,163 @@
+/** The war plan on the map (sim/warplan.ts): attack arrows, the line to hold, and the stroke being drawn. */
+import type { MapGeometry } from './geometry';
+import type { GameState, ProvId } from '../sim/types';
+import { warFor } from '../sim/warplan';
+
+export interface PlanView {
+  arrows: { id: number; path: ProvId[] }[];
+  hold: ProvId[];
+  /** being drawn now, waiting for its day, or under way */
+  mode: 'draft' | 'ready' | 'go';
+}
+export interface StrokeView { pts: [number, number][]; kind: 'attack' | 'hold' | 'none' }
+
+const GOLD = ['#ffe6a0', '#e8a92e', '#3a2406'], BRONZE = ['#f3cfa0', '#c07a3c', '#2e1606'];
+
+/** Catmull-Rom through the points, so an arrow bends like a pencil line and not like a railway map. */
+function smooth(p: [number, number][], n = 14): [number, number][] {
+  if (p.length < 3) {
+    if (p.length < 2) return p;
+    const [a, b] = p, dx = b[0] - a[0], dy = b[1] - a[1], c: [number, number] = [(a[0] + b[0]) / 2 - dy * 0.12, (a[1] + b[1]) / 2 + dx * 0.12];
+    return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]] as [number, number]; });
+  }
+  const out: [number, number][] = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)];
+    for (let j = 0; j < n; j++) {
+      const t = j / n, t2 = t * t, t3 = t2 * t;
+      const f = (x: 0 | 1) => 0.5 * (2 * b[x] + (c[x] - a[x]) * t + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * t2 + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * t3);
+      out.push([f(0), f(1)]);
+    }
+  }
+  out.push(p[p.length - 1]);
+  return out;
+}
+
+export class PlanLayer {
+  private line: { key: string; edges: { pts: [number, number][]; to: [number, number] }[]; fill: Path2D } = { key: '', edges: [], fill: new Path2D() };
+  constructor(private geom: MapGeometry) {}
+
+  /** The sides of the line that face the enemy: every border from a held region toward land that is closer to them. */
+  private lineEdges(state: GameState, hold: ProvId[], version: number) {
+    const key = `${hold.join(',')}|${version}|${state.wars.length}`;
+    if (this.line.key === key) return this.line;
+    const geo = this.geom.geo, held = new Set(hold), fill = new Path2D(), edges: PlanLayer['line']['edges'] = [];
+    // how far every region is from the enemy, over land
+    const d = new Map<ProvId, number>();
+    let q: ProvId[] = [];
+    for (let p = 0; p < state.owner.length; p++) if (warFor(state, p)) { d.set(p, 0); q.push(p); }
+    for (let k = 1; q.length && k < 40; k++) { const n: ProvId[] = []; for (const p of q) for (const x of geo.adj[p]) if (!d.has(x)) { d.set(x, k); n.push(x); } q = n; }
+    for (const p of hold) {
+      fill.addPath(this.geom.provPaths[p]);
+      const me = d.get(p) ?? 99;
+      const add = (pts: ArrayLike<number>, to: ProvId) => {
+        const out: [number, number][] = [];
+        for (let i = 0; i + 1 < pts.length; i += 2) out.push([pts[i] / 10, pts[i + 1] / 10]);
+        if (out.length > 1) edges.push({ pts: out, to: geo.provinces[to].seed as [number, number] });
+      };
+      for (const n of geo.adj[p]) {
+        if (held.has(n) || (d.get(n) ?? 99) >= me) continue;
+        for (const e of geo.provinces[p].edges) if (e.n === n) add(e.pts, n);
+        for (const e of geo.provinces[n].edges) if (e.n === p) add(e.pts, n);
+      }
+    }
+    return (this.line = { key, edges, fill });
+  }
+
+  private spine(state: GameState, path: ProvId[]): [number, number][] | null {
+    const geo = this.geom.geo, left = path.filter((p) => warFor(state, p));
+    if (!left.length) return null;
+    const first = left[0], at = path.indexOf(first), T = geo.provinces[first].seed;
+    // from the ground just taken, or else from the nearest friendly region on its border (or across the sea)
+    let from: ProvId | undefined = at > 0 ? path[at - 1] : undefined;
+    if (from === undefined || !geo.adj[from].includes(first)) {
+      const me = state.countries[state.player].provinces, near = geo.adj[first].filter((q) => state.owner[q] === state.player);
+      const any = near.length ? near : geo.adj[first].filter((q) => !warFor(state, q) && state.wars.some((w) => [w.attackers, w.defenders].some((x) => x.includes(state.player) && x.includes(state.owner[q]))));
+      from = [...(any.length ? any : me)].sort((a, b) => geo.dist(a, first) - geo.dist(b, first) || a - b)[0];
+    }
+    if (from === undefined) return null;
+    const S = geo.provinces[from].seed;
+    const pts: [number, number][] = [[S[0] + (T[0] - S[0]) * 0.2, S[1] + (T[1] - S[1]) * 0.2]];
+    for (const p of left) pts.push([geo.provinces[p].seed[0], geo.provinces[p].seed[1]]);
+    return pts;
+  }
+
+  draw(ctx: CanvasRenderingContext2D, state: GameState, plan: PlanView | null, stroke: StrokeView | null, k: number, now: number, version: number, moving: boolean, font: string) {
+    if (plan?.hold.length) {
+      const L = this.lineEdges(state, plan.hold, version);
+      ctx.fillStyle = 'rgba(110,180,255,0.16)'; ctx.fill(L.fill, 'evenodd');
+      // the border drawn in even strides, so the line is as clean over a jagged river as over a straight one
+      const run = new Path2D(), teeth = new Path2D(), gap = 10 / k, h = 7 / k, b = 0.36;
+      for (const e of L.edges) {
+        const line: [number, number][] = [e.pts[0]];
+        for (const q of e.pts) { const a = line[line.length - 1]; if (Math.hypot(q[0] - a[0], q[1] - a[1]) >= gap) line.push(q); }
+        const end = e.pts[e.pts.length - 1], a = line[line.length - 1];
+        if (line.length > 1 && Math.hypot(end[0] - a[0], end[1] - a[1]) < gap * 0.6) line[line.length - 1] = end; else line.push(end);
+        run.moveTo(line[0][0], line[0][1]);
+        for (let i = 1; i < line.length; i++) {
+          const [x1, y1] = line[i - 1], [x2, y2] = line[i], l = Math.hypot(x2 - x1, y2 - y1);
+          run.lineTo(x2, y2);
+          if (l < gap * 0.6) continue;
+          const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, ux = (x2 - x1) / l, uy = (y2 - y1) / l;
+          const sgn = -uy * (e.to[0] - mx) + ux * (e.to[1] - my) < 0 ? -1 : 1, w = Math.min(l * b, 4 / k);
+          teeth.moveTo(mx - ux * w, my - uy * w); teeth.lineTo(mx - uy * h * sgn, my + ux * h * sgn); teeth.lineTo(mx + ux * w, my + uy * w); teeth.closePath();
+        }
+      }
+      if (!L.edges.length) run.addPath(L.fill);
+      ctx.fillStyle = '#8cc8ff'; ctx.strokeStyle = 'rgba(6,14,26,0.9)'; ctx.lineWidth = 2 / k; ctx.stroke(teeth); ctx.fill(teeth);
+      ctx.lineWidth = 6 / k; ctx.stroke(run);
+      ctx.strokeStyle = '#8cc8ff'; ctx.lineWidth = 3.2 / k; ctx.stroke(run);
+    }
+    // the main attack last, so it lies on top
+    if (plan) for (let i = plan.arrows.length - 1; i >= 0; i--) {
+      const pts = this.spine(state, plan.arrows[i].path);
+      if (pts) this.arrow(ctx, smooth(pts), i === 0, plan.mode, k, now, moving);
+      if (pts && plan.mode === 'draft' && plan.arrows.length > 1) {
+        const [x, y] = pts[pts.length - 1];
+        ctx.beginPath(); ctx.arc(x, y - 16 / k, 9 / k, 0, 6.283); ctx.fillStyle = i === 0 ? GOLD[1] : BRONZE[1]; ctx.fill(); ctx.strokeStyle = '#1b1006'; ctx.lineWidth = 1.4 / k; ctx.stroke();
+        ctx.fillStyle = '#1b1006'; ctx.font = `800 ${12 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x, y - 15.6 / k);
+      }
+    }
+    if (stroke && stroke.pts.length > 1) {
+      const p = new Path2D(); stroke.pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+      ctx.strokeStyle = 'rgba(8,6,4,0.75)'; ctx.lineWidth = 8 / k; ctx.stroke(p);
+      ctx.strokeStyle = stroke.kind === 'attack' ? '#ffcf5a' : stroke.kind === 'hold' ? '#8cc8ff' : '#cfc6b4'; ctx.lineWidth = 4 / k; ctx.stroke(p);
+    }
+  }
+
+  private arrow(ctx: CanvasRenderingContext2D, sp: [number, number][], main: boolean, mode: PlanView['mode'], k: number, now: number, moving: boolean) {
+    const col = main ? GOLD : BRONZE;
+    const len: number[] = [0];
+    for (let i = 1; i < sp.length; i++) len.push(len[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));
+    const L = len[len.length - 1];
+    if (!(L > 0)) return;
+    const W = Math.min((main ? 11 : 7.5) / k, L * 0.16), head = Math.min(W * 2.6, L * 0.4), stop = L - head;
+    const l: [number, number][] = [], r: [number, number][] = [];
+    let base: [number, number, number, number] | null = null;
+    for (let i = 0; i < sp.length; i++) {
+      const a = sp[Math.max(0, i - 1)], b = sp[Math.min(sp.length - 1, i + 1)], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const nx = -(b[1] - a[1]) / m, ny = (b[0] - a[0]) / m;
+      if (len[i] > stop) break;
+      const w = W * (0.35 + 0.5 * (len[i] / L));
+      l.push([sp[i][0] + nx * w, sp[i][1] + ny * w]); r.push([sp[i][0] - nx * w, sp[i][1] - ny * w]);
+      base = [sp[i][0], sp[i][1], nx, ny];
+    }
+    if (!base) return;
+    const tip = sp[sp.length - 1], P = new Path2D(), hw = W * 1.75;
+    // the head points from where the body ends to the goal
+    const hx = tip[0] - base[0], hy = tip[1] - base[1], hl = Math.hypot(hx, hy) || 1, px = -hy / hl, py = hx / hl;
+    l.forEach(([x, y], i) => (i ? P.lineTo(x, y) : P.moveTo(x, y)));
+    P.lineTo(base[0] + px * hw, base[1] + py * hw); P.lineTo(tip[0], tip[1]); P.lineTo(base[0] - px * hw, base[1] - py * hw);
+    for (let i = r.length - 1; i >= 0; i--) P.lineTo(r[i][0], r[i][1]);
+    P.closePath();
+    ctx.strokeStyle = 'rgba(12,7,2,0.55)'; ctx.lineWidth = 5 / k; ctx.stroke(P);
+    const g = ctx.createLinearGradient(sp[0][0], sp[0][1], tip[0], tip[1]);
+    const thin = mode === 'go' ? 'ee' : mode === 'ready' ? '66' : 'c4';
+    g.addColorStop(0, col[1] + (mode === 'go' ? '99' : '33')); g.addColorStop(1, col[0] + thin);
+    ctx.fillStyle = g; ctx.fill(P);
+    ctx.strokeStyle = mode === 'go' ? col[2] : col[0]; ctx.lineWidth = (mode === 'go' ? 1.4 : 1.8) / k;
+    // an attack still waiting for its day is a dashed outline
+    if (mode !== 'go') { ctx.setLineDash([7 / k, 5 / k]); ctx.lineDashOffset = moving ? -(now / 60) / k : 0; }
+    ctx.stroke(P); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
+}

@@ -2,6 +2,7 @@
  * Game store: owns the GameState, the simulation clock (pause / speeds), selection, notifications and saves.
  * The simulation itself is plain TypeScript (src/sim); React only reads from here.
  */
+import { MAX_ARROWS, readStroke, type PlanDraft } from '../sim/warplan';
 import { breakAway, peripheryOf, unite } from '../sim/epochs';
 import type { Goal } from '../sim/negotiate';
 import { useEffect, useReducer, useSyncExternalStore } from 'react';
@@ -106,6 +107,48 @@ class Store {
   reviewSeen = 0;
   /** the battle whose report card is open */
   battle: { war: number; prov: number; by: number } | null = null;
+  // ---- drawing the war plan (ui/WarPlan.tsx, map/MapView.tsx) ----
+  /** the plan being drawn; null: not drawing */
+  planDraft: PlanDraft | null = null;
+  planHint = '';
+  /** counts up when the map should show the front */
+  planLook = 0;
+  /** a finger or the mouse is drawing right now */
+  planStroke = false;
+  private planSpeed = 0;
+  openWarPlan() {
+    const s = this.state;
+    if (!s || this.planDraft) return;
+    const p = s.warplan, commit = s.countries[s.player].mil.commit;
+    this.planDraft = {
+      arrows: (p?.arrows ?? []).map((a) => ({ id: a.id, path: [...a.path] })), hold: Object.keys(p?.hold ?? {}).map(Number),
+      force: p?.force ?? (commit < 0.45 ? 0 : commit < 0.75 ? 1 : 2), wait: !p || p.begun !== undefined ? 0 : p.go < 0 ? -1 : Math.max(0, p.go - s.tick),
+    };
+    this.planLook++; this.planHint = ''; this.planSpeed = this.speed; this.selectedArmy = null; this.battle = null; this.sheet = 'peek';
+    if (this.speed) { this.lastSpeed = this.speed; this.setSpeed(0); }
+    this.notify();
+  }
+  closeWarPlan() { this.planDraft = null; this.planStroke = false; if (this.planSpeed && !this.speed) this.setSpeed(this.planSpeed); this.notify(); }
+  /** What a stroke (or a tap) over these regions means, added to the drawing. */
+  drawPlan(raw: { p: number; len: number }[]) {
+    const s = this.state, d = this.planDraft;
+    if (!s || !d) return;
+    const st = readStroke(s, this.geo, raw), tap = raw.length === 1, goal = st.path[st.path.length - 1];
+    this.planHint = st.why ?? '';
+    if (st.kind === 'attack') {
+      const end = (a: { path: number[] }) => a.path[a.path.length - 1], i = d.arrows.findIndex((a) => end(a) === goal);
+      const over = d.arrows.find((a) => a.path.includes(goal)), longer = d.arrows.find((a) => st.path.includes(end(a)));
+      if (i >= 0) { const [a] = d.arrows.splice(i, 1); if (!tap) a.path = st.path; if (tap) d.arrows.unshift(a); else d.arrows.splice(i, 0, a); }
+      else if (over) this.planHint = `${this.geo.provinces[goal].name || 'That region'} is already on the road to ${this.geo.provinces[end(over)].name || 'your goal'}.`;
+      else if (longer) longer.path = st.path; // the same road, further: one attack, not two
+      else if (d.arrows.length >= MAX_ARROWS) this.planHint = `${MAX_ARROWS} attacks at most: remove one first.`;
+      else d.arrows.push({ id: Math.max(0, ...d.arrows.map((a) => a.id)) + 1, path: st.path });
+    } else if (st.kind === 'hold') {
+      if (tap && d.hold.includes(goal)) d.hold = d.hold.filter((p) => p !== goal); else d.hold = [...new Set([...d.hold, ...st.path])];
+    }
+    if (st.kind !== 'none') sfx('confirm');
+    this.notify();
+  }
   openBattle(b: { war: number; prov: number; by: number } | null) { this.battle = b; this.notify(); }
   breaking: { seq: number; text: string; kind: LogEntry['kind']; prov?: number } | null = null;
   pingSeq = 0; pingProv = -1; pingColor = '#ffd36a';

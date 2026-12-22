@@ -539,6 +539,8 @@ export interface GameState {
   legacy?: LegacyState;
   /** the player's army groups (commanded in Guided / Hands-on military) */
   armies?: Army[];
+  /** the war plan the player drew on the map (warplan.ts) */
+  warplan?: WarPlan;
   /** quotes from foreign leaders to the player, newest last */
   cables?: Cable[];
   /** export bans: a producer stops selling a good to a country (see trade.ts) */
@@ -647,6 +649,23 @@ export interface LegacyState {
   snap0?: import('./dynasty').Snapshot;
 }
 
+/** The player's war plan (warplan.ts): attacks drawn into enemy land, a line to hold, how hard and when. */
+export interface WarPlan {
+  /** the first is the main attack; `path`: the regions to take, in order; `stuck`: the region whose failure was reported */
+  arrows: { id: number; path: ProvId[]; stuck?: ProvId }[];
+  /** the line: own region → the week it started to dig in */
+  hold: Record<number, number>;
+  force: 0 | 1 | 2;
+  /** the week it was drawn (preparation counts from here), and the week the attack starts (-1: on the player's word) */
+  set: number; go: number;
+  begun?: number;
+  /** how much harder the first weeks hit, thanks to the preparation */
+  blow?: number;
+  /** the enemy saw the army gathering */
+  seen?: boolean;
+  /** every goal was reached */
+  done?: boolean;
+}
 export type ArmyOrder = 'advance' | 'hold' | 'encircle' | 'raid' | 'defend';
 export interface Army {
   id: number; name: string;

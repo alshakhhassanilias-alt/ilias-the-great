@@ -8,6 +8,7 @@
  * a GPU-composited CSS transform while the player pans or zooms, then re-rendered crisply once the view
  * settles. Per-frame overlays (hover, selection, fronts, effects, labels) are cheap and drawn on top.
  */
+import { PlanLayer, type PlanView, type StrokeView } from './planlayer';
 import { MapGeometry, edgeLod, type EdgePath, type LabelCurve } from './geometry';
 import type { GameState } from '../sim/types';
 import { getRelation, areAtWar, hasAlliance } from '../sim/relations';
@@ -512,14 +513,14 @@ export class MapRenderer {
 
     // the overlay (hover, selection, battles, armies, effects) is only redrawn when something on it can have changed:
     // in a quiet week at peace the map then costs nothing to keep on screen
-    const live = this.effects.length > 0 || this.callouts.length > 0 || this.fx.count > 0 || this.battleVisible || this.battlePending || this.armiesMoving || !!this.dragArmy;
+    const live = this.effects.length > 0 || this.callouts.length > 0 || this.fx.count > 0 || this.battleVisible || this.battlePending || this.armiesMoving || !!this.dragArmy || this.planning;
     // wars and armies elsewhere change once a week: redraw then (and when the battle layer's own key changes)
-    const okey = `${state.wars.length || state.armies?.length ? state.tick : 0}|${this.battleData.fronts.length}|${v.k}|${v.x}|${v.y}|${this.hoverOwner}|${this.selectedProv}|${this.selected}|${this.selectedArmy}|${this.ownersVersion}|${this.mode}|${this.w}x${this.h}|${this.dpr}`;
+    const okey = `${this.plan ? `${this.plan.mode}${this.plan.arrows.map((a) => a.path.join('>')).join(';')}/${this.plan.hold.join(',')}` : ''}|${state.wars.length || state.armies?.length ? state.tick : 0}|${this.battleData.fronts.length}|${v.k}|${v.x}|${v.y}|${this.hoverOwner}|${this.selectedProv}|${this.selected}|${this.selectedArmy}|${this.ownersVersion}|${this.mode}|${this.w}x${this.h}|${this.dpr}`;
     if (!live && okey === this.overlayKey) { this.stats.frameMs = performance.now() - t0; return; }
     // nothing on the overlay at all (no hover, no selected region, no battle, army or effect): once it is clear, it stays
     // clear, whatever the view does (dragging the map at peace no longer redraws it every frame)
     const bd = this.battleData;
-    const nothingShown = !live && this.hoverOwner < 0 && this.selectedProv === null && !!this.lctx && !state.armies?.length
+    const nothingShown = !live && !this.plan && this.hoverOwner < 0 && this.selectedProv === null && !!this.lctx && !state.armies?.length
       && !bd.fronts.length && !bd.markers.length && !bd.pockets.length && !bd.planes.length && !bd.counters.length && !bd.supplies.length && !bd.arrows?.length;
     // only while the map moves: at rest the overlay is drawn as usual, which is also when it finds what came into view
     // (garrisons when you zoom in, battles when you pan to them)
@@ -557,7 +558,7 @@ export class MapRenderer {
 
   /** Whether another frame is needed even if nothing was touched (animations running). */
   animating(state: GameState | null) {
-    return !!state && (this.battleVisible || this.labelsStale || this.callouts.length > 0 || this.fx.count > 0 || !!this.dragArmy || (this.selectedArmy !== null && this.running) || this.battlePending || this.armiesMoving || this.effects.length > 0 || !!this.anim || this.inertia || Math.abs(this.targetK - this.view.k) > this.view.k * 0.002);
+    return !!state && (this.planning || this.battleVisible || this.labelsStale || this.callouts.length > 0 || this.fx.count > 0 || !!this.dragArmy || (this.selectedArmy !== null && this.running) || this.battlePending || this.armiesMoving || this.effects.length > 0 || !!this.anim || this.inertia || Math.abs(this.targetK - this.view.k) > this.view.k * 0.002);
   }
 
   // ------------------------------------------------------------------ base layer
@@ -1055,11 +1056,20 @@ export class MapRenderer {
       ctx.restore();
     }
 
+    this.planLayer ??= new PlanLayer(this.geom);
+    const showPlan = () => { if (this.plan || this.planStroke) this.planLayer!.draw(ctx, state, this.plan, this.planStroke, k, now, this.ownersVersion, this.plan?.mode === 'draft' || this.running, UI_FONT); };
+    if (!this.planning) showPlan();
     // battles: cells falling to the attacker, the live frontline, artillery, aircraft, army counters
     this.drawBattles(ctx, state, now);
     // the player's army groups (on top of everything, they are what you command)
-    this.drawArmies(ctx, state, now);
+    // while drawing, the plan lies over the battles and the army groups step aside
+    if (!this.planning) this.drawArmies(ctx, state, now); else { this.armyHits = []; showPlan(); }
   }
+  /** the war plan to show (planlayer.ts), the stroke being drawn, and whether the player is drawing now */
+  plan: PlanView | null = null;
+  planStroke: StrokeView | null = null;
+  planning = false;
+  private planLayer: PlanLayer | null = null;
 
   // ------------------------------------------------------------------ army groups
   selectedArmy: number | null = null;
@@ -1103,7 +1113,7 @@ export class MapRenderer {
       const sel = this.selectedArmy === a.id;
       const oc = ORDER_COL[a.order] ?? '#fff';
       // objective: a gently curved path of marching chevrons to a pulsing target ring
-      const tgt = this.dragArmy?.id === a.id ? null : a.target;
+      const tgt = this.dragArmy?.id === a.id || this.plan ? null : a.target; // (under a plan its arrows show the way)
       if (tgt !== null && tgt >= 0 && Number.isFinite(sx)) {
         const td = geo.provinces[tgt].seed;
         const tx = td[0] * V.k + V.x, ty = td[1] * V.k + V.y;
@@ -1152,7 +1162,7 @@ export class MapRenderer {
       this.blitArmy(ctx, sx, sy, {
         color: col, armor: C.mil.equipArmy / Math.max(1, C.mil.troops) > 140000,
         org: Math.max(0, Math.min(1, C.mil.readiness * (1 - C.mil.exhaustion))),
-        num: ROMAN[i] ?? String(i + 1), orderCol: oc, word: ORDER_WORD[a.order] ?? a.order, stars,
+        num: ROMAN[i] ?? String(i + 1), orderCol: oc, word: this.plan?.mode === 'ready' && this.plan.arrows.some((x) => geo.adj[at].includes(x.path[0])) && !(this.plan.hold.length && i === armies.length - 1) ? 'Gathers' : ORDER_WORD[a.order] ?? a.order, stars,
       });
       this.armyHits.push({ id: a.id, x: sx, y: sy });
     });
@@ -1376,7 +1386,7 @@ export class MapRenderer {
         fronts.push({ segs: frontSegs, bx, by, size: cells.size, heat: intensity, path: fn ? seg : undefined });
 
         // the offensive's arrow, from the attacker's ground to the fighting
-        if (src !== null) {
+        if (src !== null && !(fr.by === state.player && this.plan?.arrows.some((x) => x.path.includes(fr.prov)))) { // (an attack of the plan has its own arrow)
           const s0 = geo.provinces[src].seed;
           const ar = this.drawArrow(ctx, s0[0], s0[1], bx, by, fr.amphibious || !!airOp, airOp ? [150, 205, 255] : mine ? [255, 196, 64] : [235, 60, 44], k, t, prog);
           if (ar) arrows.push({ ...ar, mine });
