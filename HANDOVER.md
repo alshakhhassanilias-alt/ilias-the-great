@@ -1,0 +1,114 @@
+# Handover: continuing World Order in a new session
+
+This file brings a fresh Claude Code session (any model) up to speed on this project and on how its owner likes to work.
+Read it first, then `CLAUDE.md` (architecture, commands, rules), then the top of `README.md` (what changed, round by
+round, newest first).
+
+## 1. The project in one paragraph
+
+**World Order** is a real-time grand-strategy game in the browser: every country on Earth, a weekly simulation of
+economies, wars, diplomacy, domestic politics and a personal political career (Legacy mode). React + TypeScript + Vite.
+The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deterministic, no DOM), the interface in
+`src/ui/`, the canvas map in `src/map/`. It ships as a website, a single self-contained HTML file
+(`play/world-order.html`) and an Electron desktop app (`desktop/`).
+
+- **Repository:** `alshakhhassanilias-alt/ilias-the-great`
+- **Working branch:** `claude/jolly-pascal-bfgefn` (all work so far is here and pushed; there is no pull request)
+- **Latest commit at handover:** `0129895` ("Last loose ends: pocket losses per war, arms discount on weapons, AI
+  industry rules, honest operation odds")
+- **Play it (mirror, caches a few minutes):**
+  https://raw.githack.com/alshakhhassanilias-alt/ilias-the-great/claude/jolly-pascal-bfgefn/play/world-order.html
+- **The file on GitHub:**
+  https://github.com/alshakhhassanilias-alt/ilias-the-great/blob/claude/jolly-pascal-bfgefn/play/world-order.html
+
+## 2. Starting the new session
+
+1. Open the repository and check out the branch: `git fetch origin claude/jolly-pascal-bfgefn && git checkout
+   claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
+   start from this branch's history).
+2. `npm ci` (dependencies are not in the repository).
+3. Sanity check: `npm run typecheck`, `npx vitest run` (315 tests, a few minutes; one heavy story test has a 4-minute
+   limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
+4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
+   run `playwright install`.
+
+## 3. The owner's standing rules (follow these every time)
+
+- **After every round of work: build, commit, push** to the working branch, and **give both links** above (the mirror
+  link and the GitHub file link). Rebuild with `npm run build && python3 scripts/make-single-file.py`; the single file
+  `play/world-order.html` is committed.
+- **Do not change the mobile layout** ("dont touch th mobile version"): new components and features are fine on phones,
+  but do not rearrange the existing phone layout.
+- **Commit message trailers:** end commit messages with the attribution lines the session's system reminder gives (for
+  this project they have been a `Co-Authored-By: Claude …` line and a `Claude-Session: …` link). **Never put a model
+  name or model ID in a repository file** (code, comments, README, CLAUDE.md, commit body text other than that trailer).
+- **No pull request unless asked.**
+- **Fictional names only** for people in the game (leaders, generals, ministers), never real living politicians.
+- **Scratch scripts** go in `scripts/_*` (or the session scratchpad) and are deleted before committing.
+- **Privacy:** the owner's email address is private; never send it to any outside service.
+- Before committing, run `npm run typecheck`, `npx vitest run`, `npm run sim_test` (two seeds after touching `war.ts`,
+  `supply.ts`, `ai.ts`, `economy.ts` or `military.ts`), and `npm run e2e` when the UI changed. Run browser tests when
+  nothing else heavy is running: CPU contention has caused false failures before.
+
+## 4. How the owner works, and what they want
+
+- They write short, casual messages (often with typos) and want the work done **autonomously, without asking
+  permission between steps** ("Whatever is better, go work well now"). Make sensible calls yourself and report after.
+- Their north star: **depth everywhere and the feeling of being a GREAT leader**. Every system should have real
+  decisions, skill and payoff (dopamine), not just a button. They have repeatedly called shallow systems "boring" and
+  asked for "100% better minimum".
+- They ask for **honest checking**: "check everything clearly so nothing is broken and everything is balanced". Prove
+  it with tests, the headless war test, the balance audit and the browser sweep, and say plainly what is not done.
+- Reply style that has worked: what changed in plain words, the numbers that show it works, the two links, and an
+  honest "worth knowing / not fixed" list at the end. No jargon dumps.
+- They play on a **laptop in Chrome** and on a **phone**; performance on a laptop has been a complaint before (fixed
+  in rounds 40-41, keep an eye on it).
+
+## 5. Tools built for checking the game (all in `scripts/`, see `CLAUDE.md` for details)
+
+| Tool | What it does |
+|---|---|
+| `npm run sim_test` | Headless AI-vs-AI wars, 300 days each, report of territory, stalled fronts, supply, armies, economy, crashes and broken invariants; exit code 1 on crash, broken data or a frozen war. `--a X --b Y`, `--seed N`, `--json file --weeks`. |
+| `npm run audit` | A busy bot plays 20-year games for 16 countries (Legacy; `MODE=sandbox` for sandbox, `HAWK=1` for aggressive), checks every country every week, saves/loads, determinism; prints a balance table (growth, debt, stability, time in office, elections, bills, operations, summits, grades). About 15-25 minutes. `TRACE=1` / `TRACE2=1` for detail. |
+| `npm run audit:ui` | After a build: plays three years on desktop, laptop and phone sizes, opens every tab, view switch, drawer and map mode; reports console errors, broken text, empty panels, sideways scrolling on the phone. |
+| `npm run e2e` | Browser smoke test of the main loop (after a build). |
+
+## 6. Where things stand (end of round 50)
+
+- 315 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
+  audit reports 0 errors in Legacy and Sandbox; the browser test and UI sweep pass.
+- Recent rounds, newest first (details in `README.md`):
+  - **50** Last loose ends: pocket losses booked to the right war; defence industry cheapens weapons; AI industry
+    growth paid for and paying off; operations' staff estimate recalibrated.
+  - **49** Polish of everything the four code audits found: separate peace, fallen capitals (`capitalLost`, historic
+    seat), captures no longer distort productivity, red lines fade, multi-war armies, mobilisation bounds, smarter AI
+    offensives, supply/territory consistency, chips follow the land, economy accounting.
+  - **48** The war engine stress-tested: `sim_test`, defenders no longer teleport (frontage + lagged reserves), AI
+    drops failing offensives, pace and breakthroughs, CLAUDE.md, political capital overflow becomes goodwill.
+  - **47 / 47b** Bills fought seat by seat (whip, deals, sunset, vote night); the first full audit and its fixes
+    (party rival after comebacks, regime-aware approval, landslides, grade bands, sanctions, wars out of office).
+  - **46** Named military operations. **45** Summits. **44** Election campaigns. **43** Development tracks and power
+    stations. **42** Late game and opposition. **41/40** Laptop performance and the yearly record. Earlier rounds
+    built the world, map, war, legacy, stories and onboarding.
+
+## 7. Open ideas and known limitations (candidates for the next rounds)
+
+- **Wars between equals grind** (Germany–France: 20-36 quiet weeks between captures). Intended, but a "breakthrough"
+  mechanic (artillery build-up, exhaustion of a sector's defenders) could make peer wars more eventful.
+- **Laws:** over a long career nearly every law ends up passed; there is little reason to repeal or to choose between
+  laws. Trade-offs (laws that clash, upkeep, factions that tire of reform) would add depth.
+- **Economy beyond Development:** the owner listed economy, legacy and domestic politics as areas to deepen; domestic
+  politics (bills) and Development got rounds, the macro economy (budgets, central bank, trade policy as a game) less.
+- **Diplomacy:** summits exist; alliances, blocs and trade deals could become more of a negotiation game.
+- **Audit bot limits:** the audit bot plays recklessly (random sensible event choices, operations whenever at war); a
+  bad country in the audit table is not automatically a game bug. Check with `TRACE=1` before changing balance.
+- **Performance:** a tick costs about 20-40 ms of CPU for the whole world; the browser runs it in slices. Re-check on
+  a laptop profile after big simulation changes.
+
+## 8. A prompt to paste into the new session
+
+> Continue my game project World Order in `alshakhhassanilias-alt/ilias-the-great`, branch
+> `claude/jolly-pascal-bfgefn`. First read `HANDOVER.md`, then `CLAUDE.md`, then the top of `README.md`. Follow the
+> standing rules in HANDOVER.md section 3 (build, commit and push after every round and give me both links; don't
+> touch the mobile layout; no model names in the repo; fictional names only). Run the sanity checks in section 2 and
+> tell me the state, then work autonomously on what I ask.

@@ -1,5 +1,9 @@
 # World Order: notes for working on this codebase
 
+> **New session?** Read `HANDOVER.md` first: the owner's standing rules (build, commit, push and give both play links
+> after every round; don't touch the mobile layout; fictional names; no model names in the repo), how they like to
+> work, the project's state and the open ideas.
+
 A real-time grand-strategy game (React + TypeScript + Vite). The whole world simulation is plain TypeScript in
 `src/sim/` with no DOM dependencies, so it runs the same in the browser, in Vitest, and headless from the command line.
 
