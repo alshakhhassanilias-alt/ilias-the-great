@@ -29,6 +29,8 @@ import { build, levelOf } from './buildings';
 import { taxBurden } from './economy';
 import { agendaOf, commitOf, moodOf, opinionOf } from './minds';
 import { planMilBias, planTradeBias, planWarPull } from './plans';
+import { posture } from './agency';
+import { startStandoff, standoffBetween } from './standoff';
 import type { Country, GameState } from './types';
 
 const rand = (s: GameState) => nextRand(s);
@@ -92,7 +94,7 @@ export function manageEconomy(s: GameState, geo: Geo, c: Country, eco = true, mi
   const th = threatLevel(s, geo, c);
   if (!c.isPlayer) s.stats[`th:${c.id}`] = +th.toFixed(3); // the public mood reads it (minds.ts)
   const ag = c.isPlayer ? null : agendaOf(s, c);
-  const desiredMil = clamp((e.prev.mil0 ?? b.military) * (1 + 0.4 * Math.min(1, th)) * (0.92 + 0.16 * s.settings.aggression * c.ai.aggression) * (atWar ? 1.6 : 1) * (ag ? (1 + 0.3 * (ag.security + ag.expansion - 0.42)) * planMilBias(c) : 1) * (debtRatio > 1.4 && !atWar && !c.isPlayer ? 0.75 : 1), 0, 0.2);
+  const desiredMil = clamp((e.prev.mil0 ?? b.military) * (1 + 0.4 * Math.min(1, th)) * (0.92 + 0.16 * s.settings.aggression * c.ai.aggression) * (atWar ? 1.6 : 1) * (ag ? (1 + 0.3 * (ag.security + ag.expansion - 0.42)) * planMilBias(c) * (1 + 0.35 * (posture(s, c) - 1)) : 1) * (debtRatio > 1.4 && !atWar && !c.isPlayer ? 0.75 : 1), 0, 0.2);
   const step = 0.001;
   if (mil) {
     if (b.military < desiredMil - step) b.military = Math.min(desiredMil, b.military + step * (atWar ? 3 : 1));
@@ -162,8 +164,11 @@ function manageForces(s: GameState, geo: Geo, c: Country, th: number, atWar: boo
   }
   // military manpower
   const base = e.prev.troops0 ?? c.mil.troops;
-  const desiredTroops = Math.min(base * (1 + 0.5 * Math.min(1, th)) * (atWar ? 1.8 : 1), Math.max(base, e.laborForce * (atWar ? 0.12 : 0.05)));
+  const desiredTroops = Math.min(base * (1 + (c.isPlayer ? 0.5 : 0.2) * Math.min(1, th)) * (c.isPlayer ? 1 : posture(s, c)) * (atWar ? 1.8 : 1), Math.max(base, e.laborForce * (atWar ? 0.12 : 0.05)));
   if (c.mil.troops < desiredTroops * 0.9 && manpower(c) > 0 && e.stability > 25) recruit(s, c.id, Math.max(50, c.mil.troops * 0.03));
+  // in peacetime an army follows its government's mind a little every two months (it used to stand still for decades)
+  else if (!c.isPlayer && !atWar && c.mil.troops < desiredTroops * 0.985 && manpower(c) > 0 && e.stability > 25 && e.debt / e.gdp < 1.8) recruit(s, c.id, Math.min(desiredTroops - c.mil.troops, Math.max(20, c.mil.troops * 0.01)));
+  else if (!c.isPlayer && !atWar && c.mil.troops > desiredTroops * 1.02) demobilize(s, c.id, Math.min(c.mil.troops - desiredTroops, c.mil.troops * 0.012));
   else if (!atWar && c.mil.troops > desiredTroops * 1.25) demobilize(s, c.id, c.mil.troops * 0.02);
   // manage offensive stance
   // (an army whose offensives have all stalled digs in for a while and rebuilds, then tries again elsewhere)
@@ -295,7 +300,7 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
       best = { t, desire, why: why.slice(0, 3).join(', ') || 'opportunism' };
     }
   }
-  if (best && rand(s) < 0.05 * Math.min(1.6, best.desire / 0.62)) {
+  if (best && rand(s) < 0.07 * Math.min(1.6, best.desire / 0.62)) {
     // against the player, a credible threat first takes the form of an ultimatum
     if (best.t === s.player && rand(s) < 0.65 && !s.scheduled.some((x) => x.id === 'ultimatum')) {
       c.lastWarDecl = s.tick;
@@ -303,6 +308,8 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
       logEvent(s, `${c.name} issues an ultimatum to ${s.countries[s.player].name}.`, 'danger', [c.id, s.player], true);
       return;
     }
+    // most wars are seen coming: the quarrel builds in the open first (standoff.ts). One in five is a bolt from the blue
+    if (best.t !== s.player && !standoffBetween(s, c.id, best.t) && rand(s) < 0.8) { startStandoff(s, geo, c.id, best.t, { heat: clamp(best.desire * 0.8, 0.4, 0.95) }); return; }
     declareWar(s, geo, c.id, best.t, best.why);
   }
 }

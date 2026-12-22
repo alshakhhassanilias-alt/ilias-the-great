@@ -63,7 +63,7 @@ Verdicts: `OK`, `CRASH`, `BROKEN INVARIANTS`, `FREEZE` (no territory changed han
 `tick(s, geo)` runs the generator `tickSlices`; the browser runs the same slices a few milliseconds per frame. The
 order (each `mark()` label): `stepEconomiesGen` → `stepWars` (then operations, campaigns, peace deals) → `stepArmies`
 → `stepPartisans`/occupation → `stepAIGen` (AI budgets, diplomacy every 4-8 weeks, war declarations every 12, peace and
-reinforcements every 4) → `stepArcs` (cabinet, domestic politics, bills, legacy) → `stepCharacter` → `stepTrade` →
+reinforcements every 4) → `stepAgency` (planned moves, strained ties, arms races, stand-offs) → `stepArcs` (cabinet, domestic politics, bills, legacy) → `stepCharacter` → `stepTrade` →
 `stepCoalitions` → `stepMinds` → membership, alignment, courses, stories, world events → `stepPolitics` (world) →
 rivals, doctrines, `stepIndustry`, influence → trophies → `stepUnrest` → `weekEnd`.
 
@@ -138,6 +138,15 @@ payoffs as the player's expansions (`industry.ts` `drift`/`payoff`). Lasting mil
 through `raiseMilTech` (`military.ts`), or they fade. A partial or general mobilisation costs output through the
 workers it calls up; only total war also converts industry. Player mobilisation calls up against the army at its start,
 within the manpower available.
+
+### Countries that act, and orders in plain words
+`agency.ts` keeps the strain between countries (`s.stats['str:<c>><x>']`); `standoff.ts` runs quarrels in steps; most AI
+wars start there (`considerWar` in `ai.ts`). `will.ts` turns an `Act` into a real move through the same `act*` functions as
+the buttons; foreign acts are checked for plausibility, and `applyFx` bounds free-form effects.
+`src/ai/` is the only place that talks to a live AI, and it is outside the simulation: it returns `Act`s, never touches
+state, is called only from a player's click, and is absent on most pages, so every feature needs its built-in fallback.
+What the AI returns is untrusted text. A game that used it is still deterministic from the resulting state on.
+A front fought over for more than ten weeks with 20%+ progress wears its defence down (`front.worn`, `war.ts`).
 
 ### Domestic politics and legacy
 Factions, laws and political capital are in `domestic.ts`; bills are fought seat by seat in `bill.ts`; coalitions are in

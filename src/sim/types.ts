@@ -401,7 +401,7 @@ export interface War {
   defenders: CountryId[];
   start: number;
   /** active offensives: province being contested, who attacks, progress 0..1 */
-  fronts: { prov: ProvId; by: CountryId; progress: number; amphibious: boolean; atk?: number; def?: number; la?: number; ld?: number; gates?: boolean; rate?: number; sup?: number; from?: number; pocket?: boolean; /** weeks in a row without real progress */ stall?: number; /** last week's attack/defence ratio */ r?: number; /** set when a breakthrough opened it */ born?: number }[];
+  fronts: { prov: ProvId; by: CountryId; progress: number; amphibious: boolean; atk?: number; def?: number; la?: number; ld?: number; gates?: boolean; rate?: number; sup?: number; from?: number; pocket?: boolean; /** weeks in a row without real progress */ stall?: number; /** weeks this sector has been fought over with a foothold in it: the defence wears thin (war.ts) */ worn?: number; /** last week's attack/defence ratio */ r?: number; /** set when a breakthrough opened it */ born?: number }[];
   /** where each defender's field army stands: `defender:province` → share of its defensive pool there. Reserves take
    *  weeks to arrive, so a new or shifted attack meets a thin line at first (war.ts) */
   gar?: Record<string, number>;
@@ -575,6 +575,15 @@ export interface GameState {
   react?: Record<string, import('./redlines').ReactX>;
   /** a scenario being played: goals, stars, the clock (see scenarios.ts) */
   scen?: import('./scenarios').ScenarioState;
+  /** quarrels building up between countries, and how the past ones ended (standoff.ts) */
+  standoffs?: import('./standoff').Standoff[];
+  standoffHist?: import('./standoff').StandoffRec[];
+  /** orders in your own words: what was said, what follows later, moves the leaders have planned (will.ts) */
+  orders?: import('./will').OrderRec[];
+  later?: import('./will').Later[];
+  moves?: import('./will').PlannedMove[];
+  /** conversations with foreign leaders, by country */
+  talks?: Record<CountryId, import('./will').TalkLine[]>;
 }
 /** a peace obligation: `b` pays reparations to `a`, or `b` is demilitarised by `a`, until a tick */
 export interface PeaceDeal { kind: 'rep' | 'demil'; a: CountryId; b: CountryId; until: number; share?: number; paid?: number }

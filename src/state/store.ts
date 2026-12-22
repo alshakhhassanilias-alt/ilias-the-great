@@ -21,6 +21,11 @@ import type { Ask } from '../ui/SystemScreens';
 import { prefs, setPrefs } from '../prefs';
 import { dateLabel } from '../sim/tick';
 import { thrillOf, type Cine, type Jolt } from '../thrill';
+import { ai, aiOn, connectAi } from '../ai/bridge';
+import { askOrder, askSeason, askTalk } from '../ai/brief';
+import { applyAct, applyFx, inOffice, noteOrder, noteTalk, plainAnswer, readOrder, takeAnswer, type Done } from '../sim/will';
+import { headlines, markOf, type Mark } from '../sim/digest';
+import { logEvent } from '../sim/log';
 
 export type Tab = 'overview' | 'politics' | 'goals' | 'research' | 'economy' | 'military' | 'diplomacy';
 export type MapMode = 'political' | 'blocs' | 'spheres' | 'diplomacy' | 'wealth' | 'power' | 'stability';
@@ -217,6 +222,7 @@ class Store {
   }
   /** World shown behind the start screen (never simulated). */
   startPreview() {
+    void connectAi(() => this.notify());
     this.pending = null;
     this.state = createGame(this.geo, { ...DEFAULT_SETTINGS }, 0);
     this.preview = true;
@@ -248,6 +254,7 @@ class Store {
     this.cableSeen = s.stats.cableSeq ?? 0;
     this.voiceSeen = s.stats.voiceSeq ?? 0;
     this.bookSeen = false;
+    this.room = 'none'; this.orderCard = null; this.report = null; this.talkWith = null; this.holds.delete('the command room');
     this.planOpen = false;
     this.scenSeen = !!s.scen?.done;
     this.scenResultOpen = false;
@@ -300,6 +307,7 @@ class Store {
       const dt = Math.min(0.25, (t - this.last) / 1000);
       this.last = t;
       if (!this.state || this.state.victory?.achieved === false) return;
+      if (this.jumping) return; // jump() runs the weeks itself
       if (this.saving) return; // an autosave is being written (a few frames)
       if (this.speed === 0 || this.heldBy) { if (this.pending) { this.flushTick(); this.notify(false); } return; }
       this.acc = Math.min(3, this.acc + dt * SPEEDS[this.speed].tps);
@@ -536,6 +544,117 @@ class Store {
   private achSent = new Set<string>();
   /** set by the crash module: records simulation errors */
   onSimError: ((err: unknown) => void) | null = null;
+
+  // ---- orders in plain words, calls to other leaders, jumping ahead (ui/Command.tsx) ----
+  /** which part of the command room is open */
+  room: 'none' | 'talk' | 'jump' | 'report' = 'none';
+  talkWith: CountryId | null = null;
+  /** what the player is waiting for (null: nothing) */
+  waiting: 'order' | 'talk' | 'season' | 'jump' | null = null;
+  private abort: AbortController | null = null;
+  stopWaiting() { this.abort?.abort(); }
+  /** the answer to the last order */
+  orderCard: { text: string; reply: string; did: Done[]; note: string } | null = null;
+  talkNotes: string[] = [];
+  report: { from: Mark; to: Mark; news: LogEntry[]; outlook: string; stopped: string | null } | null = null;
+  openRoom(r: Store['room'], who?: CountryId) { this.room = r; if (who !== undefined) { this.talkWith = who; this.talkNotes = []; } this.hold('the command room', r !== 'none'); this.notify(); }
+  private async wait<T>(what: NonNullable<Store['waiting']>, fn: (sig: AbortSignal) => Promise<T>): Promise<T | null> {
+    const s = this.state;
+    this.flushTick();
+    const ctl = (this.abort = new AbortController());
+    this.waiting = what; this.hold('the answer', true);
+    try { const r = await fn(ctl.signal); return this.state === s ? r : null; }
+    catch (e) { this.onSimError?.(e); return null; }
+    finally { if (this.abort === ctl) this.abort = null; this.waiting = null; this.hold('the answer', false); this.notify(); }
+  }
+  /** Give an order in your own words. */
+  async giveOrder(text: string): Promise<void> {
+    const s = this.state; text = text.trim();
+    if (!s || !text || this.waiting) return;
+    if (!inOffice(s)) { this.orderCard = { text, reply: 'You are out of office. The ministries do not take your calls.', did: [], note: '' }; this.notify(); return; }
+    const live = aiOn();
+    const ans = live ? await this.wait('order', (sig) => askOrder(s, text, sig)) : null;
+    if (this.state !== s) return;
+    const acts = ans ? ans.acts : readOrder(s, text), note = live && !ans ? ai.note : '';
+    if (!ans && !acts.length) { this.orderCard = { text, reply: live ? 'Nothing was done.' : 'Your ministers did not understand. Without the live AI they know plain orders: “ally with France”, “embargo Russia and Iran”, “raise defence spending”, “recruit 30k soldiers”, “invest in energy”.', did: [], note }; this.notify(); return; }
+    const war = acts.filter((a) => a.do === 'war' && a.to !== undefined).map((a) => s.countries[a.to!].name);
+    if (war.length && !(await this.ask({ title: `War with ${war.join(' and ')}?`, text: 'Your order means war, starting now. There is no taking it back.', ok: 'Declare war', cancel: 'Not yet', danger: true }))) { this.orderCard = { text, reply: 'The order was withdrawn before it left the room.', did: [], note: '' }; this.notify(); return; }
+    if (this.state !== s) return;
+    const did: Done[] = [];
+    this.act((g) => {
+      for (const a of acts) { const r = applyAct(g, this.geo, g.player, a); if (r.message) did.push(r); }
+      if (ans) {
+        const fx = Object.keys(ans.fx).length ? applyFx(g, ans.fx, text) : [];
+        if (fx.length) did.push({ ok: !fx[0].startsWith('The treasury cannot'), message: fx.join(' · ') });
+        if (ans.headline) logEvent(g, ans.headline, 'info', [g.player], true);
+        if (ans.later.length) (g.later ??= []).push(...ans.later);
+        if (ans.moves.length) (g.moves ??= []).push(...ans.moves);
+      }
+      noteOrder(g, text, ans?.reply ?? '', did.map((d) => `${d.ok ? '' : 'failed: '}${d.message}`));
+      return { ok: true, message: '' };
+    }, true);
+    this.orderCard = { text, reply: ans?.reply ?? '', did, note };
+    this.notify();
+  }
+  /** Say something to a foreign leader. */
+  async talk(id: CountryId, text: string): Promise<void> {
+    const s = this.state; text = text.trim();
+    if (!s || !text || this.waiting || !s.countries[id]?.alive) return;
+    this.talkNotes = [];
+    const live = aiOn();
+    // the question goes along separately: what is on record is what was said before it
+    const p = live ? this.wait('talk', (sig) => askTalk(s, id, text, sig)) : null;
+    noteTalk(s, id, true, text); this.notify();
+    const ans = p ? await p : plainAnswer(s, this.geo, id, text);
+    if (this.state !== s) return;
+    if (!ans) { this.talkNotes = [ai.note || 'The line went dead.']; const t = s.talks?.[id]; if (t?.length && t[t.length - 1].me) t.pop(); this.notify(); return; }
+    this.act((g) => { noteTalk(g, id, false, ans.say); this.talkNotes = takeAnswer(g, this.geo, id, ans); return { ok: true, message: '' }; }, true);
+  }
+  /** Let time run at full speed for some weeks, or until something needs you; then show what changed. */
+  async jump(weeks: number, until = false): Promise<void> {
+    const s = this.state;
+    if (!s || this.waiting || this.preview) return;
+    this.flushTick(); this.finishSave();
+    this.speed = 0;
+    let outlook = '';
+    if (aiOn()) {
+      const r = await this.wait('season', (sig) => askSeason(s, weeks, sig));
+      if (this.state !== s) return;
+      if (r) { outlook = r.outlook; (s.moves ??= []).push(...r.moves); } else if (ai.note) this.toast(ai.note, 'info');
+    }
+    const from = markOf(s), news: LogEntry[] = [];
+    let seq = s.logSeq - 1, stopped: string | null = null;
+    this.waiting = 'jump'; this.jumping = true; this.notify();
+    const ctl = (this.abort = new AbortController());
+    try {
+      let t0 = performance.now();
+      for (let i = 0; i < weeks && this.state === s && !ctl.signal.aborted; i++) {
+        const uid = s.nextInbox;
+        this.speed = 1; // processLog sets it to 0 when something must not be missed
+        simTick(s, this.geo);
+        for (const e of s.log) if (e.seq > seq) { news.push(e); seq = e.seq; }
+        this.processLog();
+        if ((this.speed as number) === 0) { stopped = this.jumpStop(s); break; }
+        const urgent = s.inbox.find((x) => x.uid >= uid && x.urgent);
+        if (until && urgent) { stopped = eventById(urgent.id)?.title ?? 'A decision'; break; }
+        if (s.victory?.achieved === false) break;
+        if (performance.now() - t0 > 28) { this.notify(false); await new Promise((r) => requestAnimationFrame(r)); t0 = performance.now(); }
+      }
+    } catch (e) { this.onSimError?.(e); this.toast('The simulation hit an error and paused. A report was saved.', 'danger'); }
+    finally { this.jumping = false; this.waiting = null; this.speed = 0; if (this.abort === ctl) this.abort = null; }
+    if (this.state !== s) return;
+    this.autosave();
+    this.breaking = null; this.toasts = [];
+    this.report = { from, to: markOf(s), news: headlines(s, news), outlook, stopped };
+    this.openRoom('report');
+  }
+  private jumping = false;
+  private jumpStop(s: GameState): string {
+    if (s.wars.some((w) => w.start >= s.tick - 1 && (w.attackers.includes(s.player) || w.defenders.includes(s.player)))) return 'War';
+    if (s.plan?.pending) return 'A new year to plan';
+    const it = s.inbox.find((x) => x.expires - s.tick <= 2) ?? s.inbox.find((x) => x.urgent);
+    return it ? eventById(it.id)?.title ?? 'A decision' : 'Something needs you';
+  }
 
   // ---- dialogs ----
   asking: Ask | null = null;

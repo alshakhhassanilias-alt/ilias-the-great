@@ -703,7 +703,10 @@ export function stepWars(s: GameState, geo: Geo) {
       }
       if (Pa <= 0) continue;
       const noise = 1 + (nextRand(s) - 0.5) * 0.16;
-      const ratio = (Pa * noise) / Pd;
+      // a line fought over for months wears thin once the enemy has a foothold in it: after ten such weeks it loses 1.5% of
+      // its strength a week, down to 70%. Without this two equal armies could face each other for a year without a yard moving
+      const worn = Math.max(0, ...w.fronts.filter((f) => f.prov === p).map((f) => f.worn ?? 0));
+      const ratio = (Pa * noise) / (Pd * (1 - Math.min(0.3, 0.015 * Math.max(0, worn - 10))));
       const sizeScale = Math.pow(140 / Math.max(22, geo.provinces[p].area), 0.35);
       const nuclearBrake = E.mil.nuclear ? contrib.reduce((t, x) => t + (x.st.c.mil.nuclear ? 0.85 : 0.45) * x.pa, 0) / Pa : 1; // fear of escalation limits advances on nuclear powers
       const amph = contrib.every((x) => x.st.amphibious) ? 0.7 : 1;
@@ -741,6 +744,7 @@ export function stepWars(s: GameState, geo: Geo) {
         front.rate = front.rate === undefined ? inc : front.rate * 0.7 + inc * 0.3;
         front.stall = delta < 0.004 ? (front.stall ?? 0) + 1 : 0; // (the battle's progress: a small ally in a joint push is not stuck)
         front.progress = clamp(front.progress + inc, 0, 1.2);
+        if (front.progress >= 0.2) front.worn = (front.worn ?? 0) + 1;
       }
       const best = w.fronts.filter((f) => f.prov === p).sort((a, b) => b.progress - a.progress)[0];
       {

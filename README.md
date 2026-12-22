@@ -62,6 +62,27 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 51: countries that act, and a live AI
+
+* **Countries act on their own** (`agency.ts`). Every government keeps count of what you do to it. An ally you squeeze
+  warns you, then leaves; a bloc can vote a member out; a sanctioned country hits back; rivals arm in answer to each
+  other; small threatened countries look for a protector. Armies grow and shrink with their government's mind.
+* **Quarrels build in steps** (`standoff.ts`): an incident, a demand, mobilisation with the world taking sides, then a
+  war, a brokered deal, or somebody blinks. You can be the target, the broker, or the one who starts it.
+* **Orders in your own words** (`will.ts`, `ui/Command.tsx`). Type what you want above the news line (phone: the round
+  button). **Call a leader** and talk to them; they remember it. **Jump ahead** until something needs you, then read a
+  short report of what changed (`digest.ts`).
+* **The live AI** (`src/ai/`) runs only when the game is opened as a private page inside the owner's own AI account. There
+  it reads any order, answers as the leader you called, and plans the other governments' season before a jump. It is asked
+  only when you press something. Everywhere else a built-in reader and the game's own leaders do the work. Whatever the AI
+  says goes through the same checked actions as the buttons, and free-form effects are small and tire quickly.
+* **Fronts wear out**: a sector fought over for more than ten weeks, with a foothold in it, slowly loses strength, so two
+  equal armies no longer freeze.
+* Nations no longer dissolve themselves into a neighbour by treaty in the first 30 years.
+* **Measured** (same seeds, before → after): Turkey embargoes its 31 allies: 31 still allied and 0 hit back after four
+  years → 0 still allied and 29 hit back. Top-20 armies that never moved in six years: 13-15 → 0. News items a year:
+  about 650 → 350-400.
+
 ## Round 50: the last loose ends
 
 * **Encirclement losses** go to the war whose enemy holds the ring, split by region when a country has pockets in

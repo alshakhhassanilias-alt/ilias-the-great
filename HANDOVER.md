@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (315 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (325 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -73,11 +73,23 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 | `npm run audit:ui` | After a build: plays three years on desktop, laptop and phone sizes, opens every tab, view switch, drawer and map mode; reports console errors, broken text, empty panels, sideways scrolling on the phone. |
 | `npm run e2e` | Browser smoke test of the main loop (after a build). |
 
-## 6. Where things stand (end of round 50)
+## 6. Where things stand (end of round 51)
 
-- 315 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
+- 325 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
   audit reports 0 errors in Legacy and Sandbox; the browser test and UI sweep pass.
+- **The owner judged the game up to round 50 harshly** ("boring", "no life", "surface level") and asked for a living
+  world: a mix of Pax Historia and Hearts of Iron, simple to play but deep, with a real AI model paid for by their own
+  AI subscription. It is for their own play. They dislike sugarcoating: give blunt numbers. The agreed plan:
+  1 countries that act (**done, round 51**, with the AI layer and typed orders); 2 tension that builds and long memory
+  (stand-offs are in, long memory is not); 3 wars that spread (allies hold a front together: today only a region's owner
+  defends it, `war.ts` `defTroops`; the player draws the front, main attack and timing); 4 simple to play (one main
+  screen, at most three things that need you); 5 feels real (leader art, no emoji icons, real-sounding news, about 50
+  items a year that matter; it is 350-400 now).
+- **The live AI** works only in the private page version (publish `play/world-order.html` as an artifact with the
+  `sample` capability). The public play link has no AI and uses the built-in brains.
+- The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
+  - **51** Countries act on their own, stand-offs, typed orders, calls, jump ahead, the live AI layer, worn fronts.
   - **50** Last loose ends: pocket losses booked to the right war; defence industry cheapens weapons; AI industry
     growth paid for and paying off; operations' staff estimate recalibrated.
   - **49** Polish of everything the four code audits found: separate peace, fallen capitals (`capitalLost`, historic
@@ -93,8 +105,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 
 ## 7. Open ideas and known limitations (candidates for the next rounds)
 
-- **Wars between equals grind** (Germany–France: 20-36 quiet weeks between captures). Intended, but a "breakthrough"
-  mechanic (artillery build-up, exhaustion of a sector's defenders) could make peer wars more eventful.
+- **Wars between equals still grind** (Germany–France: 19-30 quiet weeks between captures, with worn fronts).
 - **Laws:** over a long career nearly every law ends up passed; there is little reason to repeal or to choose between
   laws. Trade-offs (laws that clash, upkeep, factions that tire of reform) would add depth.
 - **Economy beyond Development:** the owner listed economy, legacy and domestic politics as areas to deepen; domestic

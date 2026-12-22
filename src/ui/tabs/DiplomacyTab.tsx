@@ -205,6 +205,8 @@ export function DiplomacyTab({ id }: { id: number }) {
         </div>
       </Section>
 
+      <button className="btn" style={{ width: '100%' }} onClick={() => store.openRoom('talk', id)}>Call {c.leader?.name ?? c.name}</button>
+
       <Section title="War">
         {atWar ? (
           <button className="btn primary" style={{ width: '100%' }} onClick={() => store.openPeace(id)}>Negotiate peace</button>

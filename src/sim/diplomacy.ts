@@ -111,7 +111,9 @@ export function applyTreaty(s: GameState, a: CountryId, b: CountryId, kind: Prop
   // a deal signed is a success at home: political capital (inline, to keep diplomacy free of domestic imports)
   const P = (a === s.player || b === s.player) && !silent && (!s.legacy || s.legacy.status === 'office') ? s.countries[s.player].politics : undefined;
   if (P) P.pc = Math.min(100, P.pc + (kind === 'alliance' ? 4 : 2));
-  logEvent(s, `${s.countries[a].name} and ${s.countries[b].name} signed a ${PROPOSAL_LABEL[kind].toLowerCase()}.`, 'diplo', [a, b], a === s.player || b === s.player);
+  // a trade deal between two small countries far from you is not news
+  const near = (x: CountryId) => x === s.player || isMajor(s, x) || s.stats[`nb:${s.player}:${x}`] === 1;
+  if (kind !== 'trade' || a === s.player || b === s.player || (near(a) && near(b))) logEvent(s, `${s.countries[a].name} and ${s.countries[b].name} signed a ${PROPOSAL_LABEL[kind].toLowerCase()}.`, 'diplo', [a, b], a === s.player || b === s.player);
   // the rest of the world reacts (always for the player's deals; for AI deals only when notable)
   if (a === s.player || b === s.player) s.stats.deals = (s.stats.deals ?? 0) + 1;
   // the world reacts to deals that matter: the player's, the big powers', and every military pact. A trade deal between

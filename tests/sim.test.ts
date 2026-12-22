@@ -33,6 +33,10 @@ import { addRec, makeAgenda, moodTraitWeight, opinionOf } from '../src/sim/minds
 import { choosePlan, pursuePlan } from '../src/sim/plans';
 import { memberValue, stepMembership } from '../src/sim/membership';
 import { backlashDue, crisisOf, policyTfp, stepThaw, turningLeader } from '../src/sim/turns';
+import { alliesOf, sanctionLevel } from '../src/sim/relations';
+import { standoffBetween, startStandoff } from '../src/sim/standoff';
+import { applyAct, applyFx, findCountry, plainAnswer, readOrder, takeAnswer } from '../src/sim/will';
+import { headlines } from '../src/sim/digest';
 const geo = loadGeo();
 const id = (n: string) => NAME_TO_ID[n];
 const fresh = (player = 'Germany', over: Partial<typeof DEFAULT_SETTINGS> = {}) => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, ...over }, id(player));
@@ -1823,7 +1827,7 @@ describe('round 17: every country can change course; alliances live and evolve',
     finishCourse(s);
     expect(c.course).toBeUndefined();
     expect(c.coursesDone).toContain('west');
-    expect(c.orient!).toBeGreaterThan(o0 + 0.3);
+    expect(c.orient!).toBeGreaterThan(o0 + 0.25); // 0.29 to 0.34 over twelve seeds: the wider world pulls at it too
     expect(getRelation(s, s.player, id('United States of America'))).toBeGreaterThan(us0 + 10);
     expect(orgsOf(s, s.player).some((o) => o.key === 'csto')).toBe(false); // it broke with the old camp
   });
@@ -4361,5 +4365,94 @@ describe('round 50: pockets, arms, industry', () => {
     tick(s, geo);
     const enc = s.log.filter((e) => /ENCIRCLED: Poland/.test(e.text)).at(-1);
     expect(enc?.text).toMatch(/by Germany/);
+  });
+});
+
+describe('round 51: countries act on their own', () => {
+  it('allies do not sit through an embargo for years: they warn, leave and hit back', () => {
+    const s = fresh('Turkey', { seed: 5, startYear: 2021 } as Partial<typeof DEFAULT_SETTINGS>);
+    const friends = alliesOf(s, s.player).slice();
+    expect(friends.length).toBeGreaterThan(20);
+    for (const a of friends) actSanction(s, s.player, a, 2);
+    run(s, 104);
+    const left = friends.filter((a) => alliesOf(s, s.player).includes(a)).length;
+    expect(left).toBeLessThan(friends.length / 2);
+    expect(friends.filter((a) => sanctionLevel(s, a, s.player) > 0).length).toBeGreaterThan(5);
+  });
+  it('armies move with their governments, and not wildly', () => {
+    const s = fresh('Iceland', { seed: 6 } as Partial<typeof DEFAULT_SETTINGS>);
+    const top = [...s.countries].filter((c) => c.id !== s.player).sort((a, b) => b.eco.gdp - a.eco.gdp).slice(0, 15), t0 = top.map((c) => c.mil.troops);
+    run(s, 104);
+    const d = top.filter((c) => c.alive && !s.wars.some((w) => w.attackers.includes(c.id) || w.defenders.includes(c.id))).map((c) => c.mil.troops / t0[top.indexOf(c)] - 1);
+    expect(d.filter((x) => Math.abs(x) > 0.01).length).toBeGreaterThan(d.length * 0.7);
+    for (const x of d) expect(Math.abs(x)).toBeLessThan(1);
+  });
+  it('a stand-off climbs step by step and always ends', () => {
+    const s = fresh('Iceland', { seed: 3 } as Partial<typeof DEFAULT_SETTINGS>);
+    const k = startStandoff(s, geo, id('India'), id('Pakistan'), { heat: 0.6 });
+    expect(k).not.toBeNull();
+    expect(standoffBetween(s, id('Pakistan'), id('India'))?.id).toBe(k!.id);
+    for (let w = 0; w < 80 && s.standoffs?.some((x) => x.id === k!.id); w++) run(s, 1);
+    expect(s.standoffs?.some((x) => x.id === k!.id) ?? false).toBe(false);
+    expect(s.standoffHist?.length ?? 0).toBeGreaterThan(0);
+  });
+  it('a line fought over for months wears thin: equal armies do not freeze for ever', () => {
+    const s = fresh('Iceland', { seed: 11 } as Partial<typeof DEFAULT_SETTINGS>);
+    declareWar(s, geo, id('Germany'), id('France'), 'test');
+    run(s, 20);
+    expect(s.wars.flatMap((w) => w.fronts).some((f) => (f.worn ?? 0) > 5)).toBe(true);
+  });
+  it('the same seed still gives the same world', () => {
+    const a = fresh('Poland', { seed: 9 } as Partial<typeof DEFAULT_SETTINGS>), b = fresh('Poland', { seed: 9 } as Partial<typeof DEFAULT_SETTINGS>);
+    run(a, 30); run(b, 30);
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+  });
+});
+
+describe('round 51: orders in your own words', () => {
+  it('reads plain orders without any AI, and knows countries by their everyday names', () => {
+    const s = fresh('Germany');
+    expect(findCountry(s, 'the USA')).toBe(id('United States of America'));
+    expect(findCountry(s, 'Atlantis')).toBe(-1);
+    expect(readOrder(s, 'Put an embargo on Russia and Iran')).toEqual(expect.arrayContaining([expect.objectContaining({ do: 'embargo', to: id('Russia') }), expect.objectContaining({ do: 'embargo', to: id('Iran') })]));
+    expect(readOrder(s, 'please write me a poem')).toEqual([]);
+    const r = applyAct(s, geo, s.player, { do: 'embargo', to: id('Russia') });
+    expect(r.ok).toBe(true);
+    expect(sanctionLevel(s, s.player, id('Russia'))).toBe(2);
+  });
+  it('keeps free-form effects small, however large the answer asks for', () => {
+    const s = fresh('Germany'), c = s.countries[s.player], st = c.eco.stability, rel = getRelation(s, s.player, id('France')), rep = c.reputation;
+    for (let i = 0; i < 10; i++) applyFx(s, { stability: 1000, reputation: 1000, cash: 1000, relations: [{ id: id('France'), d: 1000 }] }, 'cheat');
+    expect(c.eco.stability - st).toBeLessThan(15);
+    expect(c.reputation - rep).toBeLessThan(20);
+    expect(getRelation(s, s.player, id('France')) - rel).toBeLessThan(40);
+  });
+  it('a foreign leader cannot be made to do the absurd, and a promised treaty comes as an offer to sign', () => {
+    const s = fresh('Germany');
+    const before = s.wars.length;
+    takeAnswer(s, geo, id('Belgium'), { say: 'x', relation: 5, acts: [{ do: 'war', to: id('United States of America') }] });
+    expect(s.wars.length).toBe(before);
+    for (let i = 0; i < 30; i++) takeAnswer(s, geo, id('Brazil'), { say: 'x', relation: 5, acts: [] });
+    expect(getRelation(s, s.player, id('Brazil'))).toBeLessThan(75);
+    const n = plainAnswer(s, geo, id('Brazil'), 'hello');
+    expect(n.say.length).toBeGreaterThan(5);
+  });
+  it('planned moves and later consequences happen when due and are cleared', () => {
+    const s = fresh('Germany');
+    s.moves = [{ tick: s.tick + 2, by: id('India'), act: { do: 'sanction', to: id('Pakistan') } }];
+    s.later = [{ tick: s.tick + 3, text: 'The new port opens.', fx: { stability: 1 } }];
+    run(s, 5);
+    expect(s.moves?.length ?? 0).toBe(0);
+    expect(s.later?.length ?? 0).toBe(0);
+    expect(s.log.some((e) => e.text.includes('The new port opens.'))).toBe(true);
+  });
+  it('the report keeps a handful of stories, wars first', () => {
+    const s = fresh('Germany'), from = s.logSeq;
+    declareWar(s, geo, id('India'), id('Pakistan'), 'test');
+    run(s, 26);
+    const h = headlines(s, s.log.filter((e) => e.seq >= from));
+    expect(h.length).toBeGreaterThan(0);
+    expect(h.length).toBeLessThanOrEqual(7);
+    expect(h.some((e) => /declared war on Pakistan/.test(e.text))).toBe(true);
   });
 });

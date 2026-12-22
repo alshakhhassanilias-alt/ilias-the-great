@@ -26,6 +26,7 @@ import { ScenarioResult } from './Scenario';
 import { CineBanner, DangerPulse, ElectionNight, ImpactLayer } from './Thrill';
 import { CampaignBanner } from './Campaign';
 import { BillBanner } from './Bill';
+import { CommandBar, CommandRoom } from './Command';
 
 const insetBottom = () => {
   if (window.innerWidth >= 900) return 0;
@@ -44,6 +45,8 @@ export function App() {
       const t = e.target as HTMLElement;
       const typing = t.tagName === 'INPUT' && !['checkbox', 'radio', 'range'].includes((t as HTMLInputElement).type) || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA';
       if (typing && e.code !== 'Escape') return;
+      if (e.code === 'Escape' && store.room !== 'none') { e.preventDefault(); store.stopWaiting(); store.openRoom('none'); return; }
+      if (typing && t.closest('.cmd')) { t.blur(); return; }
       const a = actionFor(e.code);
       if (!a) return;
       if (a === 'fullscreen') { e.preventDefault(); const on = !prefs.fullscreen; setPrefs({ fullscreen: on }); void setFullscreen(on); return; }
@@ -108,6 +111,7 @@ export function App() {
           <MapModes />
           <TimeControls />
           <Ticker />
+          <CommandBar desk={desk} />
           <Toasts />
           {desk ? <NotesColumn /> : <><Offers /><RippleCard /></>}
           <InboxTray />
@@ -132,6 +136,7 @@ export function App() {
       <ScenarioResult />
       <ElectionNight />
       <TermReview />
+      <CommandRoom />
       <NegotiationTable />
       <WarRoom />
       <CareerEnd />

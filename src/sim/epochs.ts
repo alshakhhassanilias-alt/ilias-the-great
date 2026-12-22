@@ -318,6 +318,9 @@ function considerUnions(s: GameState, geo: Geo) {
         }
         continue;
       }
+      // nations of today do not dissolve themselves into a neighbour within a generation of the start (Switzerland used
+      // to join Germany by treaty in the fourth year of one game in three)
+      if (s.tick < 30 * YEAR) continue;
       unite(s, geo, A.eco.gdp >= B.eco.gdp ? A : B, A.eco.gdp >= B.eco.gdp ? B : A);
       return;
     }
