@@ -67,6 +67,25 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 52: allies fight as one side, and the war is told in words
+
+* **Allies hold the line together** (`alliedwar.ts`). They send soldiers to whoever is under attack; the troops take weeks
+  to arrive and share the losses. The war room shows who is holding whose land, and you choose how many of your own to send.
+* **An attack on one is an attack on all.** Members of a big pact come when one of them is attacked, because they count
+  who else is coming instead of each measuring itself alone against the attacker.
+* **Freed is not conquered.** A town an ally wins back goes to its owner. A country that is overrun while its friends
+  fight on keeps a government in exile and comes home when its land is freed.
+* **Armies cross the sea** to fight from a friend's ports, instead of landing on the nearest empty coast.
+* **A defensive war ends like one.** Allies throw a nuclear attacker back, take a strip of border and stop; then the two
+  sides talk, and every occupied town goes home. You may push on, but without them. A country that only helped the
+  attacker loses a fifth of its land at most, not everything.
+* **Rescued means rescued.** Allies win back their friend's own towns before they take anything else, and an occupied
+  country does not sign its land away while strong friends are still fighting for it.
+* **Fewer, better words** (`warwords.ts`, `log.ts` `logJoint`). What many countries do in one week is one sentence. A town
+  changing hands says why it matters: the capital is next, two regions are left, the price was too high.
+* **Measured** (Russia attacks Poland or Estonia, same seeds, before → after): war messages in the first three months
+  130-280 → 13-16; Estonia loses 4-5 of 6 regions for good → 0; regions allies kept from each other 1-7 → 0.
+
 ## Round 51: countries that act, and a live AI
 
 * **Countries act on their own** (`agency.ts`). Every government keeps count of what you do to it. An ally you squeeze

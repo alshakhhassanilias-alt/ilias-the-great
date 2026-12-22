@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 300, a few minutes) | `npx vitest run` |
+| Unit tests (about 330, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -112,6 +112,21 @@ For each war:
 4. **Captures.** When progress reaches 1 the region changes hands, and the neighbouring regions start at a head start
    (breakthrough exploitation).
 5. **Decay.** A front its attacker abandons loses 0.06 progress a week.
+
+Allies fight as one side (`alliedwar.ts`). They send troops to hold each other's ground (`w.help`, `sender:host` → soldiers;
+they arrive over weeks and take their share of the losses; the player sets how many with `setHelpLevel`). Allies attacking
+the same region share one advance, and `Spread` keeps them from all choosing the same target; for display use
+`battles(s, w)` (one entry per region), not `w.fronts` (one per attacker). A captured region goes to its `rightfulOwner`
+when that is a friend. A country overrun while its friends fight on has a government in exile (`s.stats['exile:<id>']` =
+war id × 2 + side) and returns through `restoreFromExile` (`epochs.ts`). A leader whose friends carry the war (`carried`)
+does not sign its land away. Allied armies overseas are supplied through their friends' ports (`supply.ts`). AI defenders
+stop after a strip of a nuclear attacker's border (`holdsBack`, `s.stats['stop:<war>']`), and talks follow; they take at
+most a fifth of a country that only helped the attacker. An occupied country whose friends are strong keeps fighting
+(`carried` in `evaluatePeace` and `forcePeaceAll`).
+
+The words of a war live in `warwords.ts`. News that several countries make in the same week goes through `logJoint`
+(`log.ts`), so it is one line, not twenty; use `inText`/`namesOf` for country names inside sentences. Captures carry
+`tag: 'capture' | 'freed'` on the log entry: test that (`isCapture`), never the wording.
 
 War support, exhaustion and peace: `warsupport.ts`, `ai.ts` `managePeace`; AI wartime recruitment: `ai.ts` `warRecruit`.
 A country in several wars splits its army between them (`wr`), and war exhaustion is charged once a week, however

@@ -11,7 +11,7 @@ import { addRec, opinionOf } from './minds';
 import type { Geo } from './geo';
 import { clamp } from './util';
 import { nextRand } from './rng';
-import { logEvent } from './log';
+import { inText, logEvent, logJoint, namesOf, upperFirst } from './log';
 import { addRelation, alliesOf, areAtWar, getRelation, hasAlliance, sanctionLevel, warSideOf, warsOf } from './relations';
 import { applyTreaty, imposeSanction, liftSanction, neighborsOf } from './diplomacy';
 import { strength } from './military';
@@ -117,7 +117,7 @@ function backSides(s: GameState, w: War) {
     if (!s.stats[key]) {
       s.stats[key] = 1;
       const mine = side === s.player || other === s.player;
-      logEvent(s, `📦 ${G.name} is sending weapons to ${S.name} in the ${w.name}.`, 'war', [G.id, side, other], mine || isMajor(s, side) || isMajor(s, other));
+      logJoint(s, `arm:${w.id}:${side}`, G.id, (ids) => `📦 ${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'send' : 'sends'} weapons to ${inText(s, side)}, but no soldiers.`, 'war', [side, other], mine || isMajor(s, side) || isMajor(s, other));
       if (side === s.player) cable(s, G.id, 'warm');
       if (other === s.player) cable(s, G.id, 'sanctions_you');
     }

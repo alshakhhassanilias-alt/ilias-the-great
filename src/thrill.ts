@@ -4,6 +4,7 @@
  * The screen (ui/Thrill.tsx) and the speakers (audio.ts) do the rest.
  */
 import type { GameState, LogEntry } from './sim/types';
+import { isCapture } from './sim/log';
 import { warScore } from './sim/war';
 import { isFree, voteShare } from './sim/legacy';
 import { capitalLost, warSideOf } from './sim/relations';
@@ -18,7 +19,7 @@ const clean = (t: string) => t.replace(/^[^A-Za-z0-9"“]+/, '').trim();
 const after = (t: string, mark: string) => clean(t.slice(t.indexOf(mark) + mark.length).replace(/^[:\s]+/, ''));
 
 /** how a line in the log should land. `me` is the player's id; `near` says the event touches a neighbour, ally or enemy. */
-export function thrillOf(e: Pick<LogEntry, 'text' | 'kind' | 'countries' | 'big' | 'prov'>, me: number, near = false): Thrill {
+export function thrillOf(e: Pick<LogEntry, 'text' | 'kind' | 'countries' | 'big' | 'prov' | 'tag'>, me: number, near = false): Thrill {
   const t = e.text;
   const mine = e.countries.includes(me);
   const first = e.countries[0] === me;
@@ -39,7 +40,8 @@ export function thrillOf(e: Pick<LogEntry, 'text' | 'kind' | 'countries' | 'big'
   if (/ENCIRCLED/.test(t)) return mine ? { jolt: { kind: first ? 'hit' : 'glory', power: 0.9 } } : {};
   if (/Missile strike|bombing campaign|air raid/i.test(t)) return mine ? { jolt: { kind: first ? 'boom' : 'hit', power: first ? 0.6 : 1 }, ...(e.prov !== undefined ? { strike: e.prov } : {}) } : {};
   if (mine && e.kind === 'war' && /declared war on/.test(t)) return { jolt: { kind: first ? 'boom' : 'hit', power: first ? 0.8 : 1.3 } };
-  if (mine && /captured it from/.test(t)) return first ? { jolt: { kind: 'glory', power: 0.45 } } : { jolt: { kind: 'hit', power: 0.7 } };
+  if (mine && e.tag === 'freed') return first || e.countries[1] === me ? { jolt: { kind: 'glory', power: 0.6 } } : { jolt: { kind: 'hit', power: 0.6 } };
+  if (mine && isCapture(e)) return first ? { jolt: { kind: 'glory', power: 0.45 } } : { jolt: { kind: 'hit', power: 0.7 } };
   if (!mine) return {};
   // --- home
   if (/^🚨 COUP|COUP:/.test(t)) return { jolt: { kind: 'hit', power: 1.3 }, cine: { kicker: 'Tanks in the capital', title: 'COUP', sub: after(t, 'COUP'), tone: 'red' } };

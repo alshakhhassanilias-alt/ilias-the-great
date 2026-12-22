@@ -178,6 +178,17 @@ export function supplyNet(s: GameState, geo: Geo, cid: CountryId): SupplyNet {
     // by sea: home ports cheaply, freshly taken beachheads at a higher cost
     for (const p of c.provinces) if (geo.provinces[p].coast > 0.15) seed(p, reach * ((s.integ[p] >= 0.5 ? 0.3 : 0.55) + 0.5 * c.eco.blockade) - 0.08 * reach * levelOf(s, p, 'port'), 4);
   }
+  // an army overseas is supplied through the ports of the friends it fights beside (without this an American army could
+  // not fight in Europe at all, and spent a whole war landing on the nearest Arctic village instead)
+  if (c.eco.blockade < 0.45 && c.mil.equipNavy > 0 && c.provinces.some((p) => geo.provinces[p].coast > 0.15)) {
+    for (const w of warsOf(s, cid)) for (const x of warSideOf(w, cid) === 0 ? w.attackers : w.defenders) {
+      const X = s.countries[x];
+      if (x === cid || !X?.alive || X.eco.blockade >= 0.45 || !friends.has(x)) continue;
+      let port = -1;
+      for (const p of X.provinces) if (geo.provinces[p].coast > 0.15 && s.core[p] === x && (port < 0 || geo.provinces[p].w > geo.provinces[port].w)) port = p;
+      if (port >= 0) seed(port, reach * (0.4 + 0.3 * clamp(geo.dist(c.capital, port) / 250, 0, 1) + 0.4 * (c.eco.blockade + X.eco.blockade)), 4);
+    }
+  }
   // 3. cheapest paths over friendly land (Dijkstra)
   while (heap.size) {
     const [d, p] = heap.pop();

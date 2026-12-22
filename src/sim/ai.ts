@@ -4,6 +4,7 @@
  * scripted against the player. Decisions: fiscal & military posture, treaty proposals, sanctions,
  * war declaration (power ratio incl. logistics/terrain/allies/deterrence + desire), and peace.
  */
+import { carried } from './alliedwar';
 import { coalitionAgainst, inCoalitionAgainst } from './coalitions';
 import { warSupport } from './warsupport';
 import { grudgeScore } from './leaders';
@@ -334,6 +335,14 @@ function managePeace(s: GameState, geo: Geo, c: Country) {
     else if (Math.abs(score) < 0.12 && years > 2.5 && rand(s) < 0.3) terms = { kind: 'status_quo' }; // a long stalemate
     // a nation fighting for its survival does not give up land while it can still fight (ongoing.ts)
     if (terms && (terms.kind === 'concede' || terms.kind === 'surrender') && (w.resolve?.[c.id] ?? 0) > 0 && c.mil.exhaustion < 0.85 && !capitalLost(s, c)) terms = null;
+    // the allies have stopped at the border of a nuclear power (war.ts): after some weeks the two sides talk
+    if (s.tick - (s.stats[`stop:${w.id}`] ?? s.tick) >= 10 && [w.attackers[0], w.defenders[0]].every((x) => x === c.id || x === e)) terms = { kind: 'restore' };
+    // with strong friends still fighting for it, a beaten country asks for its land back, not for mercy (alliedwar.ts)
+    if (terms && terms.kind !== 'demand' && c.provinces.length < (w.startProvs[c.id] ?? 0) && carried(s, w, c.id)) {
+      // ... and it asks whoever holds it; a side deal with anyone else would only take it out of the war empty-handed
+      if (!s.countries[e].provinces.some((p) => s.core[p] === c.id)) continue;
+      terms = { kind: 'restore' };
+    }
     if (!terms) continue;
     if (e === s.player) {
       if (!s.offers.some((o) => o.from === c.id && o.kind === 'peace') && (s.tick - (s.stats[`peaceAsk:${c.id}`] ?? -99)) >= 12 && (s.stats[`peaceAsk:${c.id}`] = s.tick) >= 0) s.offers.push({ id: s.nextOfferId++, from: c.id, kind: 'peace', terms, tick: s.tick });

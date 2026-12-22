@@ -401,10 +401,12 @@ export interface War {
   defenders: CountryId[];
   start: number;
   /** active offensives: province being contested, who attacks, progress 0..1 */
-  fronts: { prov: ProvId; by: CountryId; progress: number; amphibious: boolean; atk?: number; def?: number; la?: number; ld?: number; gates?: boolean; rate?: number; sup?: number; from?: number; pocket?: boolean; /** weeks in a row without real progress */ stall?: number; /** weeks this sector has been fought over with a foothold in it: the defence wears thin (war.ts) */ worn?: number; /** last week's attack/defence ratio */ r?: number; /** set when a breakthrough opened it */ born?: number }[];
+  fronts: { prov: ProvId; by: CountryId; progress: number; amphibious: boolean; atk?: number; def?: number; /** how many of the defenders are allied troops */ aid?: number; /** the week the battle began */ t0?: number; la?: number; ld?: number; gates?: boolean; rate?: number; sup?: number; from?: number; pocket?: boolean; /** weeks in a row without real progress */ stall?: number; /** weeks this sector has been fought over with a foothold in it: the defence wears thin (war.ts) */ worn?: number; /** last week's attack/defence ratio */ r?: number; /** set when a breakthrough opened it */ born?: number }[];
   /** where each defender's field army stands: `defender:province` → share of its defensive pool there. Reserves take
    *  weeks to arrive, so a new or shifted attack meets a thin line at first (war.ts) */
   gar?: Record<string, number>;
+  /** soldiers allies have sent to hold each other's land: `sender:host` → troops (alliedwar.ts) */
+  help?: Record<string, number>;
   /** casualty milestone already reported (index into drama.MILESTONES) */
   mile?: number;
   casualties: Record<number, number>;
@@ -442,7 +444,9 @@ export interface Offer { id: number; from: CountryId; kind: OfferKind; terms?: {
 
 export type LogKind = 'info' | 'war' | 'peace' | 'diplo' | 'econ' | 'danger' | 'territory';
 /** `big` entries get a full-width BREAKING banner, a sound and a ring on the map at `prov` */
-export interface LogEntry { seq: number; tick: number; text: string; kind: LogKind; countries: CountryId[]; important?: boolean; big?: boolean; prov?: number }
+export interface LogEntry { seq: number; tick: number; text: string; kind: LogKind; countries: CountryId[]; important?: boolean; big?: boolean; prov?: number; /** what kind of moment it is, for the interface */ tag?: LogTag; /** a story several countries make together (log.ts logJoint): its key, and who is in it */ grp?: string; who?: CountryId[] }
+/** a region taken from the enemy; a friend's region freed and given back */
+export type LogTag = 'capture' | 'freed';
 
 export interface Market { priceE: number; priceF: number; scarcityE: number; scarcityF: number; /** chips and critical minerals (1 = normal; see trade.ts) */ priceC?: number; priceM?: number }
 

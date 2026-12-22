@@ -13,7 +13,7 @@ import { addRelation, alliesOf, capitalLost, ensureTreaty, getRelation, touchTre
 import { leaveOrg } from './alignment';
 import { crownLeader } from './leaders';
 import { record } from './treasury';
-import { logEvent } from './log';
+import { inText, logEvent } from './log';
 import { clamp, fmtMoney } from './util';
 
 export type PeaceExtra = 'reparations' | 'demilitarise' | 'leave_alliances' | 'friendly_gov' | 'apology';
@@ -72,7 +72,10 @@ export function applyExtras(s: GameState, a: CountryId, b: CountryId, extras: Pe
       A.eco.stability = Math.min(100, A.eco.stability + 3); B.eco.stability = Math.max(0, B.eco.stability - 4);
     }
   }
-  if (extras.length) logEvent(s, `The peace obliges ${B.name} to: ${extras.map((x) => PEACE_EXTRAS[x].label.toLowerCase()).join(', ')}.`, 'peace', [a, b], a === s.player || b === s.player);
+  // (a regime change has its own headline above)
+  const said: Partial<Record<PeaceExtra, string>> = { reparations: `pay ${inText(s, a)} reparations for five years`, demilitarise: 'keep its army small and its border forts empty for ten years', leave_alliances: 'leave its alliances', apology: 'admit that it started the war' };
+  const must = extras.map((x) => said[x]).filter((x): x is string => !!x);
+  if (must.length) logEvent(s, `The price of peace: ${inText(s, b)} must ${must.length > 1 ? `${must.slice(0, -1).join(', ')} and ${must[must.length - 1]}` : must[0]}.`, 'peace', [a, b], a === s.player || b === s.player);
 }
 
 /** Is `b` barred from attacking `a` by a demilitarisation clause? */

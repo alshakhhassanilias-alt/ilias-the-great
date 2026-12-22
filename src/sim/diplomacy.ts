@@ -10,6 +10,7 @@ import {
   addRelation, alliesOf, areAtWar, ensureTreaty, touchTreaties, getRelation, getTreaty, isAtWar, sanctionLevel, setSanction, warsOf, enemiesOf,
 } from './relations';
 import { claimStrength, logEvent } from './war';
+import { inText, logJoint, namesOf, upperFirst } from './log';
 import { recordRipple, rippleSanction, rippleTreaty } from './politics';
 import { strength } from './military';
 import { addRec, asYou, opinionOf } from './minds';
@@ -164,7 +165,7 @@ export function imposeSanction(s: GameState, from: CountryId, to: CountryId, lev
   const t = getTreaty(s, from, to);
   if (t) t.trade = false;
   addRelation(s, from, to, level === 2 ? -25 : -12);
-  logEvent(s, `${s.countries[from].name} ${level === 2 ? 'imposed a full embargo on' : 'imposed sanctions on'} ${s.countries[to].name}.`, 'diplo', [from, to], from === s.player || to === s.player);
+  logJoint(s, `sanc${level}:${to}${from === s.player ? ':me' : ''}`, from, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'put' : 'puts'} ${inText(s, to)} under ${level === 2 ? 'a full embargo' : 'sanctions'}.`, 'diplo', [to], from === s.player || to === s.player);
   const reactions = rippleSanction(s, from, to, level);
   if (from === s.player || to === s.player || reactions.length > 6) recordRipple(s, from, to, level === 2 ? 'embargo' : 'sanction', reactions);
 }

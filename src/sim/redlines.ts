@@ -23,7 +23,7 @@ import type { Geo } from './geo';
 import type { Country, CountryId, GameState, War } from './types';
 import { clamp } from './util';
 import { nextRand } from './rng';
-import { logEvent } from './log';
+import { inText, logEvent, logJoint, namesOf, upperFirst } from './log';
 import { addRelation, capitalLost, getRelation, hasAlliance, sanctionLevel, warSideOf, warsOf } from './relations';
 import { imposeSanction } from './diplomacy';
 import { strength } from './military';
@@ -170,7 +170,7 @@ export function stepRedLines(s: GameState) {
   // forget the wars that are over (once a year)
   if (s.tick % 52 === 1) {
     const live = new Set(s.wars.map((w) => w.id));
-    for (const k of Object.keys(s.stats)) { const m = /^(hl0|rlb|rlbT|rlp|nuke|nukeq|aa|blf):(\d+)/.exec(k); if (m && !live.has(Number(m[2]))) delete s.stats[k]; }
+    for (const k of Object.keys(s.stats)) { const m = /^(hl0|rlb|rlbT|rlp|nuke|nukeq|aa|blf|helpLvl|road|stop):(\d+)/.exec(k); if (m && !live.has(Number(m[2]))) delete s.stats[k]; }
     if (s.react) for (const k of Object.keys(s.react)) if (!live.has(s.react[k].war)) delete s.react[k];
   }
   if (!s.wars.length) return;
@@ -193,6 +193,9 @@ export function stepRedLines(s: GameState) {
         // an aggressor is protected only once the war is on its own soil
         if (aggressor && t.lost < 0.05 && !t.capital) continue;
         nuclearLastResort(s, w, x, t);
+        // an ally that came to help and has lost nothing needs no rescuing (each of twenty allies used to be armed and
+        // promised protection by every great power: thirty red lines in one week)
+        if (x !== side[0] && t.lost < 0.01 && !t.capital) continue;
         if (t.v < 0.05 && !(side === w.defenders && x === side[0])) continue;
         for (const p of protectorsOf(s, w, x)) climb(s, w, x, p.f, p.commit, t, aggressor);
       }
@@ -220,7 +223,7 @@ function climb(s: GameState, w: War, x: CountryId, f: CountryId, commit: number,
   if (r.rung === 0 && (t.v >= 0.05 || (!aggressor && commit >= 0.45))) {
     r.rung = 1; r.tick = s.tick;
     if (!mineF) {
-      logEvent(s, `📦 ${F.name} is arming ${hasAlliance(s, f, x) ? 'its ally ' : ''}${X.name} against ${E.name}.`, 'war', [f, x, lead], big);
+      logJoint(s, `arm:${w.id}:${x}`, f, (ids) => `📦 ${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'send' : 'sends'} weapons to ${inText(s, x)}, but no soldiers.`, 'war', [x, lead], big);
       if (mineX) cable(s, f, 'warm');
     }
   }
@@ -234,8 +237,7 @@ function climb(s: GameState, w: War, x: CountryId, f: CountryId, commit: number,
     setBrake(s, w, x, fs > 2 * es ? 0.45 : fs > es ? 0.65 : 0.85);
     pressure(s, w, x, 0.15 + 0.25 * commit);
     addRelation(s, f, lead, -10);
-    const where = !capitalLost(s, X) ? `${X.name}'s heartland` : `what is left of ${X.name}`;
-    logEvent(s, `⚠ RED LINE: ${F.name} warns ${E.name}: one step further into ${where} and it will enter the war.`, 'danger', [f, x, lead], true, { big: big || isMajor(s, f), prov: X.capital });
+    logJoint(s, `line:${w.id}:${x}`, f, (ids) => `⚠ RED LINE: ${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'warn' : 'warns'} ${inText(s, lead)}: stop where you are, or we go to war for ${inText(s, x)}.`, 'danger', [x, lead], true, { big: big || isMajor(s, f), prov: X.capital });
     if (mineX) cable(s, f, 'warm');
     // one decision per war, naming everyone who has drawn a line (answered for all of them)
     if (mineE && !s.inbox.some((i) => i.id === 'war_redline' && i.data.war === w.id) && !s.scheduled.some((i) => i.id === 'war_redline' && i.data.war === w.id)) s.scheduled.push({ tick: s.tick, id: 'war_redline', data: { war: w.id, x, f, lead } });
@@ -268,7 +270,8 @@ function climb(s: GameState, w: War, x: CountryId, f: CountryId, commit: number,
     addRelation(s, f, lead, -25);
     addRec(s, f, 'loyal', 0.5);
     setBrake(s, w, x, 0.6);
-    logEvent(s, `⚔ INTERVENTION: ${F.name} ${r.again ? 're-enters' : 'enters'} the ${w.name} to save ${X.name}${t.capital ? ', whose capital has fallen' : crossed && !r.again ? ': its red line was crossed' : ''}.`, 'war', [f, x, lead], true, { big: true, prov: X.capital });
+    const why = t.capital ? `${upperFirst(inText(s, x))}'s capital has fallen.` : crossed && !r.again ? `${upperFirst(inText(s, lead))} was warned, and went on.` : '';
+    logJoint(s, `iv:${w.id}:${x}`, f, (ids) => `⚔ INTERVENTION: ${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'go' : 'goes'} to war for ${inText(s, x)}. ${why}`.trim(), 'war', [x, lead], true, { big: true, prov: X.capital });
     if (mineX) cable(s, f, 'warm');
     if (mineE) cable(s, f, 'sanctions_you');
   }

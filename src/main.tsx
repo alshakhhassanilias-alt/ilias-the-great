@@ -26,5 +26,6 @@ import './summit.css';
 import './operations.css';
 import './bill.css';
 import './command.css';
+import './warlines.css';
 
 createRoot(document.getElementById('root')!).render(<CrashGuard><App /></CrashGuard>);

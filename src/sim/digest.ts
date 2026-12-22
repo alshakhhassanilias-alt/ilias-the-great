@@ -1,5 +1,6 @@
 /** "What changed": the few things out of a stretch of weeks that a head of government would be told about. */
 import { isMajor } from './drama';
+import { isCapture } from './log';
 import { alliesOf } from './relations';
 import type { GameState, LogEntry } from './types';
 
@@ -18,8 +19,8 @@ function weight(s: GameState, e: LogEntry): number {
   else if (e.kind === 'peace') v = 6;
   else if (/call up reserves/.test(t)) v = 5.5;
   else if (/gives way|backs down|promises to defend|embargo/.test(t)) v = 4.5;
-  else if (/demands an apology|Shots at the border|arms programme|joins/.test(t)) v = 3;
-  else if (/^Battle|captured it from/.test(t)) v = mine ? 4 : 0;
+  else if (/demands an apology|Shots at the border|arms programme|join/.test(t)) v = 3;
+  else if (isCapture(e) || e.tag === 'freed') v = mine ? 4 : /IS BACK/.test(t) ? 6 : 0;
   else if (e.big) v = 3; else if (e.important) v = 1.5;
   if (!v) return mine && e.important ? 3 : 0;
   return v * (mine ? 1.8 : big ? 1 : 0.55);

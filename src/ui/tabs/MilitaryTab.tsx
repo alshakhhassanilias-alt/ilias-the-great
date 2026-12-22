@@ -17,6 +17,7 @@ import { HighCommand, HomeFront, SupplyLines, supTone } from './HomeFront';
 import { warSupport } from '../../sim/warsupport';
 import { fundingText } from '../../sim/treasury';
 import { dateLabel } from '../../sim/tick';
+import { isCapture } from '../../sim/log';
 
 export function MilitaryTab({ id }: { id: number }) {
   const s = store.state!;
@@ -135,7 +136,7 @@ export function MilitaryTab({ id }: { id: number }) {
         return diary.length > 0 && (
           <Section fold="wardiary" closed title="War diary" hint="latest first">
             <div className="card diary">
-              {diary.map((l) => <div key={l.seq} className={`diary-row ${/captured it from/.test(l.text) ? (l.countries[0] === id ? 'good' : 'bad') : ''}`}><span className="faint">{dateLabel(l.tick)}</span> {l.text}</div>)}
+              {diary.map((l) => <div key={l.seq} className={`diary-row ${isCapture(l) || l.tag === 'freed' ? (l.countries[0] === id || (l.tag === 'freed' && l.countries[1] === id) ? 'good' : 'bad') : ''}`}><span className="faint">{dateLabel(l.tick)}</span> {l.text}</div>)}
             </div>
           </Section>
         );

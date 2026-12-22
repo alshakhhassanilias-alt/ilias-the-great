@@ -26,7 +26,7 @@ import { saveFile } from '../saveFile';
 import { askOrder, askSeason, askTalk } from '../ai/brief';
 import { applyAct, applyFx, inOffice, noteOrder, noteTalk, plainAnswer, readOrder, takeAnswer, type Done } from '../sim/will';
 import { headlines, markOf, type Mark } from '../sim/digest';
-import { logEvent } from '../sim/log';
+import { isCapture, logEvent } from '../sim/log';
 
 export type Tab = 'overview' | 'politics' | 'goals' | 'research' | 'economy' | 'military' | 'diplomacy';
 export type MapMode = 'political' | 'blocs' | 'spheres' | 'diplomacy' | 'wealth' | 'power' | 'stability';
@@ -404,19 +404,19 @@ class Store {
       }
       if (!this.preview && mine && e.kind === 'war' && /declared war on/.test(e.text)) this.showSplash({ kind: 'war', a: e.countries[0], d: e.countries[1] });
       if (!this.preview && e.prov !== undefined && (mine || e.big)) {
-        const tag = /captured it from/.test(e.text) ? (e.countries[0] === s.player ? 'CAPTURED' : e.countries[1] === s.player ? 'LOST' : '') : (/^\S*\s?([A-Z][A-Z ]{3,}[A-Z]):/.exec(e.text)?.[1] ?? (/at the gates/.test(e.text) ? 'AT THE GATES' : ''));
+        const tag = e.tag === 'freed' ? (mine ? (e.countries[2] === s.player ? 'LOST' : 'FREED') : '') : isCapture(e) ? (e.countries[0] === s.player ? 'CAPTURED' : e.countries[1] === s.player ? 'LOST' : '') : (/^\S*\s?([A-Z][A-Z ]{3,}[A-Z]):/.exec(e.text)?.[1] ?? (/at the gates/.test(e.text) ? 'AT THE GATES' : ''));
         if (tag) this.callouts.push({ prov: e.prov, text: tag, color: tag === 'LOST' || (e.kind === 'danger' || e.kind === 'war') && !(mine && e.countries[0] === s.player) ? '#ff7a64' : '#ffd36a' });
         if (this.callouts.length > 12) this.callouts.splice(0, this.callouts.length - 12);
       }
       else if (mine && !this.preview) {
         if (e.kind === 'war' && /declared war/.test(e.text) && e.countries[0] !== s.player) sfx('war');
-        else if (e.kind === 'territory' && /captured/.test(e.text)) sfx(e.countries[0] === s.player ? 'capture' : 'lost');
+        else if (e.kind === 'territory' && (isCapture(e) || e.tag === 'freed')) sfx(e.countries[0] === s.player || (e.tag === 'freed' && e.countries[1] === s.player) ? 'capture' : 'lost');
         else if (!e.big) { const k = momentSound(e.text, s.countries[s.player].name); if (k) sfx(k); }
       }
       // a toast only for what really happens to you (a war, land won or lost, peace, real danger); the rest of the
       // world is in the news ticker and the News tab, not in your face
       if (!e.big && mine && e.important && (e.kind === 'war' || e.kind === 'territory' || e.kind === 'peace' || e.kind === 'danger')) this.toast(e.text, e.kind);
-      if (this.pauseOnWar && e.kind === 'war' && mine && e.countries[0] !== s.player && /declared war|joins|honours/.test(e.text) && this.speed !== 0) {
+      if (this.pauseOnWar && e.kind === 'war' && mine && e.countries[0] !== s.player && /declared war|join/.test(e.text) && this.speed !== 0) {
         this.speed = 0;
         this.toast('Simulation paused: a war involving your country began.', 'danger');
       }

@@ -13,6 +13,7 @@ import type { GameState } from '../sim/types';
 import { getRelation, areAtWar, hasAlliance } from '../sim/relations';
 import { strengthIndex } from '../sim/military';
 import { clamp, fmtNum, shortName } from '../sim/util';
+import { battles } from '../sim/alliedwar';
 import type { MapMode } from '../state/store';
 import { clientsOf, patronCached } from '../sim/influence';
 import { nationalHsl } from './palette';
@@ -1303,7 +1304,8 @@ export class MapRenderer {
     }
 
     for (const w of state.wars) {
-      for (const fr of w.fronts) {
+      // allies attacking one town together are one battle: one arrow, one marker, their soldiers added up
+      for (const { lead: fr, atk: joint } of battles(state, w)) {
         if (!this.geomVisible(fr.prov)) continue;
         const defender = state.owner[fr.prov];
         if (!state.countries[defender]?.alive || !state.countries[fr.by]?.alive) continue;
@@ -1403,7 +1405,7 @@ export class MapRenderer {
         const atk = state.countries[fr.by], def = state.countries[defender];
         const gA = generalAt(atk, fr.prov);
         // with army groups in command, the player's own formations are the banners, not counters
-        if (!(fr.by === P && armiesOn)) counters.push({ gen: gA ? stars(gA) : 0, key: `a${w.id}:${fr.prov}:${fr.by}`, x: bx - (dx / dl) * off, y: by - (dy / dl) * off, color: atkCol, troops: fr.atk ?? 0, org: atk.mil.readiness * (1 - atk.mil.exhaustion), armor: atk.mil.equipArmy / Math.max(1, atk.mil.troops) > 140000, enemy: fr.by !== P && !side.includes(P), mine });
+        if (!(fr.by === P && armiesOn)) counters.push({ gen: gA ? stars(gA) : 0, key: `a${w.id}:${fr.prov}:${fr.by}`, x: bx - (dx / dl) * off, y: by - (dy / dl) * off, color: atkCol, troops: joint, org: atk.mil.readiness * (1 - atk.mil.exhaustion), armor: atk.mil.equipArmy / Math.max(1, atk.mil.troops) > 140000, enemy: fr.by !== P && !side.includes(P), mine });
         const gD = homeCommander(def);
         counters.push({ gen: gD ? stars(gD) : 0, key: `d${w.id}:${fr.prov}`, x: bx + (dx / dl) * off, y: by + (dy / dl) * off, color: this.colorSnap[defender] || '#888', troops: fr.def ?? 0, org: def.mil.readiness * (1 - def.mil.exhaustion), armor: def.mil.equipArmy / Math.max(1, def.mil.troops) > 140000, enemy: defender !== P && side.includes(P), mine: defender === P });
         markers.push({ x: bx, y: by, war: w.id, prov: fr.prov, by: fr.by, mine: mine || defender === P, heat: intensity });

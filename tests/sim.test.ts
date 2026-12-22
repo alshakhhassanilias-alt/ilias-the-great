@@ -7,6 +7,9 @@ import { NAME_TO_ID, areAtWar, getRelation } from '../src/sim/relations';
 import { potentialOutput, revenueAnnual, plannedSpendingAnnual, taxBurden } from '../src/sim/economy';
 import { actDeclareWar, actPeace, buildProject, recruit, setBudget, actPropose, actSanction, actDeclineOffer } from '../src/sim/actions';
 import { manpower, strength } from '../src/sim/military';
+import { battles, helpersOf, rightfulOwner, setHelpLevel } from '../src/sim/alliedwar';
+import { warStory } from '../src/sim/warwords';
+import { restoreFromExile } from '../src/sim/epochs';
 import { evaluatePeace, transferProvince, declareWar, warScore } from '../src/sim/war';
 import { neighborsOf } from '../src/sim/diplomacy';
 import { ALL_EVENTS as EVENTS, eventById, resolveEvent, rollPlayerEvent } from '../src/sim/events';
@@ -238,11 +241,12 @@ describe('war & territory', () => {
     const ru = s.countries[id('Russia')], ge = s.countries[id('Georgia')];
     const before = ge.provinces.length, ruBefore = ru.provinces.length;
     declareWar(s, geo, ru.id, ge.id);
-    for (let i = 0; i < 52 * 2 && s.wars.length; i++) tick(s, geo);
-    const captured = s.owner.filter((o, p) => geo.country0[p] === ge.id && o === ru.id).length;
+    // (the most it held at any time: other countries may step in later and free the land again)
+    let captured = 0, least = before;
+    for (let i = 0; i < 52 && s.wars.length; i++) { tick(s, geo); captured = Math.max(captured, s.owner.filter((o, p) => geo.country0[p] === ge.id && o === ru.id).length); least = Math.min(least, ge.provinces.length); }
     expect(captured).toBeGreaterThan(0);
     void ruBefore; // (Russia's own total can fall: its war with Ukraine is fought too, and it moves)
-    expect(ge.provinces.length).toBeLessThan(before);
+    expect(least).toBeLessThan(before);
     expect(s.countries.reduce((t, c) => t + c.provinces.length, 0)).toBe(geo.provinces.length);
     for (const c of s.countries) for (const p of c.provinces) expect(s.owner[p]).toBe(c.id);
     expect(ru.mil.casualties).toBeGreaterThan(0);
@@ -703,7 +707,7 @@ describe('action layer: projects, crises, uprisings, rival, drama', () => {
     declareWar(s, geo, id('Russia'), id('Georgia'));
     const seen: GameState['log'] = [];
     for (let i = 0; i < 80; i++) { const from = s.logSeq; tick(s, geo); seen.push(...s.log.filter((e) => e.seq >= from)); } // collected as they happen (the log keeps only the latest lines)
-    expect(seen.some((e) => /Battle of/.test(e.text))).toBe(true);
+    expect(seen.some((e) => e.tag === 'capture' && /Georgia/.test(e.text))).toBe(true);
     expect(seen.some((e) => e.big)).toBe(true);
     expect(seen.some((e) => e.prov !== undefined)).toBe(true);
   });
@@ -4454,5 +4458,84 @@ describe('round 51: orders in your own words', () => {
     expect(h.length).toBeGreaterThan(0);
     expect(h.length).toBeLessThanOrEqual(7);
     expect(h.some((e) => /declared war on Pakistan/.test(e.text))).toBe(true);
+  });
+});
+
+describe('round 52: allies fight as one side', () => {
+  const names = (g: GameState, ids: number[]) => ids.map((x) => g.countries[x].name);
+  it('members of a big pact answer an attack on one of them, told in one line', () => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 11 }, NAME_TO_ID['New Zealand']);
+    declareWar(g, geo, NAME_TO_ID['Russia'], NAME_TO_ID['Poland']);
+    expect(g.wars[g.wars.length - 1].defenders.length).toBeGreaterThan(15);
+    expect(g.log.filter((l) => /stand by their ally/.test(l.text))).toHaveLength(1);
+  });
+  it('allies send troops to hold the line, and the player decides how many', () => {
+    const run = (lvl: number) => {
+      const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 11, randomEvents: false }, NAME_TO_ID['Germany']);
+      declareWar(g, geo, NAME_TO_ID['Russia'], NAME_TO_ID['Estonia']);
+      const w = g.wars[g.wars.length - 1];
+      if (!w.defenders.includes(g.player)) w.defenders.push(g.player);
+      setHelpLevel(g, w.id, lvl);
+      for (let i = 0; i < 8; i++) { tick(g, geo); g.inbox = []; }
+      const h = helpersOf(w, NAME_TO_ID['Estonia']);
+      return { all: h.reduce((t, x) => t + x.n, 0), mine: h.find((x) => x.f === g.player)?.n ?? 0, own: g.countries[NAME_TO_ID['Estonia']].mil.troops };
+    };
+    const none = run(0), much = run(2);
+    expect(none.mine).toBe(0);
+    expect(much.mine).toBeGreaterThan(5000);
+    expect(none.all).toBeGreaterThan(none.own); // more allied soldiers than Estonians
+  });
+  it('a town freed by an ally goes home, and an overrun country comes back from exile', () => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 11 }, NAME_TO_ID['New Zealand']);
+    const ru = NAME_TO_ID['Russia'], ee = NAME_TO_ID['Estonia'];
+    declareWar(g, geo, ru, ee);
+    const w = g.wars[g.wars.length - 1], de = NAME_TO_ID['Germany'];
+    if (!w.defenders.includes(de)) { w.defenders.push(de); w.startProvs[de] = g.countries[de].provinces.length; }
+    const home = [...g.countries[ee].provinces];
+    transferProvince(g, geo, home[0], ru);
+    expect(rightfulOwner(g, w, de, home[0])).toEqual({ to: ee, exile: false });
+    for (const p of home) transferProvince(g, geo, p, ru);
+    expect(g.countries[ee].alive).toBe(false);
+    expect(g.wars).toContain(w); // its friends fight on
+    expect(rightfulOwner(g, w, de, home[0])).toEqual({ to: ee, exile: true });
+    transferProvince(g, geo, home[0], de);
+    expect(restoreFromExile(g, geo, w, de, ee)).toBe(true);
+    expect(g.countries[ee].alive).toBe(true);
+    expect(g.owner[home[0]]).toBe(ee);
+    expect(g.countries[ee].provinces).toEqual([home[0]]);
+    expect(names(g, w.defenders)).toContain('Estonia');
+    tick(g, geo);
+    expect(Number.isFinite(g.countries[ee].eco.gdp)).toBe(true);
+  });
+  it('a beaten country does not sign its land away while strong friends fight for it', () => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 11 }, NAME_TO_ID['New Zealand']);
+    const ru = NAME_TO_ID['Russia'], ee = NAME_TO_ID['Estonia'];
+    declareWar(g, geo, ru, ee);
+    for (const p of g.countries[ee].provinces.slice(0, 4)) transferProvince(g, geo, p, ru);
+    g.countries[ee].mil.exhaustion = 1;
+    expect(evaluatePeace(g, geo, ru, ee, { kind: 'status_quo' }).accept).toBe(false);
+    g.wars[g.wars.length - 1].defenders = [ee]; // alone, it gives in
+    expect(evaluatePeace(g, geo, ru, ee, { kind: 'status_quo' }).accept).toBe(true);
+  });
+  it('allies attacking one town share one advance instead of multiplying it', () => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 11, randomEvents: false }, NAME_TO_ID['New Zealand']);
+    declareWar(g, geo, NAME_TO_ID['Russia'], NAME_TO_ID['Poland']);
+    const w = g.wars[g.wars.length - 1];
+    for (let i = 0; i < 6; i++) tick(g, geo);
+    const many = battles(g, w).filter((b) => b.allies.length >= 2);
+    expect(many.length).toBeGreaterThan(0);
+    for (const b of battles(g, w)) expect(b.atk).toBeGreaterThanOrEqual(b.lead.atk ?? 0);
+    expect(new Set(battles(g, w).map((b) => b.lead.prov)).size).toBe(battles(g, w).length);
+  });
+  it('the war is told in plain sentences, without a flood of single lines', () => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 7, randomEvents: false }, NAME_TO_ID['Poland']);
+    const from = g.logSeq;
+    declareWar(g, geo, NAME_TO_ID['Russia'], NAME_TO_ID['Poland']);
+    for (let i = 0; i < 6; i++) { tick(g, geo); g.inbox = []; }
+    const war = g.log.filter((l) => l.seq >= from && (l.kind === 'war' || /RED LINE/.test(l.text)));
+    expect(war.length).toBeLessThan(20);
+    const story = warStory(g, geo, g.wars[g.wars.length - 1]).join(' ');
+    expect(story).toMatch(/hardest fighting/);
+    expect(story).not.toMatch(/undefined|NaN/);
   });
 });

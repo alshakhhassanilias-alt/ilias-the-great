@@ -8,7 +8,7 @@
 import type { Geo } from './geo';
 import { nextRand } from './rng';
 import { clamp } from './util';
-import { logEvent } from './log';
+import { logEvent, namesOf, upperFirst } from './log';
 import { patronCached } from './influence';
 import { isInTick as inTickNow, pairOf } from './relations';
 import {
@@ -150,14 +150,14 @@ export function rippleSanction(s: GameState, from: CountryId, to: CountryId, lev
 
 export function recordRipple(s: GameState, a: CountryId, b: CountryId, kind: string, reactions: Reaction[]) {
   const neg = reactions.filter((r) => r.delta < 0), pos = reactions.filter((r) => r.delta > 0);
-  const nm = (r: Reaction) => s.countries[r.id].name;
   const parts: string[] = [];
-  if (neg.length) parts.push(`${neg.slice(0, 2).map(nm).join(' and ')}${neg.length > 2 ? ` +${neg.length - 2}` : ''} objected`);
-  if (pos.length) parts.push(`${pos.slice(0, 2).map(nm).join(' and ')}${pos.length > 2 ? ` +${pos.length - 2}` : ''} approved`);
+  if (neg.length) parts.push(`${upperFirst(namesOf(s, neg.map((r) => r.id)))} objected`);
+  if (pos.length) parts.push(`${upperFirst(namesOf(s, pos.map((r) => r.id)))} approved`);
   const summary = parts.join('; ') || 'The world barely noticed';
   s.lastRipple = { tick: s.tick, a, b, kind, reactions: reactions.slice(0, 8), summary };
   const involvesPlayer = a === s.player || b === s.player;
-  if (involvesPlayer || reactions.length > 5) logEvent(s, `${s.countries[a].name}–${s.countries[b].name} ${KIND_NAME[kind] ?? kind}: ${summary}.`, 'diplo', [a, b], involvesPlayer);
+  // (what third countries think of a deal between two others is background, not news: it buried the war)
+  if (involvesPlayer) logEvent(s, `${s.countries[a].name}–${s.countries[b].name} ${KIND_NAME[kind] ?? kind}: ${summary}.`, 'diplo', [a, b], involvesPlayer);
 }
 
 // ------------------------------------------------------------------ counter-blocs

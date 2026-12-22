@@ -13,6 +13,8 @@ export interface BattleReport {
   name: string; war: number; prov: number;
   attacker: number; defender: number;
   atkTroops: number; defTroops: number; odds: number;
+  /** how many of the defenders are allied troops, and the armies attacking together with this one */
+  aid: number; with: number[];
   progress: number; etaWeeks: number | null; trend: 'advancing' | 'stalled' | 'pushed back';
   lossesAtk: number; lossesDef: number;
   mods: BattleMod[];
@@ -58,15 +60,17 @@ export function battleReport(s: GameState, geo: Geo, warId: number, prov: number
   if (gd) add(`General ${gd.name} (${gtrait(gd.trait).title})`, defenceBonus(gd), 'defender');
   const gen = (g: typeof ga) => g && { name: g.name, stars: stars(g), trait: gtrait(g.trait).title, icon: gtrait(g.trait).icon, wins: g.wins };
   const rate = fr.rate ?? 0;
+  const all = w.fronts.filter((f) => f.prov === prov);
+  const joint = { atk: all.reduce((t, f) => t + (f.atk ?? 0), 0), allies: all.filter((f) => f !== fr && (f.atk ?? 0) > 0).sort((x, y) => (y.atk ?? 0) - (x.atk ?? 0)).map((f) => f.by) };
   const mySide = w.attackers.includes(s.player) ? w.attackers : w.defenders.includes(s.player) ? w.defenders : null;
   const progress = Math.max(0, Math.min(1, fr.progress));
   return {
     name: `Battle of ${gp.name || D.name}`, war: warId, prov,
     attacker: by, defender: defId,
-    atkTroops: fr.atk ?? 0, defTroops: fr.def ?? 0, odds: (fr.atk ?? 0) / Math.max(1, fr.def ?? 0),
+    atkTroops: joint.atk, defTroops: fr.def ?? 0, odds: joint.atk / Math.max(1, fr.def ?? 0), aid: fr.aid ?? 0, with: joint.allies,
     progress, etaWeeks: rate > 0.0005 ? Math.ceil((1 - progress) / rate) : null,
     trend: rate > 0.0005 ? 'advancing' : rate < -0.0005 ? 'pushed back' : 'stalled',
-    lossesAtk: fr.la ?? 0, lossesDef: fr.ld ?? 0,
+    lossesAtk: all.reduce((t, f) => t + (f.la ?? 0), 0), lossesDef: fr.ld ?? 0,
     mods: mods_,
     supply: sup, pocket: !!fr.pocket, wsA: warSupport(A), wsD: warSupport(D), genA: gen(ga), genD: gen(gd),
     role: mySide === null ? 'observer' : mySide.includes(by) ? 'attacker' : mySide.includes(defId) ? 'defender' : 'observer',

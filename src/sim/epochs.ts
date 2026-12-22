@@ -16,14 +16,15 @@
  * recognisably different and after a few centuries it is unrecognisable. A breakaway that its parent will not
  * accept is fought over as a war of independence. The player decides about their own country (see events9.ts).
  */
-import type { Country, CountryId, GameState, Military } from './types';
+import type { Country, CountryId, GameState, Military, War } from './types';
 import type { Geo } from './geo';
 import { hash01, nextRand } from './rng';
 import { clamp, keyOf } from './util';
 import { logEvent } from './log';
 import { chronicle } from './chronicle';
 import { transferProvince, declareWar } from './war';
-import { addRelation, getRelation, hasAlliance, isAtWar, touchTreaties } from './relations';
+import { onEnterWar } from './warsupport';
+import { addRelation, getRelation, ensureTreaty, hasAlliance, isAtWar, touchTreaties } from './relations';
 import { neighborsOf } from './diplomacy';
 import { strength } from './military';
 import { crownLeader } from './leaders';
@@ -296,6 +297,32 @@ function makeNation(s: GameState, geo: Geo, P: Country, provs: number[], share: 
   X.goal = choosePlan(s, geo, X);
   s.stats[`founded:${id}`] = s.tick;
   return X;
+}
+
+/**
+ * An ally has driven the enemy out of the home of a government in exile (alliedwar.ts): the country is back, on all of
+ * its land that friends hold, allied to those who fought for it, and in the war again.
+ */
+export function restoreFromExile(s: GameState, geo: Geo, w: War, by: number, k: number): boolean {
+  const W = s.countries[by], old = s.countries[k];
+  const provs = W.provinces.filter((p) => s.core[p] === k && p !== W.capital);
+  if (old.alive || !provs.length || provs.length >= W.provinces.length) return false;
+  const gov = old.gov, ai = old.ai, orient = old.orient, share = weightOf(geo, provs) / Math.max(1e-9, weightOf(geo, W.provinces));
+  const X = makeNation(s, geo, W, provs, share, k);
+  X.gov = gov; X.ai = ai; if (orient !== undefined) X.orient = orient;
+  delete s.stats[`exile:${k}`];
+  delete s.stats[`fallen:${k}`];
+  X.origin = { tick: s.tick, from: by, how: 'revival' };
+  const side = w.attackers.includes(by) ? w.attackers : w.defenders;
+  // land of its own that other friends freed first comes home too
+  for (const f of side) for (const p of [...s.countries[f].provinces]) if (s.core[p] === k && s.countries[f].provinces.length > 1 && f !== k) transferProvince(s, geo, p, k, true);
+  for (const f of side) if (f === by || hasAlliance(s, f, by)) ensureTreaty(s, f, k).alliance = true;
+  touchTreaties(s);
+  if (!side.includes(k)) side.push(k);
+  w.startProvs[k] ??= X.provinces.length;
+  onEnterWar(s, X, 'defender');
+  chronicle(s, 'revived', `${X.name} was freed by ${W.name}, and its government came home from exile.`, [k, by]);
+  return true;
 }
 
 // ------------------------------------------------------------------ unions

@@ -31,10 +31,13 @@ import { peopleW } from './economy';
 import { airPower, landPower, navalPower, strength } from './military';
 import type { ArmyOrder, CountryId, Country, GameState, LogKind, ProvId, War } from './types';
 
-import { logEvent } from './log';
+import { inText, logEvent, logJoint, namesOf, upperFirst } from './log';
+import { carried, helpersOf, holdsBack, rightfulOwner, Spread, stepHelp } from './alliedwar';
+import { captureText, freedText, men, span } from './warwords';
+import { restoreFromExile } from './epochs';
 import { fortBonus, transferBuildings } from './buildings';
 import { addGrudge } from './leaders';
-import { fmtCas, isBigNews, MILESTONES } from './drama';
+import { isBigNews, MILESTONES } from './drama';
 import { bumpSupply, isPocket, landSupply, neighbours, supplyNet, supplyReach } from './supply';
 import { opsOf } from './specops';
 import { armiesActive, armyStrikes, holdBonus } from './armies';
@@ -138,9 +141,13 @@ function eliminateCountry(s: GameState, c: Country, by: CountryId, quiet = false
   // a fallen nation keeps its name and colours for the history books, not its charts (saves stay small over centuries)
   c.hist = { gdp: [], gdppc: [], debt: [], mil: [], stab: [], infl: [], unemp: [], pop: [], trade: [] };
   delete c.generals;
+  // while its friends fight on, its government does too, from abroad: freed land brings the country back (alliedwar.ts)
+  const ex = c.isPlayer ? undefined : s.wars.find((w) => warSideOf(w, c.id) >= 0 && warSideOf(w, by) === 1 - warSideOf(w, c.id) && (warSideOf(w, c.id) === 0 ? w.attackers : w.defenders).some((x) => x !== c.id && s.countries[x].alive));
+  if (ex) s.stats[`exile:${c.id}`] = ex.id * 2 + warSideOf(ex, c.id);
   if (!quiet) {
     s.stats[`conq:${by}`] = (s.stats[`conq:${by}`] ?? 0) + 1;
-    logEvent(s, `${c.name} has been wiped off the map: annexed by ${s.countries[by].name}.`, 'territory', [c.id, by], true, { big: true, prov: s.countries[by].capital });
+    const host = ex && (warSideOf(ex, c.id) === 0 ? ex.attackers : ex.defenders).filter((x) => x !== c.id && s.countries[x].alive).sort((x, y) => getRelation(s, y, c.id) - getRelation(s, x, c.id))[0];
+    logEvent(s, `${c.name} has been wiped off the map: annexed by ${s.countries[by].name}.${host !== undefined ? ` Its government escapes to ${inText(s, host)} and swears to return.` : ''}`, 'territory', [c.id, by], true, { big: true, prov: s.countries[by].capital });
     chronicle(s, 'fell', `${c.name} was conquered by ${s.countries[by].name}.`, [c.id, by]);
   }
   for (const w of [...s.wars]) {
@@ -170,6 +177,8 @@ function eliminateCountry(s: GameState, c: Country, by: CountryId, quiet = false
 }
 
 export function endWar(s: GameState, w: War) {
+  // a government in exile lives as long as the war that could bring it home
+  for (const k of Object.keys(w.startProvs)) if (s.stats[`exile:${k}`] !== undefined && Math.floor(s.stats[`exile:${k}`] / 2) === w.id) delete s.stats[`exile:${k}`];
   s.wars = s.wars.filter((x) => x.id !== w.id);
 }
 
@@ -233,7 +242,8 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
 
   // alliance calls
   if (s.settings.defensiveAlliances) {
-    for (const x of new Set([...alliesOf(s, d), ...guarantorsOf(s, d)])) {
+    // the strongest decide first: the small ones look at whether the big ones are coming
+    for (const x of [...new Set([...alliesOf(s, d), ...guarantorsOf(s, d)])].sort((p, q) => strength(s.countries[q]) - strength(s.countries[p]) || p - q)) {
       if (x === a || hasAlliance(s, x, a)) continue;
       const X = s.countries[x];
       if (x === s.player) {
@@ -241,17 +251,17 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
         s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: d, aggressor: a, war: war.id } });
         continue;
       }
-      if (joinsDefense(s, x, d, a)) {
+      if (joinsDefense(s, x, d, a, war)) {
         war.defenders.push(x);
         war.startProvs[x] = X.provinces.length;
         onEnterWar(s, X, 'ally');
         addRec(s, x, 'loyal', 0.6);
         addRelation(s, x, a, -25);
-        logEvent(s, `${X.name} honours its alliance and joins the war on ${D.name}'s side.`, 'war', [x, d], x === s.player || d === s.player);
+        logJoint(s, `join:${war.id}`, x, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'stand by their ally and join' : 'stands by its ally and joins'} the war on ${inText(s, d)}'s side.`, 'war', [d, a], d === s.player || a === s.player);
       } else {
         X.reputation = Math.max(0, X.reputation - 4);
         addRec(s, x, 'betray', 0.5);
-        logEvent(s, `${X.name} declined to defend its ally ${D.name}.`, 'diplo', [x, d]);
+        logJoint(s, `out:${war.id}`, x, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'break their' : 'breaks its'} word to ${inText(s, d)}: allies on paper, but no soldiers.`, 'diplo', [d], d === s.player);
       }
     }
     for (const x of alliesOf(s, a)) {
@@ -261,7 +271,7 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
         war.attackers.push(x);
         war.startProvs[x] = X.provinces.length;
         onEnterWar(s, X, 'ally');
-        logEvent(s, `${X.name} joins ${A.name}'s war against ${D.name}.`, 'war', [x, a, d]);
+        logJoint(s, `joinA:${war.id}`, x, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'join' : 'joins'} the war on ${inText(s, a)}'s side.`, 'war', [a, d], d === s.player || a === s.player);
       }
     }
   }
@@ -271,7 +281,7 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
     for (const x of coal.members) {
       if (x === d || war.defenders.includes(x) || !s.countries[x]?.alive || hasAlliance(s, x, a)) continue;
       if (x === s.player) { s.scheduled.push({ tick: s.tick, id: 'ally_attacked', data: { ally: d, aggressor: a, war: war.id } }); continue; }
-      if (nextRand(s) < 0.7) { war.defenders.push(x); war.startProvs[x] = s.countries[x].provinces.length; onEnterWar(s, s.countries[x], 'ally'); logEvent(s, `${s.countries[x].name} honours the coalition and joins the war against ${A.name}.`, 'war', [x, a, d], true); }
+      if (nextRand(s) < 0.7) { war.defenders.push(x); war.startProvs[x] = s.countries[x].provinces.length; onEnterWar(s, s.countries[x], 'ally'); logJoint(s, `coal:${war.id}`, x, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'keep their' : 'keeps its'} promise to the coalition and ${ids.length > 1 ? 'join' : 'joins'} the war against ${inText(s, a)}.`, 'war', [a, d], true); }
     }
   }
   if (d === s.player) cable(s, a, 'war_on_you'); else if (a === s.player) cable(s, d, 'you_declared');
@@ -283,11 +293,16 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
 }
 
 /** Would ally x join the defence of d against aggressor a? */
-function joinsDefense(s: GameState, x: CountryId, d: CountryId, a: CountryId): boolean {
+function joinsDefense(s: GameState, x: CountryId, d: CountryId, a: CountryId, w: War): boolean {
   const X = s.countries[x], A = s.countries[a];
   let p = 0.55 + 0.003 * getRelation(s, x, d) + (getRelation(s, x, a) < -20 ? 0.15 : 0) - 0.25 * X.ai.caution;
-  if (strength(A) > 3 * strength(X) + strength(s.countries[d])) p -= 0.3;
-  if (A.mil.nuclear && !X.mil.nuclear) p -= 0.15;
+  // a pact of many (they share three or more allies) is a promise to all of them, not a deal between two
+  const xs = new Set(alliesOf(s, x));
+  if (alliesOf(s, d).filter((k) => xs.has(k)).length >= 3) p += 0.3;
+  // fear of the attacker counts everyone who is already coming (it used to weigh each ally alone against it, so the
+  // members of an alliance far stronger than the attacker stayed at home one by one)
+  if (strength(A) > 3 * strength(X) + w.defenders.reduce((t, k) => t + strength(s.countries[k]), 0)) p -= 0.3;
+  if (A.mil.nuclear && !X.mil.nuclear) p -= w.defenders.some((k) => s.countries[k].mil.nuclear) ? 0.05 : 0.15;
   if (X.eco.stability < 30) p -= 0.2;
   if (warsOf(s, x).length >= 2) p -= 0.3;
   return nextRand(s) < clamp(p, 0.05, 0.97);
@@ -360,6 +375,7 @@ export function evaluatePeace(s: GameState, geo: Geo, a: CountryId, b: CountryId
   will += 0.7 * (0.5 - ws);
   if (ws < 0.35) reasons.push(`War support only ${(ws * 100).toFixed(0)}%`); else if (ws > 0.7) reasons.push(`War support ${(ws * 100).toFixed(0)}%: the public wants victory`);
   will -= 0.25 * B.ai.aggression;
+  if (s.stats[`stop:${w.id}`] !== undefined && (t.kind === 'restore' || t.kind === 'status_quo')) { will += 0.3; reasons.push('The front has settled: neither side can win more without a nuclear war'); }
   const rl = peacePressure(s, w, b);
   if (rl > 0) { will += rl; reasons.push('Red lines drawn against them: they fear a wider war'); }
   const gainsB = (w.gained[b] ?? 0);
@@ -374,6 +390,8 @@ export function evaluatePeace(s: GameState, geo: Geo, a: CountryId, b: CountryId
     case 'surrender': required = 1.9; break;
   }
   if (t.kind !== 'concede') for (const x of t.extras ?? []) { required += extraCost(s, x, b); reasons.push(`${PEACE_EXTRAS[x].label}: +${Math.round(extraCost(s, x, b) * 100)} needed`); }
+  // with strong friends still fighting for it, a country does not sign its land away (alliedwar.ts)
+  if (t.kind !== 'concede' && t.kind !== 'restore' && carried(s, w, b) && s.countries[b].provinces.length < (w.startProvs[b] ?? 0)) { required += 3; reasons.push('Their allies are strong and still fighting: they expect to get their land back'); }
   const res = w.resolve?.[b] ?? 0;
   if (res && t.kind !== 'concede') { required += res; reasons.push('A war for their survival: they hold out'); }
   if (b === s.player) required = Infinity;
@@ -387,9 +405,11 @@ export function makePeace(s: GameState, geo: Geo, a: CountryId, b: CountryId, t:
   const A = s.countries[a], B = s.countries[b];
   if (a === s.player || b === s.player) cable(s, a === s.player ? b : a, 'peace');
   if (t.kind === 'restore') {
-    for (const p of [...A.provinces, ...B.provinces]) {
+    // between the two leaders it binds everyone who fights beside them: an ally does not keep a town it took on the way
+    const both = [w.attackers[0], w.defenders[0]].every((x) => x === a || x === b);
+    for (const x of both ? [...w.attackers, ...w.defenders] : [a, b]) for (const p of [...s.countries[x].provinces]) {
       const core = s.core[p];
-      if (s.owner[p] !== core && s.countries[core].alive && (warSideOf(w, core) >= 0) && (s.owner[p] === a || s.owner[p] === b)) transferProvince(s, geo, p, core);
+      if (core !== x && s.owner[p] === x && s.countries[core]?.alive && warSideOf(w, core) >= 0 && s.countries[x].provinces.length > 1) transferProvince(s, geo, p, core);
     }
   }
   const scoreA = warScore(s, w, a);
@@ -412,8 +432,13 @@ export function makePeace(s: GameState, geo: Geo, a: CountryId, b: CountryId, t:
   }
   if (t.extras?.length && t.kind !== 'concede') applyExtras(s, a, b, t.extras);
   if (tp && tp.provs.length && tp.to === s.player) s.stats.warWins = (s.stats.warWins ?? 0) + 1;
-  const lbl = ({ status_quo: 'ceasefire on current lines', restore: 'a return to pre-war borders', demand: 'territorial concessions', concede: 'concessions by the sender', surrender: 'total surrender' } as const)[t.kind];
-  logEvent(s, `${A.name} and ${B.name} signed peace (${lbl}).`, 'peace', [a, b], a === s.player || b === s.player);
+  const gave = tp && moved ? `${upperFirst(inText(s, tp.from))} gives up ${moved} region${moved > 1 ? 's' : ''} to ${inText(s, tp.to)}.` : '';
+  const how = t.kind === 'status_quo' ? 'The guns stop, and each keeps what it holds.' : t.kind === 'restore' ? 'Every occupied town goes back to its owner.' : t.kind === 'surrender' ? `${upperFirst(inText(s, b))} surrenders.` : gave;
+  const heads = [w.attackers[0], w.defenders[0]], mineP = a === s.player || b === s.player;
+  // (one ally going home is a line in the war's story, told together with the others; the end of the war is the news)
+  const goes = heads.includes(a) && heads.includes(b) ? -1 : heads.includes(a) ? b : heads.includes(b) ? a : -1;
+  if (goes >= 0 && !mineP) logJoint(s, `leave:${w.id}`, goes, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'leave' : 'leaves'} the ${w.name} and ${ids.length > 1 ? 'make' : 'makes'} peace.${ids.length === 1 && gave ? ` ${gave}` : ''}`, 'peace', [goes === a ? b : a], heads.includes(s.player) || w.attackers.includes(s.player) || w.defenders.includes(s.player));
+  else logEvent(s, `${upperFirst(inText(s, a))} and ${inText(s, b)} ${heads.includes(a) || heads.includes(b) ? 'sign peace' : `make peace, and both leave the ${w.name}`}. ${how}`.trim(), 'peace', [a, b], mineP);
   if (a === s.player || b === s.player) voicesOn(s, 'peace', a === s.player ? b : a);
   // who leaves the war: a peace between the two leaders ends it for everyone; otherwise a separate peace takes out only
   // the signers who do not lead their side (it used to take out both, so an ally's separate peace with the main
@@ -438,6 +463,11 @@ export function makePeace(s: GameState, geo: Geo, a: CountryId, b: CountryId, t:
 export function forcePeaceAll(s: GameState, geo: Geo, c: CountryId, why = 'a new government') {
   for (const w of [...warsOf(s, c)]) {
     const side = warSideOf(w, c);
+    // an occupied country whose friends are winning its war for it does not surrender because its cabinet fell
+    if (c !== s.player && carried(s, w, c) && s.countries[c].provinces.length < (w.startProvs[c] ?? 0)) {
+      logEvent(s, `${upperFirst(inText(s, c))} has a new government (${why}), and it swears to fight on beside its allies.`, 'war', [c]);
+      continue;
+    }
     for (const e of [...(side === 0 ? w.defenders : w.attackers)]) {
       if (!warBetween(s, c, e)) continue;
       if (e === s.player && c !== s.player) {
@@ -558,7 +588,9 @@ export function stepWars(s: GameState, geo: Geo) {
     // --- 1. choose targets
     const strikes = new Map<ProvId, Strike[]>();
     for (let si = 0; si < 2; si++) {
-      for (const cid of sides[si]) {
+      // allies plan together, the biggest army first: the next one helps where it is needed or opens a sector of its own
+      const spread = new Spread(s, w), many = sides[si].length > 1;
+      for (const cid of many ? [...sides[si]].sort((x, y) => s.countries[y].mil.troops - s.countries[x].mil.troops || x - y) : sides[si]) {
         const c = s.countries[cid];
         if (!c.alive || c.mil.troops < 10) continue;
         const cands = attackCandidates(s, geo, c, w);
@@ -571,6 +603,7 @@ export function stepWars(s: GameState, geo: Geo) {
           for (const st of armyStrikes(s, geo, c, cands, off, (p) => scoreMap.get(p) ?? 0)) {
             const list = strikes.get(st.prov) ?? [];
             const same = list.find((x) => x.c === c && x.order === st.army.order);
+            if (many) spread.add(st.prov, st.share);
             if (same) same.share += st.share; else list.push({ c, supply: st.supply, amphibious: st.amphibious, share: st.share, from: st.from, order: st.army.order });
             strikes.set(st.prov, list);
             const g = c.generals?.find((x) => x.id === st.army.general && x.status === 'active');
@@ -595,7 +628,7 @@ export function stepWars(s: GameState, geo: Geo) {
           const gar = w.gar ?? {};
           // hopeless attacks are not made at all: a front that has gone nowhere for eight weeks while outmatched, or an
           // attack at the end of a supply line that barely reaches (the army stays on the defensive instead of bleeding)
-          const viable = cands.filter((x) => { const f = mine.get(x.prov); return x.supply >= 0.2 && !(f && (f.stall ?? 0) >= 8 && (f.r ?? 1) < 0.7); }); // (0.7: about where an attack stops gaining ground)
+          const viable = cands.filter((x) => { const f = mine.get(x.prov); return x.supply >= 0.2 && (c.isPlayer || !holdsBack(s, w, x.prov)) && !(f && (f.stall ?? 0) >= 8 && (f.r ?? 1) < 0.7); }); // (0.7: about where an attack stops gaining ground)
           chosen = viable.map((x) => {
             const f = mine.get(x.prov), stuck = (f?.stall ?? 0) >= 6;
             const thin = 1 / (1 + 2.5 * (gar[`${s.owner[x.prov]}:${x.prov}`] ?? 0));
@@ -603,12 +636,13 @@ export function stepWars(s: GameState, geo: Geo) {
             // an offensive under way is finished before a new one is opened: the closer it is to taking the region, the
             // stronger the pull (looking for thin sectors only applies to opening a new front; applied to fronts under
             // way it made a one-target army alternate between two of them, each losing what the other gained)
-            return { ...x, score: x.score * (stuck ? 0.12 : 1) * (x.supply < 0.3 ? 0.3 : 1) * (f ? 1 : 0.6 + 0.4 * thin) + (f && !stuck ? 1.2 + 4 * f.progress : 0) + (c.isPlayer && c.mil.focus.includes(x.prov) ? 2 : 0) };
+            return { ...x, score: x.score * (many ? spread.factor(x.prov) * (rightfulOwner(s, w, cid, x.prov) ? 2 : 1) : 1) * (stuck ? 0.12 : 1) * (x.supply < 0.3 ? 0.3 : 1) * (f ? 1 : 0.6 + 0.4 * thin) + (f && !stuck ? 1.2 + 4 * f.progress : 0) + (c.isPlayer && c.mil.focus.includes(x.prov) ? 2 : 0) };
           }).sort((a, b) => b.score - a.score).slice(0, nTargets);
         }
         for (const ch of chosen) {
           const list = strikes.get(ch.prov) ?? [];
           list.push({ c, supply: ch.supply, amphibious: ch.amphibious, share: off / chosen.length, from: ch.from });
+          if (many) spread.add(ch.prov, off / chosen.length);
           strikes.set(ch.prov, list);
           if (!w.fronts.some((f) => f.prov === ch.prov && f.by === cid)) w.fronts.push({ prov: ch.prov, by: cid, progress: 0, amphibious: ch.amphibious });
         }
@@ -673,6 +707,13 @@ export function stepWars(s: GameState, geo: Geo) {
     // reserves drift away from sectors no longer under attack
     for (const k of Object.keys(gar)) if (!seen.has(k)) { const [o, q] = k.split(':').map(Number); const v = gar[k] * 0.6; if (v < 0.01 || s.owner[q] !== o) delete gar[k]; else gar[k] = Math.round(v * 1000) / 1000; }
 
+    // --- 2b. allies send troops to hold each other's ground (they arrive over weeks)
+    {
+      const attacked = new Map<CountryId, number>();
+      for (const [p, list] of strikes) attacked.set(s.owner[p], (attacked.get(s.owner[p]) ?? 0) + list.reduce((t, st) => t + st.share, 0));
+      stepHelp(s, geo, w, attacked);
+    }
+
     // --- 3. resolve each battle
     for (const [p, list0] of strikes) {
       const list = list0.filter((st) => st.c.alive && warSideOf(w, st.c.id) >= 0);
@@ -688,7 +729,13 @@ export function stepWars(s: GameState, geo: Geo) {
       const terrain = geo.provinces[p].terrain;
       const fort = 1.15 + 0.2 * (E.eco.infra / 100) + (p === E.capital ? 0.8 : 0);
       const pocket = isPocket(s, geo, p);
-      const Pd = Math.max(1, landPower(E.mil, defTroops) * fort * fortBonus(s, p) * (1 + 0.9 * terrain) * competence(s, E) * mods(E).def * morale(E) * (pocket ? 0.55 : 1) * defenceBonus(homeCommander(E)) * (E.isPlayer ? holdBonus(s, geo, p) * opDefenceMult(s, p) : 1) * campDef(s, E) * charDef(E));
+      // the allies standing in the line with them: spread over the attacked regions like the defender's own reserves,
+      // behind the same walls and hills, a little less effective for fighting under several flags (none reach a pocket)
+      const posted = pocket ? 0 : garShare.get(p) ?? defW(p, e) / sumDef;
+      const helpers = helpersOf(w, e).map(({ f, n }) => ({ c: s.countries[f], n: Math.min(n * posted, s.countries[f].mil.troops) })).filter((h) => h.n >= 1);
+      const aid = helpers.reduce((t, h) => t + h.n, 0);
+      const ground = fort * fortBonus(s, p) * (1 + 0.9 * terrain) * (pocket ? 0.55 : 1);
+      const Pd = Math.max(1, helpers.reduce((t, h) => t + 0.9 * landPower(h.c.mil, h.n) * competence(s, h.c) * mods(h.c).def * morale(h.c), 0) * ground + landPower(E.mil, defTroops) * ground * competence(s, E) * mods(E).def * morale(E) * defenceBonus(homeCommander(E)) * (E.isPlayer ? holdBonus(s, geo, p) * opDefenceMult(s, p) : 1) * campDef(s, E) * charDef(E));
       let Pa = 0;
       const contrib: { st: Strike; pa: number; air: number }[] = [];
       for (const st of list) {
@@ -720,10 +767,13 @@ export function stepWars(s: GameState, geo: Geo) {
       const delta = (raw > 0 ? Math.min(raw * tempo, (pocket ? 0.1 : 0.065) * tempo * rush) * nuclearBrake * redLine : raw) * (raw > 0 ? amph : 1);
       // casualties
       const defShare = defTroops;
+      const onLine = defTroops + aid;
       const gunner = contrib.some((x) => generalAt(x.st.c, p)?.trait === 'artillery');
       const defLossFrac = 0.0065 * Math.pow(clamp(ratio, 0.3, 3), 0.5) * (1 + 0.2 * Math.max(0, contrib[0].air)) * (gunner ? 1.15 : 1);
       const defLoss = Math.min(E.mil.troops * 0.5, defShare * defLossFrac);
       applyLosses(s, E, defLoss, w, 0.7);
+      for (const h of helpers) applyLosses(s, h.c, Math.min(h.c.mil.troops * 0.5, h.n * defLossFrac), w, 1);
+      const lineLoss = defLoss + aid * defLossFrac;
       const atkLossBy = new Map<CountryId, number>();
       for (const { st, pa } of contrib) {
         const frac = pa / Pa;
@@ -734,19 +784,26 @@ export function stepWars(s: GameState, geo: Geo) {
         atkLossBy.set(st.c.id, al);
         void frac;
       }
-      for (const f of w.fronts) if (f.prov === p) { f.ld = (f.ld ?? 0) + defLoss; f.la = (f.la ?? 0) + (atkLossBy.get(f.by) ?? 0); }
+      for (const f of w.fronts) if (f.prov === p) { f.ld = (f.ld ?? 0) + lineLoss; f.la = (f.la ?? 0) + (atkLossBy.get(f.by) ?? 0); }
       E.eco.damage = Math.min(1, E.eco.damage + 0.0025 * (imp(p, e) / sumImp) * Math.min(2, ratio));
+      // one battle, one advance: allies attacking together share the ground they gain (each used to keep a tally of its
+      // own, multiplied by the number of allies, so twenty small armies made the biggest one twenty times faster)
+      const ground0 = Math.max(0, ...w.fronts.filter((f) => f.prov === p && contrib.some((x) => x.st.c.id === f.by)).map((f) => f.progress));
+      const joint = new Set(contrib.map((x) => x.st.c.id)).size > 1;
+      const inc = delta * (joint ? 1.1 : 1) * (contrib.every((x) => x.st.order === 'raid') && delta > 0 ? 0.6 : 1);
       for (const { st } of contrib) {
         let front = w.fronts.find((f) => f.prov === p && f.by === st.c.id);
-        if (front) { front.atk = Math.round(st.share); front.def = Math.round(defTroops); front.sup = Math.round(st.supply * 100) / 100; front.from = st.from; front.pocket = pocket; front.r = Math.round(ratio * 100) / 100; }
+        if (front) { front.atk = Math.round(st.share); front.def = Math.round(onLine); if (aid >= 1) front.aid = Math.round(aid); else delete front.aid; front.sup = Math.round(st.supply * 100) / 100; front.from = st.from; front.pocket = pocket; front.r = Math.round(ratio * 100) / 100; }
         if (!front) { front = { prov: p, by: st.c.id, progress: 0, amphibious: st.amphibious }; w.fronts.push(front); }
-        const inc = delta * (contrib.length > 1 ? 1.1 : 1) * ((contrib.find((x) => x.st === st)!.pa) / Pa) * contrib.length * (st.order === 'raid' && delta > 0 ? 0.6 : 1);
         front.rate = front.rate === undefined ? inc : front.rate * 0.7 + inc * 0.3;
         front.stall = delta < 0.004 ? (front.stall ?? 0) + 1 : 0; // (the battle's progress: a small ally in a joint push is not stuck)
-        front.progress = clamp(front.progress + inc, 0, 1.2);
+        front.t0 ??= s.tick;
+        front.progress = clamp(ground0 + inc, 0, 1.2);
         if (front.progress >= 0.2) front.worn = (front.worn ?? 0) + 1;
       }
-      const best = w.fronts.filter((f) => f.prov === p).sort((a, b) => b.progress - a.progress)[0];
+      // the army that did most of the fighting takes the town
+      const pull = (c: CountryId) => contrib.reduce((t, x) => t + (x.st.c.id === c ? x.pa : 0), 0);
+      const best = w.fronts.filter((f) => f.prov === p).sort((a, b) => b.progress - a.progress || pull(b.by) - pull(a.by))[0];
       {
         // commanders gain experience (and risk their lives) in every week of fighting
         const intensity = Math.min(1, (defTroops + contrib.reduce((t2, x) => t2 + x.st.share, 0)) / 60000 + 0.2);
@@ -754,7 +811,7 @@ export function stepWars(s: GameState, geo: Geo) {
         const taken = !!best && best.progress >= 1;
         for (const { st } of contrib) generalAfterBattle(s, st.c, p, taken && best.by === st.c.id, intensity, place);
       }
-      if (best && best.progress >= 1 && E.provinces.length === 1 && !E.isPlayer && !s.countries[best.by].isPlayer && hash01('spare', e, s.tick, s.settings.seed) < 0.8) {
+      if (best && best.progress >= 1 && E.provinces.length === 1 && !E.isPlayer && !s.countries[best.by].isPlayer && !carried(s, w, e) && hash01('spare', e, s.tick, s.settings.seed) < 0.8) {
         // the conqueror stops short of swallowing the last region: a rump state survives, and the world sees a ceasefire
         const winner = best.by;
         logEvent(s, `${s.countries[winner].name} halts its offensive and agrees a ceasefire, leaving ${E.name} a rump state.`, 'peace', [winner, e], false);
@@ -765,9 +822,15 @@ export function stepWars(s: GameState, geo: Geo) {
       if (best && best.progress >= 1) {
         const winner = best.by;
         const wasCapital = p === E.capital;
-        const f = transferProvince(s, geo, p, winner);
+        // a friend's town is freed, not conquered: it goes back to its owner
+        const home = rightfulOwner(s, w, winner, p);
+        // (named with it: only those who carried a real part of the fight, the biggest first)
+        const partners = [...new Set(contrib.map((x) => x.st.c.id))].filter((x) => x !== winner && pull(x) > 0.12 * Pa).sort((x, y) => pull(y) - pull(x));
+        const f = transferProvince(s, geo, p, home && !home.exile ? home.to : winner);
+        if (home?.exile) restoreFromExile(s, geo, w, winner, home.to);
+        const freed = !!home && s.owner[p] === home.to;
         // the world comments on the player's conquests and losses (capitals at once, otherwise now and then)
-        if (winner === s.player) voicesOn(s, wasCapital ? 'capital' : 'conquest', e);
+        if (winner === s.player) { if (!freed) voicesOn(s, wasCapital ? 'capital' : 'conquest', e); }
         else if (e === s.player && (wasCapital || (w.taken?.[winner] ?? 0) % 5 === 4)) voicesOn(s, 'besieged', winner);
         // a breakthrough: the line behind it is broken, and the next regions are already half-open
         for (const q of geo.adj[p]) {
@@ -779,22 +842,37 @@ export function stepWars(s: GameState, geo: Geo) {
         (w.taken ??= {})[winner] = (w.taken[winner] ?? 0) + 1;
         w.lost[e] = (w.lost[e] ?? 0) + f;
         const W = s.countries[winner];
-        const name = geo.provinces[p].name || `a region of ${s.countries[s.core[p]].name}`;
         E.mil.exhaustion = Math.min(1, E.mil.exhaustion + 0.1 * f * 6);
         bumpSupport(W, 0.006 + 0.08 * Math.min(0.5, f));
         bumpSupport(E, -(0.004 + 0.12 * Math.min(0.5, f)));
-        addGrudge(s, e, winner, 'seized its land', 6);
-        if (w.attackers.includes(winner)) addRec(s, winner, 'conquest', 0.25);
+        if (freed) {
+          // the owner has that land again: it no longer counts as lost, and it remembers who did it
+          const O = s.countries[home!.to];
+          w.lost[O.id] = Math.max(0, (w.lost[O.id] ?? 0) - 1 / Math.max(1, w.startProvs[O.id] ?? O.provinces.length));
+          addRelation(s, O.id, winner, winner === s.player ? 6 : 3);
+        } else addGrudge(s, e, winner, 'seized its land', 6);
+        if (!freed && w.attackers.includes(winner)) addRec(s, winner, 'conquest', 0.25);
         const la = best.la ?? 0, ld = best.ld ?? 0;
         const big = p === E.capital || isBigNews(s, winner, e);
         const gw = generalAt(W, p);
-        if (w.attackers.includes(winner)) addAggression(s, winner, 2.5);
-        logEvent(s, `Battle of ${name}: ${W.name}${gw ? ` (General ${gw.name})` : ''} captured it from ${E.name}${la + ld > 2000 ? ` after fighting that cost ${fmtCas(la)} attackers and ${fmtCas(ld)} defenders` : ''}.`, 'territory', [winner, e], winner === s.player || e === s.player || big, big && p !== E.capital ? { big: true, prov: p } : { prov: p });
+        if (!freed && w.attackers.includes(winner)) addAggression(s, winner, 2.5);
+        const cap = { w, p, winner, loser: e, with: partners, la, ld, weeks: s.tick - (best.t0 ?? s.tick), general: gw?.name, first: Object.values(w.taken).reduce((x, y) => x + y, 0) === 1, road: s.stats[`road:${w.id}:${e}`] === undefined };
+        if (!freed && neighbours(geo)[p].includes(E.capital)) s.stats[`road:${w.id}:${e}`] = s.tick;
+        if (freed) logEvent(s, freedText(s, geo, cap, home!.to, home!.exile), 'territory', [winner, home!.to, e], winner === s.player || home!.to === s.player || e === s.player || home!.exile || big, { ...(big || home!.exile ? { big: true } : {}), prov: p, tag: 'freed' });
+        else logEvent(s, captureText(s, geo, cap), 'territory', [winner, e], winner === s.player || e === s.player || big, { ...(big && p !== E.capital ? { big: true } : {}), prov: p, tag: 'capture' });
         if (!s.wars.includes(w)) break; // the capture ended the war (the last region of the last enemy)
       }
     }
     if (!s.wars.includes(w)) continue;
     // --- 3b. drama: armies at the gates, casualty milestones
+    if (s.stats[`stop:${w.id}`] === undefined) {
+      const x = [w.attackers[0]].find((k) => s.countries[k].mil.nuclear && s.countries[k].provinces.some((p) => p !== s.countries[k].capital && s.core[p] === k && holdsBack(s, w, p)));
+      if (x !== undefined) {
+        s.stats[`stop:${w.id}`] = s.tick;
+        const d = w.defenders[0], mine = w.attackers.includes(s.player) || w.defenders.includes(s.player);
+        logEvent(s, `🛑 THE ALLIES STOP: they came to save ${inText(s, d)}, not to march on a nuclear power. The next move belongs to the diplomats.`, 'war', [d, x], mine, mine ? { big: true, prov: s.countries[d].capital } : undefined);
+      }
+    }
     for (const fr of w.fronts) {
       const E = s.countries[s.owner[fr.prov]];
       if (!fr.gates && E && fr.prov === E.capital && fr.progress > 0.55) {
@@ -812,7 +890,7 @@ export function stepWars(s: GameState, geo: Geo) {
         w.mile = m;
         const involved = [...w.attackers, ...w.defenders];
         const mine = involved.includes(s.player);
-        logEvent(s, `☠ The ${w.name} has now cost ${fmtCas(MILESTONES[m])} lives.`, 'danger', involved.slice(0, 3), mine || m >= 3, m >= 3 || (mine && m >= 2) ? { big: true, prov: s.countries[w.defenders[0]]?.capital } : undefined);
+        logEvent(s, `☠ The ${w.name} has killed or wounded ${men(MILESTONES[m])} soldiers in ${span(s.tick - w.start)}.`, 'danger', involved.slice(0, 3), mine || m >= 3, m >= 3 || (mine && m >= 2) ? { big: true, prov: s.countries[w.defenders[0]]?.capital } : undefined);
       }
     }
     // --- 4. unattended fronts decay

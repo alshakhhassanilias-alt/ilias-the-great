@@ -81,22 +81,25 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 | `npm run audit:ui` | After a build: plays three years on desktop, laptop and phone sizes, opens every tab, view switch, drawer and map mode; reports console errors, broken text, empty panels, sideways scrolling on the phone. |
 | `npm run e2e` | Browser smoke test of the main loop (after a build). |
 
-## 6. Where things stand (end of round 51)
+## 6. Where things stand (end of round 52)
 
-- 325 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
+- 331 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
   audit reports 0 errors in Legacy and Sandbox; the browser test and UI sweep pass.
 - **The owner judged the game up to round 50 harshly** ("boring", "no life", "surface level") and asked for a living
   world: a mix of Pax Historia and Hearts of Iron, simple to play but deep, with a real AI model paid for by their own
   AI subscription. It is for their own play. They dislike sugarcoating: give blunt numbers. The agreed plan:
   1 countries that act (**done, round 51**, with the AI layer and typed orders); 2 tension that builds and long memory
-  (stand-offs are in, long memory is not); 3 wars that spread (allies hold a front together: today only a region's owner
-  defends it, `war.ts` `defTroops`; the player draws the front, main attack and timing); 4 simple to play (one main
+  (stand-offs are in, long memory is not); 3 wars that spread (**allies done, round 52**: `alliedwar.ts`,
+  `warwords.ts`; still to do: the player draws the front, picks the main attack and the timing); 4 simple to play (one main
   screen, at most three things that need you); 5 feels real (leader art, no emoji icons, real-sounding news, about 50
   items a year that matter; it is 350-400 now).
 - **The live AI** works only on the hosted page (section 3). The mirror link and the file have no AI and use the
   built-in brains.
+- The owner asked to go **one step at a time, every detail done well**, instead of big rounds (after round 51).
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
+  - **52** Allies fight as one side (troops for each other, freed land goes home, exile, overseas supply, defenders stop
+    at a nuclear power's border), and the words of a war.
   - **51** Countries act on their own, stand-offs, typed orders, calls, jump ahead, the live AI layer, worn fronts.
   - **50** Last loose ends: pocket losses booked to the right war; defence industry cheapens weapons; AI industry
     growth paid for and paying off; operations' staff estimate recalibrated.

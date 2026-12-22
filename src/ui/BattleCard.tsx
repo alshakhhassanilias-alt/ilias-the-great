@@ -1,4 +1,6 @@
 import { store, useStore } from '../state/store';
+import { inText, namesOf } from '../sim/log';
+import { helpLevel, setHelpLevel } from '../sim/alliedwar';
 import { battleReport } from '../sim/battle';
 import { actAirstrike, actBuild, actCallAllies, toggleFocus } from '../sim/actions';
 import { fmtMoney, fmtNum } from './format';
@@ -15,6 +17,7 @@ export function BattleCard() {
   if (!s || !b) return null;
   const r = battleReport(s, store.geo, b.war, b.prov, b.by);
   if (!r) return null;
+  const w = s.wars.find((x) => x.id === r.war);
   const A = s.countries[r.attacker], D = s.countries[r.defender];
   const me = s.countries[s.player];
   const pct = Math.round(r.progress * 100);
@@ -25,14 +28,14 @@ export function BattleCard() {
       <div className="bc-kicker">⚔ Battle report</div>
       <h3>{r.name}</h3>
       <div className="bc-sides">
-        <div><span className="desk-only bc-em"><Emblem c={A} size={42} crest={false} /></span><i style={{ background: nationalColor(A) }} /><b>{A.name}</b><small>attacking · {fmtNum(r.atkTroops)} troops</small></div>
+        <div><span className="desk-only bc-em"><Emblem c={A} size={42} crest={false} /></span><i style={{ background: nationalColor(A) }} /><b>{A.name}</b><small>attacking · {fmtNum(r.atkTroops)} troops{r.with.length > 0 && <><br />with {namesOf(s, r.with, 2)}</>}</small></div>
         <div className="vs">vs</div>
-        <div><span className="desk-only bc-em"><Emblem c={D} size={42} crest={false} /></span><i style={{ background: nationalColor(D) }} /><b>{D.name}</b><small>defending · {fmtNum(r.defTroops)} troops</small></div>
+        <div><span className="desk-only bc-em"><Emblem c={D} size={42} crest={false} /></span><i style={{ background: nationalColor(D) }} /><b>{D.name}</b><small>defending · {fmtNum(r.defTroops)} troops{r.aid > 0 && <><br />{fmtNum(r.aid)} of them allies</>}</small></div>
       </div>
       {(r.genA || r.genD) && (
         <div className="bc-gens">
-          <div className="bc-gen">{r.genA && <span className="desk-only"><Portrait f={faceFor(A, r.genA.name, 'general')} size={44} /></span>}<span>{r.genA ? <><span className="gstars">{'★'.repeat(r.genA.stars)}</span> Gen. {r.genA.name}<small>{r.genA.icon} {r.genA.trait}{r.genA.wins ? ` · ${r.genA.wins} victories` : ''}</small></> : <small>no general</small>}</span></div>
-          <div className="bc-gen">{r.genD && <span className="desk-only"><Portrait f={faceFor(D, r.genD.name, 'general')} size={44} /></span>}<span>{r.genD ? <><span className="gstars">{'★'.repeat(r.genD.stars)}</span> Gen. {r.genD.name}<small>{r.genD.icon} {r.genD.trait}{r.genD.wins ? ` · ${r.genD.wins} victories` : ''}</small></> : <small>no general</small>}</span></div>
+          <div className="bc-gen">{r.genA && <span className="desk-only"><Portrait f={faceFor(A, r.genA.name, 'general')} size={44} /></span>}<span>{r.genA ? <><span className="gstars">{'★'.repeat(r.genA.stars)}</span> Gen. {r.genA.name}<small>{r.genA.icon} {r.genA.trait}{r.genA.wins ? ` · ${r.genA.wins} ${r.genA.wins === 1 ? 'victory' : 'victories'}` : ''}</small></> : <small>no general</small>}</span></div>
+          <div className="bc-gen">{r.genD && <span className="desk-only"><Portrait f={faceFor(D, r.genD.name, 'general')} size={44} /></span>}<span>{r.genD ? <><span className="gstars">{'★'.repeat(r.genD.stars)}</span> Gen. {r.genD.name}<small>{r.genD.icon} {r.genD.trait}{r.genD.wins ? ` · ${r.genD.wins} ${r.genD.wins === 1 ? 'victory' : 'victories'}` : ''}</small></> : <small>no general</small>}</span></div>
         </div>
       )}
       <div className="bc-forces" title="Share of troops committed to this battle">
@@ -60,7 +63,12 @@ export function BattleCard() {
           <button className="btn" onClick={() => store.act((g) => { if (!g.countries[g.player].mil.focus.includes(r.prov)) return toggleFocus(g, g.player, r.prov); return { ok: true, message: 'Already a priority target' }; })}>Make it a priority<small>generals send more troops here</small></button>
         </div>
       )}
-      {r.role === 'defender' && (
+      {r.role === 'defender' && r.defender !== s.player && w && (
+        <div className="btnrow">
+          <button className="btn primary" disabled={helpLevel(s, w) >= 2} onClick={() => store.act((g) => { setHelpLevel(g, w.id, helpLevel(s, w) + 1); return { ok: true, message: `More of your soldiers will march to ${inText(g, r.defender)}. They arrive over the next weeks.` }; })}>Send more soldiers<small>{helpLevel(s, w) >= 2 ? 'you already send all you can' : 'your reserves join the line'}</small></button>
+        </div>
+      )}
+      {r.role === 'defender' && r.defender === s.player && (
         <div className="btnrow">
           <button className="btn primary" disabled={levelOf(s, r.prov, 'fort') >= 3} onClick={() => { const x = store.act((g) => actBuild(g, store.geo, g.player, r.prov, 'fort')); if (x.ok) store.mapCallout(r.prov, '🏰 DUG IN', '#ffd36a'); }}>Dig in: fortress +1<small>+14% defence here</small></button>
           <button className="btn" onClick={() => store.act((g) => actCallAllies(g, g.player))}>Call allies<small>they may answer</small></button>
