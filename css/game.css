@@ -61,3 +61,5 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #err{position:fixed;inset:0;z-index:60;background:#101216;display:grid;place-content:center;padding:2rem;gap:1rem;text-align:left;max-width:none}#err p{max-width:38rem;line-height:1.55;color:var(--dim)}
 @media (max-width:760px){#boot{grid-template-columns:1fr;gap:1.4rem}.keys{display:none}#ring{opacity:.35}.set{grid-template-columns:1fr;gap:.5rem}.set>*:nth-child(even){margin-bottom:.8rem}#ph{right:50%;transform:translate(50%,105%)}#ph.on{transform:translate(50%,0)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+.touchy .keys{display:none}

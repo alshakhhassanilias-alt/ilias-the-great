@@ -9,7 +9,7 @@ export const PRESETS = {
   ultra: { scale: 1, sh: 3072, casc: 4, ssr: 40, ao: 1, vol: 1, contact: 1, taps: 8, tex: 1, peds: 190, cars: 84, draw: 6000, detail: 450, trees: 1.3, bloom: 7, mb: 1, env: 256 }
 };
 export const WEATHERS = {
-  clear: { cover: .30, dens: .9, wet: 0, rain: 0, snow: 0, fog: .00006, mie: 1, wind: .25 }, cloudy: { cover: .52, dens: 1, wet: 0, rain: 0, snow: 0, fog: .00009, mie: 1.4, wind: .4 },
+  clear: { cover: .30, dens: .9, wet: 0, rain: 0, snow: 0, fog: .00006, mie: 1, wind: .25 }, cloudy: { cover: .45, dens: 1, wet: 0, rain: 0, snow: 0, fog: .00009, mie: 1.4, wind: .4 },
   overcast: { cover: .9, dens: .8, wet: .25, rain: 0, snow: 0, fog: .00022, mie: 2.4, wind: .5 }, afterrain: { cover: .44, dens: 1, wet: .95, rain: 0, snow: 0, fog: .00012, mie: 1.7, wind: .3 },
   rain: { cover: .95, dens: 1, wet: 1, rain: 1, snow: 0, fog: .0005, mie: 3, wind: .8 }, fog: { cover: .75, dens: .7, wet: .4, rain: 0, snow: 0, fog: .0042, mie: 6, wind: .1 },
   snow: { cover: .92, dens: .75, wet: 0, rain: 0, snow: 1, fog: .0008, mie: 2.4, wind: .45, flakes: 1 }, winter: { cover: .34, dens: .8, wet: 0, rain: 0, snow: 1, fog: .0001, mie: 1.2, wind: .15 }
@@ -36,7 +36,7 @@ export class Renderer {
   staticTargets() {
     const T = o => texture(o), R = t => ({ ...t, fb: fbo([t]) }), q = this.q;
     this.trT = T({ w: 256, h: 64, fmt: 'rgba16f' }); this.trF = fbo([this.trT]); this.msT = T({ w: 32, h: 32, fmt: 'rgba16f' }); this.msF = fbo([this.msT]); this.skyT = T({ w: 256, h: 128, fmt: 'rgba16f', wrap: 'repeat', wrapT: 'clamp' }); this.skyF = fbo([this.skyT]);
-    this.n3 = T({ w: 64, h: 64, d: 64, vol: 1, fmt: 'rgba8', wrap: 'repeat' }); const cs = this.cldS = q.cloud || (q.scale < .7 ? 512 : 1024); this.cld = [0, 1, 2].map(() => { const t = T({ w: cs, h: cs, fmt: 'rgba16f' }); return { t, f: fbo([t]) }; }); this.cldTile = 0;
+    this.n3 = T({ w: 96, h: 96, d: 96, vol: 1, fmt: 'rgba8', wrap: 'repeat' }); const cs = this.cldS = q.cloud || (q.scale < .7 ? 512 : 1024); this.cld = [0, 1, 2].map(() => { const t = T({ w: cs, h: cs, fmt: 'rgba16f' }); return { t, f: fbo([t]) }; }); this.cldTile = 0;
     // noise
     const n = NB, d = new Uint8Array(n * n * 4), oct = (seed, f0, os) => { const o = new Float32Array(n * n); let amp = 1, tot = 0; for (let k = 0; k < os; k++) { const f = f0 << k, g = new Float32Array(f * f); let s = seed * 7919 + k * 104729 + 1; for (let i = 0; i < f * f; i++) { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9E3779B1 | 0; g[i] = (s >>> 8 & 65535) / 65535; } for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const X_ = x * f / n, Y_ = y * f / n, i = X_ | 0, j = Y_ | 0; let u = X_ - i, v = Y_ - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = g[j * f + i], b = g[j * f + (i + 1) % f], c = g[(j + 1) % f * f + i], e = g[(j + 1) % f * f + (i + 1) % f]; o[y * n + x] += amp * ((a + (b - a) * u) * (1 - v) + (c + (e - c) * u) * v); } tot += amp; amp *= .55; } let mn = 9, mx = -9; for (const v of o) { mn = Math.min(mn, v); mx = Math.max(mx, v); } for (let i = 0; i < o.length; i++) o[i] = (o[i] - mn) / (mx - mn); return o; };
     [oct(1, 4, 6), oct(2, 8, 5), oct(3, 4, 4), oct(4, 6 & 4, 6)].forEach((o, k) => { for (let i = 0; i < n * n; i++) d[i * 4 + k] = o[i] * 255; }); this.noise = T({ w: n, h: n, fmt: 'rgba8', mips: 1, wrap: 'repeat', data: d }); this.noiseData = d;
@@ -70,7 +70,7 @@ export class Renderer {
   putU(buf, U) { gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); }
   // ---------- atmosphere ----------
   atmosphere(dt) {
-    const p = this.p; if (!this.n3done) { this.n3done = 1; p.n3.use(); for (let i = 0; i < 64; i++) { bind(fbo([[this.n3, i]])); p.n3.set('uZ', (i + .5) / 64); fullscreen(); } }
+    const p = this.p; if (!this.n3done) { this.n3done = 1; p.n3.use(); for (let i = 0; i < 96; i++) { bind(fbo([[this.n3, i]])); p.n3.set('uZ', (i + .5) / 96); fullscreen(); } }
     const key = [this.sunReal[1].toFixed(3), this.sunReal[0].toFixed(2), this.w.mie.toFixed(1), this.night.toFixed(2)].join(); if (this.mieK !== this.w.mie.toFixed(1)) { this.mieK = this.w.mie.toFixed(1); bind(this.trF); p.tr.use().set('uMie', this.w.mie); fullscreen(); bind(this.msF); p.ms.use().set('uMie', this.w.mie).tex('trT', this.trT); fullscreen(); }
     if (this.sky0 !== key) { this.sky0 = key; bind(this.skyF); const g = this.night, cv = this.w.cover; p.sv.use().set('uMie', this.w.mie).set('uH', .2).set('uSun', this.sunReal).set('uMoon', this.moonDir).set('uSunI', [this.sunI, this.sunI, this.sunI]).set('uMoonI', [.05 * g, .065 * g, .09 * g]).set('uGlow', [.034 * g, .023 * g, .016 * g]).tex('trT', this.trT).tex('msT', this.msT); fullscreen(); }
     // clouds: refreshed tile by tile, cross-faded between finished maps
@@ -79,7 +79,7 @@ export class Renderer {
     const run = (dst, i) => { gl.enable(gl.SCISSOR_TEST); const s = cs / G; gl.scissor(i % G * s, (i / G | 0) * s, s, s); bind(dst.f); fullscreen(); gl.disable(gl.SCISSOR_TEST); };
     this.cj = ((this.cj || 0) + .618034) % 1; u.set('uJ', this.cj);
     if (full) { this.forceSky--; for (let k = 0; k < 2; k++) { const [a, b] = this.cld; u.use().tex('prevT', a.t).set('uMix', this.fresh ? 1 / (this.fresh + 1) : 1).set('uJ', (this.fresh || 0) * .618034 % 1); bind(b.f); fullscreen(); this.cld = [b, a, this.cld[2]]; this.fresh = (this.fresh || 0) + 1; } bind(this.cld[1].f); p.copy.use().tex('tT', this.cld[0].t); fullscreen(); this.cldTile = 0; if (!this.forceSky) this.fresh = 0; }
-    else { u.tex('prevT', this.cld[1].t).set('uMix', .3); run(this.cld[2], this.cldTile++); if (this.cldTile >= n) { this.cldTile = 0; this.cjT = 0; const [a, b, c] = this.cld; this.cld = [b, c, a]; } }
+    else { u.tex('prevT', this.cld[1].t).set('uMix', .2); run(this.cld[2], this.cldTile++); if (this.cldTile >= n) { this.cldTile = 0; this.cjT = 0; const [a, b, c] = this.cld; this.cld = [b, c, a]; } }
     this.cb = full ? 0 : this.cldTile / n;
   }
   skyU(P) { P.tex('skyT', this.skyT).tex('cldA', this.cld[0].t).tex('cldB', this.cld[1].t).set('uCB', this.cb || 0).set('uMoonDir', this.moonDir); }

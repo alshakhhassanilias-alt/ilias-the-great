@@ -34,12 +34,13 @@ float wor(vec3 p,float n){p*=n;vec3 i=floor(p),f=fract(p);float d=9.;for(int x=-
 float per(vec3 p,float n){p*=n;vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
 #define D(a) dot(h3(i+a,n)*2.-1.,f-a)
 return mix(mix(mix(D(vec3(0)),D(vec3(1,0,0)),u.x),mix(D(vec3(0,1,0)),D(vec3(1,1,0)),u.x),u.y),mix(mix(D(vec3(0,0,1)),D(vec3(1,0,1)),u.x),mix(D(vec3(0,1,1)),D(vec3(1,1,1)),u.x),u.y),u.z);}
-void main(){vec3 p=vec3(uv,uZ);float pf=per(p,4.)*.55+per(p,8.)*.28+per(p,16.)*.14;pf=pf*.8+.5;float w=wor(p,4.)*.625+wor(p,8.)*.25+wor(p,16.)*.125;float b=clamp((pf-(w-1.)*.6)/(1.+.6),0.,1.);b=clamp((pf+w*.55)*.72,0.,1.);float e=wor(p,8.)*.6+wor(p,16.)*.3+wor(p,32.)*.1;o=vec4(b,e,w,1);}`;
-chunks.cloudcov = `float cloudCov(vec2 km,sampler2D n){vec2 q=km*.021+uWindK;float a=texture(n,q).r*.62+texture(n,q*2.7+.3).g*.38;return smoothstep(1.-uCover,1.-uCover+.32,a+.06);}`;
+void main(){vec3 p=vec3(uv,uZ);float pf=per(p,4.)*.55+per(p,8.)*.28+per(p,16.)*.14;pf=pf*.8+.5;float w=wor(p,4.)*.625+wor(p,8.)*.25+wor(p,16.)*.125;float b=clamp((pf-(w-1.)*.6)/(1.+.6),0.,1.);b=clamp((pf+w*.55)*.72,0.,1.);float e=wor(p,5.)*.5+wor(p,11.)*.33+wor(p,23.)*.17;o=vec4(b,e,w,1);}`;
+chunks.cloudcov = `float cSm(sampler2D n,vec2 q,float l){float s=float(textureSize(n,0).x)/exp2(l);vec2 u=q*s+.5,i=floor(u),f=u-i;u=i+f*f*(3.-2.*f);return textureLod(n,(u-.5)/s,l).r;}
+float cloudCov(vec2 km,sampler2D n){vec2 q=km*.021+uWindK;float a=cSm(n,q,2.)*.6+cSm(n,mat2(.8,.6,-.6,.8)*q*2.7+.3,2.)*.28+cSm(n,mat2(.45,-.893,.893,.45)*q*6.3+.7,2.)*.12;return smoothstep(1.-uCover,1.-uCover+.32,a+.06);}`;
 export const cldFS = `uniform sampler3D n3;uniform sampler2D noiseT,trT,prevT;uniform float uMix,uJ;uniform float uCover,uDens,uTime,uMie;uniform vec2 uWindK;uniform vec3 uSun,uSunC,uAmb,uAmbL;uniform vec4 uTile;in vec2 uv;out vec4 o;
 #include <cloudcov>
 const float B=1.5,H=2.1,R=6360.;
-float dens(vec3 p,float h,bool det){float c=cloudCov(p.xz,noiseT);if(c<.01)return 0.;float prof=smoothstep(0.,.14,h)*smoothstep(1.,.35+.3*c,h);vec3 q=vec3(p.x,p.y,p.z)*.19+vec3(uWindK*7.,0.).xzy;float b=texture(n3,q).r;float d=clamp((b*prof-(1.-c)*.72)/max(.08,1.-(1.-c)*.72)*1.4,0.,1.);d*=c;if(det&&d>0.){float e=texture(n3,q*3.7+uTime*.0006).g;d=max(0.,d-e*.27*(1.-d));}return d*uDens;}
+float dens(vec3 p,float h,bool det){float c=cloudCov(p.xz,noiseT);if(c<.01)return 0.;float prof=smoothstep(0.,.14,h)*smoothstep(1.,.35+.3*c,h);vec3 q=vec3(p.x,p.y,p.z)*.19+vec3(uWindK*7.,0.).xzy;float b=texture(n3,q).r;float d=clamp((b*prof-(1.-c)*.72)/max(.08,1.-(1.-c)*.72)*1.4,0.,1.);d*=c;if(det&&d>0.){float e=texture(n3,q*1.83+uTime*.0006).g;d=max(0.,d-e*.36*(1.-d));}return d*uDens;}
 float inter(vec3 d,float h){float b=(R)*d.y;return -b+sqrt(b*b+2.*R*h+h*h);}
 void main(){vec2 q=uv*2.-1.;float r2=dot(q,q);if(r2>1.12){o=vec4(0,0,0,1);return;}float y=(1.-r2)/(1.+r2);vec3 d=normalize(vec3(q.x*(1.+y),max(y,.004),q.y*(1.+y)));
  float t0=inter(d,B),t1=min(inter(d,B+H),t0+22.);int N=44;float dt=(t1-t0)/float(N);float j=fract(uJ+52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 L=vec3(0);float T=1.;float cs=dot(d,uSun);
@@ -50,7 +51,7 @@ void main(){vec2 q=uv*2.-1.;float r2=dot(q,q);if(r2>1.12){o=vec4(0,0,0,1);return
 chunks.skycol = `
 #include <skymap>
 uniform sampler2D skyT,cldA,cldB;uniform float uCB;uniform vec3 uMoonDir;
-vec4 cloudAt(vec3 d){vec2 q=d.xz/(1.+max(d.y,0.))*.5+.5;return mix(textureLod(cldA,q,0.),textureLod(cldB,q,0.),uCB);}
+vec4 cloudAt(vec3 d){vec2 q=d.xz/(1.+max(d.y,0.))*.5+.5,t=.8/vec2(textureSize(cldA,0));vec4 a=vec4(0),b=vec4(0);for(int i=0;i<4;i++){vec2 u=q+t*vec2(i&1,i>>1)*2.-t;a+=textureLod(cldA,u,0.);b+=textureLod(cldB,u,0.);}return mix(a,b,uCB)*.25;}
 vec3 stars(vec3 d){if(NIGHT<.05||d.y<0.)return vec3(0);vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.yz/a.x+5.:d.xy/a.z+9.;q*=90.;vec2 c=floor(q);vec2 h=hash22(c);float m=hash12(c+7.);float s=smoothstep(.09,.0,length(fract(q)-.15-.7*h))*pow(m,22.)*7.;return mix(vec3(.7,.8,1.),vec3(1.,.85,.7),h.x)*s*NIGHT*smoothstep(0.,.35,d.y)*(.7+.3*sin(TIME*3.+m*60.));}
 vec3 skyBase(vec3 d){return textureLod(skyT,skyUV(d),0.).rgb;}
 vec3 skyFull(vec3 d,bool disc){vec3 c=skyBase(d);if(disc){float s=dot(d,sunD.xyz);c+=sunD.w*sunC.rgb*(smoothstep(.99994,.99997,s)*380.+pow(max(s,0.),1800.)*3.);float m=dot(d,uMoonDir);if(m>.9996){vec3 X=normalize(cross(uMoonDir,vec3(0,1,0))),Y=cross(X,uMoonDir);vec2 q=vec2(dot(d,X),dot(d,Y))/.0262;float r=dot(q,q);if(r<1.){vec3 n=vec3(q,sqrt(1.-r));float p=smoothstep(-.12,.35,dot(n,normalize(vec3(.55,.2,.7))));c+=vec3(1.,.96,.88)*p*(.55+.5*fbm(q*3.+4.))*mix(.6,1.6,NIGHT);}}c+=vec3(.5,.6,.8)*pow(max(m,0.),900.)*.06*NIGHT;c+=stars(d)*.12;}

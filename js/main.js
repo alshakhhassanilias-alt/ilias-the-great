@@ -19,10 +19,10 @@ let shown = 0; const STG = { graph: 'Laying out 2,965 road lanes', streets: 'Han
 function tick(p, s) { shown = Math.max(shown, p); $('bari').style.width = shown * 100 + '%'; for (const e of $('ring').querySelectorAll('.dr')) e.style.strokeDashoffset = Math.max(0, 1 - shown * 1.05); if (s && STG[s]) $('stage').textContent = STG[s]; else if (!s && shown < .55) $('stage').textContent = 'Fetching the map, people and cars'; }
 function fatal(t, p) { const e = el('div'); e.id = 'err'; const h = el('h1'); h.textContent = t; h.style.font = '700 2rem Unbounded'; const q = el('p'); q.textContent = p; e.append(h, q); document.body.append(e); }
 function qbar() { const o = $('qopts'); o.innerHTML = ''; for (const [k, n] of Q) { const b = el('button'); b.textContent = n; b.setAttribute('aria-pressed', S.q === k); b.onclick = () => { if (S.q === k) return; S.q = k; app.save(); const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u.href.split('#')[0]); location.reload(); }; o.append(b); } }
-qbar();
+qbar(); if (coarse) document.body.classList.add('touchy');
 async function boot() {
   g = app.g = new Game(cv); try { await g.load({ quality: S.q, hour: 18.4, weather: 'cloudy', over: url.get('t') ? { sh: 1024, cloud: 256, ssr: 12, taps: 3, tex: .5 } : undefined }, tick); } catch (e) { console.error(e); if (e.message === 'nogl') fatal('This device cannot run the game', 'It needs WebGL 2. Turn on hardware acceleration in the browser settings, or open the page in a current version of Chrome, Edge, Firefox or Safari.'); else if (e.message === 'nofloat') fatal('The graphics driver is too old', 'The renderer needs floating-point render targets, which this device does not offer.'); else fatal('The city did not load', 'Something failed while loading: ' + e.message + '. Reload the page to try again.'); return; }
-  ui = app.ui = new UI(g, app); apply(); app.state = 'title'; $('boot').classList.add('live'); $('stage').textContent = coarse ? 'Turn the phone sideways' : 'Sound on is better'; const b = $('go'); b.disabled = false; b.textContent = 'Play'; b.onclick = play; b.focus({ preventScroll: true }); attract(); requestAnimationFrame(loop);
+  ui = app.ui = new UI(g, app); apply(); app.state = 'title'; $('boot').classList.add('live'); $('stage').textContent = coarse ? (innerHeight > innerWidth ? 'Turn the phone sideways' : 'Drag to look around') : 'Sound on is better'; const b = $('go'); b.disabled = false; b.textContent = 'Play'; b.onclick = play; b.focus({ preventScroll: true }); attract(); requestAnimationFrame(loop);
 }
 // ---------- title camera ----------
 const SHOTS = [[[330, 172, -330], [60, 178, -40], [150, 176, -190]], [[96, 157, -420], [150, 154, -250], [250, 168, -160]], [[-560, 150, 560], [-700, 178, 420], [-850, 175, 715]], [[-300, 235, -620], [60, 215, -560], [60, 160, -250]]]; let sh = 0, sht = 0;
@@ -67,4 +67,4 @@ function adapt(ms) { const q = g.r.q, b = base(); if (!S.auto || document.hidden
 function loop(t) {
   requestAnimationFrame(loop); let ms = t - last; last = t; if (!(ms > 0) || ms > 1000) ms = 16; if (app.state === 'pause' && (fr++ & 3)) return; const dt = Math.min(.05, ms / 1000); input(dt); if (app.state === 'title') flyby(dt); g.frame(dt); if (app.state === 'play') ui.update(dt); if (app.state === 'play' && ms < 300) adapt(ms); if (S.fps) { fr++; acc += ms; if ((fpsT += ms) > 500) { fpsEl ??= $('hud').appendChild(Object.assign(el('div'), { style: 'position:absolute;left:50%;bottom:.4rem;font-variant-numeric:tabular-nums' })); fpsEl.textContent = `${Math.round(1000 * fr / acc)} fps, ${Math.round(g.r.q.scale * 100)}%`; fr = acc = fpsT = 0; } } else if (fpsEl) { fpsEl.remove(); fpsEl = null; }
 }
-if (!isSecureContext && 0) fatal('', ''); boot();
+boot();
