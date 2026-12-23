@@ -161,3 +161,7 @@ def orient_hand(ar, side, D, n):
     def frame(d, p): d = Vector(d).normalized(); p = Vector(p); p = (p - d * p.dot(d)).normalized(); return Matrix((d, p, d.cross(p))).transposed()
     d0 = B['hand.' + side].tail_local - B['hand.' + side].head_local; ip = B['index0.' + side].head_local - B['pinky0.' + side].head_local; n0 = d0.cross(ip) * s
     W = ar.matrix_world.to_3x3().normalized(); R = (W.inverted() @ frame(D, n)) @ frame(d0, n0).inverted(); M = R.to_4x4() @ pb.bone.matrix_local.to_3x3().to_4x4(); M.translation = pb.matrix.translation; pb.matrix = M
+
+def grasp(ar, side, tgt, at, ip, away, fd):
+    """bring a closed fist to a bar and lay it round it: at = point on the bar, ip = its direction on the thumb side, away = roughly where the forearm comes from (all world)"""
+    ip = ip.normalized(); D = -(away - ip * away.dot(ip)).normalized(); n = D.cross(ip) * (1 if side == 'L' else -1); tgt.location = at - D * fd[0] - n * fd[1]; bpy.context.view_layer.update(); orient_hand(ar, side, D, n)

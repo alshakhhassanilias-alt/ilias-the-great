@@ -4,7 +4,7 @@ from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, _leaf
 from shots_b import ropeline, taut, plank, _wall_set, beam, wheel, crowd_of, put, WORK_POSES, attach
 from colosseum import *
-from people import figure, pose, curl, ik
+from people import figure, pose, curl, ik, fist, grasp
 import shots_const as K
 
 # ------------------------------------------------------------------ growing things
@@ -159,21 +159,24 @@ def s12():
     for i, (x, y, s_) in enumerate(((.52, -1.12, 1.), (-.72, -1.05, 1.))):
         ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=flat(f'c{i}', (.15, .12, .09))); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
         for q in [o] + list(ar.children): q.visible_camera = False
-    wd = flat('wd', (.2, .12, .06)); bar = mesh('bar', *cyl(.014, .95, 8), flat('ib', (.06, .055, .05), .4, Metallic=.8)); pk = mesh('pick', *cyl(.018, .9, 8), wd); hd_ = mesh('ph', [(-.30, 0, -.06), (0, .02, .02), (.30, 0, -.06), (0, -.02, .02), (0, 0, -.03)], [(0, 1, 4), (0, 4, 3), (2, 4, 1), (2, 3, 4), (0, 3, 1), (2, 1, 3)], iron)
+    wd = flat('wd', (.2, .12, .06)); bar = mesh('bar', *cyl(.014, .95, 8), flat('ib', (.06, .055, .05), .4, Metallic=.8)); pk = mesh('haft', *cyl(.015, .66, 10), wd); hd_ = mesh('sledge', *cyl(.040, .17, 14), iron); hd_.rotation_mode = pk.rotation_mode = 'QUATERNION'
     for q in (pk, hd_): q.visible_camera = False
-    grip = {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}
-    for ar in ps: curl(ar, 'L', grip); curl(ar, 'R', grip)
+    fd = fist(ps[0], 'R', .015); fist(ps[0], 'L', .015); fist(ps[1], 'L', .015); fist(ps[1], 'R', .015); tg = {k: obj('tg' + k, None) for k in 'LR'}; [ik(ps[0], k, tg[k]) for k in 'LR']
     HIT = K.HIT12; OUT = K.OUT12
     def upd(f):
         t = f / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 120 * fl; lt.location = (-.55 + .22 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.95, .02 + .10 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
         a_.hide_render = t >= OUT; b_.hide_render = t < OUT
         nx = [h for h in HIT if h > t]; ph = 1 - min(1, (nx[0] - t) / .62) if nx else 0; up = math.sin(math.pi * ph ** 1.5) if nx else 0
-        pose(ps[0], {'spine': (16 - 18 * up, 0, 8), 'chest': (8 - 8 * up, 0, 0), 'uarm': (-75 - 75 * up, 0, 0), 'farm': (-30 - 45 * up, 0, 0), 'head': (4, 0, 0), 'thigh.L': (-22, 0, 0), 'shin.L': (20, 0, 0)}); pose(ps[1], {'spine': (10 + 3 * math.sin(t), 0, -14), 'uarm.L': (-95, 0, 0), 'farm.L': (-35, 0, 0), 'uarm.R': (-20, 0, 0), 'farm.R': (-60, 0, 0), 'head': (-4, 0, -25 + 10 * math.sin(t * 1.3))})
-        bpy.context.view_layer.update(); attach(pk, ps[0], 'hand.R', (0, .75, .65), (0, 0, 1), (0, .07, 0)); M = pk.matrix_world.copy(); hd_.matrix_world = M @ Matrix.Translation((0, 0, .45))
         # the bar works the cramp loose
-        w = math.sin(t * 5.2) * min(1, max(0, (t - 1.0) / .8)) * (1 if t < OUT else 0); L = smooth((t - 1.2) / (OUT - 1.2)); tip = Vector((.86, -.45 - .02 * L, .20)); d = Vector((.62 + .10 * w, -.70 + .05 * w, -.34 + .16 * w)).normalized()
+        hit = min([t - h for h in HIT if t >= h] + [9]); jolt = math.exp(-hit * 14) * math.cos(hit * 70); w = math.sin(t * 5.2) * min(1, max(0, (t - 1.0) / .8)) * (1 if t < OUT else 0) * (1 - up) * smooth(hit / .25); L = smooth((t - 1.2) / (OUT - 1.2)); tip = Vector((.86, -.45 - .02 * L, .20)); d = Vector((.62 + .10 * w + .03 * jolt, -.70 + .05 * w, -.34 + .16 * w + .05 * jolt)).normalized()
         if t > OUT: tip = tip + Vector((.5, -.5, -.35)) * smooth((t - OUT) / .7)
         bar.location = tip + d * .47; bar.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+        # a sledge in both hands: up over the left shoulder, round, and down on the butt of the bar
+        d0 = Vector((.62, -.70, -.34)).normalized(); butt = Vector((.86, -.45, .20)) + d0 * .945; rest = Vector((.98, -1.34, -.02)); q0 = rest; q1 = Vector((.24, -1.00, .00)); h0 = (butt + d0 * .085 - q0).normalized(); h1 = Vector((-.80, .02, .52)).normalized()
+        hands = q0.lerp(q1, up) + Vector((0, -.10, .10)) * math.sin(math.pi * up); hv = h0.slerp(h1, up); hl = (butt + d0 * .085 - q0).length; hp = hands + hv * hl; sax = (-d0 - hv * (-d0).dot(hv)).normalized()
+        pk.location = hands + hv * (hl - .33); pk.rotation_quaternion = hv.to_track_quat('Z', 'Y'); hd_.location = hp; hd_.rotation_quaternion = sax.to_track_quat('Z', 'Y')
+        ps[0].rotation_euler = (0, 0, math.radians(150 + 34 * up)); pose(ps[0], {'spine': (14 - 12 * up, 0, -8 + 14 * up), 'chest': (6 - 6 * up, 0, -6 + 10 * up), 'head': (4, 0, 8 - 16 * up), 'thigh.L': (-22, 0, 0), 'shin.L': (20, 0, 0)}); pose(ps[1], {'spine': (10 + 3 * math.sin(t), 0, -14), 'uarm.L': (-95, 0, 0), 'farm.L': (-35, 0, 0), 'uarm.R': (-20, 0, 0), 'farm.R': (-60, 0, 0), 'head': (-4, 0, -25 + 10 * math.sin(t * 1.3))})
+        sh = ps[0].location + Vector((0, 0, 1.40)); grasp(ps[0], 'R', tg['R'], hands + hv * .10, hv, sh - hands, fd); grasp(ps[0], 'L', tg['L'], hands - hv * .03, hv, sh - hands, fd)
         if t < OUT: cr.location = (.86, -.455 - .035 * L ** 2, .24); cr.rotation_euler = (.10 * L * (1 + w), .05 * w * L, .03 * w)
         else: q = t - OUT; cr.location = Vector((.86, -.50, .24)) + Vector((-.10, -.55, .5)) * q + Vector((0, 0, -4.9)) * q * q; cr.rotation_euler = (q * 6, q * 9, q * 4)
     camera([(-.28, -1.95, .16), (.02, -1.62, .20)], [(.36, -.45, .10), (.50, -.45, .16)], [34, 36], fstop=3.5, focus=[(.4, -.45, .1), (.7, -.45, .2)], shake=.008)
