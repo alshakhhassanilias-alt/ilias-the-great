@@ -106,6 +106,13 @@ def _tunic(body, ar, mat, col, hem=.50, flare=.27):
         else:
             w = smooth((1.0 - z) / .35) * .75; q = smooth(x / .2 + .5)
             g['pelvis'].add([i], 1 - w, 'REPLACE'); g['thigh.L'].add([i], w * q, 'REPLACE'); g['thigh.R'].add([i], w * (1 - q), 'REPLACE')
+    # what the cloth covers is taken away, so no hip or thigh can come through it
+    nm = [q.name for q in body.vertex_groups]; hid = body.vertex_groups.new(name='under'); top = max(hem + .13, .30)
+    for v in body.data.vertices:
+        if not top < v.co.z < 1.30 or not v.groups: continue
+        b = nm[max((q for q in v.groups if q.group < len(nm)), key=lambda q: q.weight).group]
+        if b.split('.')[0] in ('pelvis', 'spine', 'chest', 'thigh', 'root', 'hips'): hid.add([v.index], 1., 'REPLACE')
+    k = body.modifiers.new('under', 'MASK'); k.vertex_group = 'under'; k.invert_vertex_group = True; k.threshold = .5
     m = t.modifiers.new('a', 'ARMATURE'); m.object = ar; t.parent = ar
     so = t.modifiers.new('s', 'SOLIDIFY'); so.thickness = .008
     return t
