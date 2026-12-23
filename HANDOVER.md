@@ -136,10 +136,10 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   mentioned, and about fifty answers come back as a story of their own (round 61), but a returning theme still has the same odds. The phone still shows the emoji icons.
 - **Choices that come back** (round 61): 57 comebacks in 84 simulated years, only two of them during a war; somebody who loses
   office sees none until they return. Answers to the ordinary (non-situation) cards leave no marks yet.
-- **Others attack you** (round 62): 16 countries × 10 years: 14 attacks for a passive player (4 before), 11 for one who prepares; 9 of 16
-  war plans become war against 3 of 13. Eight countries, the strong or well-allied ones, are still never attacked: they get sabotage. Attacks
-  that come from an ultimatum or a stand-off (`ai.ts`, `standoff.ts`) do not go through the sum, and can still destroy a small
-  neighbour of Russia.
+- **Others attack you** (round 62): 16 countries × 10 years: 14 attacks on a passive player (4 before), 5 of them from a plan, the rest from
+  stand-offs, ultimatums, border crises and a war of independence; 11 on one who prepares, 3 of them from a plan. Eight countries,
+  the strong or well-allied ones, are still never attacked: they get sabotage. Stand-offs and ultimatums (`standoff.ts`, `ai.ts`)
+  do not go through the sum, and can still destroy a small neighbour of Russia.
 - **Some wars between equals still have long quiet spells** (9 of 60 measured wars had 20+ quiet weeks; the worst, a
   Germany–France game, 40).
 - **Laws:** over a long career nearly every law ends up passed; there is little reason to repeal or to choose between

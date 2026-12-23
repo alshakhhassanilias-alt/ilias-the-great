@@ -314,6 +314,8 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
       logEvent(s, `${c.name} issues an ultimatum to ${s.countries[s.player].name}.`, 'danger', [c.id, s.player], true);
       return;
     }
+    // nobody attacks the player outside a plan, an ultimatum or a stand-off
+    if (best.t === s.player && s.settings.randomEvents !== false) return;
     // most wars are seen coming: the quarrel builds in the open first (standoff.ts). One in five is a bolt from the blue
     if (best.t !== s.player && !standoffBetween(s, c.id, best.t) && rand(s) < 0.8) { startStandoff(s, geo, c.id, best.t, { heat: clamp(best.desire * 0.8, 0.4, 0.95) }); return; }
     declareWar(s, geo, c.id, best.t, best.why);

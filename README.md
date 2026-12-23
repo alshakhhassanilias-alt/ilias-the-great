@@ -80,8 +80,11 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **If they come unseen, it hurts more.** If your army is waiting there, the first attack runs into it.
 * **They want something, not everything.** An attacker who has it stops and offers peace. Refuse, and it goes on.
 * **A country that could never beat you** cuts your rails, pylons and cables instead, until you find out who it is.
-* In 16 countries played for ten years each, a player who does little is attacked 14 times (it was 4 before) and 9 of 16 war plans
-  end in war; a player who answers the plans is attacked 11 times, and 3 of 13 plans end in war.
+* **Nobody attacks you out of nothing any more**: every war on you comes from a plan, a stand-off, an ultimatum or a crisis you
+  had a card about (one plan in eight leaves no traces).
+* In 16 countries played for ten years each, a player who does little was attacked 14 times: 5 from a plan, 9 from quarrels in
+  the open (it was 4 in all before). Of 16 war plans, 5 ended in an attack, and in 4 the player struck first. For a player who
+  answers the plans it was 3 of 13.
 
 ## Round 61: choices that come back
 
