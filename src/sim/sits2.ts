@@ -58,8 +58,8 @@ export const SITS2: Situation[] = [
   sit('miners', '⛏', 'Trapped underground', { w: 1, urgent: true, pick: (_s, c) => (c.eco.energyCap > c.eco.energyDemand * 0.6 ? {} : null),
     first: [
       card(({ at, p }) => `Seven hundred metres under ${at} somebody is knocking on a pipe. Thirty-three miners are alive behind a collapsed shaft, with food for four days. ${p('mine')}, the mine’s own engineer, wants to go in through the old gallery. A foreign team has a better drill, and a price.`, [
-        o('Bring in the best drill in the world', { cost: 0.2 }, '', { bet: { p: [17, 20], say: 'they live', win: [{ appr: 5 }, 'Nineteen days. The first one up asks whether his bicycle has been stolen.', { news: ({ at }) => `All thirty-three miners of ${at} are brought up alive, after nineteen days.` }], lose: [{ appr: -2 }, 'The drill breaks through on the twelfth day. The knocking had stopped on the tenth.'] }, later: 'you paid for the best drill in the world to reach the miners' }),
-        o('Trust your own engineer', { nat: 3 }, '', { bet: { p: [3, 5], say: 'they live', win: [{ appr: 4 }, ({ last }) => `${last('mine')} crawls the last sixty metres with a rope and a flask. Thirty-three men crawl back.`], lose: [{ appr: -4 }, 'The old gallery comes down behind the rescuers. Eight people are lost, and the inquiry starts tomorrow.'] }, later: 'you trusted your own people to reach the miners' }),
+        o('Bring in the best drill in the world', { cost: 0.2 }, '', { bet: { p: [17, 20], say: 'they live', win: [{ appr: 5 }, 'Nineteen days. The first one up asks whether his bicycle has been stolen.', { back: 'miners', news: ({ at }) => `All thirty-three miners of ${at} are brought up alive, after nineteen days.` }], lose: [{ appr: -2 }, 'The drill breaks through on the twelfth day. The knocking had stopped on the tenth.'] }, later: 'you paid for the best drill in the world to reach the miners' }),
+        o('Trust your own engineer', { nat: 3 }, '', { bet: { p: [3, 5], say: 'they live', win: [{ appr: 4 }, ({ last }) => `${last('mine')} crawls the last sixty metres with a rope and a flask. Thirty-three men crawl back.`, { back: 'miners' }], lose: [{ appr: -4 }, 'The old gallery comes down behind the rescuers. Eight people are lost, and the inquiry starts tomorrow.'] }, later: 'you trusted your own people to reach the miners' }),
       ], { left: 'The miners’ wives began to dig with shovels. They were right about the place.', by: { salt: 'mine', role: 'Engineer of the mine' } }),
     ],
     second: [
@@ -72,8 +72,8 @@ export const SITS2: Situation[] = [
   sit('hostages', '🎒', 'Six of yours kidnapped in {n}', { w: 1, urgent: true, pick: (s, c) => anyOf(s, others(s, c, (x) => x.eco.stability < 35 || isAtWar(s, x.id))),
     first: [
       card(({ n, p, m }) => `The video lasts forty seconds. Six aid workers from your country kneel in front of a sheet, somewhere in ${n}. ${p('nurse')}, a nurse, reads out a sum and the names of five prisoners. ${He(p('nurse'))} blinks oddly. Your people think it is a number: a house number.`, [
-        o('Pay, and say you did not', { cost: 0.1, appr: 2, rep: -2 }, 'A plane lands before dawn with six people and no journalists. Somewhere a camera is being bought with your money.', { later: 'you paid kidnappers and denied it' }),
-        o('Send the special forces to that number', {}, '', { bet: { p: [3, 5], say: 'all six come home', win: [{ appr: 6, mil: 6 }, ({ last }) => `It was a house number. Twelve minutes, six blankets, one very calm ${last('nurse')}.`, { news: ({ me, n }) => `Commandos from ${me} free six hostages in a night raid in ${n}.` }], lose: [{ appr: -5, mil: -4 }, 'It was the right house. They had been moved two hours before, and two of them do not survive the move.'] }, later: 'you sent commandos to free six hostages' }),
+        o('Pay, and say you did not', { cost: 0.1, appr: 2, rep: -2 }, 'A plane lands before dawn with six people and no journalists. Somewhere a camera is being bought with your money.', { later: 'you paid kidnappers and denied it', back: 'kidnap' }),
+        o('Send the special forces to that number', {}, '', { bet: { p: [3, 5], say: 'all six come home', win: [{ appr: 6, mil: 6 }, ({ last }) => `It was a house number. Twelve minutes, six blankets, one very calm ${last('nurse')}.`, { back: 'nurse', news: ({ me, n }) => `Commandos from ${me} free six hostages in a night raid in ${n}.` }], lose: [{ appr: -5, mil: -4 }, 'It was the right house. They had been moved two hours before, and two of them do not survive the move.'] }, later: 'you sent commandos to free six hostages' }),
         o('Say in public that you never pay', { rep: 2, appr: -2 }, 'You are right, and you say it to six families. Four come home after a year, on foot.', { later: 'you refused to pay for six hostages' }),
       ], { left: 'The second video was shorter.' }),
     ],
@@ -87,9 +87,9 @@ export const SITS2: Situation[] = [
   sit('preacher', '📿', 'The sermon', { w: 2, pick: (_s, c) => (['ME', 'AF', 'SA', 'SEA'].includes(c.region) || c.gov === 'T' ? {} : null),
     first: [
       card(({ p, at }) => `${p('cleric')} has a small house of prayer in ${at} and six million listeners. In the last sermon your reforms were called an insult to the faith, gently, with a joke. Since then a crowd has stood outside the door every evening. They bring their own chairs.`, [
-        o('Go there, and take a chair', { stab: 2, lib: -3 }, 'Tea, dates, two hours. The next sermon is about patience, and people wonder whose.', { later: 'you went to the preacher and took a chair' }),
+        o('Go there, and take a chair', { stab: 2, lib: -3 }, 'Tea, dates, two hours. The next sermon is about patience, and people wonder whose.', { later: 'you went to the preacher and took a chair', back: 'preacher' }),
         o('Take no notice', { stab: -1, pc: 2 }, 'You say nothing. The chairs reach the corner of the street.', { note: 'the crowd grows', later: 'you took no notice of the preacher' }),
-        o('Have the preacher taken away', { stab: -3, rep: -4, reg: -4, lib: 2 }, 'Two cars at dawn. By the evening the chairs are still there, and nobody is sitting on them.', { later: 'you had a preacher taken away at dawn' }),
+        o('Have the preacher taken away', { stab: -3, rep: -4, reg: -4, lib: 2 }, 'Two cars at dawn. By the evening the chairs are still there, and nobody is sitting on them.', { later: 'you had a preacher taken away at dawn', back: 'chairs' }),
       ], { left: 'The next sermon had your name in it.', by: { salt: 'cleric', role: 'Preacher', about: true } }),
     ],
     second: [
@@ -115,7 +115,7 @@ export const SITS2: Situation[] = [
       card(({ at, p }) => `A school book printed in ${at} has one page too many. It says that forty years ago your army burned three villages there, and gives the names of the dead. Veterans want it pulped. ${p('hist')}, who wrote it, was six at the time, and in the second village.`, [
         o('Go there and say it is true', { reg: 7, rep: 4, mil: -6, nat: -6 }, 'There is a wall, a wind and twenty old people in their best clothes. You read the names. It takes a long time.', { later: 'you went and read out the names of the dead villages' }),
         o('Let historians decide', { reg: 2, rep: 1, nat: -2 }, 'Seven professors and three years. The page stays in, with a footnote longer than itself.', { later: 'you left the burned villages to the historians' }),
-        o('Pulp the book', { nat: 6, mil: 3, reg: -7, rep: -3 }, 'Thirty thousand copies become egg boxes. The page is on every phone in the region.', { later: 'you pulped the book about the burned villages' }),
+        o('Pulp the book', { nat: 6, mil: 3, reg: -7, rep: -3 }, 'Thirty thousand copies become egg boxes. The page is on every phone in the region.', { later: 'you pulped the book about the burned villages', back: 'names' }),
       ], { title: 'Page ninety-four', left: 'The veterans burned the book themselves. The film of it had a bad effect.', by: { salt: 'hist', role: 'Author of the school book', about: true } }),
     ] }),
   sit('braindrain', '🩺', 'The doctors are leaving', { w: 2, pick: (_s, c) => (c.eco.realGdp / c.eco.pop < 30000 ? {} : null),
@@ -137,7 +137,7 @@ export const SITS2: Situation[] = [
     first: [
       card(({ p }) => `${p('tycoon')} owns the cement, the beer and, since Tuesday, the biggest television channel. ${He(p('tycoon'))} is said to be building a party. This morning a card came by motorcycle: dinner on Saturday, just the two of you, and the cook is very good.`, [
         o('Go to dinner', { appr: 2, bus: 5 }, 'Fifteen courses. By the cheese, you are friends. On Monday the weather on that channel is always fine.', { note: 'friends expect things', next: [1, 30, { ally: 1 }], later: 'you made a friend of the richest person in the country' }),
-        o('Send the tax inspectors instead', { cash: 0.3, bus: -4 }, 'They arrive on Saturday, at dinner time. The cook gives them soup.', { note: 'a powerful enemy', next: [1, 30, { ally: 0 }], later: 'you sent the tax inspectors to the richest person in the country' }),
+        o('Send the tax inspectors instead', { cash: 0.3, bus: -4 }, 'They arrive on Saturday, at dinner time. The cook gives them soup.', { note: 'a powerful enemy', next: [1, 30, { ally: 0 }], later: 'you sent the tax inspectors to the richest person in the country', back: 'tycoon' }),
       ], { left: 'The other chair was taken by the leader of the opposition.', by: { salt: 'tycoon', role: 'Owner of the biggest channel', about: true } }),
       card(({ d, last, p }) => (d.ally ? `${last('tycoon')} calls, and asks about your health. There is a motorway to be built, two hundred kilometres of it. A tender would be such a waste of time between friends.` : `${last('tycoon')}’s party was launched last night with fireworks. Its programme is short: cheaper beer, and you in prison. ${He(p('tycoon'))} is already at fourteen percent.`), [
         o('Come to an arrangement', { bus: 4, rep: -4, invest: 0.2 }, 'It takes one phone call. The motorway will have a great deal of cement in it.'),
@@ -154,7 +154,7 @@ export const SITS2: Situation[] = [
   sit('vendor', '📡', 'Whose network?', { w: 2, pick: (_s, c) => (Math.abs(c.orient ?? 0) < 0.8 ? {} : null),
     first: [
       card('The new mobile network will carry every call in the country for twenty years. The cheapest offer comes from the East, with a discount and a bouquet. The Western embassies have sent one sentence: if you take it, they will stop telling you what they hear.', [
-        o('Take the Eastern offer', { invest: 0.4, east: 5, west: -5 }, 'Four thousand masts in a year. Your phone works in the lift now. The Western ambassador meets you in the garden.', { later: 'you let an Eastern company build your phone network' }),
+        o('Take the Eastern offer', { invest: 0.4, east: 5, west: -5 }, 'Four thousand masts in a year. Your phone works in the lift now. The Western ambassador meets you in the garden.', { later: 'you let an Eastern company build your phone network', back: 'network' }),
         o('Take the Western offer', { cost: 0.3, west: 5, east: -5, intel: 1 }, 'Dearer, later, and with a manual. The bouquet is taken back.', { later: 'you let a Western company build your phone network' }),
         o('Build it yourselves', { tech: 0.5, invest: -0.2, nat: 3 }, 'It is three years late and only works well in the mountains. But nobody else has a key.', { later: 'you built your own phone network, slowly' }),
       ], { left: 'The post office chose. It took the bouquet.' }),
@@ -183,7 +183,7 @@ export const SITS2: Situation[] = [
   sit('reporter', '🎙', 'The reporter', { w: 2, pick: always,
     first: [
       card(({ p }) => `${p('reporter')} takes the bus, does not drink, and has never been wrong in print. On Sunday ${he(p('reporter'))} will publish a story about six state contracts and the friends of your family who won them. Your press secretary has seen a draft, and has gone home early.`, [
-        o('Ring up and answer every question', { rep: 3, appr: -1 }, 'Two hours, on the record. It is uncomfortable, and the story is one page shorter than it was.', { later: 'you answered every question a reporter had' }),
+        o('Ring up and answer every question', { rep: 3, appr: -1 }, 'Two hours, on the record. It is uncomfortable, and the story is one page shorter than it was.', { later: 'you answered every question a reporter had', back: 'reporter' }),
         o('Have a friend buy the newspaper', { rep: -4 }, '', { bet: { p: [3, 5], say: 'the story dies', win: [{}, 'The new owner likes gardening. On Sunday there are four pages about roses.'], lose: [{ appr: -4 }, 'It appears abroad instead, with a second story about who bought the newspaper.', { news: ({ me }) => `The story the government of ${me} tried to bury is published abroad.` }] }, later: 'you had a newspaper bought to stop a story' }),
         o('Sue', { appr: -2, lib: -5 }, 'The case will take six years. The story takes until Sunday.', { later: 'you sued a newspaper' }),
       ], { left: 'It ran on Sunday, with the words “did not wish to comment”.', by: { salt: 'reporter', role: 'Investigative reporter', about: true } }),
@@ -191,8 +191,8 @@ export const SITS2: Situation[] = [
     second: [
       card(({ p }) => `Five million people watch ${p('comic')} do you on Thursday nights. It is the walk, mostly, and what happens with the glass of water. The station’s licence runs out this month, and the form is on your desk. Someone has already put a pen beside it.`, [
         o('Sign, and go on the show', { pc: -3 }, '', { bet: { p: [3, 5], say: 'people laugh with you', win: [{ appr: 6, lib: 3 }, 'You do the glass of water better. For ten seconds the comedian is lost for words, and it is the most watched ten seconds of the year.'], lose: [{ appr: -3 }, 'You had a joke prepared. It was prepared by a committee.'] }, later: 'you went on the comedian’s show' }),
-        o('Sign it and say nothing', { lib: 3, rep: 1 }, 'The licence goes out with the ordinary post. On Thursday you walk to the car as you always walk.', { later: 'you let a comedian go on making fun of you' }),
-        o('Lose the form', { rep: -5, lib: -7, nat: 3 }, 'On Thursday there is a film about beavers. By Friday people walk like you in the street, thousands of them.', { later: 'you took a comedian off the air' }),
+        o('Sign it and say nothing', { lib: 3, rep: 1 }, 'The licence goes out with the ordinary post. On Thursday you walk to the car as you always walk.', { later: 'you let a comedian go on making fun of you', back: 'comic' }),
+        o('Lose the form', { rep: -5, lib: -7, nat: 3 }, 'On Thursday there is a film about beavers. By Friday people walk like you in the street, thousands of them.', { later: 'you took a comedian off the air', back: 'comicoff' }),
       ], { title: 'The glass of water', left: 'The form lapsed. Everyone assumes you meant it.', by: { salt: 'comic', role: 'Comedian', about: true } }),
     ] }),
   sit('greenbonds', '🌳', 'Debt for nature', { w: 2, pick: (_s, c) => (!rich(c) && c.eco.debt / c.eco.gdp > 0.5 ? {} : null),
@@ -212,16 +212,16 @@ export const SITS2: Situation[] = [
   sit('general', '🎖', 'The popular general', { w: 1, pick: (s, c) => ((s.warHistory ?? []).some((r) => (r.a === c.id || r.b === c.id) && s.tick - r.end < 104) || c.eco.stability < 50 ? {} : null),
     first: [
       card(({ last, p }) => `When General ${last('gen')} walks into a restaurant, people stand up. When you do, they look for the waiter. A magazine has put ${him(p('gen'))} on the cover with the question “Why not?”, and in the officers’ mess they have framed it.`, [
-        o('Give the general the top job in the army', { mil: 6, stab: 1 }, 'A fourth star, and an office down the corridor from yours. You can hear the footsteps.', { note: 'one step closer to your chair', later: 'you gave the popular general a fourth star' }),
-        o('Retire the general, with honours', { mil: -5, stab: 1 }, 'A parade, a medal, a farm. The general grows excellent tomatoes and receives a great many visitors.', { later: 'you retired the popular general to a farm' }),
-        o('Make the general an ambassador, far away', { mil: -2, rep: 1 }, 'The residence has a view of penguins. The first letter home is one line long.', { later: 'you sent the popular general to live among penguins' }),
+        o('Give the general the top job in the army', { mil: 6, stab: 1 }, 'A fourth star, and an office down the corridor from yours. You can hear the footsteps.', { note: 'one step closer to your chair', later: 'you gave the popular general a fourth star', back: 'starfriend' }),
+        o('Retire the general, with honours', { mil: -5, stab: 1 }, 'A parade, a medal, a farm. The general grows excellent tomatoes and receives a great many visitors.', { later: 'you retired the popular general to a farm', back: 'star' }),
+        o('Make the general an ambassador, far away', { mil: -2, rep: 1 }, 'The residence has a view of penguins. The first letter home is one line long.', { later: 'you sent the popular general to live among penguins', back: 'star' }),
       ], { left: 'The next cover had no question mark.', by: { salt: 'gen', role: 'The most trusted general', about: true, general: true } }),
     ],
     second: [
       card(({ last }) => `General ${last('gen')}’s memoirs come out on Thursday, and a boy on a bicycle has brought you a copy. In chapter nine the army is saved by a brave general, while the head of government “asked where the river was”. You did ask that. It was a good question.`, [
-        o('Praise it, and be photographed reading it', { mil: 4, appr: -1 }, 'You hold it the right way up. The general sends a signed copy, with chapter nine marked.', { later: 'you praised a general’s memoirs about you' }),
+        o('Praise it, and be photographed reading it', { mil: 4, appr: -1 }, 'You hold it the right way up. The general sends a signed copy, with chapter nine marked.', { later: 'you praised a general’s memoirs about you', back: 'starfriend' }),
         o('Publish the minutes of that night', { pc: -3 }, '', { bet: { p: [3, 5], say: 'they prove you right', win: [{ appr: 5, mil: -2 }, 'Page four of the minutes: the general did not know where the river was either.'], lose: [{ appr: -3, mil: -4 }, 'You had forgotten what you said on page seven.'] }, later: 'you answered a general’s memoirs with the minutes' }),
-        o('Stop the book', { mil: -6, rep: -3, lib: -4 }, 'It becomes the most copied book in the country. People know chapter nine by heart.', { later: 'you banned a general’s memoirs' }),
+        o('Stop the book', { mil: -6, rep: -3, lib: -4 }, 'It becomes the most copied book in the country. People know chapter nine by heart.', { later: 'you banned a general’s memoirs', back: 'star' }),
       ], { title: 'Chapter nine', left: 'It sold out in a day. Children ask you where the river is.', by: { salt: 'gen', role: 'General, and author', about: true, general: true } }),
     ] }),
 ];

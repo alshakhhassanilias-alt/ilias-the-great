@@ -16,6 +16,7 @@ import { dateLabel } from '../../sim/tick';
 import { WarBrief } from '../WarCouncil';
 import { ScenarioPanel } from '../Scenario';
 import { ProvincePanel } from './ProvincePanel';
+import { whoRemembers } from '../../sim/comebacks';
 
 function Needs() {
   const s = store.state!;
@@ -81,6 +82,18 @@ function Headlines() {
   );
 }
 
+const MOOD = { grateful: 'grateful', bitter: 'bitter', waiting: 'waiting' } as const;
+/** People and countries that have not forgotten what you did (sim/marks.ts). They come back; it does not say when. */
+function Remember() {
+  const list = whoRemembers(store.state!);
+  if (!list.length) return null;
+  return (
+    <Section fold="home-remember" closed title="Who remembers you" hint={`${list.length}`}>
+      {list.map((x) => <div key={x.key} className={`rem-line m-${x.mood}`}><b>{x.name}</b><i>{MOOD[x.mood]}</i><span>{x.what}.</span><small>{dateLabel(x.tick)}</small></div>)}
+    </Section>
+  );
+}
+
 export function HomeTab({ children }: { children: ReactNode }) {
   const s = store.state!;
   return (
@@ -91,6 +104,7 @@ export function HomeTab({ children }: { children: ReactNode }) {
       <Needs />
       <Aim />
       <Headlines />
+      <Remember />
       <div className="home-more"><Section fold="home-more" closed title={`More about ${inText(s, s.player)}`} hint="rivals, ministers, numbers">{children}</Section></div>
     </>
   );

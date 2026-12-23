@@ -6,6 +6,7 @@ import { ensureResearch, rungCost } from './research';
 import { addRec } from './minds';
 import { cable } from './cables';
 import { addGrudge } from './leaders';
+import { helpedCountry } from './marks';
 import type { Geo } from './geo';
 import { clamp } from './util';
 import { manpower } from './military';
@@ -269,6 +270,8 @@ export function actAid(s: GameState, cid: number, to: number, pct: number): Acti
   addRelation(s, cid, to, Math.min(25, 30 * pct * 100 / 1.0 * 0.4 + 4));
   c.reputation = Math.min(100, c.reputation + 1);
   s.stats.aid = (s.stats.aid ?? 0) + 1;
+  // (a gift they can feel: they will remember it in your own war)
+  if (cid === s.player && cost > 0.002 * T.eco.gdp) helpedCountry(s, to, 1);
   addRec(s, cid, 'aid', Math.min(1, pct * 100 * 0.4));
   return ok(`${fmtMoney(cost)} of aid delivered to ${T.name}. Relations improve.`);
 }

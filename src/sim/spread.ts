@@ -137,7 +137,7 @@ function outsiders(s: GameState, geo: Geo, w: War): CountryId[] {
 
 // ------------------------------------------------------------------ coming in
 /** Country `c` enters war `w`. */
-export function enterWar(s: GameState, w: War, c: CountryId, side: 0 | 1, against: CountryId, why: SpreadWhy) {
+export function enterWar(s: GameState, w: War, c: CountryId, side: 0 | 1, against: CountryId, why: SpreadWhy, /** a reason of its own, for the news */ because?: string) {
   if (warSideOf(w, c) >= 0 || !s.countries[c].alive || !s.countries[against].alive) return;
   const C = s.countries[c], mine = [c, against, w.attackers[0], w.defenders[0]].includes(s.player) || warSideOf(w, s.player) >= 0;
   sideIds(w, side).push(c);
@@ -152,7 +152,7 @@ export function enterWar(s: GameState, w: War, c: CountryId, side: 0 | 1, agains
   const text = why === 'chance' ? `SECOND FRONT: ${N} ${S ? 'attack' : 'attacks'} ${e} while ${against === s.player ? 'your' : 'its'} armies are busy elsewhere, and ${S ? 'join' : 'joins'} the ${w.name}.`
     : why === 'next' ? `${N} ${S ? 'join' : 'joins'} the ${w.name} against ${e} before it is ${S ? 'your' : 'its'} turn.`
       : why === 'road' ? `${E} ${against === s.player ? 'march' : 'marches'} into ${inText(s, c)}, which had refused to open its roads. ${N} ${S ? 'are' : 'is'} at war.`
-        : `${N} ${S ? 'enter' : 'enters'} the ${w.name} beside ${is(s, sideIds(w, side)[0])}, because ${bigOnes(s, w, side)} on the other side.`;
+        : `${N} ${S ? 'enter' : 'enters'} the ${w.name} beside ${is(s, sideIds(w, side)[0])}, ${because ?? `because ${bigOnes(s, w, side)} on the other side`}.`;
   logEvent(s, text, 'war', [c, against], true, { ...(mine || isMajor(s, c) || isMajor(s, against) ? { big: true } : {}), prov: why === 'road' ? C.capital : s.countries[against].capital, story: `war:${w.id}` });
 }
 

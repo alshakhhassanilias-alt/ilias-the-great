@@ -3608,7 +3608,8 @@ describe('a country left alone does not fall off a cliff (round 39)', () => {
       const g0 = c.eco.realGdp;
       let low = 1;
       for (let w = 0; w < 52 * 4; w++) {
-        for (const it of [...s.inbox]) { const d = eventById(it.id); let k = 0; while (k < d.options.length - 1 && d.options[k].enabled && !d.options[k].enabled!(s, c)) k++; resolveEvent(s, geo, k, it.uid); }
+        for (const it of [...s.inbox]) { const d = eventById(it.id); // (a peaceful country: it stays out of its allies' wars, which cost what wars cost)
+          let k = it.id === 'ally_attacked' ? d.options.length - 1 : 0; while (k < d.options.length - 1 && d.options[k].enabled && !d.options[k].enabled!(s, c)) k++; resolveEvent(s, geo, k, it.uid); }
         if (s.legacy?.hand.length) s.legacy.hand = [];
         if (s.plan) s.plan.pending = false;
         tick(s, geo);
@@ -5192,5 +5193,111 @@ describe('round 60: situations come back as another story', () => {
     eventById('sit_flood_0').lapse!(g, g.countries[g.player], it.data, geo);
     expect(g.dir!.did!.flood).toBe(0);
     expect(SITS38.find((x) => x.id === 'flood')!.stages[0].text(g, g.countries[g.player], { ...it.data, was: 0, ago: 1 })).toMatch(/A year ago you left a choice like this unanswered\.$/);
+  });
+});
+
+import { COMEBACKS, EVENTS18, clearPassed, momentOf, stepComebacks, whoRemembers } from '../src/sim/comebacks';
+import { FORGET, KINDS, helpedCountry, leave, type MarkKind } from '../src/sim/marks';
+describe('round 61: choices that come back', () => {
+  const game = (who: string, seed = 7, mode: 'sandbox' | 'legacy' = 'legacy') => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed, mode }, N58[who]);
+  const answers = SITS38.flatMap((x) => x.stages.flatMap((st, i) => st.options.map((y, j) => ({ x, st, i, j, y }))));
+  const cardOf = (g: GameState) => g.scheduled.find((x) => x.id.startsWith('sit_b_'));
+  const calm = (g: GameState) => { const c = g.countries[g.player]; c.eco.stability = 65; for (const f of c.politics!.factions) f.mood = 60; };
+  it('every kind of mark is left by an answer that says so, and has somebody who comes back', () => {
+    const left = new Set(answers.filter((a) => a.y.mark).map((a) => a.y.mark!));
+    for (const k of Object.keys(KINDS) as MarkKind[]) {
+      if (k !== 'friend') { expect(left.has(k), k).toBe(true); expect(answers.filter((a) => a.y.mark === k).every((a) => a.x.id === KINDS[k].theme && /will remember this/.test(a.y.hint) && a.y.later), k).toBe(true); }
+      expect(COMEBACKS.some((b) => b.kind === k), k).toBe(true);
+    }
+    expect(COMEBACKS.length).toBeGreaterThan(40);
+  });
+  it('the same person comes back, years later, and says what you did', () => {
+    const g = game('Kenya'), c = g.countries[g.player];
+    calm(g);
+    const a = answers.find((q) => q.y.mark === 'startup')!, d = { p: c.provinces[2], k: 41 };
+    a.y.apply(g, c, d); g.scheduled = [];
+    const row = whoRemembers(g)[0];
+    expect(row.what).toBe('You put money into a start-up to keep it');
+    expect(a.st.text(g, c, d)).toContain(row.name);
+    g.tick += 30; expect(stepComebacks(g, geo)).toBe(false); // too soon
+    g.tick += 110; expect(stepComebacks(g, geo)).toBe(true);
+    const sc = cardOf(g)!, t = eventById(sc.id).text(g, c, sc.data);
+    expect(t).toContain(row.name); expect(t).toContain('Three years ago you put money into a start-up to keep it');
+    expect(whoRemembers(g)).toEqual([]); // told once
+  });
+  it('a general you sent away waits for a weak hour, and can take your office', () => {
+    const g = game('Nigeria'), c = g.countries[g.player];
+    calm(g); leave(g, 'star', { k: 5, p: c.capital }, 2); g.tick += 200;
+    expect(stepComebacks(g, geo)).toBe(false);
+    c.eco.stability = 25; expect(stepComebacks(g, geo)).toBe(true);
+    const sc = cardOf(g)!; expect(sc.id).toBe('sit_b_star_0');
+    const second = eventById('sit_b_star_1'); expect(second.options[0].hint).toMatch(/If not: you lose power/);
+    let out = 0, saved = 0;
+    for (let i = 0; i < 12; i++) { const h = JSON.parse(JSON.stringify(g)) as GameState; h.rng = (h.rng + i * 7919) >>> 0; second.options[0].apply(h, h.countries[h.player], sc.data, geo); if (h.legacy!.status === 'opposition') out++; else saved++; }
+    expect(out).toBeGreaterThan(1); expect(saved).toBeGreaterThan(1);
+  });
+  it('a country you helped offers its army when you are attacked, and really comes', () => {
+    const g = game('Poland'), c = g.countries[g.player], by = N58['Belarus'], pal = N58['Czechia'] ?? N58['Czech Republic'];
+    for (const y of Object.values(g.treaties)) y.alliance = false; // (nobody comes because of a paper)
+    addRelation(g, c.id, pal, 60); helpedCountry(g, pal, 1);
+    declareWar(g, geo, by, c.id); g.tick += 60;
+    g.wars = g.wars.filter((w) => w.attackers.includes(by)); g.wars[0].attackers = [by]; g.wars[0].defenders = [c.id]; g.countries[by].mil.troops *= 6;
+    expect(momentOf(g, geo).now.has('war')).toBe(true);
+    expect(stepComebacks(g, geo)).toBe(true);
+    const sc = cardOf(g)!; expect(sc.id).toBe('sit_b_friend_0'); expect(sc.data.n).toBe(pal);
+    eventById(sc.id).options[0].apply(g, c, sc.data, geo);
+    expect(g.wars[0].defenders).toContain(pal);
+    expect(g.log.at(-1)!.text).toMatch(/because you once helped/);
+  });
+  it('two old enemies can end your war at their table', () => {
+    const g = game('Egypt'), c = g.countries[g.player], by = N58['Israel'], a = N58['Kenya'], b = N58['Brazil'];
+    leave(g, 'table', { a, b, k: 3 }, 1); declareWar(g, geo, by, c.id); g.tick += 60;
+    g.wars = g.wars.filter((w) => w.attackers.includes(by)); g.wars[0].attackers = [by]; g.wars[0].defenders = [c.id];
+    expect(stepComebacks(g, geo)).toBe(true);
+    const sc = cardOf(g)!; expect(sc.id).toBe('sit_b_table_0');
+    // while the war lasts the letter waits; when the war is over it leaves the desk, and they still remember
+    const o = JSON.parse(JSON.stringify(g)) as GameState;
+    o.inbox = [{ uid: 1, id: sc.id, tick: o.tick, expires: o.tick + 9, urgent: false, data: sc.data }];
+    clearPassed(o, geo); expect(o.inbox.length).toBe(1);
+    o.wars = []; clearPassed(o, geo); expect(o.inbox.length).toBe(0); expect(o.past!.marks.map((m) => m.kind)).toEqual(['table']);
+    let ended = 0;
+    for (let i = 0; i < 12; i++) { const h = JSON.parse(JSON.stringify(g)) as GameState; h.rng = (h.rng + i * 7919) >>> 0; eventById(sc.id).options[0].apply(h, h.countries[h.player], sc.data, geo); if (!h.wars.length) ended++; }
+    expect(ended).toBeGreaterThan(1); expect(ended).toBeLessThan(12);
+  });
+  it('nobody comes from a country that is gone, to a port you do not have, or after eight years', () => {
+    const g = game('Mongolia'), c = g.countries[g.player];
+    calm(g); leave(g, 'strings', { n: N58['China'], k: 1 }, 2); g.tick += 200;
+    expect(stepComebacks(g, geo)).toBe(false);
+    g.past!.marks = []; leave(g, 'defector', { n: N58['China'], k: 1 }, 1); g.countries[N58['China']].alive = false; g.tick += 200;
+    expect(stepComebacks(g, geo)).toBe(false);
+    leave(g, 'bank', { k: 1 }, 1); g.tick += FORGET + 1;
+    expect(stepComebacks(g, geo)).toBe(false); expect(g.past!.marks).toEqual([]);
+    void c;
+  });
+  it('every card can be read, and every press does what it says', () => {
+    const g0 = game('Kenya'), js = JSON.stringify({ ...g0, log: [], news: [] });
+    const num = (h: string, k: string) => [...h.replace(/−/g, '-').matchAll(new RegExp(`(?:^|· |: |, )${k} ([+-][\\d.]+)`, 'gi'))].map((m) => Number(m[1]));
+    for (const b of COMEBACKS) b.sit.stages.forEach((st, i) => {
+      const e = EVENTS18.find((x) => x.id === `sit_${b.id}_${i}`)!, c0 = g0.countries[g0.player], did = answers.find((a) => a.y.mark === b.kind);
+      const d = { p: c0.provinces[1], k: 9, n: N58['Ethiopia'], a: N58['Egypt'], b: N58['Turkey'], e: N58['Somalia'], t: 0, did: did ? did.i * 10 + did.j + 1 : 1 };
+      g0.tick = 160;
+      const t = st.text(g0, c0, d);
+      expect(t.split(/\s+/).length, `${b.id}: ${t}`).toBeLessThanOrEqual(68);
+      expect(st.left.length).toBeGreaterThan(20);
+      if (b.kind !== 'friend' && i === 0) expect(t, b.id).toContain(did!.y.later!);
+      for (const y of [t, titleOf(g0, e, d), st.left, ...answersOf(g0, e, d).flatMap((q) => [q.label, q.hint])]) { expect(y, b.id).not.toMatch(/undefined|NaN|\{\w+\}|\bour\b|decided otherwise/); expect(y, b.id).not.toMatch(/\p{Extended_Pictographic}/u); }
+      st.options.forEach((y) => {
+        for (let q = 0; q < 3; q++) {
+          const g = JSON.parse(js) as GameState, c = g.countries[g.player]; g.rng = (g.rng + q * 77777) >>> 0;
+          c.eco.stability = 50; c.reputation = 50; c.politics!.pc = 50; g.stats.apprBoost = 0;
+          expect(y.apply(g, c, d), `${b.id} ${y.label}`).toMatch(/\w/);
+          if (g.legacy!.status !== 'office') continue;
+          for (const [k, v] of [['stability', c.eco.stability - 50], ['reputation', c.reputation - 50], ['approval', g.stats.apprBoost], ['political capital', c.politics!.pc - 50]] as const) {
+            const said = num(y.hint, k), can = [0, ...said, ...said.flatMap((a, n) => said.slice(n + 1).map((z) => a + z))];
+            expect(can.some((a) => Math.abs(a - v) < 0.02), `${b.id} "${y.label}": ${k} ${v}, says "${y.hint}"`).toBe(true);
+          }
+        }
+      });
+    });
   });
 });

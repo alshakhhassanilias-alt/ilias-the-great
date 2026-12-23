@@ -12,6 +12,7 @@ import { EVENTS11 } from './events11';
 import { EVENTS12 } from './events12';
 import { EVENTS13 } from './events13';
 import { EVENTS14 } from './events14';
+import { EVENTS18, clearPassed, stepComebacks } from './comebacks';
 import { EVENTS15 } from './events15';
 import { EVENTS16 } from './events16';
 import { EVENTS17 } from './events17';
@@ -215,7 +216,7 @@ import { EVENTS10 } from './events10';
 let all: EventDef[] | null = null;
 let byId: Map<string, EventDef> | null = null;
 export function allEvents(): EventDef[] {
-  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
+  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS18, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
 }
 /** (the list as an array-like for older callers and the tests) */
 export const ALL_EVENTS: EventDef[] = new Proxy([] as EventDef[], {
@@ -276,6 +277,7 @@ export function rollPlayerEvent(s: GameState, geo: Geo) {
   const c = s.countries[s.player];
   if (!c.alive || s.victory) return;
   expireInbox(s, geo);
+  clearPassed(s, geo);
   // follow-ups and queued decisions (ally attacked, ultimatums, ...) take priority
   const due = s.scheduled.findIndex((x) => x.tick <= s.tick);
   if (due >= 0) {
@@ -285,6 +287,7 @@ export function rollPlayerEvent(s: GameState, geo: Geo) {
     pushInbox(s, id, sc.data);
     return;
   }
+  if (!s.victory && s.settings.randomEvents !== false && (!s.legacy || s.settings.mode !== 'legacy' || s.legacy.status === 'office') && stepComebacks(s, geo)) { if (s.dir) s.dir.next = Math.max(s.dir.next, s.tick + 4); return; }
   stepDirector(s, geo);
   if (s.settings.randomEvents === false) return;
   // ordinary events between the director's situations: one every two or three months, not one every half-year

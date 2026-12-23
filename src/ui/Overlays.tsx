@@ -322,6 +322,7 @@ export function InboxTray() {
               return (
               <div className="inbox-body">
                 {(() => { const f = FOLLOW_UPS.find((x) => x.next === it.id); return f && it.data.t !== undefined ? <div className="arc-chip conseq">↩ A consequence of how you handled “{titleOf(s, eventById(f.after), it.data)}” ({dateLabel(it.data.t)})</div> : null; })()}
+                {it.id.startsWith('sit_b_') && it.data.t !== undefined && <div className="arc-chip conseq">↩ This began with something you did ({dateLabel(it.data.t)})</div>}
                 {it.id.startsWith('story') && c.story && <div className="arc-chip story-chip">📖 {storyChip(c)}<span className="arc-steps">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= c.story!.act ? 'on' : ''} />)}</span></div>}
                 {def.arc && <div className="arc-chip">⚠ {fill(s, it.data, def.arc.title)} · stage {def.arc.stage} of {def.arc.of}<span className="arc-steps">{Array.from({ length: def.arc.of }, (_, i) => <i key={i} className={i < def.arc!.stage ? 'on' : ''} />)}</span></div>}
                 {(sp || who) && (

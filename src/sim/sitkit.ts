@@ -21,6 +21,7 @@ import { personName } from './leaders';
 import { placeName } from './places';
 import { geoRefGet } from './geoRef';
 import { oppGain } from './legacy';
+import { KINDS, forget, leave, type MarkKind } from './marks';
 import type { Country, FactionId, GameState } from './types';
 import type { Geo } from './geo';
 
@@ -33,13 +34,15 @@ export interface Fx {
   rel?: number; relA?: number; relB?: number; region?: number; friends?: number; west?: number; east?: number;
   /** investment, percent of GDP (it becomes growth) */ invest?: number;
   infra?: number; tech?: number; energy?: number; food?: number; jobs?: number; infl?: number; damage?: number; reserves?: number; tax?: number;
-  intel?: number; ready?: number; troops?: number;
+  intel?: number; ready?: number; troops?: number; /** the army's equipment, the air force's, and how far people stand behind a war */ equip?: number; air?: number; warsup?: number;
   /** out of power: your support, the next vote, the footing of the government */ sup?: number; vote?: number; gov?: number;
 }
 /** What the words of a card can use: the country and place it is about, and invented people (`p('water')` is the same person all through the story). */
-export interface X { s: GameState; c: Country; d: D; me: string; n: string; ns: string; a: string; b: string; at: string; edge: string; cap: string; p: (salt: string) => string; last: (salt: string) => string; m: (pct: number) => string }
+export interface X { s: GameState; c: Country; d: D; me: string; n: string; ns: string; a: string; b: string; at: string; edge: string; cap: string; p: (salt: string) => string; last: (salt: string) => string; m: (pct: number) => string;
+  /** when somebody comes back (comebacks.ts): "Three years ago", "you closed the border", and the enemy of the day */ ago: string; did: string; foe: string }
 export type Words = string | ((x: X) => string);
-interface Then { /** the next card: its number in this telling, in how many weeks, and what it must know */ next?: [number, number, D?]; news?: Words; fn?: (x: X) => void }
+interface Then { /** what this end of a gamble does beyond the numbers, for the hint */ say?: string; /** the next card: its number in this telling, in how many weeks, and what it must know */ next?: [number, number, D?]; news?: Words; fn?: (x: X) => void;
+  /** somebody will remember this answer, and come back years later (marks.ts); the hint says so */ back?: MarkKind; /** ...and will not, after all */ forget?: MarkKind }
 interface More extends Then {
   /** said in the hint after the effects */ note?: string;
   /** a gamble: the odds, what success is, and what each end does */
@@ -51,7 +54,7 @@ interface By { salt: string; role: string; about?: boolean; general?: boolean }
 interface CardMore { title?: string; /** the number shown, when branches share one */ n?: number; /** what happens if you never answer */ left: string; by?: By; calm?: boolean }
 interface RawCard { text: Words; answers: Raw[]; more: CardMore }
 
-export interface SitOption { label: string; hint: string; later?: string; enabled?: (s: GameState, c: Country) => boolean; apply: (s: GameState, c: Country, d: D) => string }
+export interface SitOption { label: string; hint: string; later?: string; /** who will remember it (whichever way it ends, or if it ends well) */ mark?: MarkKind; enabled?: (s: GameState, c: Country) => boolean; apply: (s: GameState, c: Country, d: D) => string }
 export interface SitStage { title: string; n: number; of: number; opens: boolean; urgent: boolean; left: string; by?: By; text: (s: GameState, c: Country, d: D) => string; options: SitOption[] }
 export interface Situation {
   id: string; icon: string; title: string;
@@ -69,33 +72,37 @@ export interface Situation {
 export function o(label: string, fx: Fx, says: Words, more: More = {}): Raw { return { label, fx, says, more }; }
 export function card(text: Words, answers: Raw[], more: CardMore): RawCard { return { text, answers, more }; }
 export function sit(id: string, icon: string, title: string, q: { w: number; urgent?: boolean; opener?: boolean; pick: Situation['pick']; first: RawCard[]; second: RawCard[] }): Situation {
-  const make = (list: RawCard[], base: number): SitStage[] => {
+  const make = (list: RawCard[], base: number) => stagesOf(id, icon, title, list, base, { urgent: q.urgent });
+  const first = make(q.first, 0), second = make(q.second, first.length);
+  return { id, icon, title, pick: q.pick, weight: q.w, ...(q.opener ? { opener: true } : {}), stages: [...first, ...second], opens: [0, first.length] };
+}
+/** One story's cards. `theme`: the situation it goes back to, when somebody comes back. */
+export function stagesOf(id: string, icon: string, title: string, list: RawCard[], base: number, q: { urgent?: boolean; theme?: string } = {}): SitStage[] {
     const of = Math.max(...list.map((k, i) => k.more.n ?? i + 1));
     return list.map((k, i): SitStage => ({
       title: k.more.title ?? (i ? `${list[0].more.title ?? title}, part ${k.more.n ?? i + 1}` : title), n: k.more.n ?? i + 1, of, opens: i === 0,
       urgent: i === 0 && !!q.urgent && !k.more.calm, left: k.more.left, by: k.more.by ?? list[0].more.by,
-      text: (s, c, d) => opening(say(k.text, ctx(s, c, d)) + (i === 0 ? memory(id, d) : '')),
-      options: k.answers.map((a, j) => answer(id, icon, base, i, a, j)),
+      text: (s, c, d) => opening(say(k.text, ctx(s, c, d, q.theme)) + (i === 0 ? memory(id, d) : '')),
+      options: k.answers.map((a, j) => answer(id, icon, base, i, a, j, q.theme)),
     }));
-  };
-  const first = make(q.first, 0), second = make(q.second, first.length);
-  return { id, icon, title, pick: q.pick, weight: q.w, ...(q.opener ? { opener: true } : {}), stages: [...first, ...second], opens: [0, first.length] };
 }
 
-function answer(id: string, icon: string, base: number, i: number, a: Raw, j: number): SitOption {
+function answer(id: string, icon: string, base: number, i: number, a: Raw, j: number, theme?: string): SitOption {
   const go = (x: X, t: Then) => {
+    if (t.forget) forget(x.s, t.forget);
+    if (t.back) leave(x.s, t.back, x.d, base * 10 + j + 1);
     t.fn?.(x);
     if (t.news) logEvent(x.s, `${icon} ${say(t.news, x)}`, 'info', [x.c.id], true, { big: true, prov: x.c.capital });
     if (t.next) { const { was: _w, ago: _a, ...keep } = x.d; x.s.scheduled.push({ tick: x.s.tick + t.next[1], id: `sit_${id}_${base + t.next[0]}`, data: { ...keep, ...t.next[2] } }); }
   };
   return {
-    label: a.label, hint: hintOf(a.fx, a.more), ...(a.more.later ? { later: a.more.later } : {}),
+    label: a.label, hint: hintOf(a.fx, a.more), ...(a.more.later ? { later: a.more.later } : {}), ...(a.more.back ?? a.more.bet?.win[2]?.back ? { mark: a.more.back ?? a.more.bet?.win[2]?.back } : {}),
     ...(a.fx.cost ? { enabled: canPayShare(a.fx.cost / 100 / DECISION_COST) } : {}),
     apply: (s, c, d) => {
-      const x = ctx(s, c, d);
+      const x = ctx(s, c, d, theme);
       doFx(s, c, d, a.fx);
       go(x, a.more);
-      if (i === 0) remember(s, id, base * 10 + j + 1);
+      if (i === 0 && !theme) remember(s, id, base * 10 + j + 1);
       const g = a.more.bet;
       if (!g) return opening(say(a.says, x));
       const [fx, words, then] = nextRand(s) < g.p[0] / g.p[1] ? g.win : g.lose;
@@ -109,6 +116,12 @@ function answer(id: string, icon: string, base: number, i: number, a: Raw, j: nu
 // ------------------------------------------------------------------ remembering
 /** what you did when a theme last came up: the opening card × 10 + the answer (1..), or 0 if you never answered */
 export function remember(s: GameState, id: string, code: number) { if (s.dir) (s.dir.did ??= {})[id] = code; }
+/** "you closed the border": what an answer is remembered as */
+export function didOf(theme: string | undefined, code: number | undefined): string { return (theme && code ? sitBook()[theme]?.stages[Math.floor(code / 10)]?.options[code % 10 - 1]?.later : undefined) ?? 'you decided otherwise'; }
+export function agoWords(weeks: number): string {
+  const y = Math.round(weeks / 52);
+  return weeks < 40 ? 'Some months ago' : y <= 1 ? 'A year ago' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][y] ?? 'Many'} years ago`;
+}
 function memory(id: string, d: D): string {
   if (!d.ago) return '';
   const when = d.ago === 1 ? 'A year ago' : `${['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'][d.ago] ?? 'Many'} years ago`;
@@ -123,7 +136,7 @@ function sitBook(): Record<string, Situation> { return ((sitBook as unknown as {
 function say(w: Words, x: X): string { return typeof w === 'string' ? w : w(x); }
 /** a sentence that begins with "the United States" begins with a capital */
 function opening(text: string) { return text.replace(/(^|[.!?] )the (?=\p{Lu})/gu, '$1The '); }
-function ctx(s: GameState, c: Country, d: D): X {
+export function ctx(s: GameState, c: Country, d: D, theme?: string): X {
   const land = (id: number | undefined) => (id !== undefined && s.countries[id] ? inText(s, id) : 'a neighbour');
   const p = (salt: string) => personName(c, salt, (d.k ?? 0) + s.settings.seed % 89);
   const n = land(d.n);
@@ -131,6 +144,7 @@ function ctx(s: GameState, c: Country, d: D): X {
     s, c, d, me: c.name, n, ns: /s$/.test(n) ? `${n}'` : `${n}'s`, a: land(d.a), b: land(d.b), at: placeName(d.p ?? c.capital), cap: placeName(c.capital),
     get edge() { const geo = geoRefGet(), list = geo && d.n !== undefined ? c.provinces.filter((q) => (geo.adj[q] ?? []).some((r) => s.owner[r] === d.n)) : []; return placeName(d.p !== undefined && list && list.includes(d.p) ? d.p : list && list.length ? list[Math.floor(hash01('sit', d.n, d.k ?? 0, s.settings.seed) * list.length)] : d.p ?? c.capital); },
     p, last: (salt) => p(salt).split(' ').slice(-1)[0], m: (pct) => fmtMoney(pct / 100 * c.eco.gdp),
+    ago: agoWords(d.t === undefined ? 0 : s.tick - d.t), did: didOf(theme, d.did), foe: land(d.e),
   };
 }
 
@@ -141,7 +155,7 @@ function wordsOf(f: Fx): string[] {
   return (Object.entries(f) as [keyof Fx, number][]).filter(([, v]) => v).map(([k, v]) => {
     switch (k) {
       case 'cost': return `Costs ${v}% of GDP`;
-      case 'cash': return `Treasury ${n1(v)}% of GDP`;
+      case 'cash': return `treasury ${n1(v)}% of GDP`;
       case 'debt': return `public debt ${n1(v)}% of GDP`;
       case 'stab': return `stability ${n1(v)}`;
       case 'rep': return `reputation ${n1(v)}`;
@@ -173,6 +187,9 @@ function wordsOf(f: Fx): string[] {
       case 'intel': return `intelligence ${n1(v)}%`;
       case 'ready': return `readiness ${n1(v)}%`;
       case 'troops': return `army ${n1(v)}%`;
+      case 'equip': return `weapons ${n1(v)}%`;
+      case 'air': return `air force ${n1(v)}%`;
+      case 'warsup': return `war support ${n1(v)}%`;
       case 'sup': return `support ${n1(v)}`;
       case 'vote': return `the next vote ${n1(v)}`;
       case 'gov': return `government stability ${n1(v)}`;
@@ -182,8 +199,10 @@ function wordsOf(f: Fx): string[] {
 export function hintOf(f: Fx, more: More = {}): string {
   const list = wordsOf(f), g = more.bet;
   if (more.note) list.push(more.note);
+  const mind = (t?: Then) => [t?.say, t?.back ? `${KINDS[t.back].who} will remember this` : ''].filter(Boolean).join(', ');
+  if (more.back) list.push(mind(more));
   if (g) {
-    const win = wordsOf(g.win[0]).join(', '), lose = wordsOf(g.lose[0]).join(', ');
+    const win = [...wordsOf(g.win[0]), mind(g.win[2])].filter(Boolean).join(', '), lose = [...wordsOf(g.lose[0]), mind(g.lose[2])].filter(Boolean).join(', ');
     list.push(`${g.say} (${g.p[0]} in ${g.p[1]})${win ? `: ${win}` : ''}`);
     const worse = !!g.lose[2]?.next && !g.win[2]?.next; // the bad end is the start of something
     if (lose || worse) list.push(`If not: ${[lose, worse ? 'it gets worse' : ''].filter(Boolean).join(', ')}`);
@@ -218,6 +237,9 @@ export function doFx(s: GameState, c: Country, d: D, f: Fx) {
   if (f.intel) M.intel = clamp(M.intel + f.intel / 100, 0, 1);
   if (f.ready) M.readiness = clamp(M.readiness + f.ready / 100, 0, 1);
   if (f.troops) M.troops = Math.max(1000, M.troops * (1 + f.troops / 100));
+  if (f.equip) M.equipArmy *= 1 + f.equip / 100;
+  if (f.air) M.equipAir *= 1 + f.air / 100;
+  if (f.warsup) M.warSupport = clamp((M.warSupport ?? 0.6) + f.warsup / 100, 0.02, 1);
   if (f.sup) oppGain(s, f.sup);
   if (f.vote) s.stats.campaign = (s.stats.campaign ?? 0) + f.vote;
   if (f.gov) stab(c, f.gov);

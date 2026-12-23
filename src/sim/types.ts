@@ -581,6 +581,8 @@ export interface GameState {
   warx?: Record<number, import('./warmode').WarX>;
   /** the director: the opening hook and the next situation (director.ts) */
   dir?: import('./director').Director;
+  /** people and countries that remember what you did, waiting for their moment (marks.ts, comebacks.ts) */
+  past?: import('./marks').Past;
   /** the nation's great ambition: three stages over decades (great.ts) */
   great?: import('./great').GreatState;
   /** Legacy: the house that rules across generations (dynasty.ts) */

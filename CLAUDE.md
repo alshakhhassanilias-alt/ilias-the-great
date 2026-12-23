@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 376, a few minutes) | `npx vitest run` |
+| Unit tests (about 383, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -209,6 +209,16 @@ theme returns (`opens`, `s.dir.times`). `o(label, fx, result, more)`: write the 
 gamble is `more.bet`; `more.next` counts cards within its own telling; `later` ("you closed the border") is how the next telling
 remembers the answer (`s.dir.did`). `left` is what happens if nobody answers. Do not reorder answers or cards: saves and memories
 hold their numbers. Vary the numbers in the words (the first draft had sixty-four "eleven"s), and scale no small sum by GDP.
+
+### Choices that come back (`marks.ts`, `comebacks.ts`)
+An answer with `back: '<kind>'` (in `o(...)`, or on one end of a gamble) leaves a mark: `s.past.marks`, with the card's data, the
+week and what was done. `KINDS` says who remembers, which `salt` gives their name (the same `p(salt)` as in the first story),
+and which situation's `later` words tell what you did. `forget: '<kind>'` takes it back. `stepComebacks` (weekly, before the
+director) looks for a mark whose moment has come: `momentOf` says whether you are at war, losing, shaky or calm; `when` and
+`fits` in `COMEBACKS` say what each story needs. A mark is told once. A new kind needs an entry in `KINDS`, an answer that
+leaves it (which must have a `later`) and a story: the tests "round 61" check all three. What a story does beyond the
+numbers goes in `fn`, and must be named in `note` (or `say`, on one end of a gamble). `helpedCountry` is the mark for aid and for
+fighting in somebody's war. `whoRemembers` is the list on the home screen.
 
 ### Rivalries (`feuds.ts`)
 `s.feuds` holds one rivalry per pair: `a` wants something, `b` holds it, with a cause, `heat` (0..1) and a history.

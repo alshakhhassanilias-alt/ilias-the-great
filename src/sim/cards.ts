@@ -72,11 +72,11 @@ export function answersOf(s: GameState, def: EventDef, d: D | undefined): { labe
 // ------------------------------------------------------------------ no story twice
 /** Cards from different tables that tell the same story. While one is on the desk, or for a year and a half after it, the others wait. */
 const TOPICS: string[][] = [
-  ['strike', 'sit_strike', 'strike_return', 'wage_spiral'], ['refugees', 'sit_refugees'], ['scandal', 'sit_scandal', 'min_scandal', 'arc_leaks'],
-  ['cyberattack', 'cyber_blackout', 'sit_cyber', 'sit_ransom', 'arc_blackout'], ['bank_run', 'sit_bankrun', 'arc_bank'], ['pandemic', 'sit_outbreak', 'arc_epidemic'],
-  ['olympics', 'sit_games'], ['brain_drain', 'sit_braindrain'], ['spy_scandal', 'rival_spies', 'sit_spies'], ['border_incident', 'rival_buildup', 'sit_border', 'sit_ultimatum', 'arc_standoff'],
-  ['defector', 'sit_defector'], ['disaster', 'sit_quake', 'sit_flood'], ['coup_plot', 'arc_coup', 'sit_court', 'sit_plot'], ['world_cup', 'sit_cup'], ['hostage_crisis', 'sit_hostages', 'sit_hijack'],
-  ['deposit', 'oil_province', 'sit_find', 'sit_gas'], ['investment', 'sit_investor', 'tech_licence'], ['mutiny', 'sit_mutiny'], ['separatists', 'arc_separatists', 'sit_minority'], ['oil_spike', 'sit_heatwave'], ['harvest', 'sit_bread', 'sit_locusts'],
+  ['strike', 'sit_strike', 'strike_return', 'wage_spiral'], ['refugees', 'sit_refugees', 'sit_b_train', 'sit_b_pupil', 'sit_b_battalion'], ['scandal', 'sit_scandal', 'min_scandal', 'arc_leaks'],
+  ['cyberattack', 'cyber_blackout', 'sit_cyber', 'sit_ransom', 'arc_blackout', 'sit_b_gang'], ['bank_run', 'sit_bankrun', 'arc_bank', 'sit_b_bank', 'sit_b_pension'], ['pandemic', 'sit_outbreak', 'arc_epidemic'],
+  ['olympics', 'sit_games'], ['brain_drain', 'sit_braindrain'], ['spy_scandal', 'rival_spies', 'sit_spies'], ['border_incident', 'rival_buildup', 'sit_border', 'sit_ultimatum', 'arc_standoff', 'sit_b_hill'],
+  ['defector', 'sit_defector'], ['disaster', 'sit_quake', 'sit_flood', 'sit_b_dam', 'sit_b_villages', 'sit_b_rescuers'], ['coup_plot', 'arc_coup', 'sit_court', 'sit_plot', 'sit_b_star', 'sit_b_starfriend', 'sit_b_plotter'], ['world_cup', 'sit_cup'], ['hostage_crisis', 'sit_hostages', 'sit_hijack', 'sit_b_kidnap'],
+  ['deposit', 'oil_province', 'sit_find', 'sit_gas'], ['investment', 'sit_investor', 'tech_licence'], ['mutiny', 'sit_mutiny', 'sit_b_garrison'], ['separatists', 'arc_separatists', 'sit_minority'], ['oil_spike', 'sit_heatwave'], ['harvest', 'sit_bread', 'sit_locusts'],
   ['peace_conference', 'sit_talks'], ['energy_deal', 'pipeline_bonus', 'sit_pipeline'],
 ];
 const APART = 78;

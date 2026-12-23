@@ -67,6 +67,20 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 61: choices that come back
+
+* **About fifty answers are now remembered by somebody**: a general, a poet, a bank, a gang, a country. The answer says so before
+  you press it: "the general will remember this".
+* **They come back when it matters to them.** The general you retired walks into the army's headquarters when your government is
+  weak. The country you helped rings while you are losing a war. A bank you saved comes back in a quiet year, with interest.
+* **What they do is real.** A country can join your war, two old enemies can end it at their table, spies you fed nonsense
+  leave the enemy army unready, and the general can take your office.
+* **It is the same person**, with the same name, and the card says what you did and when.
+* **Not only cards**: money you send a country, and a war you fight at its side, are remembered too.
+* **"Who remembers you"** on the desktop home screen lists them: who, for what, since when, grateful or bitter.
+* In seven simulated 12-year games they came about twice every three years, most of them in quiet years. Each comes at most
+  once, and they forget after eight years.
+
 ## Round 60: situations
 
 * **Two stories for every theme.** The 68 situations (54 in office, 14 out of power) make up two thirds of the cards you read.

@@ -252,6 +252,9 @@ for (const [role, ids] of Object.entries({
   foreign: 'refugees patron spillover hostages embassy talks defector ultimatum',
   defence: 'smugglers border drones mutiny general',
 }) as [MinRole, string][]) for (const id of ids.split(' ')) for (let i = 0; i < 8; i++) PRESENTER[`sit_${id}_${i}`] = role;
+for (const [role, ids] of Object.entries({
+  finance: 'bank pension startup startupgone land strings miller tycoon', foreign: 'friend pilotpeace table train eleven rescuers defector players kidnap', defence: 'pilot battalion garrison nurse nonsense network star starfriend hill',
+}) as [MinRole, string][]) for (const id of ids.split(' ')) for (let i = 0; i < 2; i++) PRESENTER[`sit_b_${id}_${i}`] = role;
 PRESENTER.sit_spillover_2 = 'defence'; PRESENTER.sit_pipeline_1 = 'interior'; // (a second telling on another desk)
 export function presenterOf(s: GameState, eventId: string, data?: Record<string, number>): Minister | undefined {
   // out of power there is no cabinet: your own campaign's decisions come to you directly

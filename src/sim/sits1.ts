@@ -23,21 +23,21 @@ export const SITS1: Situation[] = [
     pick: (s, c, geo) => neighbourBy(s, c, geo, (x) => isAtWar(s, x.id) || x.eco.stability < 38),
     first: [
       card(({ s, d, n, edge }) => `Forty thousand people have walked out of ${n} to get away from ${isAtWar(s, d.n) ? 'the war' : 'the chaos'}. Tonight they are sleeping on the road outside ${edge}, in the rain. Aid workers say ten times as many are behind them. Your interior minister wants an answer before morning.`, [
-        o('Open the border', { cost: 0.6, rep: 6, stab: -3, nat: -6, lib: 4 }, ({ edge }) => `The barrier goes up at five. In ${edge} people stand at their doors with bread and blankets, and some stand there with their arms folded.`, { next: [1, 14, { open: 1 }], later: 'you opened the border, and the country still argues about it' }),
+        o('Open the border', { cost: 0.6, rep: 6, stab: -3, nat: -6, lib: 4 }, ({ edge }) => `The barrier goes up at five. In ${edge} people stand at their doors with bread and blankets, and some stand there with their arms folded.`, { next: [1, 14, { open: 1 }], later: 'you opened the border, and the country still argues about it', back: 'newcomers' }),
         o('Camps at the border, run by aid agencies', { cost: 0.3, rep: 3 }, 'In a week there are six thousand white tents in straight rows. The first baby born there is named after the road.', { next: [1, 14, { open: 0 }], later: 'you put them in tents at the border, and some of the tents are still there' }),
-        o('Close the border', { stab: 2, rep: -7, rel: -8, nat: 5 }, 'The barrier stays down. A photograph of a girl asleep against it is on front pages in forty countries.', { news: ({ me, n }) => `${me} closes its border to the refugees of ${n}. The pictures go round the world.`, later: 'you closed the border, and nobody abroad has forgotten the pictures' }),
+        o('Close the border', { stab: 2, rep: -7, rel: -8, nat: 5 }, 'The barrier stays down. A photograph of a girl asleep against it is on front pages in forty countries.', { news: ({ me, n }) => `${me} closes its border to the refugees of ${n}. The pictures go round the world.`, later: 'you closed the border, and nobody abroad has forgotten the pictures', back: 'train' }),
       ], { left: 'By morning they had cut the fence themselves.' }),
       card(({ d, n }) => `${d.open ? 'The refugees live in your cities now. Schools teach in two shifts, rents are up by a third, and every building site has hands' : 'The tents have become a town, with streets, shops and a football league. Half the children there have never seen anything else'}. Nobody is going back to ${n} this year. Rich countries offer to pay, if you keep them here.`, [
         o('Let them work', { invest: 0.6, jobs: 0.2, lab: -5, nat: -4, bus: 5 }, 'A stamp in a grey booklet, and six hundred bakeries, garages and kitchens have staff on Monday.'),
         o('Take the donors’ money', { cash: 1, rep: 2, nat: -2 }, 'Four ministers fly in, promise billions and fly out. Most of the money does come.', { news: ({ me }) => `Donors pledge billions to help ${me} carry its refugees.` }),
-        o('Start sending them home', { stab: 3, rep: -6, nat: 6 }, 'Forty buses leave at dawn. Not everyone on them chose the seat.'),
+        o('Start sending them home', { stab: 3, rep: -6, nat: 6 }, 'Forty buses leave at dawn. Not everyone on them chose the seat.', { forget: 'newcomers' }),
       ], { title: 'The refugees, a year on', left: 'A year became two. Nobody decided anything, and everybody noticed.' }),
     ],
     second: [
       card(({ n, edge }) => `A train from ${n} has stopped on the bridge outside ${edge}. Eleven hundred people are on it, and no two of them have the same story. Under the seats of the last carriage your guards found five rifles. The driver says he will not reverse.`, [
-        o('Let them in, and search everyone inside', { rep: 4, nat: -4 }, '', { bet: { p: [3, 4], say: 'nothing worse is on the train', win: [{ stab: 1 }, 'The rifles belonged to four deserters who wanted to sell them. The rest wanted soup.'], lose: [{ stab: -4, appr: -3 }, 'Three men walked out of the hall during the search. A week later you learn their names, from a crater outside a police station.'] }, later: 'you let the train across the bridge' }),
+        o('Let them in, and search everyone inside', { rep: 4, nat: -4 }, '', { bet: { p: [3, 4], say: 'nothing worse is on the train', win: [{ stab: 1 }, 'The rifles belonged to four deserters who wanted to sell them. The rest wanted soup.'], lose: [{ stab: -4, appr: -3 }, 'Three men walked out of the hall during the search. A week later you learn their names, from a crater outside a police station.'] }, later: 'you let the train across the bridge', back: 'newcomers' }),
         o('Women and children only', { rep: -2, stab: 1, lib: -3 }, 'It takes all day. On the platform, men lift children through the windows and stay behind.', { next: [1, 9], later: 'you split the families on the bridge' }),
-        o('Push the train back', { rep: -6, rel: -6, nat: 4, stab: 1 }, 'A shunting engine couples up at dusk. People sing on the way back, and then they do not.', { later: 'you sent the train back over the bridge' }),
+        o('Push the train back', { rep: -6, rel: -6, nat: 4, stab: 1 }, 'A shunting engine couples up at dusk. People sing on the way back, and then they do not.', { later: 'you sent the train back over the bridge', back: 'train' }),
       ], { title: 'The train on the bridge', left: 'After two days without water the passengers got out and walked, in every direction.' }),
       card(({ ns, edge }) => `Three hundred fathers and brothers from the train are camped on ${ns} side of the bridge. Every evening their families stand on yours, and they shout across the river. A television crew has moved into the hotel in ${edge}.`, [
         o('Bring them over, one by one', { cost: 0.1, rep: 4, nat: -3, lib: 3 }, 'One name at a time over the loudspeaker. The crew films every single embrace.'),
@@ -76,7 +76,7 @@ export const SITS1: Situation[] = [
     first: [
       card(({ n, m }) => `An envoy from ${n} drinks two cups of your coffee before he mentions the ${m(2)}. It would sit in your central bank, for as long as the friendship lasts. The friendship means your vote in the World Assembly, and some distance from their rivals. None of it will be written down.`, [
         o('Take all of it', { cash: 2, rel: 15 }, 'The money is there on Thursday. So is a list of people they would rather you did not invite.', { note: 'you owe them', next: [1, 22], later: 'you took their money, all of it' }),
-        o('Take a part, promise nothing', { cash: 0.8, rel: 5 }, 'He writes a smaller number without looking up. “No strings,” he says, twice.', { later: 'you took some of their money and promised nothing' }),
+        o('Take a part, promise nothing', { cash: 0.8, rel: 5 }, 'He writes a smaller number without looking up. “No strings,” he says, twice.', { later: 'you took some of their money and promised nothing', back: 'strings' }),
         o('Send him home', { rep: 3, rel: -6, nat: 4 }, 'You thank him for the visit. He leaves the cheque book open on the table a little too long.', { later: 'you sent their envoy home with his cheque' }),
       ], { left: 'The envoy waited three days in his hotel. Then he took the money to someone who answers.' }),
       card(({ n, m }) => `The envoy is back, without small talk. ${n} wants two of your battalions on its border by the end of the month, and your vote against its rival next week. Of the ${m(2)} you took, more than half is already spent.`, [
@@ -86,7 +86,7 @@ export const SITS1: Situation[] = [
     ],
     second: [
       card(({ n, at }) => `A company from ${n} wants to rent farmland outside ${at}: an area the size of a province, for fifty years. It would bring pumps, roads and machines. Every sack of grain would go on a ship to ${n}. The farmers who live there read about it in the newspaper.`, [
-        o('Sign for all of it', { cash: 1.2, rel: 8, reg: -6, nat: -4 }, 'The contract has two hundred pages. The word “villages” is on the last one, under “obstacles”.', { later: 'you rented out the land for fifty years' }),
+        o('Sign for all of it', { cash: 1.2, rel: 8, reg: -6, nat: -4 }, 'The contract has two hundred pages. The word “villages” is on the last one, under “obstacles”.', { later: 'you rented out the land for fifty years', back: 'land' }),
         o('Half the land, and half the harvest stays', { cash: 0.5, rel: 3, food: 1.5, reg: -2 }, 'They hate it, and sign. The first harvest is split at the scales, sack by sack, with both sides counting.', { later: 'you rented out half the land and kept half the harvest' }),
         o('No: the land is not for rent', { rel: -5, nat: 4, reg: 4 }, 'The farmers find out the same way: in the newspaper. This time they buy two copies.', { later: 'you refused to rent them the land' }),
       ], { title: '{N} wants your farmland', left: 'The governor signed it himself. His new house has a view of the pumps.' }),
@@ -131,7 +131,7 @@ export const SITS1: Situation[] = [
     second: [
       card(({ p, at }) => `On paper the state granary holds wheat for ninety days. ${p('miller')}, a warehouse clerk in ${at}, has photographed what is really there: wheat for twelve, and sand under it. Someone has been selling the rest for years. The bakers do not know yet.`, [
         o('Buy wheat tonight, at any price', { cost: 0.5, stab: 2 }, 'Three ships turn round in mid-ocean. The brokers smell the hurry, and charge for it.', { later: 'you bought wheat at any price and told nobody why' }),
-        o('Tell the country the truth', { rep: 3, appr: 3, stab: -3 }, ({ last }) => `The queues form while you are still speaking. But the clerk gets a medal, and it is hard to riot against a government that shows you the sand. “I only counted,” says ${last('miller')}.`, { later: 'you showed the country the sand in the granary' }),
+        o('Tell the country the truth', { rep: 3, appr: 3, stab: -3 }, ({ last }) => `The queues form while you are still speaking. But the clerk gets a medal, and it is hard to riot against a government that shows you the sand. “I only counted,” says ${last('miller')}.`, { later: 'you showed the country the sand in the granary', back: 'miller' }),
         o('Ration flour and say nothing', { stab: -2, appr: -2, food: 1 }, 'A card for every family, and a story about lorries. The clerk is moved to a warehouse with nothing in it.', { later: 'you hid the empty granary' }),
       ], { title: 'Sand in the granary', left: 'On the thirteenth day the bakers found out.', by: { salt: 'miller', role: 'Warehouse clerk' } }),
     ] }),
@@ -139,12 +139,12 @@ export const SITS1: Situation[] = [
     first: [
       card(({ c, p }) => `${p('prince')}, ${c.gov === 'M' ? 'a cousin of the royal house' : 'who commands your own guard'}, has had seven dinners this month with old families and colonels. No wives, no music, phones left at the door. Your intelligence chief calls it a plot. Others at court call it dinner.`, [
         o('Arrest everyone before dawn', { stab: 2, rep: -4 }, 'Armoured cars in a street with rose gardens. One guest is still holding his napkin.', { note: 'then comes the trial', next: [1, 9, { arrest: 1 }], later: 'you arrested a whole dinner party before dawn' }),
-        o('Give the host a post beside you', { mil: 4, reg: 4 }, 'A title, a car, and the office next to yours, with a thin wall.', { note: 'close enough to watch, or to strike', next: [1, 18, { arrest: 0 }], later: 'you gave the plotter the office next to yours' }),
+        o('Give the host a post beside you', { mil: 4, reg: 4 }, 'A title, a car, and the office next to yours, with a thin wall.', { note: 'close enough to watch, or to strike', next: [1, 18, { arrest: 0 }], later: 'you gave the plotter the office next to yours', back: 'plotter' }),
         o('Wait, and listen', { intel: 1 }, 'There is a twelfth dinner. Now one of the waiters is yours.', { note: 'they may move first', next: [1, 12, { arrest: 2 }], later: 'you waited to see what the plotters would do' }),
       ], { left: 'The dinners went on. The number of colonels went up.', by: { salt: 'prince', role: 'At your court', about: true } }),
       card(({ d, last }) => (d.arrest === 1 ? `The trial opens on Monday. The evidence is a guest list, and foreign papers call it a purge. ${last('prince')}’s mother has asked to see you. She has brought photographs.` : d.arrest === 0 ? `${last('prince')} works hard, forgets nobody’s name and is cheered in the street. Yesterday a crowd got the order wrong, and cheered you second.` : `A battalion refused its orders last night and started its engines. It was stopped at the bridge, by one captain and a parked bus. ${last('prince')} is in custody.`), [
-        o('Show mercy', { rep: 5, stab: -1 }, 'A plane at night, one suitcase, a villa abroad. The court breathes out.'),
-        o('Make an example', { stab: 3, rep: -6 }, 'The sentence takes four minutes to read. Nobody at court gives dinners any more.', { news: ({ me }) => `${me}: the plotters are sentenced. It took four minutes.` }),
+        o('Show mercy', { rep: 5, stab: -1 }, 'A plane at night, one suitcase, a villa abroad. The court breathes out.', { forget: 'plotter' }),
+        o('Make an example', { stab: 3, rep: -6 }, 'The sentence takes four minutes to read. Nobody at court gives dinners any more.', { news: ({ me }) => `${me}: the plotters are sentenced. It took four minutes.`, forget: 'plotter' }),
         o('Share some power', { stab: 4, pc: -10, lib: 5 }, 'A council with nine chairs and real minutes. Some of those who whispered now have to speak up.'),
       ], { title: 'The end of the dinners', left: 'You put it off. At court, that is an answer too.' }),
     ],
@@ -170,7 +170,7 @@ export const SITS1: Situation[] = [
     second: [
       card(({ n, edge }) => `A fighter jet has come down in a potato field outside ${edge}. The pilot is alive, and eating soup with the farmer. He was fighting in ${n}. Two governments want him, both want the wreck, and your engineers are already standing round it with torches.`, [
         o('Hand him over to {n}', { rel: 9, rep: -3 }, 'A car at the border, a salute, a quick handover. You do not ask what happens next.', { later: 'you handed the pilot over at the border' }),
-        o('Keep him until the war is over', { rep: 4, rel: -4 }, 'That is what the law says, and hardly anybody ever does it. He helps with the harvest.', { later: 'you kept the pilot safe until it was over' }),
+        o('Keep him until the war is over', { rep: 4, rel: -4 }, 'That is what the law says, and hardly anybody ever does it. He helps with the harvest.', { later: 'you kept the pilot safe until it was over', back: 'pilot' }),
         o('Take the jet to pieces first', { intel: 6, tech: 0.3, rel: -8 }, 'You give it back in fourteen crates, with an apology. Some screws are left over.', { later: 'you took their jet to pieces' }),
       ], { title: 'A jet in the potatoes', left: 'At night a helicopter came for the pilot. Nobody had asked you.' }),
     ] }),
@@ -236,7 +236,7 @@ export const SITS1: Situation[] = [
     first: [
       card(({ at }) => `Thirty-eight seconds, at ten past four in the morning. Whole streets of ${at} have folded flat. Under the rubble phones are ringing, and nobody can reach them. After three days people stop being found alive.`, [
         o('Send everything there is', { cost: 1, appr: 4, stab: 2 }, 'Every crane, every dog, every bed. On the third night they lift out a boy who asks what day it is.', { next: [1, 10], later: 'you sent everything there was, and people remember it' }),
-        o('Ask the world for help', { cash: 0.4, rep: 3, friends: 4 }, 'Rescue teams from thirty countries dig side by side, by torchlight, in thirty languages.', { next: [1, 10], later: 'you asked the world for help, and it came' }),
+        o('Ask the world for help', { cash: 0.4, rep: 3, friends: 4 }, 'Rescue teams from thirty countries dig side by side, by torchlight, in thirty languages.', { next: [1, 10], later: 'you asked the world for help, and it came', back: 'rescuers' }),
       ], { left: 'The town dug with its hands. It has not forgiven you.' }),
       card(({ at }) => `The dogs have gone home. In ${at} the old houses are standing and the new ones are not. A retired teacher has been collecting pieces of the concrete. It crumbles in the hand, and there are seashells in it.`, [
         o('Rebuild, and build it properly', { cost: 0.8, infra: 4 }, 'Steel, inspectors and no seashells. The first family gets its key on the anniversary.'),
@@ -272,8 +272,8 @@ export const SITS1: Situation[] = [
   sit('unicorn', '🦄', 'The start-up', { w: 2, opener: true, pick: (s, c) => (c.eco.tech > 40 || nextRand(s) < 0.3 ? {} : null),
     first: [
       card(({ p, at, m }) => `${p('founder')} is twenty-nine and began in a garage in ${at}, with a program that tells shops what to order tomorrow. It is almost always right. A foreign giant offers ${m(0.8)} for it, and wants to move everybody by summer.`, [
-        o('Put state money in and keep it', { cost: 0.3, tech: 1, invest: 0.4 }, ({ last }) => `${last('founder')} tears up the offer on stage. Then the lawyers have to glue it together again, to answer it.`, { next: [1, 26], later: 'you put money into a start-up to keep it' }),
-        o('Let it be sold, and tax the sale', { cash: 0.4, bus: 4, tech: -0.3 }, 'A hundred new millionaires, and a garage with a plaque on it.', { later: 'you let the best start-up go abroad' }),
+        o('Put state money in and keep it', { cost: 0.3, tech: 1, invest: 0.4 }, ({ last }) => `${last('founder')} tears up the offer on stage. Then the lawyers have to glue it together again, to answer it.`, { next: [1, 26], later: 'you put money into a start-up to keep it', back: 'startup' }),
+        o('Let it be sold, and tax the sale', { cash: 0.4, bus: 4, tech: -0.3 }, 'A hundred new millionaires, and a garage with a plaque on it.', { later: 'you let the best start-up go abroad', back: 'startupgone' }),
       ], { left: 'The offer ran out. A worse one came, and it was taken.', by: { salt: 'founder', role: 'Founder', about: true } }),
       card(({ last }) => `Ten thousand people work there now, and it has a flag of its own. ${last('founder')} would like to pay less tax. An architect’s drawing of a new head office abroad happens to be on the table, facing you.`, [
         o('Give it the tax break', { invest: 0.4, bus: 3, lab: -3 }, 'The drawing goes back in the tube. By evening three other companies have ordered drawings.'),
@@ -282,7 +282,7 @@ export const SITS1: Situation[] = [
     ],
     second: [
       card(({ p }) => `${p('founder')} has built a machine that finds cancer two years before a doctor can. It learned on a hundred thousand patients. To get better it needs everybody: the health records of the whole country, for ever. The price is a share of the company.`, [
-        o('Hand over the records', { invest: 0.7, tech: 0.6, bus: 4, lib: -7 }, 'Forty years of coughs, births and secrets, on one drive the size of a biscuit.', { later: 'you gave a company the health records of the whole country' }),
+        o('Hand over the records', { invest: 0.7, tech: 0.6, bus: 4, lib: -7 }, 'Forty years of coughs, births and secrets, on one drive the size of a biscuit.', { later: 'you gave a company the health records of the whole country', back: 'records' }),
         o('Only for people who say yes', { invest: 0.3, tech: 0.4, lib: 2 }, 'A form with one box. More people tick it than anyone expected, mostly people who have lost someone.', { later: 'you let people decide about their own health records' }),
         o('No: they are not yours to sell', { lib: 5, bus: -4 }, ({ last }) => `${last('founder')} shakes your hand and says you will be proved right. The machine goes on learning, somewhere else, on other people.`, { later: 'you refused to sell the country’s health records' }),
       ], { title: 'The machine that finds cancer', left: 'A hospital sold its share of the records quietly. Now nobody knows who has them.', by: { salt: 'founder', role: 'Founder', about: true } }),
@@ -291,13 +291,13 @@ export const SITS1: Situation[] = [
     first: [
       card(({ n }) => `One of them watered his plants at the office every Sunday. That is how they were caught: three officials in your defence ministry have been selling secrets to ${n} for six years. They do not know that you know.`, [
         o('Expel their diplomats', { rel: -10, appr: 2 }, 'Twelve people with diplomatic passports and a great deal of luggage. Twelve of yours come home the day after.', { later: 'you caught three spies and threw the diplomats out' }),
-        o('Feed the three of them nonsense', { intel: 8, rel: -2 }, ({ n }) => `They copy it all, faithfully. By spring ${n} is worried about a tank that does not exist.`, { later: 'you caught three spies and fed them nonsense' }),
+        o('Feed the three of them nonsense', { intel: 8, rel: -2 }, ({ n }) => `They copy it all, faithfully. By spring ${n} is worried about a tank that does not exist.`, { later: 'you caught three spies and fed them nonsense', back: 'nonsense' }),
         o('Trade them for yours', { rel: 4, mil: 2 }, 'A bridge, fog, six people walking. Nobody looks at anybody.', { later: 'you swapped three spies on a bridge' }),
       ], { left: 'They were warned. The plants are dead.' }),
     ],
     second: [
       card(({ p, n }) => `Major ${p('major')} asked to see you alone, and has put a pistol and a wedding ring on your desk. The person ${he(p('major'))} is to marry works for ${n}. The major worked it out from a train ticket, last night, after two years. ${He(p('major'))} would like to be arrested now.`, [
-        o('Send the major home, to carry on as before', { intel: 9, stab: 0, lib: -2 }, ({ last }) => `Major ${last('major')} gets married in June, and copies out whatever you write. It is a beautiful wedding, and four of the guests are yours.`, { later: 'you made a major marry a spy' }),
+        o('Send the major home, to carry on as before', { intel: 9, stab: 0, lib: -2 }, ({ last }) => `Major ${last('major')} gets married in June, and copies out whatever you write. It is a beautiful wedding, and four of the guests are yours.`, { later: 'you made a major marry a spy', back: 'major' }),
         o('Arrest them both', { appr: 2, rel: -8, mil: -3 }, 'Two cars, two cells, one ring in an evidence bag.', { later: 'you arrested a major and the spy he loved' }),
         o('Let the spy catch a plane', { rel: 5, mil: 3, intel: -1 }, 'Gate seven, one way. The major keeps the uniform, and never talks about it.', { later: 'you let a spy catch a plane home' }),
       ], { title: 'The major and the ring', left: 'The major waited a day for an answer, and then rang a newspaper.', by: { salt: 'major', role: 'Major at the defence ministry', about: true } }),
