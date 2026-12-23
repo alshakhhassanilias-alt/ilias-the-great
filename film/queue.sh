@@ -15,6 +15,11 @@ for pass in "$@"; do
     s=""
     while read -r q; do [ -z "$q" ] || [ -f $SPOLIA_CLIPS/$q.mkv ] || grep -qxF "FAIL $pass $q" $W/queue.log 2>/dev/null || { s=$q; break; }; done < $W/queue.txt
     [ -z "$s" ] && break
+    # low on disk: drop the plates of shots whose clip is already finished, oldest first
+    for d in $(ls -trd $W/*/frames/*/ 2>/dev/null); do
+      [ $(df --output=avail -BG $W | tail -1 | tr -dc 0-9) -ge 12 ] && break
+      p=$(dirname $(dirname $d)); [ -f $p/clips/$(basename $d).mkv ] && { echo "low disk: removing plates $d"; rm -rf "$d"; }
+    done
     if ! grep -qxF $s $W/$pass/done.txt; then
       nice -n 12 python3 render.py $s --threads 4 $args >> $SPOLIA_FRAMES/$s.log 2>&1 && echo $s >> $W/$pass/done.txt || { echo "FAIL $pass $s" >> $W/queue.log; continue; }
     fi
