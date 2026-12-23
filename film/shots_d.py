@@ -9,13 +9,13 @@ from people import figure, pose, curl, ik, orient_hand, fist, in_fist
 import stone as ST
 
 # ------------------------------------------------------------------ water
-def water_mat(name='water', tint=(1, 1, 1), rough=.02, refr=False, depth=None):
+def water_mat(name='water', tint=(1, 1, 1), rough=.02, refr=False, depth=None, caustic=False):
     m = bpy.data.materials.new(name)
     if not m.node_tree: m.use_nodes = True
     nt = NT(m.node_tree); nt.n.clear(); out = nt.add('ShaderNodeOutputMaterial'); fr = nt.add('ShaderNodeFresnel', {'IOR': 1.33})
     g = nt.add('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1, 1), 'Roughness': rough}); t = nt.add('ShaderNodeBsdfRefraction', {'Color': (*tint, 1), 'IOR': 1.33, 'Roughness': 0.}) if refr else nt.add('ShaderNodeBsdfTransparent', {'Color': (*tint, 1)})
     mx = nt.add('ShaderNodeMixShader', {0: nt.math('MULTIPLY', fr.outputs[0], 1.25, clamp=True), 1: t.outputs[0], 2: g.outputs[0]})
-    lp = nt.add('ShaderNodeLightPath'); tr = nt.add('ShaderNodeBsdfTransparent', {'Color': (*[.5 + .5 * c for c in tint], 1)}); m2 = nt.add('ShaderNodeMixShader', {0: lp.outputs['Is Shadow Ray'], 1: mx.outputs[0], 2: tr.outputs[0]}); nt.l.new(m2.outputs[0], out.inputs[0]); return m
+    lp = nt.add('ShaderNodeLightPath'); tr = nt.add('ShaderNodeBsdfTransparent', {'Color': nt.add('ShaderNodeAttribute', attribute_name='cau').outputs['Color'] if caustic else (*[.5 + .5 * c for c in tint], 1)}); m2 = nt.add('ShaderNodeMixShader', {0: lp.outputs['Is Shadow Ray'], 1: mx.outputs[0], 2: tr.outputs[0]}); nt.l.new(m2.outputs[0], out.inputs[0]); return m
 
 class Film:
     """a sheet of water coming down a stone face (seen from -y)"""
@@ -40,13 +40,22 @@ class Film:
             for _ in range(2): best = np.minimum(best, np.minimum(np.roll(best, 1), np.roll(best, -1)) + 1.6 * cost[:, j] * dx)
             T[:, j] = best
         s.T = T; s.groove = groove; s.o = mesh('film', [(0, 0, 0)], [], mat); s.F = gridfaces(nx, nz, True)
-    def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1.):
+    def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1., roll=0.):
         s.o.hide_render = bool((s.T > t).all()); a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2)
         w = np_fbm(s.X * 14, s.Z * 5 + t * speed * 5, 91, 3, 1.) * .5 + .30 * np_fbm(s.X * 46, s.Z * 20 + t * speed * 20 * 1.2, 92, 3, 1.) * fine + .16 * np_fbm(s.X * 120 + 3 * np.sin(s.Z * 30), s.Z * 70 + t * speed * 80, 93, 2, 1.) * fine
-        h = a * h0 * flow * (1 + .95 * w) + front * h0 * .9
+        if roll:                                             # running water on a wall comes down in trains of small steep-fronted waves
+            if not hasattr(s, 'ph'): s.ph = [np_fbm(s.X * 4.5, s.Z * 1.2, 95 + k, 3, 1.) * .55 + np_fbm(s.X * 17, s.Z * 3., 195 + k, 2, 1.) * .13 for k in (0, 1, 2)]; s.rx = [np_fbm(np.linspace(0, 60, 4096), np.zeros(4096), 295 + k, 3, 1.) for k in (0, 1, 2)]
+            for p_, r_, k_, v_, s_ in zip(s.ph, s.rx, (7.5, 12., 19.), (.46, .38, .30), (1., .8, .55)):
+                q_ = s.Z * k_ + t * v_ * k_ + p_; n_ = np.floor(q_); c_ = q_ - n_                          # n_ = which wave it is: every one is broken in other places
+                m_ = np.clip(r_[(((s.X + 1.5) * 260 * k_ / 12 + n_ * 611.) % 4096).astype(int)] * 1.7 + .15, 0, 1.3); w = w + roll * s_ * m_ * (np.where(c_ < .16, c_ / .16, ((1 - c_) / .84) ** 3.) - .2)
+        h = np.maximum(a * h0 * flow * (1 + .95 * w), a * h0 * .12) + front * h0 * .9
         if touch is not None:
             for (px, pz, r) in touch: d = np.hypot(s.X - px, (s.Z - pz) * np.where(s.Z < pz, .45, 1.)) / r; h = h * np.clip((d - .8) / .5, 0, 1) + a * h0 * 1.6 * np.exp(-((d - 1.35) / .28) ** 2)
         Y = np.where((a > .02) & s.hit, s.S - h, s.Y + .006); V = np.stack([s.X, Y, s.Z], -1).reshape(-1, 3); update_mesh(s.o, V, s.F); s.o.data.shade_smooth() if not s.o.data.polygons[0].use_smooth else None
+        if roll:                                             # and each crest gathers the light on the stone under it
+            from scipy import ndimage as ndi
+            g_ = ndi.gaussian_filter(h, 1.6); lp_ = -ndi.laplace(g_) / h0; sd = max(1e-6, float(lp_[a > .5].std())) if (a > .5).any() else 1.
+            cv = 1 - a * (.29 - .42 * np.clip(lp_ / sd * .5, -.6, .69)); cv = np.repeat(cv.reshape(-1, 1), 4, 1).astype(np.float32); me = s.o.data; at = me.attributes.get('cau') or me.attributes.new('cau', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', cv.ravel())
         return a
     def wet(s, a, V):
         """wetness at arbitrary points of the stone, from the state of the sheet"""
@@ -199,13 +208,13 @@ def s18():
     import shots_const as K
     frames(int(13 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .34, .4); sn = sun(38, 0, 5.8, (1, .85, .64), .5); sn.rotation_euler = Vector((.66, .52, -.56)).to_track_quat('-Z', 'Y').to_euler()
-    b, wl, st, lion, g = _fountain((1.02, .74, .44), .18, stone_age=.06); wm = water_mat(); wr = water_mat('jet', refr=True); jet = Jet(wr, MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); film = Film([b], -.98, .98, -.40, .392, 560, 300, wm, 1); V = verts(b); front = V[:, 1] < -.30; ins = (np.abs(V[:, 0]) < .90) & (np.abs(V[:, 1]) < .345)
+    b, wl, st, lion, g = _fountain((1.02, .74, .44), .18, stone_age=.06); wm = water_mat(caustic=True); wr = water_mat('jet', refr=True); jet = Jet(wr, MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); film = Film([b], -.98, .98, -.40, .392, 560, 300, wm, 1); V = verts(b); front = V[:, 1] < -.30; ins = (np.abs(V[:, 0]) < .90) & (np.abs(V[:, 1]) < .345)
     T0, LIP = K.WATER18, K.SPILL18
     def upd(f):
         t = (f - 1) / FPS; lv = -.19 + (.392 + .19) * smoother(min(1, max(0, (t - T0 - .5) / (LIP - T0 - .5)))) ** .8; pw = 1. if t < T0 + 1 else 1.12
         r = jet.step(t, T0, lv, pw); pool.o.hide_render = t < T0 + .55; pool.step(t, lv, min(1, max(0, t - T0) * 1.2), (0, r[1] if r else 0)); 
         if t > LIP: pool.o.scale = (1.085, 1.33, 1); pool.o.location.z = -.0 
-        a = film.step(max(0, t - LIP), 1.); w = np.zeros(len(V), np.float32); w[front] = film.wet(a, V[front]); w[ins & (V[:, 2] < lv + .015)] = 1; w[(V[:, 2] > .33) & (t > LIP)] = min(1, max(0, t - LIP) * 3); setattr_(b, 'wetm', w); b.data.update()
+        a = film.step(max(0, t - LIP), 1., roll=1.); w = np.zeros(len(V), np.float32); w[front] = film.wet(a, V[front]); w[ins & (V[:, 2] < lv + .015)] = 1; w[(V[:, 2] > .33) & (t > LIP)] = min(1, max(0, t - LIP) * 3); setattr_(b, 'wetm', w); b.data.update()
     camera([(-.62, -1.30, .95), (-.52, -1.55, .72), (-.36, -1.90, .26), (-.26, -1.78, .08)], [(0, .1, .98), (0, 0, .70), (0, -.4, .20), (.0, -.45, .03)], [40, 38, 38, 42], ease=lambda t: smoother(max(0, (t - .22) / .62)), fstop=4., focus=[(0, .1, 1.), (0, -.2, .6), (0, -.45, .15), (0, -.45, .02)], shake=.004)
     return dict(update=upd, spp=16)
 
@@ -213,7 +222,7 @@ def s18():
 def s20():
     frames(int(9 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .36, .4); sn = sun(38, 0, 6., (1, .84, .62), .5); sn.rotation_euler = Vector((.72, .55, -.50)).to_track_quat('-Z', 'Y').to_euler()
-    b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
+    b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(caustic=True); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
     film.T = film.T * .0 + np.where(np_fbm(film.X * 5, film.Z * .8, 7, 4, 1.) > .62, 99, -5)       # it has been running for centuries; a few places stay dry
     a0 = film.step(5.); from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(np.clip((film.T < 0).astype(float), 0, 1), 7); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
     ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=flat('shirt', (.62, .50, .20), .9), scale=.83); FC.face(ch, body, 'male', 61, (.035, .020, .011), 0., 'long', 1.); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
@@ -238,7 +247,7 @@ def s20():
         for k_ in range(6):                                                                    # walk the wrist until the skin of the fingertip, not just its bone, is where it should be
             bpy.context.view_layer.update(); orient_hand(ch, 'L', (-.74, .52, .02 if t < 5.4 else .30), (.42, .82, -.24)); bpy.context.view_layer.update(); q_ = pad('index'); tip = Vector(q_[q_[:, 1].argmax()]); tg.location = tg.location + (aim - tip) * .9
         near = on or tip.y > -.462; print('reach', f, round((aim - tip).length, 4), 'gap', round(face_y(tip.x, tip.z) - tip.y, 4)) if f % 20 == 1 or f < 0 else None
-        jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9, touch=[(tip.x, tip.z, .011)] if near else None)
+        jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9, touch=[(tip.x, tip.z, .011)] if near else None, roll=.8)
     camera([(-.46, -1.62, .14), (-.34, -1.46, .09)], [(-.06, -.45, .04), (-.07, -.45, .035)], [44, 46], fstop=3.2, focus=(0, -.46, 0), shake=.004)
     return dict(update=upd, spp=15)
 
