@@ -10,6 +10,7 @@ import { eventById } from '../sim/events';
 import { OFFER_WEEKS } from '../sim/ai';
 import { threatsTo } from '../sim/offensives';
 import { inText, upperFirst } from '../sim/log';
+import { promiseState } from '../sim/people';
 
 /** how many are on the screen at once */
 export const NEEDS_SHOWN = 3;
@@ -31,6 +32,11 @@ export function needsOf(s: GameState, desk: DeskItem[], open: Openers): { now: D
     now.push({ rank: (x.urgent ? 0 : left <= 4 ? 1 : 4) + Math.min(0.9, left / 100), it: { key: `in:${x.uid}`, tone: x.urgent || left <= 4 ? 'urgent' : 'decision', icon: x.id.startsWith('story') ? 'book' : 'speech', title: titleOf(s, eventById(x.id), x.data), sub: weeks(left), act: { label: 'Decide', open: () => open.decision(x.uid) } } });
   }
   for (const t of threatsTo(s)) now.push({ rank: 0.9 + t.weeks / 100, it: { key: `threat:${t.by}:${t.prov}`, tone: 'urgent', icon: 'sword', title: `${upperFirst(inText(s, t.by))} will attack ${open.place(t.prov)}`, sub: `${t.weeks === 1 ? 'Next week' : `In about ${t.weeks} weeks`}. Draw a line there and it will hold better.`, act: { label: 'Draw a line', open: () => open.threat(t.prov) } } });
+  // your word to one of your people (people.ts), when the day comes near
+  for (const p of s.people?.list ?? []) {
+    const st = promiseState(s, p);
+    if (st && st.share < 1 && st.left <= 12) now.push({ rank: 2.5, it: { key: `word:${p.id}`, tone: 'promise', icon: 'heart', title: `Your word to ${p.name}`, sub: `${upperFirst(st.ask)}. Now: ${st.now}. ${st.left <= 1 ? 'The last week' : `${st.left} weeks left`}.` } });
+  }
   for (const o of s.offers) {
     const peace = o.kind === 'peace';
     const it: DeskItem = { key: `offer:${o.id}`, tone: 'offer', icon: peace ? 'olive' : 'handshake', title: `${upperFirst(inText(s, o.from))} ${OFFERS[o.kind] ?? 'has an offer for you'}`, sub: weeks(OFFER_WEEKS - (s.tick - o.tick)), act: { label: 'Read it', open: () => open.offer(o.id) } };

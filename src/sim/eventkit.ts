@@ -21,7 +21,7 @@ export interface EventDef {
   /** what happens if the player lets it lapse (default: nothing, the chance is gone) */
   lapse?: (s: GameState, c: Country, d: D, geo: Geo) => string;
   /** who brings it to you (shown with their portrait); default: the minister in charge */
-  speaker?: (s: GameState, c: Country, d: D) => { name: string; role: string; cid: number; kind: 'leader' | 'minister' | 'general'; /** the card is about them, they did not bring it */ about?: boolean } | null;
+  speaker?: (s: GameState, c: Country, d: D) => { name: string; role: string; cid: number; kind: 'leader' | 'minister' | 'general' | 'citizen'; age?: number; /** the card is about them, they did not bring it */ about?: boolean } | null;
   /** part of a multi-stage crisis: shown as "stage n of m" */
   arc?: { title: string; stage: number; of: number };
 }

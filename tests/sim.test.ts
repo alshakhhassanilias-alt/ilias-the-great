@@ -1,3 +1,7 @@
+import { WISHES, actVisit, beatsFor, justNow, live, lookAt, personById, promiseTo, sayWish, stepPeople } from '../src/sim/people';
+import { BEATS, jobOf } from '../src/sim/lives';
+import { PERSON_CARDS } from '../src/sim/peoplecards';
+import { hasTown } from '../src/sim/places';
 import { describe, expect, it } from 'vitest';
 import { loadGeo } from '../src/sim/load';
 import { createGame } from '../src/sim/init';
@@ -5424,4 +5428,100 @@ describe('round 62: others attack you', () => {
       });
     }
   });
+});
+
+describe('round 63: your people', () => {
+  const N = NAME_TO_ID;
+  const game = (who: string, seed = 5, weeks = 3) => { const g = createGame(geo, { ...DEFAULT_SETTINGS, seed, mode: 'sandbox' } as GameState['settings'], N[who]); for (let i = 0; i < weeks; i++) stepPeople((g.tick++, g), geo); return g; };
+  const clean = (t: string) => { expect(t).not.toMatch(/undefined|NaN|\[object|\{\w+\}|\p{Extended_Pictographic}/u); expect(t.replace(/“[^”]*”/g, '')).not.toMatch(/\b(our|we|us)\b/i); };
+  it('five people with five names, in five real towns, the same in the same game', () => {
+    for (const who of ['Poland', 'Kenya', 'Egypt', 'Japan', 'Brazil', 'Singapore', 'Iceland']) {
+      const g = game(who), l = g.people!.list, words = l.flatMap((p) => [...p.name.split(' '), p.kid]);
+      expect(l.length).toBe(5);
+      expect(new Set(l.map((p) => p.name)).size, words.join()).toBe(5);
+      expect(new Set(l.map((p) => p.role)).size).toBe(5);
+      const own = g.countries[g.player].provinces;
+      if (own.filter(hasTown).length >= 5) for (const p of l) expect(hasTown(p.home)).toBe(true);
+      expect(JSON.stringify(game(who).people)).toBe(JSON.stringify(g.people));
+      expect(l.filter((p) => p.f).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('every line can be read, by a man and by a woman, in good times and bad', () => {
+    const g = game('Poland'), c = g.countries[g.player]; c.eco.inflation = 0.13; c.eco.unemployment = 0.11;
+    expect(new Set(BEATS.map((b) => b.id)).size).toBe(BEATS.length);
+    for (const p of g.people!.list) for (const b of BEATS) for (const t of b.text) {
+      const x = { ...lookAt(g, geo, p), under: 'Russia', foe: 'Russia', near: 'Ukraine', ally: 'France' }, line = t(x);
+      clean(line); expect(line, line).toMatch(/[.!?”]$/); expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(46);
+      const why = b.why?.(x); if (why !== undefined) { clean(why); expect(why.length).toBeLessThan(42); }
+    }
+  });
+  it('what you do to the country happens to somebody', () => {
+    const g = game('Poland'), c = g.countries[g.player]; g.people!.list[0].role = 'baker'; g.people!.list[1].role = 'nurse';
+    const ids = (g: GameState, role: string) => { const p = g.people!.list.find((x) => x.role === role)!; return beatsFor(g, geo, p).map((b) => b.id); };
+    g.wars = []; delete (g as Partial<GameState>).crisis;
+    c.eco.inflation = 0.03; expect(ids(g, 'baker')).not.toContain('b_dear');
+    c.eco.inflation = 0.14; expect(ids(g, 'baker')).toContain('b_dear');
+    const baker = g.people!.list.find((x) => x.role === 'baker')!;
+    live(g, geo, baker, BEATS.find((b) => b.id === 'b_dear')!); expect(ids(g, 'baker')).toContain('b_shut');
+    live(g, geo, baker, BEATS.find((b) => b.id === 'b_shut')!); expect(jobOf(baker)).toBe('baker without a shop');
+    expect(baker.life.at(-1)!.why).toBe('Prices +14% in a year');
+    c.eco.inflation = 0.05; expect(ids(g, 'baker')).toContain('b_open');
+    expect(ids(g, 'nurse')).not.toContain('n_free');
+    c.politics!.laws = [{ id: 'healthcare', since: g.tick - 5 } as never]; expect(ids(g, 'nurse')).toContain('n_free');
+  });
+  it('a town under a foreign flag does not wait for its turn, and neither does its liberation', () => {
+    const g = game('Poland'), p = g.people!.list.find((x) => x.home !== g.countries[g.player].capital)!;
+    g.owner[p.home] = N['Russia']; g.tick++; stepPeople(g, geo); expect(p.life.at(-1)!.id).toBe('a_flag'); expect(actVisit(g, p.id).ok).toBe(false);
+    g.owner[p.home] = g.player; g.tick++; stepPeople(g, geo); expect(p.life.at(-1)!.id).toBe('a_freed');
+  });
+  it('a promise is a number and a date: kept, it counts for you, broken, against you', () => {
+    const g = game('Poland'), c = g.countries[g.player], p = g.people!.list[0]; c.eco.inflation = 0.1;
+    promiseTo(g, p, 'prices'); expect(p.promise!.goal).toBe(6);
+    const b0 = g.stats.apprBoost ?? 0; c.eco.inflation = 0.05;
+    for (let i = 0; i < 5; i++) { g.tick++; stepPeople(g, geo); } expect(p.promise).toBeDefined();
+    g.tick++; stepPeople(g, geo); expect(p.promise).toBeUndefined(); expect((g.stats.apprBoost ?? 0) - b0).toBeCloseTo(3); expect(p.life.some((l) => l.id === 'kept')).toBe(true);
+    c.eco.inflation = 0.1; promiseTo(g, p, 'prices'); const b1 = g.stats.apprBoost ?? 0; g.tick = p.promise!.by; stepPeople(g, geo);
+    expect(p.promise).toBeUndefined(); expect((g.stats.apprBoost ?? 0) - b1).toBeCloseTo(-3); expect(p.life.some((l) => l.id === 'broken')).toBe(true);
+    // and they remember it
+    expect(sayWish(g, p, lookAt(g, geo, p), WISHES.find((w) => w.id === 'prices')!)).toMatch(/promised|say it again/);
+  });
+  it('a visit: one a quarter, nobody twice in a year, and every answer does what it says', () => {
+    for (let k = 0; k < 5; k++) for (const war of [false, true]) {
+      const g = game('Poland', 5 + k), p = g.people!.list[k]; g.inbox = [];
+      if (war) { declareWar(g, geo, N['Belarus'], g.player); g.inbox = []; }
+      const r = actVisit(g, p.id); expect(r.ok, r.message).toBe(true); expect(actVisit(g, g.people!.list[(k + 1) % 5].id).ok).toBe(false);
+      const it0 = g.inbox.find((x) => x.uid === r.uid)!, e = eventById(it0.id), js = JSON.stringify(g), text = e.text(g, g.countries[g.player], it0.data);
+      clean(text); expect(text.split(/\s+/).length, text).toBeLessThanOrEqual(75);
+      answersOf(g, e, it0.data).forEach((a, i) => { clean(a.label); clean(a.hint);
+        const h = JSON.parse(js) as GameState, c = h.countries[h.player], b0 = h.stats.apprBoost ?? 0; c.eco.stability = 50; c.politics!.pc = 50;
+        clean(e.options[i].apply(h, c, it0.data, geo));
+        const now = a.hint.split('· if you keep it')[0].replace(/−/g, '-'), n = (w: string) => Number(new RegExp(`${w} ([+-][\\d.]+)`, 'i').exec(now)?.[1] ?? 0);
+        expect((h.stats.apprBoost ?? 0) - b0).toBeCloseTo(n('approval')); expect(c.eco.stability - 50).toBeCloseTo(n('stability')); expect(c.politics!.pc - 50).toBeCloseTo(n('political capital'));
+        expect(!!personById(h, p.id)!.promise).toBe(i === 0);
+      });
+      g.tick += 13; expect(actVisit(g, p.id).message).toMatch(/this year|promised|in the army|calendar/);
+    }
+  });
+  it('their cards: readable, and the buttons do what they say', () => {
+    const F = { unions: 'labour', business: 'business', military: 'military', nationalists: 'nationalists', liberals: 'liberals', regions: 'regions' } as const;
+    for (const k of PERSON_CARDS) for (let q = 0; q < 5; q++) {
+      const g0 = game('Poland', 5 + q), d = { f: g0.people!.list[q].id, p: g0.people!.list[q].home }, c0 = g0.countries[g0.player], e = k.def, js = JSON.stringify(g0);
+      const t = e.text(g0, c0, d); clean(t); clean(titleOf(g0, e, d)); expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(66);
+      answersOf(g0, e, d).forEach((a, i) => { clean(a.label); clean(a.hint); for (let r = 0; r < 3; r++) {
+        const g = JSON.parse(js) as GameState, c = g.countries[g.player]; g.rng = (g.rng + r * 77777) >>> 0; c.eco.stability = 50; c.reputation = 50; c.politics!.pc = 50; c.eco.infra = 50; c.eco.tech = 50; for (const f of c.politics!.factions) f.mem = 0;
+        const b0 = g.stats.apprBoost ?? 0, done = e.options[i].apply(g, c, d, geo); clean(done); expect(personById(g, d.f)!.life.length).toBeGreaterThan(personById(g0, d.f)!.life.length - 1);
+        const [yes, no = ''] = a.hint.replace(/−/g, '-').split('If not:').map((h) => h.trim()), n = (h: string, w: string) => Number(new RegExp(`(?:^|· |: |, )${w} ([+-][\\d.]+)`, 'i').exec(h)?.[1] ?? 0);
+        const seen: [string, number][] = [['stability', c.eco.stability - 50], ['reputation', c.reputation - 50], ['political capital', c.politics!.pc - 50], ['infrastructure', c.eco.infra - 50], ['technology', c.eco.tech - 50], ['approval', (g.stats.apprBoost ?? 0) - b0], ...Object.entries(F).map(([w, f]) => [w, c.politics!.factions.find((x) => x.id === f)!.mem] as [string, number])];
+        expect([yes, no].some((h) => (h || h === yes) && seen.every(([w, v]) => Math.abs(n(h, w) - v) < 0.02)), `${e.id} "${a.label}": ${JSON.stringify(seen)} says "${a.hint}"`).toBe(true);
+      } });
+      const g = JSON.parse(js) as GameState; clean(e.lapse!(g, g.countries[g.player], d, geo));
+    }
+  }, 60000);
+  it('four calm years: something every month or so, and no private story told twice', () => {
+    const g = game('Japan', 6, 0), told: string[] = [];
+    for (let i = 0; i < 208; i++) { tick(g, geo); g.offers = []; g.inbox = []; const j = justNow(g); if (j?.line.id) told.push(j.line.id); }
+    expect(told.length).toBeGreaterThanOrEqual(24); expect(told.length).toBeLessThanOrEqual(48);
+    for (const b of BEATS) if (!b.why && !b.ends) expect(told.filter((x) => x === b.id).length, b.id).toBeLessThanOrEqual(b.text.length);
+    expect(JSON.parse(JSON.stringify(g.people))).toEqual(g.people);
+  }, 120000);
 });

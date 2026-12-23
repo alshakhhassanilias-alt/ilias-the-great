@@ -274,7 +274,10 @@ function applyFx(s: GameState, c: Country, fx: CourseFx, k: { leaders: CountryId
   const org = k.org !== undefined ? s.orgs?.find((x) => x.id === k.org) : undefined;
   if (fx.relOrg && org) for (const m of org.members) addRelation(s, c.id, m, fx.relOrg);
   if (fx.finale === 'join' && org) {
-    if (admitted(org, applicationVotes(s, org, c.id))) { joinOrg(s, org, c.id, 'the end of a long journey'); notes.push(`joins ${org.name}`); }
+    // a union takes nine years to let anybody in (alignment.ts), also at the end of a course: the talks count for three of them
+    const key = `cand:${org.id}:${c.id}`, since = s.stats[key] ?? s.tick;
+    if (!c.isPlayer && org.kind === 'union' && s.tick - since < 9 * 52) { s.stats[key] = since - 3 * 52; notes.push(`has finished its talks with ${org.name}, and waits for the vote`); }
+    else if (admitted(org, applicationVotes(s, org, c.id))) { joinOrg(s, org, c.id, 'the end of a long journey'); notes.push(`joins ${org.name}`); }
     else { const no = applicationVotes(s, org, c.id).filter((v) => !v.yes); notes.push(`${org.name} is not ready to admit you: ${no.slice(0, 3).map((v) => s.countries[v.m].name).join(', ')}${no.length > 3 ? ` and ${no.length - 3} more` : ''} vote no. Keep building ties and apply again`); }
   }
   if (fx.finale?.startsWith('found')) {

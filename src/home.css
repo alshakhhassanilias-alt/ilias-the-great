@@ -22,6 +22,35 @@
   .head-line b { flex: 1; font: italic 600 17px/1.25 'Cormorant Garamond', Georgia, serif; color: #eadcb8; }
   .head-line small { flex: none; color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
   .head-line:hover b { color: #fff6dc; }
+  .ppl-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 2px 0 12px; }
+  .ppl-face { display: grid; justify-items: center; gap: 4px; padding: 6px 0 5px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-size: 12px; cursor: pointer; opacity: .72; }
+  .ppl-face > :first-child { border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--mood, #8a7c58); }
+  .ppl-face span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ppl-face:hover, .ppl-face.on { opacity: 1; color: var(--text); }
+  .ppl-face.on { border-bottom-color: #d6b46a; }
+  .ppl .t-good { --mood: #7fb980; } .ppl .t-mid { --mood: #d0a65a; } .ppl .t-bad { --mood: #d9705c; } .ppl .t-gone { --mood: #6c665a; filter: grayscale(1); }
+  .ppl-who { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; }
+  .ppl-who b { font: 600 19px/1.2 'Cormorant Garamond', Georgia, serif; color: #f1e4c2; }
+  .ppl-who span { grid-row: 2; grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+  .ppl-who i { font-style: normal; font-size: 12.5px; color: var(--mood); }
+  .ppl-line { margin: 9px 0 8px; font: 500 17px/1.38 'Cormorant Garamond', Georgia, serif; color: #eadcb8; text-wrap: pretty; }
+  .ppl-line.faint { color: var(--faint); }
+  .ppl-foot { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .ppl-foot small { margin-left: auto; color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .ppl-foot em { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 9px; color: #d8cba6; background: rgba(214, 180, 106, .1); }
+  .ppl-foot em.up { color: #a9d6a6; background: rgba(127, 185, 128, .13); }
+  .ppl-foot em.down { color: #f0a797; background: rgba(217, 112, 92, .14); }
+  .ppl-word { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(214, 180, 106, .14); display: grid; gap: 5px; font-size: 13px; line-height: 1.4; }
+  .ppl-word b { color: #f1e4c2; font-weight: 600; }
+  .ppl-word small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .ppl-go { margin-top: 10px; }
+  .ppl-life { list-style: none; margin: 12px 0 0; padding: 0; }
+  .ppl-life li { display: grid; gap: 1px; padding: 8px 0; border-top: 1px solid rgba(214, 180, 106, .14); font-size: 13px; line-height: 1.42; }
+  .ppl-life small { color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .ppl-life em { color: var(--muted); }
+  .ppl-year { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin-top: 16px; }
+  .ppl-year > div { display: flex; gap: 12px; align-items: flex-start; }
+  .ppl-year p { margin: 0; font-size: 13.5px; line-height: 1.45; } .ppl-year b { color: #f1e4c2; }
   .rem-line { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: baseline; padding: 9px 2px; border-top: 1px solid rgba(214, 180, 106, .14); }
   .rem-line b { font: italic 600 17px/1.25 'Cormorant Garamond', Georgia, serif; color: #eadcb8; }
   .rem-line i { font-style: normal; font-size: 12px; color: var(--faint); justify-self: end; }

@@ -585,6 +585,8 @@ export interface GameState {
   past?: import('./marks').Past;
   /** plans of other countries against the player (plots.ts) */
   plots?: import('./plots').Plots;
+  /** five ordinary citizens and their lives (people.ts) */
+  people?: import('./people').People;
   /** the nation's great ambition: three stages over decades (great.ts) */
   great?: import('./great').GreatState;
   /** Legacy: the house that rules across generations (dynasty.ts) */

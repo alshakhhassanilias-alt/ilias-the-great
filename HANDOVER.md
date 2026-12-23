@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (392 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (400 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -83,7 +83,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 
 ## 6. Where things stand (end of round 62)
 
-- 392 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
+- 400 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
   audit reports 0 errors in Legacy and Sandbox; the browser test and UI sweep pass.
 - **The owner judged the game up to round 50 harshly** ("boring", "no life", "surface level") and asked for a living
   world: a mix of Pax Historia and Hearts of Iron, simple to play but deep, with a real AI model paid for by their own
@@ -99,6 +99,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The owner asked to go **one step at a time, every detail done well**, instead of big rounds (after round 51).
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
+  - **63** Your people: five citizens with a face, a town and a life that follows from what you do; visits, promises with a number and a date.
   - **62** Others attack you: secret plans with signs and a test, their sum shown on your desk, attackers with a limited aim, sabotage by those who cannot win.
   - **61** Choices that come back: about fifty answers leave a mark on somebody, who returns when it matters and really does something.
   - **58** Rivalries with a cause and a history: born from the map and from what happened, they heat up, cool down, become
@@ -140,6 +141,10 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   stand-offs, ultimatums, border crises and a war of independence; 11 on one who prepares, 3 of them from a plan. Eight countries,
   the strong or well-allied ones, are still never attacked: they get sabotage. Stand-offs and ultimatums (`standoff.ts`, `ai.ts`)
   do not go through the sum, and can still destroy a small neighbour of Russia.
+- **Your people** (round 63): 8 to 10 lines in a calm year, about half with a cause from the state, 55-70 different moments in ten
+  years. A second long game in the same country will repeat the private ones. A player who only promises and does nothing breaks
+  nearly every promise (measured: 6 of 75 kept in 6 countries, played by a bot that never works for them). The phone has no place to see them. Somebody who loses office is released from
+  promises.
 - **Some wars between equals still have long quiet spells** (9 of 60 measured wars had 20+ quiet weeks; the worst, a
   Germany–France game, 40).
 - **Laws:** over a long career nearly every law ends up passed; there is little reason to repeal or to choose between

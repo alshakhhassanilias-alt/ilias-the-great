@@ -3,6 +3,7 @@
  * ahead: a national focus and one promise. Also opened by hand from the desk (a mid-year change of course costs
  * political capital).
  */
+import { PeopleYear } from './People';
 import { plainNews } from '../sim/newsroom';
 import { useEffect, useState } from 'react';
 import { store, useStore } from '../state/store';
@@ -119,6 +120,7 @@ function YearFeature({ s }: { s: GameState }) {
       <h3 className="sotn-h">The people <small>how every part of the country feels about you</small></h3>
       <div className="yf-people">{c.politics.factions.map((f) => { const m = factionMeta(f.id); return (
         <div key={f.id} className="yf-fac"><span>{m.icon} {m.short}<small>{Math.round(f.support * 100)}% of the people</small></span><div className="bar"><i style={{ width: `${Math.max(3, f.mood)}%`, background: f.mood > 60 ? 'var(--green)' : f.mood > 35 ? 'var(--amber)' : 'var(--red)' }} /></div><b>{f.mood.toFixed(0)}</b></div>); })}</div>
+      <PeopleYear />
     </div>
   );
   return (

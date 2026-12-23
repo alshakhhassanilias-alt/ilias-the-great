@@ -2,6 +2,7 @@
  * Game store: owns the GameState, the simulation clock (pause / speeds), selection, notifications and saves.
  * The simulation itself is plain TypeScript (src/sim); React only reads from here.
  */
+import { justNow } from '../sim/people';
 import { isDesk } from '../ui/desk';
 import { MAX_ARROWS, readStroke, type PlanDraft } from '../sim/warplan';
 import { breakAway, peripheryOf, unite } from '../sim/epochs';
@@ -429,6 +430,9 @@ class Store {
       this.campPause = s.tick; this.lastSpeed = this.speed; this.speed = 0;
       this.toast('🗳 Three campaign days in hand: spend them in Campaign HQ, or your team acts without you.', 'info');
     }
+    // something has happened to one of your people: their name, over their town (desktop, and not while there is a war to look at)
+    const folk = isDesk() && !this.preview && !s.wars.some((w) => w.attackers.includes(s.player) || w.defenders.includes(s.player)) ? justNow(s) : null;
+    if (folk) this.callouts.push({ prov: folk.p.home, text: folk.p.name.split(' ')[0], color: folk.line.up > 0 ? '#a9d6a6' : folk.line.up < 0 ? '#f0a797' : '#ffd36a' });
     // the badge counts stories, not lines
     for (const x of s.news ?? []) if (x.seq > this.lastStory) { this.unread++; this.lastStory = x.seq; }
     for (const e of s.log) {

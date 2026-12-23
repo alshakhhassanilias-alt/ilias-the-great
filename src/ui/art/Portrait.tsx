@@ -28,7 +28,7 @@ const SKIN: Record<string, string[]> = {
 const HAIR = ['#1c1714', '#2b2019', '#3b2a1f', '#5a3e2a', '#7a5a3a', '#a07a4c', '#c8a468', '#8a3d22'];
 const HAIR_BY: Record<string, number[]> = { EU: [1, 2, 3, 4, 5, 6, 7], NA: [1, 2, 3, 4, 5, 6], RU: [2, 3, 4, 5, 6], OC: [2, 3, 4, 5, 6], LA: [0, 1, 2, 3], ME: [0, 1, 2], AF: [0, 1], SA: [0, 1], EA: [0, 0, 1], SEA: [0, 1] };
 
-export interface FaceSpec { seed: string; region: string; female: boolean; age: number; dress: 'suit' | 'uniform' | 'royal'; accent: string; cap?: boolean; look?: Look }
+export interface FaceSpec { seed: string; region: string; female: boolean; age: number; dress: 'suit' | 'uniform' | 'royal' | 'plain'; accent: string; cap?: boolean; look?: Look }
 /** A face the player designed: each field overrides what the name would have given (see sim/types Look). */
 export type { Look } from '../../sim/types';
 import type { Look } from '../../sim/types';
@@ -38,13 +38,13 @@ export const HAIR_STYLES = { male: ['short', 'side', 'swept', 'receding', 'bald'
 export const FACIAL = ['none', 'stubble', 'moustache', 'beard'];
 
 /** a face for someone from country c */
-export function faceFor(c: Pick<Country, 'id' | 'region' | 'gov' | 'color' | 'name'>, name: string, role: 'leader' | 'minister' | 'general', seedAge = 0): FaceSpec {
+export function faceFor(c: Pick<Country, 'id' | 'region' | 'gov' | 'color' | 'name'>, name: string, role: 'leader' | 'minister' | 'general' | 'citizen', seedAge = 0, years?: number): FaceSpec {
   const r = h(name, 7 + seedAge);
-  const age = role === 'general' ? 50 + Math.round(r * 16) : role === 'leader' ? 46 + Math.round(r * 28) : 36 + Math.round(r * 30);
+  const age = years !== undefined ? years : role === 'general' ? 50 + Math.round(r * 16) : role === 'leader' ? 46 + Math.round(r * 28) : 36 + Math.round(r * 30);
   const [hh, ss, ll] = nationalHsl(c);
   return {
     seed: `${name}|${c.id}`, region: c.region, female: isFemale(name), age,
-    dress: role === 'general' ? 'uniform' : role === 'leader' && c.gov === 'M' ? 'royal' : 'suit',
+    dress: role === 'citizen' ? 'plain' : role === 'general' ? 'uniform' : role === 'leader' && c.gov === 'M' ? 'royal' : 'suit',
     accent: `hsl(${hh} ${Math.min(70, ss)}% ${Math.max(28, Math.min(46, ll))}%)`, cap: role === 'general' && h(name, 3) < 0.6,
   };
 }
@@ -66,7 +66,7 @@ function faceSvg(f: FaceSpec, size: number, title: string | undefined, uid: stri
   const male = !f.female;
   const facial = !male ? 'none' : L0.facial ?? (male ? (f.region === 'ME' || f.region === 'SA' ? pick(['beard', 'moustache', 'beard', 'none'], R(9)) : pick(['none', 'none', 'none', 'moustache', 'stubble', 'beard'], R(9))) : 'none');
   const style = L0.hair && (HAIR_STYLES[male ? 'male' : 'female'] as string[]).includes(L0.hair) ? L0.hair : (male ? (f.age > 58 && R(10) < 0.45 ? 'receding' : R(10) < 0.08 ? 'bald' : pick(['side', 'short', 'swept', 'side'], R(11))) : pick(['bob', 'long', 'bun', 'shoulder', 'bob'], R(11)));
-  const suit = f.dress === 'uniform' ? pick(['#4a5130', '#3c4636', '#2a3550', '#4b4a3a'], R(12)) : pick(['#22262e', '#1f2733', '#2b2a2e', '#33302c', '#1b2230'], R(12));
+  const suit = f.dress === 'plain' ? pick(['#5b4632', '#3f5146', '#6b3d34', '#46536b', '#6a5a3a', '#54495f'], R(12)) : f.dress === 'uniform' ? pick(['#4a5130', '#3c4636', '#2a3550', '#4b4a3a'], R(12)) : pick(['#22262e', '#1f2733', '#2b2a2e', '#33302c', '#1b2230'], R(12));
   const shirt = f.dress === 'uniform' ? '#c9c2a6' : '#eeeae2';
   const brow = hair === '#c9c4bc' ? '#8c8478' : hair;
   const lip = f.female ? '#a8505a' : '#9a6a5a';
@@ -106,13 +106,17 @@ function faceSvg(f: FaceSpec, size: number, title: string | undefined, uid: stri
       {back}
       {/* body */}
       <path d="M6 100 C8 86 24 78 50 78 C76 78 92 86 94 100 Z" fill={suit} />
-      {f.dress !== 'uniform' && !f.female && <>
+      {f.dress === 'plain' && <>
+        <path d="M39 78 Q50 91 61 78 L63 81 Q50 97 37 81 Z" fill="#fff" opacity="0.16" />
+        {R(13) < 0.5 && [0, 1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${14 + i * 14} 86 L${12 + i * 14} 100`} stroke="#000" strokeWidth="1.6" opacity="0.13" />)}
+      </>}
+      {f.dress !== 'uniform' && f.dress !== 'plain' && !f.female && <>
         <path d="M41 78 L50 96 L59 78 Z" fill={shirt} />
         <path d="M48.3 80.5 L51.7 80.5 L53 89 L50 99 L47 89 Z" fill={accent} />
         <path d="M48.3 80.5 L51.7 80.5 L50.9 83 L49.1 83 Z" fill="#000" opacity="0.25" />
         <path d="M39 79 L48 97 L44 100 L34 83 Z M61 79 L52 97 L56 100 L66 83 Z" fill="#000" opacity="0.22" />
       </>}
-      {f.dress !== 'uniform' && f.female && <>
+      {f.dress !== 'uniform' && f.dress !== 'plain' && f.female && <>
         <path d="M42 78 Q50 90 58 78 Z" fill={pick(['#e9e2d6', accent, '#d9c7b0'], R(14))} />
         <path d="M38 79 L47 96 L42 100 L32 84 Z M62 79 L53 96 L58 100 L68 84 Z" fill="#000" opacity="0.2" />
         {R(15) < 0.6 && <path d="M42.5 80 Q50 88 57.5 80" fill="none" stroke="#f3eee2" strokeWidth="1.4" strokeDasharray="0.1 2.2" strokeLinecap="round" />}

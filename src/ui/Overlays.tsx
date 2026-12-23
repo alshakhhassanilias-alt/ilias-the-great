@@ -328,7 +328,7 @@ export function InboxTray() {
                 {def.arc && <div className="arc-chip">⚠ {fill(s, it.data, def.arc.title)} · stage {def.arc.stage} of {def.arc.of}<span className="arc-steps">{Array.from({ length: def.arc.of }, (_, i) => <i key={i} className={i < def.arc!.stage ? 'on' : ''} />)}</span></div>}
                 {(sp || who) && (
                   <div className="presenter">
-                    <Portrait f={faceFor(spC, sp ? sp.name : who!.name, sp ? sp.kind : 'minister')} size={46} title={sp ? sp.name : who!.name} />
+                    <Portrait f={faceFor(spC, sp ? sp.name : who!.name, sp ? sp.kind : 'minister', 0, sp?.age)} size={46} title={sp ? sp.name : who!.name} />
                     <div><small>{sp && sp.cid !== s.player ? 'A message from' : it.id === 'min_scandal' || it.id === 'min_revolt' || sp?.about ? 'About' : sp ? 'From' : 'On your desk from'}</small><b>{sp ? sp.name : who!.name}</b><span className="faint">{sp ? sp.role : roleTitle(who!.role)}</span></div>
                     {place && <span className="place-chip" title="Where it is happening">📍 {place}</span>}
                   </div>

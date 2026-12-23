@@ -13,6 +13,7 @@ import { EVENTS12 } from './events12';
 import { EVENTS13 } from './events13';
 import { EVENTS14 } from './events14';
 import { EVENTS19 } from './plotcards';
+import { EVENTS20 } from './peoplecards';
 import { EVENTS18, clearPassed, stepComebacks } from './comebacks';
 import { EVENTS15 } from './events15';
 import { EVENTS16 } from './events16';
@@ -217,7 +218,7 @@ import { EVENTS10 } from './events10';
 let all: EventDef[] | null = null;
 let byId: Map<string, EventDef> | null = null;
 export function allEvents(): EventDef[] {
-  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS18, ...EVENTS19, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
+  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS18, ...EVENTS19, ...EVENTS20, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
 }
 /** (the list as an array-like for older callers and the tests) */
 export const ALL_EVENTS: EventDef[] = new Proxy([] as EventDef[], {
@@ -233,11 +234,14 @@ const URGENT_TTL = 14;
 const NORMAL_TTL = 40;
 
 /** Put a decision in the player's inbox. It never stops the clock; it lapses if ignored. */
+const GIVES_WAY = new Set(['brink_chance', 'standoff_side', 'path_trader']);
 export function pushInbox(s: GameState, id: string, data: D, ttl?: number): InboxItem | null {
   const def = eventById(id);
   if (!def) return null;
   // out of power (Legacy opposition or exile) the government's decisions are not yours: only your own campaign's are
   if (s.legacy && s.settings.mode === 'legacy' && s.legacy.status !== 'office' && !id.startsWith('legacy_') && !id.startsWith('opp_') && !id.startsWith('sit_o_')) return null;
+  // a full desk: what is only a chance or somebody else's quarrel goes past you, so that what is yours is not buried
+  if (s.inbox.length >= 4 && GIVES_WAY.has(id)) return null;
   const urgent = !!def.urgent;
   const it: InboxItem = { uid: s.nextInbox++, id, tick: s.tick, expires: s.tick + (ttl ?? def.ttl ?? (urgent ? URGENT_TTL : NORMAL_TTL)), urgent, data };
   s.inbox.push(it);
@@ -280,7 +284,9 @@ export function rollPlayerEvent(s: GameState, geo: Geo) {
   expireInbox(s, geo);
   clearPassed(s, geo);
   // follow-ups and queued decisions (ally attacked, ultimatums, ...) take priority
-  const due = s.scheduled.findIndex((x) => x.tick <= s.tick);
+  // (the next part of a situation waits until there is room on the desk; it is not lost)
+  const full = s.inbox.length >= 4;
+  const due = s.scheduled.findIndex((x) => x.tick <= s.tick && !(full && x.id.startsWith('sit_') && s.tick - x.tick < 12));
   if (due >= 0) {
     const sc = s.scheduled.splice(due, 1)[0];
     let id = sc.id;

@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 392, a few minutes) | `npx vitest run` |
+| Unit tests (about 400, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -231,6 +231,18 @@ gave up. What the player did is in `deeds`, with its weight in `DEED`; the hints
 `considerWar` (`ai.ts`) goes through `startPlot` when the target is the player, and nobody starts a war with a player who has just
 had one (`resting`). An `EventDef` may have `advice` (the minister looks at more than the hints), and an answer `says`/`tells`
 (label and hint worked out for this game): always show them through `answersOf`.
+
+### Your people (`people.ts`, `lives.ts`, `peoplecards.ts`)
+`s.people` holds five citizens of the player's country (`ensurePeople`, a new five when the player changes country; `cast` says
+who). `stepPeople` (weekly, after `stepPlots`) lets one thing happen to one of them every 4-7 weeks. The words are `BEATS` in
+`lives.ts`: `when` looks at `L` (`lookAt`: the country as this person meets it), `why` is the cause shown on the screen, `sets` and
+`ends` are flags of the person (`closed`, `out`, `away`, `army`, `kidarmy`, `occupied`), which `jobOf` turns into the job. A private
+beat (no `why`) is told once in a country, as many times as it has tellings; one with a cause comes back after a while. Mood drifts
+to `usual`. A new law or lever deserves a beat: one or two sentences about something one could see, no opinion, at most 46 words.
+`WISHES` are what they tell you on a visit (`actVisit`, card `people_visit`) and what you can promise: `now`, `goal` and `ok` are
+checked weekly by `stepPromise` and must hold for six weeks. `PERSON_CARDS` are told once in a life and move `s.dir.next` back, so
+they replace a card. Their hints are tested against the effects ("round 63"). The screen is `ui/People.tsx`, desktop only; the
+phone gets only the cards.
 
 ### Rivalries (`feuds.ts`)
 `s.feuds` holds one rivalry per pair: `a` wants something, `b` holds it, with a cause, `heat` (0..1) and a history.

@@ -67,6 +67,24 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 63: your people
+
+* **Five ordinary people live in your country**: a baker, a mechanic, a nurse, a farmer, a bus driver, a student or a retired
+  teacher, each with a face, a town, an age and a child. Every game has other ones.
+* **What you do happens to them.** Prices rise, and the baker's rolls get smaller; they go on rising, and the shop closes. You
+  pass free healthcare, and an old man brings the nurse a cough that he has had for six years. You call up the army, and
+  somebody takes a son to the train. The cause stands next to the line: "Prices +14% in a year", "Your law: farm support".
+* **They have lives of their own** too: a wedding, a dog, a quiz on television. They grow old, move abroad, come home and die,
+  and then somebody new moves in. Click a face to read the whole life.
+* **Go and see them** (desktop, once a quarter, each of them once a year). They tell you what is really worst for them. You can
+  promise to change it, help only this one, or listen. A promise is a real number and a date, and the home screen shows how far
+  you are. Kept: approval +3, stability +2. Broken: the opposite, and they bring it up the next time.
+* **About once a year one of them needs your answer**: a nurse who said too much on television, an orchard in the way of a road,
+  you as a carrot, twelve metres high. The answer stays in that life. These cards push others back: there are not more cards.
+* If a town falls, they live under the other flag, and take the street sign down in the night.
+* Also: when four decisions are waiting, side offers no longer pile on top, and an AI country can no longer slip into a union after
+  two years by way of its national course.
+
 ## Round 62: others attack you
 
 * **Other countries make plans against you**, in secret, one at a time, for months. Two weak ones can agree to come together.
