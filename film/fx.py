@@ -60,10 +60,10 @@ def s07(img, Z, cam, f, t, N):
         if a < 0 or a > 1.6: continue
         q = min((i + 1) / 20 * 4, 3.99); k = int(q); A_, B_ = [np.array(x) for x in ST.MARK[k]]; c = A_ + (B_ - A_) * (q - k) + ST.MC; r = np.random.default_rng(i)
         n = 9; p = np.array([c[0], -.46, c[1]]); v = np.stack([r.normal(-.05, .10, n), r.uniform(-.22, -.03, n), r.uniform(-.10, .10, n)], 1)
-        P.append(p + v * (1 - np.exp(-a * 3)) / 3 * 1.5 + np.array([-.02, 0, -.05]) * a); R.append(r.uniform(.018, .05, n) * (1 + 1.6 * a)); D.append(np.full(n, .20 * np.exp(-a * 2.6)))
+        P.append(p + v * (1 - np.exp(-a * 3)) / 3 * 1.5 + np.array([-.02, 0, -.05]) * a); R.append(r.uniform(.022, .05, n) * (1 + 2.4 * a)); D.append(np.full(n, .060 * min(1, a / .06) * np.exp(-a * 2.2)))
         m = 16; v = np.stack([r.normal(0, .55, m), r.uniform(-1.3, -.2, m), r.uniform(-.2, 1.1, m)], 1); C.append(p + v * a * .8 + np.array([0, 0, -4.9]) * a * a); Rc.append(r.uniform(.0005, .0019, m))
-    if P: P = np.concatenate(P); img = splat(img, Z, cam, P, np.concatenate(R), (1.05, .86, .62), np.concatenate(D), np.arange(len(P)))
-    if C: img = splat(img, Z, cam, np.concatenate(C), np.concatenate(Rc), (1.1, .92, .70), 1., sprite='dot', soft=4)
+    if P: P = np.concatenate(P); img = splat(img, Z, cam, P, np.concatenate(R), (.70, .57, .41), np.concatenate(D), np.arange(len(P)))
+    if C: img = splat(img, Z, cam, np.concatenate(C), np.concatenate(Rc), (.80, .67, .50), 1., sprite='dot', soft=4)
     P = wrap(field(170, (-.7, -1.2, -.5), (.7, -.46, .5), 3) + np.array([.02, .01, -.012]) * t, (-.7, -1.2, -.5), (.7, -.46, .5)); img = splat(img, Z, cam, P, .0007, (1.4, 1.05, .7), .6, sprite='dot', soft=4)
     return img, dict(exp=.95, temp=.03, contrast=1.06)
 
@@ -125,9 +125,7 @@ def s01(img, Z, cam, f, t, N):
 def s11(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.60, .62, .64), .006); sn = np.clip((t - 8.5) / .6, 0, 1) * np.clip((11.6 - t) / 1.2, 0, 1)
     if sn > 0:
-        img = dots(img, Z, cam, t * 3.0, int(1500 * sn), (-2.6, -3.1, -1.6), (2.6, -.47, 2.2), (.35, .05, -1.1), .0068, (1.5, 1.6, 1.8), .95, 5, .05)
-    lf = np.clip((t - 7.4) / .3, 0, 1) * np.clip((9.4 - t) / .6, 0, 1)
-    if lf > 0: img = dots(img, Z, cam, t * 2, int(90 * lf), (-2.4, -2.2, -1.6), (2.4, -.5, 2.2), (1.2, .1, -.8), .020, (.55, .26, .05), .95, 7, .12)
+        img = dots(img, Z, cam, t * 3.0, int(1900 * sn), (-2.6, -2.1, -1.6), (2.6, -.47, 2.2), (.35, .05, -1.1), .0042, (1.2, 1.28, 1.42), .85, 5, .05)
     return img, dict(exp=1.02, contrast=1.08, sat=1.04, fade=max(0, (t - (N / 24 - .9)) / .9))
 
 def _embers(img, Z, cam, t, lo, hi, n, v=(.15, 0, .9), seed=4, r=.0045, col=(14, 4.2, .7)):

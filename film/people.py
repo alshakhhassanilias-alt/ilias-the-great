@@ -133,6 +133,17 @@ def curl(ar, side, amounts, frame=None):
     for f, abc in amounts.items():
         for i, a in enumerate(abc): bendaxis(ar, f'{f}{i}.{side}', a, k, frame)
 
+def fist(ar, side, r=.010, frame=None):
+    """close the hand round a bar of radius r; the thumb comes across to meet the fingers. returns where the bar runs: (along the hand, off the palm)"""
+    k = min(1, max(0, (r - .008) / .012)); curl(ar, side, {q: (62 - 6 * k, 88 - 14 * k, 54 - 8 * k) for q in ('index', 'middle', 'ring', 'pinky')}, frame)
+    B = ar.data.bones; g = lambda n: B[n + '.' + side]; d = (g('hand').tail_local - g('hand').head_local).normalized(); ip = g('index0').head_local - g('pinky0').head_local; ip = (ip - d * ip.dot(d)).normalized(); n = d.cross(ip) * (1 if side == 'L' else -1)
+    for i, w in enumerate(((.42, .72, .55), (.66, .78, .10), (.95, .22, -.20))):
+        b = g(f'thumb{i}'); t = (b.tail_local - b.head_local).normalized(); w = (d * w[0] + n * w[1] + ip * w[2]).normalized()
+        if i: t = pt.rotation_difference(pw).to_matrix() @ t            # already carried round by the joint before it
+        ax = t.cross(w); q = pt.rotation_difference(pw).inverted() if i else None; bendaxis(ar, f'thumb{i}.{side}', math.degrees(t.angle(w)), (q @ ax if i else ax).normalized(), frame)
+        t0 = (b.tail_local - b.head_local).normalized(); pt, pw = t0, w
+    return .030, .017 + r * .4
+
 def ik(ar, side, target, limb='arm', pole=None):
     pb = ar.pose.bones[('farm.' if limb == 'arm' else 'shin.') + side]
     c = pb.constraints.new('IK'); c.target = target; c.chain_count = 2

@@ -2,7 +2,7 @@
 from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl
 from shots_b import beam, wheel, attach, put, crowd_of
-from shots_c import leafmat, GREEN, ivy
+from shots_c import leafmat, GREEN, ivy, ivy_mesh
 from shots_d import _fountain, water_mat, Film, Pool, Jet, MOUTH, GZ, _box, setattr_, verts
 from colosseum import *
 from people import figure, pose, curl
@@ -86,7 +86,7 @@ def s19():
                 for s_ in range(22): q = mesh('slat', *_box((-.42 if sg > 0 else .04, -.045, .32 + s_ * .078), (-.04 if sg > 0 else .42, -.028, .372 + s_ * .078)), m); q.parent = h; PR[e].append(q)
     shutters(0, (.55, .36, .20), .25); shutters(1, (.30, .22, .15), 0); shutters(2, (.35, .42, .40), .15); shutters(3, (.20, .42, .24), .5)
     for x in (-3.0, 3.05): PR[1] += [beam('plk', (x - .62, .30, .55 + .1 * (x > 0)), (x + .62, .30, 1.75), .05, wd, True), beam('plk', (x - .62, .28, 1.75), (x + .62, .28, .6), .05, wd, True)]     # nailed shut
-    im = leafmat('ivy', GREEN, .3); b_, v_, s_, B_, F_, t_ = ivy(5, (-2.15, -.8), 1., 2600, y=.45); o = mesh('ivy', [(0, 0, 0)], [], im); set_mesh(o, (b_[:, None] + v_ * s_[:, None, None]).reshape(-1, 3), F_, {'tone': np.repeat(t_, 8)}); PR[2].append(o); PR[3].append(o)
+    im = leafmat('ivy', GREEN, .3); iv = ivy_mesh(ivy(5, (-2.15, -.8), 1., 2600, lambda x, z: .45), im); PR[2] += iv; PR[3] += iv
     r = np.random.default_rng(4); paper = [flat(f'pp{i}', c, .85) for i, c in enumerate(((.70, .62, .46), (.62, .16, .10), (.16, .30, .42), (.75, .60, .22)))]
     for i in range(7): x = 1.72 + (i % 3) * .30 + r.uniform(-.02, .02); z = .55 + (i // 3) * .42; q = mesh('poster', *_box((x, .455, z), (x + .26, .466, z + .37)), paper[i % 4]); PR[3].append(q); [PR[3].append(mesh('ln', *_box((x + .03, .452, z + .05 + .05 * j), (x + .23 - .04 * (j % 3), .4545, z + .07 + .05 * j)), dark)) for j in range(5)]
     cb = [((-6 + i * .5), .40, 3.10 - .12 * math.sin(math.pi * ((i * .5) % 4) / 4)) for i in range(25)]; PR[3] += [beam('cable', p, q, .009, dark) for p, q in zip(cb, cb[1:])]

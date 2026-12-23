@@ -25,6 +25,7 @@ def leafmat(name, stops, trans=.35):
     """colour from attribute 'tone', plus a SEASON value node 0 green .. 1 dead"""
     m, nt, b, out = material(name); t = nt.add('ShaderNodeAttribute', attribute_name='tone').outputs['Fac']; s = nt.add('ShaderNodeValue'); s.name = 'SEASON'; s.outputs[0].default_value = 0
     c = nt.mix(nt.math('MULTIPLY_ADD', t, .35, nt.math('SUBTRACT', nt.math('MULTIPLY', s.outputs[0], 1.35), .175), clamp=True), nt.ramp(t, stops), nt.ramp(t, [(0, (.42, .20, .05)), (.5, (.50, .33, .08)), (1, (.26, .12, .05))]))
+    vn = nt.add('ShaderNodeAttribute', attribute_name='vein').outputs['Fac']; c = nt.mix(nt.math('MULTIPLY', nt.maprange(vn, .80, .97), .42), c, nt.mix(s.outputs[0], (.20, .27, .11, 1), (.30, .20, .09, 1)))
     w = nt.add('ShaderNodeValue'); w.name = 'SNOW'; w.outputs[0].default_value = 0; g = nt.add('ShaderNodeNewGeometry').outputs['Normal']; up = nt.maprange(nt.math('ABSOLUTE', nt.add('ShaderNodeSeparateXYZ', {0: g}).outputs[2]), .25, .7)
     c = nt.mix(nt.math('MULTIPLY', w.outputs[0], up), c, (.85, .88, .92, 1))
     nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .6); tl = nt.add('ShaderNodeBsdfTranslucent', {'Color': c}); mx = nt.add('ShaderNodeMixShader', {0: trans, 1: b.outputs[0], 2: tl.outputs[0]}); nt.l.new(mx.outputs[0], out.inputs[0]); return m
@@ -32,20 +33,44 @@ def leafmat(name, stops, trans=.35):
 GREEN = [(0, (.05, .10, .02)), (.5, (.09, .16, .035)), (1, (.17, .20, .05))]
 DRYG = [(0, (.16, .15, .05)), (.5, (.30, .25, .10)), (1, (.45, .36, .17))]
 
-def ivy(seed, start, up=1., n=1400, spread=1.4, y=-.47):
-    """leaves creeping over a wall in the xz plane. returns arrays with a birth parameter 0..1"""
-    r = np.random.default_rng(seed); P = []; B = []
-    for br in range(26):
-        p = np.array(start, float) + np.array([r.normal(0, .12), 0]); a = math.pi / 2 * up + r.normal(0, .55); t0 = r.uniform(0, .45)
-        for k in range(int(n / 26)):
-            a += r.normal(0, .16) + .04 * (math.pi / 2 * up - a); p = p + .055 * np.array([math.cos(a), math.sin(a)]); P.append(p + r.normal(0, .045, 2)); B.append(t0 + (1 - t0) * k / (n / 26))
-    P = np.array(P); B = np.array(B); M = len(P); s = r.uniform(.028, .062, M); a = r.uniform(-.9, .9, M) - math.pi / 2; tilt = r.uniform(.15, .85, M)
-    lob = np.array([[0, -.1], [.55, -.25], [.95, .35], [.42, .55], [0, 1.15], [-.42, .55], [-.95, .35], [-.55, -.25]]); V = []
-    for q in lob:
-        x = q[0] * np.cos(a + math.pi / 2) - q[1] * np.sin(a + math.pi / 2); z = q[0] * np.sin(a + math.pi / 2) + q[1] * np.cos(a + math.pi / 2)
-        V.append(np.stack([x, -np.abs(q[1]) * tilt * .6 - .1 * abs(q[0]), z], 1))
-    V = np.stack(V, 1); F = np.array([[0, 1, 2, 3], [0, 3, 4, 5], [0, 5, 6, 7]]); F = (F[None] + (np.arange(M) * 8)[:, None, None]).reshape(-1, 4)
-    base = np.stack([P[:, 0], y - r.uniform(.005, .05, M), P[:, 1]], 1); return base, V, s, B, F, r.random(M)
+def _ivy_leaf():
+    """one five-lobed ivy leaf in its own plane: stalk along -y from the origin, blade towards +y. (x, y, fold), faces, how close each point is to a vein"""
+    tips = [(-.62, -.10), (-.92, .52), (0., 1.18), (.92, .52), (.62, -.10)]; gaps = [(-.60, .16), (-.36, .66), (.36, .66), (.60, .16)]
+    P = [(0, 0, 0)]; vn = [1.]; F = []; rim = [(-.20, -.20)]
+    for k, t in enumerate(tips):
+        t = np.array(t); g0 = np.array(gaps[k - 1]) if k else np.array((-.20, -.20)); g1 = np.array(gaps[k]) if k < 4 else np.array((.20, -.20)); m = t * .55
+        a = len(P); P += [(*g0, -.10), (*(t * .60 + (g0 - t * .42) * .52), -.09), (*(t * .88 + (g0 - t * .7) * .16), -.05), (*t, -.13), (*(t * .88 + (g1 - t * .7) * .16), -.05), (*(t * .60 + (g1 - t * .42) * .52), -.09), (*g1, -.10), (*m, .03), (*(t * .86), .0)]
+        vn += [0, 0, .15, .9, .15, 0, 0, 1., .95]; F += [(0, a, a + 1, a + 7), (a + 7, a + 1, a + 2, a + 8), (a + 8, a + 2, a + 3, a + 3), (a + 8, a + 3, a + 4, a + 4), (a + 7, a + 8, a + 4, a + 5), (0, a + 7, a + 5, a + 6)]
+    a = len(P); P += [(-.022, .01, .0), (.022, .01, .0), (.016, -.62, -.03), (-.016, -.62, -.03)]; vn += [.8] * 4; F += [(a, a + 1, a + 2, a + 3)]
+    return np.array(P, float), [tuple(dict.fromkeys(f)) for f in F], np.array(vn)
+
+def ivy(seed, start, up=1., n=1400, y=lambda x, z: -.45, br=22):
+    """stems that creep over a wall and the leaves they carry; y(x, z) = where the wall really is. births run 0..1"""
+    r = np.random.default_rng(seed); S = []; LP = []; LB = []; LA = []; K = int(n / br)
+    for b in range(br):
+        p = np.array(start, float) + np.array([r.normal(0, .12), 0]); a = math.pi / 2 * up + r.normal(0, .55); t0 = r.uniform(0, .45); q = [p.copy()]; bb = [t0]; side = 1
+        for k in range(K):
+            a += r.normal(0, .15) + .04 * (math.pi / 2 * up - a); p = p + .055 * np.array([math.cos(a), math.sin(a)]); q.append(p.copy()); bb.append(t0 + (1 - t0) * (k + 1) / K)
+            for _ in range(1 + (r.random() < .35)): side = -side; LP.append(p - .055 * r.random() * np.array([math.cos(a), math.sin(a)])); LB.append(bb[-1]); LA.append(a + side * r.uniform(.5, 1.5))
+        S.append((np.array(q), np.array(bb)))
+    LP = np.array(LP); LB = np.array(LB); LA = np.array(LA); M = len(LP); s = r.uniform(.024, .058, M); up_ = np.where(np.sin(LA) < -.2, .4, 1.)
+    L, F, vn = _ivy_leaf(); ca, sa = np.cos(LA - math.pi / 2), np.sin(LA - math.pi / 2); Y = L[:, 1] + .62                  # the origin is where the stalk leaves the stem
+    x = L[None, :, 0] * ca[:, None] - Y[None] * sa[:, None]; z = L[None, :, 0] * sa[:, None] + Y[None] * ca[:, None]; tilt = r.uniform(.05, .42, M)[:, None]; roll = r.normal(0, .16, M)[:, None]
+    d = np.maximum(.03 + .10 * np.clip(Y, 0, .62)[None] + tilt * np.clip(Y - .3, 0, 2)[None] + roll * L[None, :, 0] + L[None, :, 2] * .8, .02)
+    V = np.stack([x, -d, z], 2); wall = np.array([y(a_, b_) for a_, b_ in LP]); base = np.stack([LP[:, 0], wall - .004, LP[:, 1]], 1)
+    k = 5; sv = []; sb = []; sf = []; sc = []
+    for q, bb in S:
+        o0 = len(sv); w = np.array([y(*c) for c in q]); m = len(q)
+        for c, wy, b, u in zip(q, w, bb, np.linspace(1, .25, m)):
+            for i in range(k): h = i / k * 6.283; sc.append((c[0], wy - .003, c[1])); sv.append((c[0] + .0058 * u * math.cos(h), wy - .003 + .0050 * u * math.sin(h), c[1] + .0058 * u * math.sin(h + 1.2))); sb.append(b)
+        sf += [(o0 + j * k + i, o0 + j * k + (i + 1) % k, o0 + (j + 1) * k + (i + 1) % k, o0 + (j + 1) * k + i) for j in range(m - 1) for i in range(k)]
+    return dict(base=base, V=V, s=s, B=LB, F=F, vein=vn, t=r.random(M), sv=np.array(sv), sc=np.array(sc), sb=np.array(sb), sf=sf, r=r.random((M, 4)))
+
+def ivy_mesh(q, mat, grown=1.):
+    """the same plant, standing still: leaves and stems as two objects"""
+    M, nv = q['V'].shape[:2]; k = np.clip((grown - q['B']) / .1, 0, 1); co = (q['base'][:, None] + q['V'] * (q['s'] * k)[:, None, None]).reshape(-1, 3); ob = mesh('ivy', [tuple(c) for c in co], [tuple(np.array(f) + i * nv) for i in range(M) for f in q['F']], mat, True)
+    for k_, a_ in (('tone', np.repeat(q['t'], nv)), ('vein', np.tile(q['vein'], M))): ob.data.attributes.new(k_, 'FLOAT', 'POINT').data.foreach_set('value', a_.astype(np.float32))
+    return [ob, mesh('stem', [tuple(c) for c in q['sv']], q['sf'], flat('stem', (.075, .05, .03), .85), True)]
 
 def s11():
     """nobody came"""
@@ -57,10 +82,13 @@ def s11():
     for i in range(64):                                         # weeds take the joints first
         row = r.integers(0, 3); x = r.uniform(-2.6, 2.6); roots.append((x, -.455, -.40 + row * .812 + .005)); st.append(r.uniform(0, .6))
     V, F, U, R, ph = blades(roots, 15, .20, 3, .0045, .95, .03); V[:, 1] = -.45 - np.abs(V[:, 1] + .45); st = np.repeat(st, len(V) // len(roots)); go = mesh('grass', [(0, 0, 0)], [], gm); set_mesh(go, V, F, {'tone': ph}, True)
-    I = [ivy(5, (-1.9, -1.6), 1., 2600, y=-.475), ivy(9, (2.2, 1.9), -1., 1500, y=-.475)]
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); go.hide_viewport = False
+    def wall(x, z):                                      # touch the real stones, joints and all
+        h, loc, *_ = bpy.context.scene.ray_cast(dg, Vector((x, -.9, z)), Vector((0, 1, 0))); return min(max(loc.y, -.56), -.425) if h else -.45
+    I = [ivy(5, (-1.9, -1.6), 1., 2300, wall), ivy(9, (2.2, 1.9), -1., 1400, wall)]
     io = []
-    for b_, v_, s_, B_, F_, t_ in I:
-        ob = mesh('ivy', [(0, 0, 0)], [], im); set_mesh(ob, (b_[:, None] + v_ * s_[:, None, None]).reshape(-1, 3), F_, {'tone': np.repeat(t_, 8)}); io.append(ob)
+    so = []
+    for q in I: a_, b_ = ivy_mesh(q, im); io.append(a_); so.append(b_)
     # a fig tree out of the joint beside us
     segs = []; lv = []
     def grow(p, d, L, th, t0, dep):
@@ -77,7 +105,7 @@ def s11():
         d = Vector(b_ - a_); qd = d.to_track_quat('Z', 'Y'); o0 = len(bv)
         for c_, t in ((a_, th), (b_, th * .93)): bv += [tuple(Vector(c_) + qd @ Vector((t * math.cos(i / k * 6.283), t * math.sin(i / k * 6.283), 0))) for i in range(k)]
         bf += [(o0 + i, o0 + (i + 1) % k, o0 + k + (i + 1) % k, o0 + k + i) for i in range(k)]
-    bv = np.array(bv); bc = np.repeat(np.array([(s[0] + s[1]) / 2 for s in segs]), 2 * k, 0); br = np.repeat([s[3] for s in segs], 2 * k); bo = mesh('branch', [tuple(q) for q in bv], bf, bk, True); root = np.array([1.02, -.44, .39])
+    bv = np.array(bv); bc = np.repeat(np.array([c for s in segs for c in s[:2]]), k, 0); br = np.repeat([b for s in segs for b in (s[3], s[3] + .043)], k); bo = mesh('branch', [tuple(q) for q in bv], bf, bk, True); root = np.array([1.02, -.44, .39])
     LP = np.array([l[0] for l in lv]); LT = np.array([l[1] for l in lv]); LS = np.array([l[2] for l in lv]); LA = np.array([l[3] for l in lv]); LD = np.array([l[4] for l in lv])
     lob = np.array([[0, 0], [.35, .15], [.75, .35], [.45, .55], [.55, .95], [.2, .8], [0, 1.25], [-.2, .8], [-.55, .95], [-.45, .55], [-.75, .35], [-.35, .15]]); fanF = np.array([[0, i, i + 1, i + 2] for i in range(1, 10, 2)] ); FL = (fanF[None] + (np.arange(len(LP)) * 12)[:, None, None]).reshape(-1, 4)
     fo = mesh('figleaf', [(0, 0, 0)], [], fm)
@@ -87,10 +115,17 @@ def s11():
         g = smooth((T - 2.3) / 5.2); aut = smooth((T - 7.2) / 1.5) ; sp = smooth((T - 11.0) / 1.5); snow = smooth((T - 8.8) / 1.0) * (1 - sp * .0)
         wind = .010 * np.sin(t * 5 + V[:, 0] * 3 + ph * 6) + .006 * np.sin(t * 11 + ph * 40)
         k_ = np.clip((g * 1.5 - st) / .5, 0, 1)[:, None] * (1 - .35 * aut); W = R + (V - R) * k_; W[:, 0] += wind * U ** 1.5 * k_[:, 0]; W[:, 1] = np.minimum(W[:, 1], -.452); go.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); go.data.update()
-        for ob, (b_, v_, s_, B_, F_, t_) in zip(io, I):
-            gg = np.clip((g * 1.12 - B_) / .10, 0, 1) * np.where(t_ < .55 * aut, 0, 1); fl = 1 + .25 * np.sin(t * 6 + b_[:, 0] * 4 + t_ * 20)[:, None, None]; v2 = v_ * np.array([1, 1, 1.]); v2 = v2.copy(); v2[..., 1:2] *= fl; ob.data.vertices.foreach_set('co', (b_[:, None] + v2 * (s_ * gg)[:, None, None]).astype(np.float32).ravel()); ob.data.update()
+        for ob, sb_, q in zip(io, so, I):
+            R4 = q['r']; gg = np.clip((g * 1.12 - q['B'] - .02) / .09, 0, 1); gg = gg * gg * (3 - 2 * gg)
+            v2 = q['V'] * (1 + (.22 * np.sin(t * 6 + q['base'][:, 0] * 4 + q['base'][:, 2] * 3 + q['t'] * 2.5))[:, None, None] * np.array([0, 1, 0]))
+            # more than half of them let go in autumn, turning over as they drop
+            ft = np.where(q['t'] < .6, 7.5 + 2.3 * (q['t'] / .6 * .55 + R4[:, 0] * .45), 1e9); fa = np.clip(T - ft, 0, 4); an = fa * (2.2 + 4 * R4[:, 1]) * np.sign(R4[:, 2] - .5); c_, s2 = np.cos(an)[:, None], np.sin(an)[:, None]
+            x, y_, z = v2[..., 0], v2[..., 1], v2[..., 2]; tw = an * .8; cz, sz = np.cos(tw)[:, None], np.sin(tw)[:, None]; y_, z = y_ * c_ - z * s2, y_ * s2 + z * c_; x, z = x * cz - z * sz, x * sz + z * cz
+            of = np.stack([.34 * fa + .10 * np.sin(fa * 5 + R4[:, 3] * 6) * np.minimum(fa * 2, 1), -(.10 + .22 * R4[:, 1]) * (1 - np.exp(-3 * fa)), -(.55 * fa + .45 * fa * fa) + .05 * np.sin(fa * 9 + R4[:, 0] * 6) * np.minimum(fa * 2, 1)], 1)
+            ob.data.vertices.foreach_set('co', ((q['base'] + of)[:, None] + np.stack([x, y_, z], 2) * (q['s'] * gg)[:, None, None]).astype(np.float32).ravel()); ob.data.update()
+            k2 = np.clip((g * 1.12 - q['sb']) / .14, 0, 1)[:, None]; sb_.data.vertices.foreach_set('co', (q['sc'] + (q['sv'] - q['sc']) * k2).astype(np.float32).ravel()); sb_.data.update()
         fg = smooth((T - 3.4) / 4.6) * 1.25; a_ = np.clip((fg - br) / .16, 0, 1)[:, None]; grow_s = min(1, .35 + .65 * fg); sw = np.array([.02 * math.sin(t * 2.1), .012 * math.sin(t * 2.7), 0]) 
-        rad = bc + (bv - bc) * a_; P_ = root + (rad - root) * grow_s; P_ += sw * np.linalg.norm(P_ - root, axis=1, keepdims=True) ** 1.5; P_ = np.where(a_ > 0.01, P_, root); bo.data.vertices.foreach_set('co', P_.astype(np.float32).ravel()); bo.data.update()
+        rad = bc + (bv - bc) * a_; P_ = root + (rad - root) * grow_s; P_ += sw * np.linalg.norm(P_ - root, axis=1, keepdims=True) ** 1.5; bo.data.vertices.foreach_set('co', P_.astype(np.float32).ravel()); bo.data.update()
         la = np.clip((fg - LT - .08) / .14, 0, 1) * np.where(((LA * 7.7) % 1) < aut * 1.02, 0, 1); C = root + (LP - root) * grow_s; C = C + sw * np.linalg.norm(C - root, axis=1, keepdims=True) ** 1.5; aa = LA + .12 * np.sin(t * 6 + LA * 9); X = np.stack([np.cos(aa), np.sin(aa) * .4, np.sin(aa)], 1); Yv = np.stack([-np.sin(aa) * .7, -LD, -.45 + np.cos(aa) * .5], 1); Yv /= np.linalg.norm(Yv, axis=1, keepdims=True)
         VL = (C[:, None] + (X[:, None] * lob[None, :, :1] + Yv[:, None] * lob[None, :, 1:]) * (LS * la)[:, None, None]).reshape(-1, 3)
         if len(fo.data.vertices) != len(VL): set_mesh(fo, VL, FL, {'tone': np.repeat((LA * 3.3) % 1, 12)})

@@ -260,7 +260,10 @@ def s04():
 # ------------------------------------------------------------------ 07  the mark
 BLOW07 = [round(1.0 + i * .47, 3) for i in range(20)]
 def s07():
-    from people import figure, pose, curl, ik
+    from people import figure, pose, fist, ik, orient_hand
+    import faces as FC
+    from mathutils import Quaternion
+    face_of = lambda a, o: FC.face(a, o, 'male', 71, (.03, .02, .012), .6, 'short', .4)
     frames(int(11.5 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('qwantani_puresky', .32, 2.1); 
     s = sun(26, 0, 6.5, (1, .80, .56), .35); d = Vector((-.88, .92, -.44)); s.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
@@ -270,13 +273,17 @@ def s07():
     faces = [np.load(f'{A.WORK}/stone/face_p{i:02d}.npz') for i in range(21)]
     face = load_stone('face_p00', sm); 
     skin = skin_mat(); cloth = flat('cloth', (.42, .34, .24), .9)
-    man, body, J = figure('mason', 'male', skin, 2, tunic=cloth); man.location = (.70, -.90, -1.10); man.rotation_euler = (0, 0, math.radians(180 - 12))
+    man, body, J = figure('mason', 'male', skin, 2, tunic=cloth); face_of(man, body)
     iron = flat('iron', (.10, .095, .09), .38, Metallic=.9); wood = pbr('wood', A.ph_tex('rough_wood'), .35, .01)
-    ch = mesh('chisel', *cyl(.0085, .21, 8), iron); hm = mesh('mallet', *cyl(.055, .13, 32), wood); hh = mesh('handle', *cyl(.013, .26, 8), wood)
+    CL, GRIP, HL = .27, .105, .25                        # chisel length, where the fist sits on it, mallet head to fist
+    ch = mesh('chisel', *cyl(.0085, CL, 10), iron); hm = mesh('mallet', *cyl(.046, .12, 32), wood); hh = mesh('handle', *cyl(.012, .36, 10), wood)
+    for o_ in (hm,): bv = o_.modifiers.new('b', 'BEVEL'); bv.width = .006; bv.segments = 3; bv.limit_method = 'ANGLE'
     tl = obj('tL', None); tr = obj('tR', None)
     ik(man, 'L', tl); ik(man, 'R', tr)
-    curl(man, 'L', {k: (62, 78, 42) for k in ('index', 'middle', 'ring', 'pinky')} | {'thumb': (18, 25, 20)}); curl(man, 'R', {k: (72, 82, 45) for k in ('index', 'middle', 'ring', 'pinky')} | {'thumb': (20, 30, 20)})
-    pose(man, {'spine': (10, 0, 0), 'chest': (8, 0, 0), 'head': (18, 0, 0)})
+    FD = {'L': fist(man, 'L', .0085), 'R': fist(man, 'R', .012)}
+    def grasp(sd, tgt, at, ip, away):                    # fist closed round a bar: at = point on the bar, ip = the end on the thumb side, away = where the forearm comes from
+        ip = ip.normalized(); D = -(away - ip * away.dot(ip)).normalized(); n = D.cross(ip) * (1 if sd == 'L' else -1)
+        tgt.location = at - D * FD[sd][0] - n * FD[sd][1]; bpy.context.view_layer.update(); orient_hand(man, sd, D, n)
     cur = [None]
     def prog(t): return sum(1 for b in BLOW07 if t >= b)
     def tip(p):                                          # p blows -> position on the strokes
@@ -289,20 +296,19 @@ def s07():
                 at = face.data.attributes.get(k) or face.data.attributes.new(k, 'FLOAT', 'POINT'); at.data.foreach_set('value', z[k])
             cur[0] = p
         tp, i, u = tip(min(p, 19.99)); a, b = ST.MARK[i]
-        if t > BLOW07[-1] + .35: k = smooth((t - BLOW07[-1] - .35) / .9); tp = tp + Vector((.45, -.30, -.12)) * k
-        ax = Vector((.42, -.80, .42 if i in (1, 2) else .30)).normalized()   # chisel leans back toward the mason
-        nxt = [b_ for b_ in BLOW07 if b_ > t]; prv = [b_ for b_ in BLOW07 if b_ <= t]
+        if t > BLOW07[-1] + .35: k = smooth((t - BLOW07[-1] - .35) / .9); tp = tp + Vector((-.45, -.34, -.10)) * k
+        ax = Vector((-.12, -.86, .40)).normalized()          # the chisel stands off the face, struck from above and outside
+        nxt = [b_ for b_ in BLOW07 if b_ > t]
         if nxt: ph = 1 - min(1, (nxt[0] - t) / .47); lift = math.sin(math.pi * min(1, ph) ** 1.6) ** 1.0 if ph < 1 else 0
-        else: lift = 0
-        bk = smooth((t - BLOW07[-1] - .5) / 1.8); man.location = (.70 + .75 * bk, -.90 - .25 * bk, -1.10); pose(man, {'spine': (10 - 14 * bk, 0, 0), 'head': (18 - 10 * bk, 0, 0)})
-        ch.location = tp + ax * .105; ch.rotation_euler = ax.to_track_quat('Z', 'X').to_euler()
-        tl.location = tp + ax * .135 + Vector((.055, -.03, .015)); head = tp + ax * (.215 + .07)
-        sw = head + (Vector((.16, -.13, .30)) * lift)
-        hm.location = sw; hd = (Vector((.75, -.35, -.35)) + Vector((.0, .1, .5)) * lift).normalized(); hx = (ax + Vector((.35, 0, .5)) * lift).normalized()
-        hm.rotation_euler = hx.to_track_quat('Z', 'X').to_euler(); tr.location = sw + hd * .27
-        bpy.context.view_layer.update(); g = man.matrix_world @ ((man.pose.bones['hand.R'].tail + man.pose.bones['hand.R'].head) / 2)
-        hd = (g - sw).normalized(); hh.location = sw + hd * .15; hh.scale = (1, 1, 1.25); hh.rotation_euler = hd.to_track_quat('Z', 'X').to_euler()
-    camera([(-.42, -1.02, -.06), (-.40, -1.32, .02), (-.34, -1.86, .06)], [(.02, -.45, -.06), (.03, -.45, .0), (.03, -.45, .02)], [46, 46], fstop=4., focus=(0, -.45, 0), shake=.004)
+        else: lift = .25 * smooth((t - BLOW07[-1]) / .5)
+        bk = smooth((t - BLOW07[-1] - .5) / 1.8); man.location = (-.47 - .75 * bk, -.88 - .20 * bk, -1.13); man.rotation_euler = (0, 0, math.radians(118)); pose(man, {'spine': (10 - 12 * bk, 0, 0), 'chest': (8, 0, 0), 'head': (18 - 10 * bk, 0, 0)})
+        ch.location = tp + ax * CL / 2; ch.rotation_euler = ax.to_track_quat('Z', 'X').to_euler()
+        # the mallet turns about the wrist: at rest its face is flat on the chisel head
+        side = Vector((-.80, -.16, -.10)); side = (side - ax * side.dot(ax)).normalized(); pv = side.cross(ax).normalized(); q = Quaternion(pv, -math.radians(58) * lift)
+        hx = q @ ax; hd = q @ side; fist = tp + ax * (CL + .06) + side * HL + (ax * .085 + side * .02) * lift; sw = fist - hd * HL
+        hm.location = sw; hm.rotation_euler = hx.to_track_quat('Z', 'X').to_euler(); hh.location = sw + hd * .14; hh.rotation_euler = hd.to_track_quat('Z', 'X').to_euler()
+        grasp('L', tl, tp + ax * GRIP, ax, Vector((-.80, -.25, -.35))); grasp('R', tr, fist, -hd, Vector((-.45, -.55, .10)))
+    camera([(.42, -1.02, -.06), (.40, -1.32, .02), (.34, -1.86, .06)], [(.02, -.45, -.06), (.03, -.45, .0), (.03, -.45, .02)], [46, 46], fstop=4., focus=(0, -.45, 0), shake=.004)
     return dict(update=upd, spp=14)
 
 def skin_mat(col=(.30, .165, .10), dust=.25):
