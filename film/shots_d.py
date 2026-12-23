@@ -270,7 +270,7 @@ def s22():
     def Yat(x, z): i = int(np.clip((x - film.x[0]) / (film.x[1] - film.x[0]), 0, film.nx - 1)); j = int(np.clip((z - film.z[0]) / (film.z[1] - film.z[0]), 0, film.nz - 1)); return float(film.S[i, j])
     LOOSE = 5.6
     def upd(f):
-        t = (f - 1) / FPS; caustic(im, t * 2.6); film.step(t + 5, 1., h0=.00095, speed=.16, fine=1.); 
+        t = (f - 1) / FPS; caustic(im, t * .8); film.step(t + 5, 1., h0=.00095, speed=.16, fine=1.); 
         # the stone's own texture scale differs, so the sheet is slower and finer here
         wob = min(1, max(0, (t - 2.5) / 3)) * .00022 * math.sin(t * 19) if t < LOOSE else 0; u = max(0, t - LOOSE); z = gz - .0045 * u - .0022 * u ** 2; x = gx + .004 * math.sin(u * 3.1) * min(1, u) + .006 * u * .3
         go.location = (x + wob, Yat(x, max(z, -.227)) - .0010 - .0005 * min(1, u * 3), z); go.rotation_euler = (-u * 7, wob * 90 + u * 2, u * 1.3); film_touch = None

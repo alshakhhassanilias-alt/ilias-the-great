@@ -57,6 +57,7 @@ def _bed(seed=0, focus=None):
 class _T:            # carries the per-frame caustic map
     pass
 _cw = None
+_ci = {}
 def caustic(im, t):
     '''light focused by a rippling surface: intensity = 1/|det(I + d*Hessian(h))|'''
     global _cw
@@ -72,7 +73,12 @@ def caustic(im, t):
         s = am * np.sin(a * x + b * y + ph + w * t); xx = xx - a * a * s; yy = yy - b * b * s; xy = xy - a * b * s
     d = .42; J = np.abs((1 + d * xx) * (1 + d * yy) - (d * xy) ** 2); c = np.clip(.22 / (J + .05), 0, 2.6)
     from scipy import ndimage as ndi
-    c = ndi.gaussian_filter(c, 1.2, mode='wrap').astype(np.float32); px = np.stack([c, c, c, np.ones_like(c)], -1); im.pixels.foreach_set(px.ravel()); im.update()
+    c = ndi.gaussian_filter(c, 1.2, mode='wrap').astype(np.float32); px = np.stack([c, c, c, np.ones_like(c)], -1); k = id(im)
+    # the renderer keeps the pixels of an image it has already loaded, so every frame gets a new one
+    if k not in _ci: _ci[k] = [n_ for m in bpy.data.materials if m.node_tree for n_ in m.node_tree.nodes if n_.type == 'TEX_IMAGE' and n_.image == im]
+    old = _ci[k][0].image; new = bpy.data.images.new('caustic', n, n, float_buffer=True); new.colorspace_settings.name = 'Non-Color'; new.pixels.foreach_set(px.ravel()); new.update()
+    for n_ in _ci[k]: n_.image = new
+    bpy.data.images.remove(old)
 
 def _leaf(name, L=.17, Wd=.055, col=(.30, .17, .05)):
     """a dead leaf: stem, midrib, side veins, a cupped blade with a slightly toothed edge"""
@@ -159,7 +165,7 @@ def s02():
     sp = g.gamma(2., .5, m_); hop = _Grains(p, np.exp(g.normal(math.log(.0013), .35, m_)), sm, np.stack([dr[:, 0] * .20 * sp + g.normal(0, .04, m_), dr[:, 1] * .20 * sp + g.normal(0, .04, m_), .16 * sp + .02], 1), 4)
     st = dict(k=-1.)
     def upd(f):
-        s = f / FPS; caustic(t.caustic, s); a = s - TL; u = min(1, s / TL); q = 1 - u; press = smooth(a / .55) if a > 0 else 0.
+        s = f / FPS; caustic(t.caustic, s * .5); a = s - TL; u = min(1, s / TL); q = 1 - u; press = smooth(a / .55) if a > 0 else 0.
         if press != st['k']: st['k'] = press; st['Z'] = t.Z + dish * press; update_mesh(bed, np.stack([t.X, t.Y, st['Z']], -1).reshape(-1, 3)); st['G'] = _sand(t, st['Z'])
         G = st['G']; tilt = (.30 + .70 * smooth(q * 3)) if a <= 0 else .30 * math.exp(-2.4 * a) * math.cos(3.4 * a)               # comes down on one edge, rocks, lies still
         e = E(min(s, TL)); R = slope.lerp(Matrix.Identity(3), smooth(q * 2.5)) @ Matrix.Rotation(yaw + .5 * q * math.sin(s * .6), 3, 'Z') @ Euler((e.x * tilt, e.y * tilt, 0)).to_matrix(); W = base @ np.array(R).T
@@ -183,7 +189,7 @@ def s23():
     m_ = 420; an = rnd.uniform(0, 6.283, m_); sp = rnd.gamma(2., .5, m_); p = np.stack([GX + .017 * np.cos(an), GY + .017 * np.sin(an), np.zeros(m_)], 1); p[:, 2] = G0(p[:, 0], p[:, 1]) - .0008
     hop = _Grains(p, np.exp(rnd.normal(math.log(.0008), .35, m_)), sm, np.stack([.13 * sp * np.cos(an), .13 * sp * np.sin(an), .13 * sp + .02], 1), 4); st = dict(k=-1.)
     def upd(f):
-        s = f / FPS; caustic(t.caustic, s + 40); a = s - TL; q = max(0, 1 - s / TL); press = smooth(a / .30) if a > 0 else 0.
+        s = f / FPS; caustic(t.caustic, s * .5 + 40); a = s - TL; q = max(0, 1 - s / TL); press = smooth(a / .30) if a > 0 else 0.
         if press != st['k']: st['k'] = press; st['Z'] = t.Z + dish * press; update_mesh(bed, np.stack([t.X, t.Y, st['Z']], -1).reshape(-1, 3)); st['G'] = _sand(t, st['Z'])
         th = min(s, TL) + (.35 * (1 - math.exp(-3 * a)) if a > 0 else 0); R = Euler((th * .5, th * .35, 0)).to_matrix(); W = base @ np.array(R).T; x = GX + .05 * math.sin(s * .9) * q; y = GY + .04 * math.cos(s * .7) * q
         low = float((st['G'](W[:, 0] + x, W[:, 1] + y) - W[:, 2]).max()) - .001 - .003 * press; go.matrix_world = Matrix.Translation((x, y, low + 1.0 * q)) @ R.to_4x4(); hop.step(a, st['G'])
