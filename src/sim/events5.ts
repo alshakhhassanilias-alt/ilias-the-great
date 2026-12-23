@@ -9,6 +9,10 @@ import { hash01, nextRand } from './rng';
 import { type EventDef, type D, canPay, pay, rep, stab } from './eventkit';
 import { actPassLaw, factionMeta, hasLaw, lawById, moodLabel, pcOf, spendPC, sway } from './domestic';
 import { arcEnd, arcNext } from './arcs';
+import type { Geo } from './geo';
+import { marchSums, wayOut } from './reckon';
+import { goToWar, type Standoff } from './standoff';
+import { geoRefGet } from './geoRef';
 import { ensureCabinet, ministerOf, replaceMinister, roleTitle } from './cabinet';
 import { isFemaleName, nationalName } from './names';
 import { placeName } from './places';
@@ -87,6 +91,14 @@ const CALL: Record<FactionId, string> = { labour: 'The unions', business: 'The b
 const RISING: Record<FactionId, string> = { labour: 'A general strike', business: 'The money is leaving', military: 'Officers refuse their orders', nationalists: 'Riots in the capital', liberals: 'The squares are full', regions: 'Tractors block the motorways' };
 
 const facSpeaker = (_s: GameState, c: Country, d: D) => { const f = fac(c, d); return f ? { name: f.leader, role: `${factionMeta(f.id).people} · ${factionMeta(f.id).name}`, cid: c.id, kind: (f.id === 'military' ? 'general' : 'leader') as 'general' | 'leader' } : null; };
+
+// the last card of the border crisis is decided by the same sum as every other stand-off (reckon.ts); what you did on the first two counts
+const MEDIATED = -14;
+export const arcQuarrel = (s: GameState, d: Record<string, number>, more = 0): Standoff => ({ id: -2, a: d.n, b: s.player, kind: 'border', stage: 3, start: s.tick, next: s.tick, heat: 0.55, about: `the soldiers at ${prov(d.p)}`, backA: [], backB: [], ask: { k: 'arms', p: d.p },
+  did: [...(d.firm ? [{ d: 'dug' as const, by: s.player, v: -9 }] : []), ...(d.allies ? [{ d: 'world' as const, by: s.player, v: -8 }] : []), ...(more ? [{ d: 'broker' as const, by: s.player, v: more }] : [])] });
+const comesOf = (s: GameState, geo: Geo, d: Record<string, number>, more = 0) => { const k = arcQuarrel(s, d, more); return !isAtWar(s, d.n) && wayOut(s, k, marchSums(s, geo, k).total) === 'war'; };
+const attackFrom = (s: GameState, geo: Geo, d: Record<string, number>) => { goToWar(s, geo, arcQuarrel(s, d)); };
+const arcSays = (s: GameState, d: Record<string, number>, more: number) => { const g = geoRefGet(); if (!g || !s.countries[d.n]) return 'their sum decides'; const t = marchSums(s, g, arcQuarrel(s, d, more)).total; return `they are ${t} in 100 sure (${comesOf(s, g, d, more) ? 'they attack' : more ? 'they sign' : 'they do not come'})`; };
 
 export const EVENTS5: EventDef[] = [
   {
@@ -222,19 +234,18 @@ export const EVENTS5: EventDef[] = [
   {
     id: 'arc_standoff_3', icon: '📜', title: 'The ultimatum', weight: 0, cooldown: 0, urgent: true, ttl: 10, arc: { title: 'Border Standoff', stage: 3, of: 3 },
     eligible: () => null, speaker: (s, _c, d) => { const N = s.countries[d.n]; return N?.leader ? { name: N.leader.name, role: `Leader of ${N.name}`, cid: N.id, kind: 'leader' } : null; },
-    lapse: (s, c, d, geo) => { if (nextRand(s) < 0.5 && !isAtWar(s, d.n)) { declareWar(s, geo, d.n, c.id, 'ultimatum ignored'); arcEnd(s, 'the deadline passed, and the tanks rolled.'); return 'War.'; } arcEnd(s, 'the deadline passed and nothing happened.'); return 'It was a bluff. Their tanks had been short of fuel for a week.'; },
+    lapse: (s, _c, d, geo) => { if (comesOf(s, geo, d)) { attackFrom(s, geo, d); arcEnd(s, 'the deadline passed, and the tanks rolled.'); return 'War.'; } arcEnd(s, 'the deadline passed and nothing happened.'); return 'It was a bluff. Their tanks had been short of fuel for a week.'; },
     text: (s, _c, d) => `${s.countries[d.n].leader?.name ?? s.countries[d.n].name} has issued an ultimatum: ${prov(d.p)} must be demilitarised within 30 days, or ${s.countries[d.n].name} "will act to protect its security".`,
     options: [
       { label: 'Accept demilitarisation', hint: 'Nationalists −20 · military −12 · stability −2 · relations +20', apply: (s, c, d) => { sway(c, 'nationalists', -20); sway(c, 'military', -12); stab(c, -2); addRelation(s, c.id, d.n, 20); arcEnd(s, `your troops left ${prov(d.p)}. Peace, at a price.`); return 'You sign. Your general leaves the room before the photograph.'; } },
-      { label: 'Ask the World Assembly to mediate', hint: 'Costs 12 political capital · reputation +3 · works 70% of the time', enabled: hasPC(12), apply: (s, c, d, geo) => {
+      { label: 'Ask the World Assembly to mediate', hint: 'Costs 12 political capital · reputation +3', tells: (s, _c, d) => `Costs 12 political capital · reputation +3 · ${arcSays(s, d, MEDIATED)}`, enabled: hasPC(12), apply: (s, c, d, geo) => {
         spendPC(c, 12); rep(c, 3);
-        if (nextRand(s) < 0.7) { addRelation(s, c.id, d.n, 10); arcEnd(s, 'the World Assembly brokered a deal.'); return 'Three old diplomats, two flags, one very long table.'; }
-        if (!isAtWar(s, d.n)) declareWar(s, geo, d.n, c.id, 'mediation failed');
-        arcEnd(s, 'mediation failed and war broke out.'); return 'They slam a door that the hotel had just had painted.';
+        if (!comesOf(s, geo, d, MEDIATED)) { addRelation(s, c.id, d.n, 10); arcEnd(s, 'the World Assembly brokered a deal.'); return 'Three old diplomats, two flags, one very long table.'; }
+        attackFrom(s, geo, d); arcEnd(s, 'mediation failed and war broke out.'); return 'They slam a door that the hotel had just had painted.';
       } },
-      { label: 'Refuse and dig in', hint: 'Military +6 · nationalists +8 · a real risk of war', apply: (s, c, d, geo) => {
+      { label: 'Refuse and dig in', hint: 'Military +6 · nationalists +8', tells: (s, _c, d) => `Military +6 · nationalists +8 · ${arcSays(s, d, 0)} · if they do not come: reputation +3`, apply: (s, c, d, geo) => {
         sway(c, 'military', 6); sway(c, 'nationalists', 8);
-        if (nextRand(s) < 0.32 - 0.12 * (d.firm | 0) - 0.12 * (d.allies | 0) && !isAtWar(s, d.n)) { declareWar(s, geo, d.n, c.id, 'ultimatum refused'); arcEnd(s, 'it ended in war.'); return 'They attacked.'; }
+        if (comesOf(s, geo, d)) { attackFrom(s, geo, d); arcEnd(s, 'it ended in war.'); return 'They attack.'; }
         rep(c, 3); arcEnd(s, `${s.countries[d.n].name} blinked first.`); return 'The deadline passes. So does the danger. Nobody apologises.';
       } },
     ],

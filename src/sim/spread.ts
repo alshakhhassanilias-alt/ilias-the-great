@@ -273,6 +273,7 @@ export function mergeWars(s: GameState, a: War, b: War, flip: boolean) {
   if (b.moved !== undefined) a.moved = Math.max(a.moved ?? 0, b.moved);
   if (b.fought !== undefined) a.fought = Math.max(a.fought ?? 0, b.fought);
   if (b.sponsor && !a.sponsor) a.sponsor = b.sponsor;
+  if (b.aim && !a.aim && !flip) a.aim = b.aim;
   // what was noted about the other war (homeland held, red lines, warnings) goes with it
   for (const k of Object.keys(s.stats)) { const m = /^(hl0|rlb|rlbT|rlp|nuke|nukeq|aa|blf|helpLvl|road|stop|wgoal|gpw|opp|host|spr|rdm|chq):(\d+)(.*)$/.exec(k); if (m && Number(m[2]) === from[0]) { const n = `${m[1]}:${a.id}${m[3]}`; if (m[1] === 'spr') s.stats[n] = (s.stats[n] ?? 0) + s.stats[k]; else s.stats[n] ??= s.stats[k]; delete s.stats[k]; } }
   // a government in exile goes on fighting in the war that is left (war id × 2 + side); decisions on their way find it too

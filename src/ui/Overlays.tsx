@@ -1,5 +1,6 @@
 import { TheirVote } from './TheirLaws';
 import { PlotSum } from './PlotSum';
+import { StandoffSum } from './Quarrel';
 import { LeagueSum } from './LeagueSum';
 import { plainNews } from '../sim/newsroom';
 import { extrasText } from '../sim/peaceterms';
@@ -337,6 +338,7 @@ export function InboxTray() {
                 )}
                 <EventText text={def.text(s, c, it.data)} />
                 {it.id === 'plot_desk' && <PlotSum />}
+                {(it.id.startsWith('standoff_') || it.id === 'arc_standoff_3') && <StandoffSum d={it.data} />}
                 {it.id === 'league_desk' && <LeagueSum />}
                 {it.id === 'their_vote' && s.countries[it.data.n]?.law?.v && <TheirVote c={s.countries[it.data.n]} />}
                 {adv && <div className="advice-line">💬 <b>{who!.name.split(' ')[0]}</b> recommends <i>{ans[adv.idx].label}</i>: {adv.why}.</div>}

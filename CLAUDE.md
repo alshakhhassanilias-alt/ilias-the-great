@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 420, a few minutes) | `npx vitest run` |
+| Unit tests (about 430, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -219,6 +219,17 @@ director) looks for a mark whose moment has come: `momentOf` says whether you ar
 leaves it (which must have a `later`) and a story: the tests "round 61" check all three. What a story does beyond the
 numbers goes in `fn`, and must be named in `note` (or `say`, on one end of a gamble). `helpedCountry` is the mark for aid and for
 fighting in somebody's war. `whoRemembers` is the list on the home screen.
+
+### Stand-offs and what a threat is worth (`standoff.ts`, `reckon.ts`, `events15.ts`)
+A stand-off is a quarrel in three steps with one thing asked for (`k.ask`, made by `askFor`; `PRICE` is what giving all or half of it does).
+Two sums decide, never `nextRand`: `marchSums` (would `a` attack: `NEED` 50 = war, `HALF` 35 = half, below = it goes home) and `yieldSums`
+(would `b` give in; at `HALFWAY` 30 it agrees to half). `decide` reads them on the day, `wayOut` says what a number means, `threatWorth` keeps
+countries from threatening for nothing. The player sees the same lists (`ui/Quarrel.tsx`), so a new reason needs a plain sentence. What somebody did
+about it is in `k.did` (`Weighed`) or `k.vow` (a guarantee that ends with the stand-off). An answer on a card shows `marchAfter`; if it also
+changes an army, pass `ready`/`equip`, or the number is wrong (tested in "round 67" to within one point). AI wars on others start only here
+(`considerWar` → `startStandoff`), and `goToWar` gives the war its `aim` (`w.aim`, against the player `s.plots.aim`): `aimOf` regions, then
+`hasItsAim` (`holdsBack`) stops the army and `stepAims` signs. 0 means all of it (`wantsAll`). An attacker with an aim makes no other
+demand (`managePeace`). At most one demand on the player in 65 weeks (`leftAlone`).
 
 ### Plans against you (`plots.ts`, `plotcards.ts`)
 `s.plots.cur` is the one plan being made against the player: `kind: 'war'` (an attack, perhaps `with` others) or `'shadow'`

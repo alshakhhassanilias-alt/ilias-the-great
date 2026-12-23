@@ -448,6 +448,8 @@ export interface War {
   hist?: number[][];
   /** how hard each side holds out at the peace table (an existential war: extra willingness needed; see ongoing.ts) */
   resolve?: Record<number, number>;
+  /** what the attacker came for: `n` regions of `of`; since `got` it holds them, and stops (standoff.ts) */
+  aim?: { by: CountryId; of: CountryId; n: number; got?: number };
   /** outside powers arming one side without joining the war (ongoing.ts): who is armed, by whom */
   sponsor?: { to: number; by: number[] };
 }

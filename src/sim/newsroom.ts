@@ -62,6 +62,7 @@ const WEIGHTS: [RegExp, number][] = [
   [/A NEW NATION|INDEPENDENCE|UNION|UNITE|A MERGER|A NEW BLOC|SCHISM|LEAVES|walks out of its alliance|BECOMES AN ALLIANCE|THE ALLIES STOP|mysterious explosion/, 8],
   [/RED LINE|sign peace|has ended|CAPITAL IS RETAKEN|at the gates|is wound up/, 7.5],
   [/call up reserves|call up their|TURNS:|HARDLINERS|CHANGES COURSE|REGIME CHANGE|COUP|COALITION|call(s|ed) the bluff|agrees a ceasefire|new government \(/, 7],
+  [/does not attack .+ over .+ It does not forgive|promises to fight for .+ attacks/, 5],
   [/bans .+ exports|brokers a deal|at the last minute|gives way|backs down|DEBT CRISIS|full embargo|crowds topple|make peace/, 6],
   [/demands |Shots at the border|satellite pictures|tells a crowd|seizes a ship|act of hostility|as spies|recalls the ambassador|picks a fight|defaulted/, 5],
   [/^🏛 [^a-z]+: /, 4.5],

@@ -517,12 +517,12 @@ export class MapRenderer {
     // in a quiet week at peace the map then costs nothing to keep on screen
     const live = this.effects.length > 0 || this.callouts.length > 0 || this.fx.count > 0 || this.battleVisible || this.battlePending || this.armiesMoving || !!this.dragArmy || this.planning;
     // wars and armies elsewhere change once a week: redraw then (and when the battle layer's own key changes)
-    const okey = `${this.showPact && state.leagues?.cur ? `p${state.tick}/${state.leagues.cur.members.length}` : ''}|${this.plan ? `${this.plan.mode}${this.plan.arrows.map((a) => a.path.join('>')).join(';')}/${this.plan.hold.join(',')}` : ''}|${state.wars.length || state.armies?.length || (this.showRivalries && this.selected !== null && this.selected !== state.player) ? state.tick : 0}|${this.battleData.fronts.length}|${v.k}|${v.x}|${v.y}|${this.hoverOwner}|${this.selectedProv}|${this.selected}|${this.selectedArmy}|${this.ownersVersion}|${this.mode}|${this.w}x${this.h}|${this.dpr}`;
+    const okey = `${this.quarrel === null ? '' : `q${this.quarrel}/${state.tick}|`}${this.showPact && state.leagues?.cur ? `p${state.tick}/${state.leagues.cur.members.length}` : ''}|${this.plan ? `${this.plan.mode}${this.plan.arrows.map((a) => a.path.join('>')).join(';')}/${this.plan.hold.join(',')}` : ''}|${state.wars.length || state.armies?.length || (this.showRivalries && this.selected !== null && this.selected !== state.player) ? state.tick : 0}|${this.battleData.fronts.length}|${v.k}|${v.x}|${v.y}|${this.hoverOwner}|${this.selectedProv}|${this.selected}|${this.selectedArmy}|${this.ownersVersion}|${this.mode}|${this.w}x${this.h}|${this.dpr}`;
     if (!live && okey === this.overlayKey) { this.stats.frameMs = performance.now() - t0; return; }
     // nothing on the overlay at all (no hover, no selected region, no battle, army or effect): once it is clear, it stays
     // clear, whatever the view does (dragging the map at peace no longer redraws it every frame)
     const bd = this.battleData;
-    const nothingShown = !live && !this.plan && !threatsTo(state).length && !plannedBlow(state) && !(this.showPact && state.leagues?.cur) && this.hoverOwner < 0 && this.selectedProv === null && !(this.showRivalries && this.selected !== null && this.selected !== state.player) && !!this.lctx && !state.armies?.length
+    const nothingShown = !live && !this.plan && !threatsTo(state).length && !plannedBlow(state) && !(this.showPact && state.leagues?.cur) && this.quarrel === null && this.hoverOwner < 0 && this.selectedProv === null && !(this.showRivalries && this.selected !== null && this.selected !== state.player) && !!this.lctx && !state.armies?.length
       && !bd.fronts.length && !bd.markers.length && !bd.pockets.length && !bd.planes.length && !bd.counters.length && !bd.supplies.length && !bd.arrows?.length;
     // only while the map moves: at rest the overlay is drawn as usual, which is also when it finds what came into view
     // (garrisons when you zoom in, battles when you pan to them)
@@ -1070,6 +1070,7 @@ export class MapRenderer {
     this.planLayer!.threats(ctx, state, k, now, this.running, UI_FONT);
     this.planLayer!.brinks(ctx, state, k, now, this.running, UI_FONT);
     if (this.showPact && !this.planning) this.planLayer!.pact(ctx, state, k, now, this.running, UI_FONT);
+    if (this.quarrel !== null && !this.planning) this.planLayer!.quarrel(ctx, state, this.quarrel, k, now, this.running, UI_FONT);
     if (this.showRivalries && !this.planning && this.selected !== null && this.selected !== state.player) this.planLayer!.rivalries(ctx, state, this.selected, k, UI_FONT);
   }
   /** the war plan to show (planlayer.ts), the stroke being drawn, and whether the player is drawing now */
@@ -1080,6 +1081,8 @@ export class MapRenderer {
   showRivalries = false;
   /** the pact against the player, while its folder is open */
   showPact = false;
+  /** the stand-off whose card is open */
+  quarrel: number | null = null;
   private planLayer: PlanLayer | null = null;
 
   // ------------------------------------------------------------------ army groups

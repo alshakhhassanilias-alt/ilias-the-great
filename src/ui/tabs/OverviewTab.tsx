@@ -19,6 +19,7 @@ import { DoctrinesSection } from './Doctrines';
 import { ProvincePanel } from './ProvincePanel';
 import { CharacterSection } from './Character';
 import { TheirLaws } from '../TheirLaws';
+import { Quarrels } from '../Quarrel';
 import { DeskSection } from './Desk';
 import { RivalsSection } from './Rivals';
 import { ScenarioPanel } from '../Scenario';
@@ -79,6 +80,8 @@ export function OverviewTab({ id }: { id: number }) {
           </div>
         </Section>
       )}
+
+      {!mine && isDesk() && <Quarrels c={c} />}
 
       {!mine && (
         <Section title="What they are up to" hint={isAtWar(s, id) ? 'AT WAR' : undefined}>

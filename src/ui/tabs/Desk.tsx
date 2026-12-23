@@ -30,6 +30,8 @@ import { inText, upperFirst } from '../../sim/log';
 import { NEED, openPlot, plotOf, sums } from '../../sim/plots';
 import { WOO_PC, leagueOf, leagueSums } from '../../sim/league';
 import { openPact } from '../LeagueSum';
+import { marchSums } from '../../sim/reckon';
+import { openDays } from '../../sim/standoff';
 import { SCHEMES, actAnswerScheme } from '../../sim/rivals';
 import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
 
@@ -76,6 +78,13 @@ export function deskItems(s: GameState, c: Country, geo: Geo, opts: { missionSho
   if (pl && pl.kind === 'war' && pl.know >= 2 && !s.inbox.some((x) => x.id === 'plot_desk')) {
     const t = sums(s, geo, pl).total, w = Math.max(1, pl.go - s.tick);
     out.push({ key: 'plot', tone: 'urgent', icon: 'eye', title: `${upperFirst(inText(s, pl.by))} is ${t} in 100 sure that it can beat you`, sub: `${pl.know === 3 ? `The day is ${w === 1 ? 'next week' : `in ${w} weeks`}. ` : ''}${t >= NEED ? `From ${NEED} up it attacks: change its mind.` : `It attacks from ${NEED} up, so today you are safe.`}`, act: { label: 'Open the plan', open: () => { const u = store.state && openPlot(store.state); if (u) store.openInbox(u); } } });
+  }
+  // somebody who is about to decide whether to attack you, once its card is off the desk (standoff.ts)
+  for (const k of s.standoffs ?? []) {
+    if (k.b !== s.player || k.stage !== 3 || k.next <= s.tick || s.inbox.some((x) => x.id === 'standoff_days')) continue;
+    const t = marchSums(s, geo, k).total, w = k.next - s.tick;
+    out.push({ key: `so:${k.id}`, tone: 'urgent', icon: 'sword', title: `${upperFirst(inText(s, k.a))} is ${t} in 100 sure that it should attack you`, sub: `The day is ${w === 1 ? 'next week' : `in ${w} weeks`}. ${t >= NEED ? `From ${NEED} up it attacks.` : `Below ${NEED} it does not.`}`,
+      act: { label: 'See their reasons', open: () => { const u = openDays(s, k); if (u) store.openInbox(u); } } });
   }
   // the pact against you (league.ts): when it is dangerous, or when your diplomats are free to work on it
   const lg = leagueOf(s);
@@ -142,7 +151,7 @@ let deskCache: { key: string; s: GameState; items: DeskItem[] } | null = null;
 export function deskNow(): DeskItem[] {
   const s = store.state!, c = s.countries[s.player];
   // the desk is costly to build (the advisor, law forecasts): once a week, and again after anything you do
-  const key = `${s.tick}|${store.actSeq}|${s.player}|${c.focus ?? ''}|${s.plan?.pending ? 1 : 0}|${s.plots?.cur?.know ?? 0}|${s.inbox.some((x) => x.id === 'plot_desk') ? 1 : 0}|${s.leagues?.cur ? `${s.leagues.cur.members.length}/${s.leagues.cur.busy ?? 0}/${s.inbox.some((x) => x.id.startsWith('league_')) ? 1 : 0}` : ''}`;
+  const key = `${s.tick}|${store.actSeq}|${s.player}|${c.focus ?? ''}|${s.plan?.pending ? 1 : 0}|${s.plots?.cur?.know ?? 0}|${(s.standoffs ?? []).map((k) => `${k.id}.${k.stage}.${k.did?.length ?? 0}`).join()}|${s.inbox.length}|${s.inbox.some((x) => x.id === 'plot_desk') ? 1 : 0}|${s.leagues?.cur ? `${s.leagues.cur.members.length}/${s.leagues.cur.busy ?? 0}/${s.inbox.some((x) => x.id.startsWith('league_')) ? 1 : 0}` : ''}`;
   if (deskCache?.key !== key || deskCache.s !== s) deskCache = { key, s, items: deskItems(s, c, store.geo, { missionShown: true }) };
   return deskCache.items;
 }

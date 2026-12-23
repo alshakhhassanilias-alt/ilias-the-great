@@ -13,10 +13,12 @@ import { clamp, fmtMoney } from './util';
 import { logEvent } from './log';
 import { cableText } from './cables';
 import { addArms } from './agency';
-import { startStandoff, standoffBetween } from './standoff';
+import { goToWar, startStandoff, standoffBetween } from './standoff';
+import { marchSums } from './reckon';
+import { NEED } from './plots';
 import { assessAttack } from './ai';
 import { strength } from './military';
-import { evaluatePeace, declareWar, makePeace, canDeclareWar, type PeaceKind } from './war';
+import { evaluatePeace, makePeace, canDeclareWar, type PeaceKind } from './war';
 import { applyTreaty, cancelTreaty, evaluateProposal, imposeSanction, liftSanction, propose, PROPOSAL_LABEL, type Proposal } from './diplomacy';
 import { actAid, actCancel, actDeclareWar, actGuarantee, actPeace, actPropose, actSanction, actSummit, borrow, buildProject, BUDGET_LIMITS, buyEquipment, demobilize, fund, recruit, repayDebt, setBudget, type Project } from './actions';
 import { actMobilise } from './warmode';
@@ -160,8 +162,10 @@ function foreignAct(s: GameState, geo: Geo, by: CountryId, a: Act, why?: string)
       if (C.mil.nuclear && T.mil.nuclear) return startStandoff(s, geo, by, to, { heat: 0.7 }) ? { ok: true, message: '' } : no('both have the bomb');
       if (!k || k.stage < 2) return k ? no('the quarrel is still young') : startStandoff(s, geo, by, to, { about: a.text?.slice(0, 80), heat: 0.75 }) ? { ok: true, message: '' } : no('not possible');
       if (r < 0.9 || rel > -10) return no('it would be madness');
-      s.standoffs = (s.standoffs ?? []).filter((x) => x !== k);
-      declareWar(s, geo, by, to, why ? why.replace(/[.\s]*$/, '').slice(0, 120) : `the stand-off over ${k.about}`); return { ok: true, message: '' };
+      // the player can read their sum, so it holds for the live AI too (reckon.ts)
+      if (marchSums(s, geo, k).total < NEED) return no('it is not sure enough');
+      if (!goToWar(s, geo, k, why ? why.replace(/[.\s]*$/, '').slice(0, 120) : undefined).ok) return no('not possible');
+      return { ok: true, message: '' };
     }
     case 'peace': { const w = warBetween(s, by, to); if (!w) return no('not at war'); if (to === s.player) { if (!s.offers.some((o) => o.from === by && o.kind === 'peace')) s.offers.push({ id: s.nextOfferId++, from: by, kind: 'peace', terms: { kind: 'status_quo' }, tick: s.tick }); return { ok: true, message: '' }; } const ev = evaluatePeace(s, geo, by, to, { kind: 'status_quo' }); if (ev.willingness < ev.required - 0.2) return no('the other side fights on'); makePeace(s, geo, by, to, { kind: 'status_quo' }); return { ok: true, message: '' }; }
     default: return no('not something a government does');

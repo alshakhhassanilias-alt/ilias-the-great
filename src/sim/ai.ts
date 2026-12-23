@@ -34,7 +34,7 @@ import { taxBurden } from './economy';
 import { agendaOf, commitOf, moodOf, opinionOf } from './minds';
 import { planMilBias, planTradeBias, planWarPull } from './plans';
 import { posture } from './agency';
-import { startStandoff, standoffBetween } from './standoff';
+import { leftAlone, startStandoff, threatWorth, standoffBetween } from './standoff';
 import type { Country, GameState } from './types';
 
 /** how long a foreign offer waits for the player's answer */
@@ -310,16 +310,18 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
   if (best && rand(s) < 0.07 * Math.min(1.6, best.desire / 0.62)) {
     // against the player it plans in secret (plots.ts), or gives an ultimatum; one war at a time
     if (best.t === s.player && s.settings.randomEvents !== false && (s.plots?.cur || s.plots?.aim || (rand(s) < 0.6 && startPlot(s, geo, c.id)))) return;
-    if (best.t === s.player && rand(s) < 0.65 && !s.scheduled.some((x) => x.id === 'ultimatum')) {
-      c.lastWarDecl = s.tick;
-      s.scheduled.push({ tick: s.tick + 1, id: 'ultimatum', data: { from: c.id, kind: rand(s) < 0.6 ? 1 : 2 } });
-      logEvent(s, `${c.name} issues an ultimatum to ${s.countries[s.player].name}.`, 'danger', [c.id, s.player], true);
-      return;
+    if (best.t === s.player) {
+      // ... or says it to your face: land or money, and an answer within weeks (standoff.ts). It counts its reasons in the open
+      if (rand(s) < 0.65 && !leftAlone(s) && !standoffBetween(s, c.id, best.t) && threatWorth(s, geo, c.id, best.t, clamp(best.desire * 0.8, 0.4, 0.95)) >= 36 && startStandoff(s, geo, c.id, best.t, { ask: rand(s) < 0.6 ? 'land' : 'tribute', quick: true, heat: clamp(best.desire * 0.8, 0.4, 0.95) })) { c.lastWarDecl = Math.max(c.lastWarDecl, s.tick - 104); return; }
     }
     // nobody attacks the player outside a plan, an ultimatum or a stand-off
     if (best.t === s.player && s.settings.randomEvents !== false) return;
-    // most wars are seen coming: the quarrel builds in the open first (standoff.ts). One in five is a bolt from the blue
-    if (best.t !== s.player && !standoffBetween(s, c.id, best.t) && rand(s) < 0.8) { startStandoff(s, geo, c.id, best.t, { heat: clamp(best.desire * 0.8, 0.4, 0.95) }); return; }
+    // every war is seen coming: the quarrel builds in the open first (standoff.ts). One in five is over in weeks, not months
+    if (best.t !== s.player) {
+      const heat = clamp(best.desire * 0.8, 0.4, 0.95);
+      if (!standoffBetween(s, c.id, best.t) && threatWorth(s, geo, c.id, best.t, heat) >= 40) startStandoff(s, geo, c.id, best.t, { heat, quick: rand(s) < 0.2 });
+      return;
+    }
     declareWar(s, geo, c.id, best.t, best.why);
   }
 }
@@ -360,6 +362,9 @@ function managePeace(s: GameState, geo: Geo, c: Country) {
     }
     // whoever came for a piece of land asks it of the country it attacked, and has to win it first
     if (terms?.kind === 'demand' && s.stats[`opp:${w.id}:${c.id}`] !== undefined && (s.stats[`opp:${w.id}:${c.id}`] !== e || s.tick - (s.stats[`sprT:${c.id}`] ?? -999) < 16)) continue;
+    // a war for one thing ends with that thing: while it is still fighting for it, or once it has it, it asks for nothing on top (standoff.ts, plots.ts)
+    const aim = w.aim?.of === e ? w.aim : e === s.player && s.plots?.aim?.w === w.id && !s.plots.aim.on ? s.plots.aim : undefined;
+    if (terms?.kind === 'demand' && aim?.by === c.id) continue;
     if (!terms) continue;
     if (e === s.player) {
       if (!s.offers.some((o) => o.from === c.id && o.kind === 'peace') && (s.tick - (s.stats[`peaceAsk:${c.id}`] ?? -99)) >= 12 && (s.stats[`peaceAsk:${c.id}`] = s.tick) >= 0) s.offers.push({ id: s.nextOfferId++, from: c.id, kind: 'peace', terms, tick: s.tick });

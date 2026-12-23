@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (422 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (433 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -100,6 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
+  - **67** Fairer ultimatums: one visible sum decides whether a threat ends in war (`reckon.ts`), demands are concrete, answers say what they change, wars stop when the attacker has what it asked for.
   - **66** Laws in other countries: every country has laws, votes on them for a reason, and becomes something; that changes its numbers, relations, treaties and wars. You can meddle, speak up, or ask a friend for a law.
   - **64** A pact against strong players: three to seven countries with a reason each, their sum, your friends worked on, closed markets or war; you take it apart one by one.
   - **63** Your people: five citizens with a face, a town and a life that follows from what you do; visits, promises with a number and a date.
@@ -142,8 +143,13 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   office sees none until they return. Answers to the ordinary (non-situation) cards leave no marks yet.
 - **Others attack you** (round 62): 16 countries × 10 years: 14 attacks on a passive player (4 before), 5 of them from a plan, the rest from
   stand-offs, ultimatums, border crises and a war of independence; 11 on one who prepares, 3 of them from a plan. The strong or
-  well-allied ones get sabotage, and since round 64 a pact. Stand-offs and ultimatums (`standoff.ts`, `ai.ts`)
-  do not go through the sum, and can still destroy a small neighbour of Russia.
+  well-allied ones get sabotage, and since round 64 a pact. Since round 67 stand-offs go
+  through a sum of their own.
+- **Fairer ultimatums** (round 67): six countries × 10 years, same seeds, before → after: 196 → 121 stand-offs, 7% → 17% of them end in war, hollow
+  threats 34% → 26%, Georgia destroyed → alive. 20 games of eight years: 67 → 71 wars, the same world GDP. Morocco takes most of W. Sahara and
+  Venezuela half of Guyana in many games. Russia and China still win nearly every demand on a small neighbour without friends, one piece at a time.
+  The third card of the border crisis (`arc_standoff_3`) uses the sum; the story `sit_ultimatum` keeps its own stated odds; breakaway wars
+  (`epochs.ts`) have no aim. The phone has the cards with the sum, but not the box on a country's page.
 - **Laws that clash** (round 65): Germany, the USA and India for ten years. A bot that passes everything now ends with one to eight open clashes, negative
   productivity and furious liberals or business; four bots that chose a direction got what they chose (open market: productivity +1.5% to +1.8% a
   year, unions and nationalists near zero; state, one hand, wall: stability +13 to +22, productivity −0.2% to −0.4%). A case is told once per pair; the outcomes of rewriting and of living with it are three sentences each.

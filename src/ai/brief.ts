@@ -1,4 +1,6 @@
 /** What the live AI is told about the world, and how its answers become moves (sim/will.ts checks every one of them). */
+import { askText, marchSums } from '../sim/reckon';
+import { geoRefGet } from '../sim/geoRef';
 import { waysOf } from '../sim/charter';
 import type { Story } from '../sim/newsroom';
 import { think } from './bridge';
@@ -50,7 +52,7 @@ export function worldBrief(s: GameState, extra: CountryId[] = []): string {
     `THE PLAYER leads ${c.name}${s.legacy?.leader ? ` as ${s.legacy.leader}` : ''} (gov ${c.gov}). GDP ${T(e.gdp)}, growth ${pc(e.growth)}, inflation ${pc(e.inflation)}, unemployment ${pc(e.unemployment)}, debt ${pc(e.debt / e.gdp, 0)} of GDP, cash ${T(Math.max(0, e.cash))}, stability ${Math.round(e.stability)}/100, approval ${Math.round(approval(s, c))}/100, reputation ${Math.round(c.reputation)}/100, army ${Math.round(c.mil.troops / 1000)}k, defence budget ${pc(c.budget.military)} of GDP, income tax ${pc(c.budget.taxIncome)}, VAT ${pc(c.budget.taxVat)}, corporate tax ${pc(c.budget.taxCorporate)}.`,
     `Player's allies: ${alliesOf(s, c.id).slice(0, 32).map((x) => nm(s, x)).join(', ') || 'none'}. Member of: ${orgsOf(s, c.id).map((o) => o.name).join(', ') || 'nothing'}.`,
     `WARS: ${s.wars.map((w) => `${w.attackers.map((x) => nm(s, x)).join('+')} attacks ${w.defenders.map((x) => nm(s, x)).join('+')} (since ${dateLabel(w.start)}, attacker's score ${warScore(s, w, w.attackers[0]).toFixed(2)})`).join('; ') || 'none'}.`,
-    `STAND-OFFS: ${(s.standoffs ?? []).map((k) => `${nm(s, k.a)} against ${nm(s, k.b)} over ${k.about} (${['', 'incident', 'demand refused', 'both mobilising'][k.stage]})`).join('; ') || 'none'}.`,
+    `STAND-OFFS: ${(s.standoffs ?? []).map((k) => `${nm(s, k.a)} against ${nm(s, k.b)} over ${k.about} (${['', 'incident', 'demand refused', 'both mobilising'][k.stage]}; it wants ${askText(s, k)}; ${marchSums(s, geoRefGet(), k).total} in 100 sure to attack, war from 50, in ${Math.max(1, k.next - s.tick)} weeks)`).join('; ') || 'none'}.`,
     `RIVALRIES (heat 0-100): ${(s.feuds ?? []).filter((f) => f.heat > 0.45 && (ids.includes(f.a) || ids.includes(f.b))).sort((a, b) => b.heat - a.heat).slice(0, 14).map((f) => `${nm(s, f.a)} against ${nm(s, f.b)} over ${f.about} (${Math.round(f.heat * 100)})`).join('; ') || 'none'}.`,
     `COUNTRIES THAT MATTER NOW:\n${ids.map((i) => line(s, i)).join('\n')}`,
     pairs.length ? `STRONG FEELINGS BETWEEN THEM (−100..100): ${pairs.slice(0, 40).join('; ')}.` : '',

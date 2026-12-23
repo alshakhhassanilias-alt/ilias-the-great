@@ -144,6 +144,10 @@
 .plot-bar { position: relative; height: 10px; margin: 8px 0 5px; background: #0b0805; border-radius: 5px; }
 .plot-bar i { display: block; height: 100%; border-radius: 5px; background: #6fb56c; } .plot-bar i.on { background: #d9604a; }
 .plot-bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+.plot-bar u.mid { background: #b9ab8d; top: -2px; bottom: -2px; }
+.plot-sum.nice .plot-bar i.on { background: #6fb56c; } .plot-sum.nice .plot-bar i { background: #b98a4a; }
+.plot-sum.nice .up b { color: #a9dba0; } .plot-sum.nice .down b { color: #ff9a86; }
+.quarrel p { margin: 2px 0 0; font-size: 14px; line-height: 1.45; } .quarrel + .quarrel { margin-top: 14px; }
 .plot-sum small { color: #b9ab8d; font-size: 12.5px; }
 .plot-cols { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
 .plot-cols ul { flex: 1 1 220px; margin: 0; padding: 0; list-style: none; }

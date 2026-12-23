@@ -21,7 +21,7 @@ import { neighborsOf } from '../src/sim/diplomacy';
 import { ALL_EVENTS as EVENTS, eventById, resolveEvent, rollPlayerEvent } from '../src/sim/events';
 import { GOALS, stepGoals } from '../src/sim/goals';
 import { runOp } from '../src/sim/ops';
-import { actAirstrike, actCallAllies, actGuarantee, actMediate, actUltimatum, actBuild, actAid, actSummit } from '../src/sim/actions';
+import { actAirstrike, actCallAllies, actGuarantee, actMediate, actUltimatum, demandOdds, actBuild, actAid, actSummit } from '../src/sim/actions';
 import { applyTreaty } from '../src/sim/diplomacy';
 import { computeBlocs, previewReactions, finalizeResolution, proposeResolution, tensionIndex } from '../src/sim/politics';
 import { stepAssembly } from '../src/sim/events';
@@ -43,7 +43,9 @@ import { choosePlan, pursuePlan } from '../src/sim/plans';
 import { memberValue, stepMembership } from '../src/sim/membership';
 import { backlashDue, crisisOf, policyTfp, stepThaw, turningLeader } from '../src/sim/turns';
 import { alliesOf, sanctionLevel } from '../src/sim/relations';
-import { goToWar, refuse, standoffBetween, startStandoff } from '../src/sim/standoff';
+import { goToWar, refuse, standoffBetween, startStandoff, stepStandoffs, openDays, openSide, type Standoff as Standoff67 } from '../src/sim/standoff';
+import { HALF, HALFWAY, aimOf, askText, landFor, marchSums, wantsAll, yieldSums, type AskKind } from '../src/sim/reckon';
+import { setSanction as setSanction67 } from '../src/sim/relations';
 import { applyAct, applyFx, findCountry, plainAnswer, readOrder, takeAnswer } from '../src/sim/will';
 const geo = loadGeo();
 const id = (n: string) => NAME_TO_ID[n];
@@ -554,18 +556,25 @@ describe('world politics: deals ripple through the system', () => {
     }
     expect(ended).toBeGreaterThan(3);
   });
-  it('ultimatums either win concessions without war or damage relations', () => {
+  it('an ultimatum is a stand-off with a price: they answer in two weeks, by the sum the player was shown', () => {
     let got = 0, refused = 0;
-    for (let seed = 1; seed <= 20; seed++) {
-      const s = fresh('Russia', { seed });
-      const me = s.countries[id('Russia')];
-      const before = s.countries[id('Georgia')].provinces.length;
-      const r = actUltimatum(s, geo, me.id, id('Georgia'), 'cede');
-      if (r.ok) { got++; expect(s.countries[id('Georgia')].provinces.length).toBe(before - 1); expect(s.wars.length).toBe(0); }
-      else { refused++; expect(getRelation(s, id('Georgia'), me.id)).toBeLessThan(-20); }
+    for (const [me, to] of [['Russia', 'Georgia'], ['China', 'Mongolia'], ['Brazil', 'Bolivia'], ['India', 'Bhutan'], ['Bolivia', 'Brazil'], ['Finland', 'Russia'], ['Nigeria', 'Benin'], ['Algeria', 'Tunisia']]) for (const kind of ['cede', 'tribute'] as const) {
+      const s = fresh(me, { seed: 5 }), a = id(me), b = id(to), odds = demandOdds(s, geo, a, b, kind);
+      if (!odds) continue;
+      const before = s.countries[b].provinces.length, rel = getRelation(s, a, b), sum = odds.sum.total;
+      expect(actUltimatum(s, geo, a, b, kind).ok).toBe(true);
+      const k = standoffBetween(s, a, b)!;
+      expect(yieldSums(s, geo, k).total, `${me} ${to}`).toBeGreaterThanOrEqual(sum - 3); // (the demand itself costs reputation and relations)
+      expect(getRelation(s, a, b)).toBeLessThan(rel);
+      s.tick += 2;
+      const now = yieldSums(s, geo, k).total;
+      stepStandoffs(s, geo);
+      const gave = !standoffBetween(s, a, b);
+      expect(gave, `${me} ${to} ${now}`).toBe(now >= NEED);
+      expect(s.countries[b].provinces.length).toBe(before - (gave && kind === 'cede' ? 1 : 0));
+      if (gave) got++; else refused++;
     }
-    expect(got + refused).toBe(20);
-    expect(got).toBeGreaterThan(0);
+    expect(got).toBeGreaterThan(0); expect(refused).toBeGreaterThan(0);
   });
   it('World Assembly votes happen and have consequences', () => {
     const s = fresh('Germany');
@@ -806,7 +815,7 @@ describe('depth: doctrines, explanations, calendar', () => {
     // the log keeps only its last 400 lines: collect declarations as they happen
     const wars: { text: string }[] = [];
     let seen = 0;
-    for (let i = 0; i < 52 * 6; i++) { tick(s, geo); for (const e of s.log) if (e.seq > seen) { seen = e.seq; if (/declared war/.test(e.text)) wars.push(e); } }
+    for (let i = 0; i < 52 * 15 && !wars.length; i++) { tick(s, geo); for (const e of s.log) if (e.seq > seen) { seen = e.seq; if (/declared war/.test(e.text)) wars.push(e); } }
     expect(wars.length).toBeGreaterThan(0);
     expect(wars.some((e) => /Reason:|rightfully/.test(e.text))).toBe(true);
   });
@@ -5807,5 +5816,126 @@ describe('round 66: laws in other countries', () => {
     changeGov66(g, c, 'D', 'crowds topple the regime'); stepHome66(g, geo); expect(c.law!.l).not.toContain('press_law'); expect(c.law!.l).toContain('term_limits');
     const run = () => { const h = game('Poland', 9); for (let i = 0; i < 60; i++) tick(h, geo); return h; }, a = run(), b = run(); expect(JSON.stringify(a.countries.map((x) => x.law))).toBe(JSON.stringify(b.countries.map((x) => x.law)));
     expect(a.countries.filter((x) => x.law?.n).length).toBeGreaterThan(20); const s2 = deserialize(serialize(a), geo.provinces.length); expect(s2.countries[5].law).toEqual(a.countries[5].law);
+  });
+});
+
+describe('round 67: fairer ultimatums', () => {
+  const game = (who = 'Germany', seed = 5) => createGame(geo, { ...DEFAULT_SETTINGS, seed, mode: 'sandbox' } as GameState['settings'], NAME_TO_ID[who]);
+  const n = NAME_TO_ID, clean = (t: string) => { expect(t).not.toMatch(/undefined|NaN|\[object|\{\w+\}|\bthe the\b|\p{Extended_Pictographic}/u); expect(t.replace(/“[^”]*”/g, ''), t).not.toMatch(/\b(our|we|us)\b/i); };
+  const quarrel = (g: GameState, a: string, b: string, ask?: AskKind, stage: 1 | 2 | 3 = 3): Standoff67 => { const k = startStandoff(g, geo, n[a], n[b], { heat: 0.6, ...(ask ? { ask } : {}) })!; if (ask) k.ask = ask === 'land' ? { k: 'land', p: landFor(g, geo, n[a], n[b]) ?? g.countries[n[b]].provinces.at(-1)! } : { k: ask }; k.stage = stage; k.next = g.tick + 6; return k; };
+  const card = (g: GameState, id0: string) => g.inbox.find((x) => x.id === id0)!;
+  const lastEnd = (g: GameState) => g.standoffHist!.at(-1)!.end;
+  const pairs: [string, string][] = [['Russia', 'Georgia'], ['Algeria', 'Mali'], ['Ethiopia', 'Eritrea'], ['Brazil', 'Bolivia'], ['Turkey', 'Iraq'], ['China', 'Mongolia'], ['Nigeria', 'Niger'], ['Peru', 'Ecuador'], ['Saudi Arabia', 'Yemen'], ['Bolivia', 'Brazil'], ['Morocco', 'W. Sahara'], ['Venezuela', 'Guyana'], ['Vietnam', 'Laos'], ['Kenya', 'Uganda'], ['Russia', 'Poland'], ['Iran', 'Pakistan']];
+
+  it('nobody throws dice on the day: the two sums decide', () => {
+    const ends: Record<string, number> = {};
+    for (const [a, b] of pairs) for (const seed of [5, 6, 7]) {
+      const g = game('Iceland', seed), k = quarrel(g, a, b);
+      k.next = g.tick;
+      const m = marchSums(g, geo, k).total, y = yieldSums(g, geo, k).total;
+      stepStandoffs(g, geo);
+      const end = lastEnd(g), want = m >= NEED ? (y >= NEED ? 'gave_way' : 'war') : m >= HALF ? (y >= HALFWAY ? 'deal' : 'cold') : 'backed_down';
+      expect(end, `${a}>${b} ${m}/${y}`).toBe(want); ends[end] = (ends[end] ?? 0) + 1;
+    }
+    expect(Object.keys(ends).length).toBeGreaterThanOrEqual(3); expect(ends.war).toBeGreaterThan(0);
+  });
+  it('giving in gives exactly what was asked for', () => {
+    for (const ask of ['land', 'money', 'tribute', 'words', 'arms', 'sanctions', 'people', 'feud'] as AskKind[]) {
+      const g = game('Mongolia'), k = quarrel(g, 'China', 'Mongolia', ask, 1), M = g.countries[n.Mongolia], C = g.countries[n.China];
+      if (ask === 'sanctions') setSanction67(g, n.Mongolia, n.China, 1);
+      const before = { len: M.provinces.length, cash: C.eco.cash, stab: M.eco.stability, ready: M.mil.readiness };
+      k.next = g.tick; stepStandoffs(g, geo);
+      const it = card(g, 'standoff_demand'), def = eventById('standoff_demand'), c = g.countries[g.player];
+      clean(titleOf(g, def, it.data)); clean(def.text(g, c, it.data)); for (const a of answersOf(g, def, it.data)) { clean(a.label); clean(a.hint); }
+      expect(answersOf(g, def, it.data)[1].label).toBe('Give them what they want'); // they are sure of a war: half is not enough
+      expect(resolveEvent(g, geo, 1, it.uid).ok).toBe(true);
+      expect(lastEnd(g)).toBe('gave_way'); expect(M.eco.stability).toBeLessThan(before.stab);
+      expect(M.provinces.length).toBe(before.len - (ask === 'land' ? 1 : 0)); if (ask === 'land') expect(g.owner[k.ask!.p!]).toBe(n.China);
+      if (ask === 'money' || ask === 'tribute') expect(C.eco.cash).toBeGreaterThan(before.cash); else expect(C.eco.cash).toBe(before.cash);
+      if (ask === 'arms') expect(M.mil.readiness).toBeLessThan(before.ready); if (ask === 'sanctions') expect(sanctionLevel(g, n.Mongolia, n.China)).toBe(0);
+      expect(g.wars).toHaveLength(0);
+    }
+  });
+  it('every answer moves their sum exactly as far as the card says', () => {
+    const says = (h: string) => /is (\d+) → (\d+) in 100 sure/.exec(h);
+    let seen = 0;
+    for (const [a, b] of pairs.slice(0, 12)) for (let i = 0; i < 4; i++) {
+      const g = game('Germany', 8), k = quarrel(g, a, b); g.countries[g.player].politics!.pc = 60;
+      const uid = openSide(g, k)!, def = eventById('standoff_side'), h = answersOf(g, def, card(g, 'standoff_side').data)[i].hint; clean(h);
+      const on = !def.options[i].enabled || def.options[i].enabled!(g, g.countries[g.player]); if (!on) continue;
+      const m = says(h)!; expect(+m[1]).toBe(marchSums(g, geo, k).total); expect(resolveEvent(g, geo, i, uid).ok).toBe(true);
+      expect(Math.abs(marchSums(g, geo, k).total - +m[2]), `${a}>${b} ${i} ${h}`).toBeLessThanOrEqual(1); seen++;
+    }
+    for (const [a, b] of pairs) for (let i = 0; i < 3; i++) {
+      const g = game(b, 8), k = quarrel(g, a, b), def = eventById('standoff_days'); g.countries[g.player].politics!.pc = 60;
+      const uid = openDays(g, k)!, d = card(g, 'standoff_days').data; clean(def.text(g, g.countries[g.player], d)); clean(titleOf(g, def, d)); for (const x of answersOf(g, def, d)) clean(x.hint);
+      if (def.options[i].enabled && !def.options[i].enabled!(g, g.countries[g.player])) continue;
+      const m = says(answersOf(g, def, d)[i].hint)!; expect(resolveEvent(g, geo, i, uid).ok).toBe(true);
+      expect(Math.abs(marchSums(g, geo, k).total - +m[2]), `${b} ${i}`).toBeLessThanOrEqual(1);
+      expect(def.options[i].enabled!(g, g.countries[g.player]), 'once').toBe(false); seen++;
+      expect(k.again).toBe(g.tick + 2);
+    }
+    expect(seen).toBeGreaterThan(50);
+  });
+  it('a threatened player who does enough is not attacked, and one who does nothing is', () => {
+    const play = (act: boolean) => {
+      const g = game('Bolivia', 8), k = quarrel(g, 'Brazil', 'Bolivia'), c = g.countries[g.player]; c.politics!.pc = 60; k.heat = 0.35;
+      // one step above the line
+      const t = marchSums(g, geo, k).total; (k.did ??= []).push({ d: 'called', by: n.Brazil, v: NEED + 6 - t });
+      expect(marchSums(g, geo, k).total).toBe(NEED + 6);
+      if (act) for (const i of [0, 1]) expect(resolveEvent(g, geo, i, openDays(g, k)!).ok).toBe(true);
+      g.tick = k.next; stepStandoffs(g, geo); return g.wars.length;
+    };
+    expect(play(false)).toBe(1); expect(play(true)).toBe(0);
+  });
+  it('a war has a purpose: the attacker takes what it came for, stops, and signs', () => {
+    let done = 0;
+    for (const [a, b] of [['Algeria', 'Mali'], ['Nigeria', 'Niger'], ['Saudi Arabia', 'Yemen']] as [string, string][]) {
+      const g = game('Iceland', 11), k = quarrel(g, a, b, 'land'), len = g.countries[n[b]].provinces.length, m = aimOf(g, k);
+      expect(m).toBeGreaterThan(0); expect(m).toBeLessThanOrEqual(4); expect(goToWar(g, geo, k).ok).toBe(true);
+      const w = g.wars[0]; expect(w.aim).toEqual({ by: n[a], of: n[b], n: m });
+      let least = len; for (let i = 0; i < 70 && g.wars.some((x) => x.id === w.id); i++) { tick(g, geo); least = Math.min(least, g.countries[n[b]].provinces.length); }
+      expect(least, `${a}>${b}`).toBeGreaterThanOrEqual(len - m - 2); if (!g.wars.some((x) => x.id === w.id) && least < len) done++;
+    }
+    expect(done).toBeGreaterThanOrEqual(2);
+  });
+  it('an attacker with an aim asks a losing player for nothing on top of it', () => {
+    const g = game('Mongolia', 301), k = quarrel(g, 'Russia', 'Mongolia', 'land'), M = g.countries[g.player], len = M.provinces.length, m = aimOf(g, k);
+    expect(goToWar(g, geo, k).ok).toBe(true); expect(g.plots!.aim).toMatchObject({ by: n.Russia, n: m });
+    let offers = 0; for (let i = 0; i < 80 && g.wars.length && !offers; i++) { tick(g, geo); for (const o of g.offers) if (o.kind === 'peace' && o.from === n.Russia) { offers++; expect(o.terms!.kind).toBe('status_quo'); } }
+    expect(offers).toBe(1); expect(M.provinces.length).toBeGreaterThanOrEqual(len - m - 2);
+  });
+  it('a country with one town left is not threatened with war for its last one, unless somebody says that all of it is its own', () => {
+    const g = game('Iceland'), k = quarrel(g, 'Algeria', 'Mali'), M = g.countries[n.Mali], before = marchSums(g, geo, k).total;
+    for (const p of M.provinces.filter((q) => q !== M.capital)) transferProvince(g, geo, p, n.Niger, true);
+    expect(M.provinces).toHaveLength(1); expect(marchSums(g, geo, k).list.some((x) => x.k === 'last')).toBe(true); expect(marchSums(g, geo, k).total).toBeLessThan(before);
+    expect(wantsAll(n.China, n.Taiwan)).toBe(true); expect(wantsAll(n.Algeria, n.Mali)).toBe(false);
+  });
+  it('a promise made for a stand-off ends with it', () => {
+    const g = game('Germany'), k = quarrel(g, 'Peru', 'Ecuador'), uid = openSide(g, k)!, was = g.guarantees.length;
+    expect(resolveEvent(g, geo, 2, uid).ok).toBe(true); expect(k.vow).toBe(g.player); expect(g.guarantees).toContain(`${g.player}>${n.Ecuador}`);
+    g.tick = k.next; stepStandoffs(g, geo); if (lastEnd(g) !== 'war') expect(g.guarantees).toHaveLength(was);
+  });
+  it('your own threat: the card says whether they agree, and more men make them think again', () => {
+    for (const [a, b] of [['Peru', 'Ecuador'], ['Brazil', 'Bolivia'], ['Turkey', 'Iraq'], ['Bolivia', 'Brazil']] as [string, string][]) {
+      const g = game(a, 6), k = quarrel(g, a, b, 'land'), def = eventById('standoff_brink'), c = g.countries[g.player];
+      g.inbox = [{ uid: 900, id: 'standoff_brink', tick: g.tick, expires: g.tick + 8, urgent: true, data: { k: k.id, b: k.b } }];
+      for (const x of answersOf(g, def, card(g, 'standoff_brink').data)) clean(x.hint); clean(def.text(g, c, card(g, 'standoff_brink').data));
+      const y = yieldSums(g, geo, k).total; expect(def.options[1].enabled!(g, c)).toBe(y >= HALFWAY);
+      const hint = answersOf(g, def, card(g, 'standoff_brink').data)[2].hint, m = /(\d+) → (\d+) in 100 ready/.exec(hint)!; expect(+m[1]).toBe(y); expect(+m[2]).toBeGreaterThanOrEqual(y);
+      expect(resolveEvent(g, geo, 2, 900).ok).toBe(true); expect(Math.abs(yieldSums(g, geo, k).total - +m[2])).toBeLessThanOrEqual(1); expect(k.next).toBe(g.tick + 3);
+    }
+  });
+  it('the words of every demand and every reason can be read', () => {
+    for (const you of ['Iceland', 'Georgia', 'Russia']) for (const [a, b] of pairs) for (const ask of ['land', 'money', 'tribute', 'words', 'arms', 'sanctions', 'people', 'feud'] as AskKind[]) {
+      const g = game(you, 5), k = quarrel(g, a, b, ask); k.did = [{ d: 'dug', by: k.b, v: -9 }, { d: 'world', by: k.b, v: -6 }, { d: 'broker', by: n.Switzerland, v: -8 }, { d: 'armed', by: n.France, v: -5 }];
+      const t = [askText(g, k), ...marchSums(g, geo, k).list.map((x) => x.text), ...yieldSums(g, geo, k).list.map((x) => x.text)]; for (const x of t) { clean(x); expect(x).not.toMatch(/\b(you has|you is|You has|it have)\b/); expect(x.split(' ').length, x).toBeLessThan(24); }
+      if (ask !== 'words') break; // (the reasons do not depend on the demand; one pass is enough for the rest)
+    }
+  });
+  it('two games with the same seed have the same quarrels, and a save keeps them', () => {
+    const run = () => { const g = game('Poland', 9); for (let i = 0; i < 70; i++) tick(g, geo); return g; }, a = run(), b = run();
+    expect(JSON.stringify([a.standoffs, a.standoffHist, a.wars])).toBe(JSON.stringify([b.standoffs, b.standoffHist, b.wars]));
+    const s2 = deserialize(serialize(a), geo.provinces.length); expect(JSON.parse(JSON.stringify(s2.standoffs ?? []))).toEqual(JSON.parse(JSON.stringify(a.standoffs ?? [])));
   });
 });

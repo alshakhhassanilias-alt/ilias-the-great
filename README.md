@@ -67,6 +67,23 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 67: fairer ultimatums
+
+* **No more dice when somebody threatens somebody.** Whether a country attacks after a stand-off used to be luck, and so was whether you or
+  anybody else gave in. Now there is one sum for each side, made of plain reasons with a number each: how much it wants it, whose army is
+  stronger, who has promised to help, the bomb, its last war, its leader. On the day, 50 or more means war, 35 or more means half of it, and
+  below that it goes home. You can read the sum the whole time.
+* **Everybody asks for one real thing,** and giving in does exactly that: a named region changes hands, money is paid, missiles go, sanctions
+  end, prisoners go home. Half of it is a real answer too.
+* **Threatened yourself?** You get weeks, not a coin flip: dig in, tell the world, ask a strong friend for a promise, offer half, or wait. Each
+  answer says what it does to their sum ("Brazil is 57 → 48 in 100 sure") and does that.
+* **Two others close to war?** Bring them to one table, send weapons, promise to fight, or take the other side: you see what it changes.
+* **Your own demands** are real stand-offs. You see how ready they are to give in before you press the button, and can call up more men, take
+  half, close your markets, back down or go to war.
+* **Wars have a purpose.** An attacker says what it came for (one to four regions), takes it, stops and signs. Countries are no longer eaten
+  whole over a border quarrel, except by those who say openly that all of it is theirs. No war between other countries starts without warning.
+* On the desktop, a stand-off is on the page of both countries, on your home screen when it is about you, and on the map while you read about it.
+
 ## Round 66: laws in other countries
 
 * **Only you had laws.** Other countries changed leaders and regimes, but what they did at home was never decided, and your laws changed

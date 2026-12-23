@@ -209,6 +209,21 @@ export class PlanLayer {
     }
   }
 
+  /** A stand-off, while its card is open: who threatens whom, and the region it is about. */
+  quarrel(ctx: CanvasRenderingContext2D, state: GameState, id: number, k: number, now: number, moving: boolean, font: string) {
+    const q = state.standoffs?.find((x) => x.id === id), geo = this.geom.geo;
+    if (!q || !state.countries[q.a].alive || !state.countries[q.b].alive) return;
+    const at = q.ask?.k === 'land' && q.ask.p !== undefined ? q.ask.p : state.countries[q.b].capital, T = geo.provinces[at].seed, M = geo.provinces[state.countries[q.a].capital].seed;
+    const d = Math.hypot(T[0] - M[0], T[1] - M[1]) || 1, l = Math.max(60 / k, Math.min(d, 260 / k)), mine = q.a === state.player;
+    this.arrow(ctx, smooth([[T[0] - ((T[0] - M[0]) / d) * l, T[1] - ((T[1] - M[1]) / d) * l], [T[0], T[1]]]), true, 'ready', k, now, moving, mine ? BRONZE : RED);
+    const w = Math.max(1, q.next - state.tick), text = `${q.ask?.k === 'land' ? geo.provinces[at].name || state.countries[q.b].name : state.countries[q.b].name}${q.stage === 3 && !mine ? `: ${w === 1 ? 'next week' : `in ${w} weeks`}` : ''}`, y = T[1] + (M[1] < T[1] ? 24 : -24) / k;
+    ctx.font = `700 ${12.5 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const wd = ctx.measureText(text).width / 2 + 8 / k;
+    ctx.fillStyle = 'rgba(58,10,5,0.95)'; ctx.strokeStyle = '#ff9a86'; ctx.lineWidth = 1 / k;
+    ctx.beginPath(); ctx.roundRect(T[0] - wd, y - 11 / k, wd * 2, 22 / k, 5 / k); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe1d9'; ctx.fillText(text, T[0], y);
+  }
+
   /** Countries whose army stands ready to join the player's war: where they would come from, and when. */
   brinks(ctx: CanvasRenderingContext2D, state: GameState, k: number, now: number, moving: boolean, font: string) {
     const geo = this.geom.geo;

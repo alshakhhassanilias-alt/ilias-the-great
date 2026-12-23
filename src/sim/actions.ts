@@ -8,6 +8,8 @@ import { cable } from './cables';
 import { addGrudge } from './leaders';
 import { helpedCountry } from './marks';
 import type { Geo } from './geo';
+import { landFor, yieldSums } from './reckon';
+import { standoffBetween, startStandoff, tooSoon, type Standoff } from './standoff';
 import { clamp } from './util';
 import { manpower } from './military';
 import { fmtMoney, fmtNum } from './util';
@@ -18,7 +20,7 @@ import { build, type BType } from './buildings';
 import { recordRipple, rippleTreaty } from './politics';
 import { assessAttack } from './ai';
 import { transferProvince } from './war';
-import { hasGuarantee, warsOf } from './relations';
+import { hasAlliance, hasGuarantee, warsOf } from './relations';
 import { makePeace as makePeaceFn } from './war';
 import { nextRand } from './rng';
 import { addRelation, getRelation } from './relations';
@@ -288,27 +290,27 @@ export function actSummit(s: GameState, cid: number, to: number): ActionResult {
   addRelation(s, cid, to, 9);
   return ok(`A summit with ${T.name} warmed relations.`);
 }
+/** What your demand would be worth to them, before you make it (reckon.ts). */
+export function demandOdds(s: GameState, geo: Geo, cid: number, to: number, kind: 'cede' | 'tribute') {
+  const p = kind === 'cede' ? landFor(s, geo, cid, to) : undefined;
+  if (kind === 'cede' && p === undefined) return null;
+  const k: Standoff = { id: (s.stats.soSeq ?? 0) + 1, a: cid, b: to, kind: 'claim', stage: 1, start: s.tick, next: s.tick, heat: 0.5, about: '', backA: [], backB: [], ask: p !== undefined ? { k: 'land', p } : { k: 'tribute' } };
+  return { p, k, sum: yieldSums(s, geo, k) };
+}
+/** Land or money, or else: a stand-off with a price and a day (standoff.ts). They answer in two weeks. */
 export function actUltimatum(s: GameState, geo: Geo, cid: number, to: number, kind: 'cede' | 'tribute'): ActionResult {
   const c = s.countries[cid], T = s.countries[to];
   if (areAtWarSafe(s, cid, to)) return fail('You are already at war');
-  const a = assessAttack(s, geo, c, T);
-  const accept = nextRand(s) < clamp((a.ratio - 1.4) / 2.2, 0.02, 0.9) * (1 - 0.4 * T.ai.caution + 0.3) && !(T.mil.nuclear && !c.mil.nuclear);
+  if (standoffBetween(s, cid, to)) return fail(`There is a stand-off with ${T.name} already`);
+  if (hasAlliance(s, cid, to)) return fail(`${T.name} is your ally`);
+  const wait = tooSoon(s, cid, to);
+  if (wait) return fail(`You two have only just had a quarrel. Nobody would take it seriously for another ${wait} weeks`);
+  if (kind === 'cede' && landFor(s, geo, cid, to) === undefined) return fail('No region of theirs is within your reach');
+  const k = startStandoff(s, geo, cid, to, { ask: kind === 'cede' ? 'land' : 'tribute', quick: true, heat: 0.5 });
+  if (!k) return fail('Nobody would take that demand seriously now');
   c.reputation = Math.max(0, c.reputation - 4);
-  if (!accept) {
-    addRelation(s, cid, to, -25);
-    logEvent(s, `${T.name} rejected ${c.name}'s ultimatum.`, 'danger', [cid, to], true);
-    return fail(`${T.name} rejected your ultimatum (odds were ${(clamp((a.ratio - 1.4) / 2.2, 0.02, 0.9) * 100).toFixed(0)}%). Relations −25. You can now declare war or back down.`);
-  }
   addRelation(s, cid, to, -12);
-  if (kind === 'tribute') { const amt = 0.015 * T.eco.gdp; T.eco.cash = Math.max(0, T.eco.cash - amt); T.eco.debt += Math.max(0, amt - T.eco.cash); c.eco.cash += amt; logEvent(s, `${T.name} paid tribute to ${c.name} under threat.`, 'diplo', [cid, to], true); return ok(`${T.name} paid ${fmtMoney(amt)}.`); }
-  const mine = new Set(c.provinces);
-  const cand = T.provinces.filter((p) => p !== T.capital && geo.adj[p].some((q) => mine.has(q))).sort((x, y) => geo.provinces[x].w - geo.provinces[y].w)[0];
-  if (cand === undefined) return fail('No border region could be claimed.');
-  const nm = geo.provinces[cand].name;
-  transferProvince(s, geo, cand, cid);
-  T.eco.stability = Math.max(0, T.eco.stability - 6);
-  logEvent(s, `${T.name} ceded ${nm} to ${c.name} after an ultimatum.`, 'territory', [cid, to], true);
-  return ok(`${T.name} ceded ${nm} without a fight.`);
+  return ok(`You demand ${kind === 'cede' && k.ask?.p !== undefined ? `${geo.provinces[k.ask.p].name || 'a border region'} from ${T.name}` : `money from ${T.name}`}. They answer in two weeks.`);
 }
 function areAtWarSafe(s: GameState, a: number, b: number) { return warsOf(s, a).some((w) => (w.attackers.includes(a) && w.defenders.includes(b)) || (w.defenders.includes(a) && w.attackers.includes(b))); }
 export function actMediate(s: GameState, geo: Geo, cid: number, warId: number): ActionResult {

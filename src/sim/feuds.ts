@@ -254,14 +254,14 @@ const SPARKS: Record<FeudCause, string[]> = {
 };
 
 /** A stand-off has ended: the rivalry remembers (standoff.ts). */
-export function afterStandoff(s: GameState, a: CountryId, b: CountryId, about: string, end: 'war' | 'deal' | 'gave_way' | 'backed_down') {
+export function afterStandoff(s: GameState, a: CountryId, b: CountryId, about: string, end: 'war' | 'deal' | 'gave_way' | 'backed_down' | 'cold') {
   const f = feudBetween(s, a, b);
   if (!f) return;
   f.crises++;
   const A = Nm(s, a), B = Nm(s, b);
   if (end === 'war') { f.heat = 1; mark(s, f, `The stand-off over ${about} ended in war.`); return; }
   f.heat = clamp(f.heat + (end === 'deal' ? -0.18 : end === 'gave_way' ? 0.05 : 0.08), 0, 1);
-  mark(s, f, end === 'deal' ? `A stand-off over ${about} ended in a deal.` : `${end === 'gave_way' ? B : A} backed down in a stand-off over ${about}, and has not forgotten it.`);
+  mark(s, f, end === 'deal' ? `A stand-off over ${about} ended in a deal.` : end === 'cold' ? `A stand-off over ${about} ended without a war and without a deal.` : `${end === 'gave_way' ? B : A} backed down in a stand-off over ${about}, and has not forgotten it.`);
 }
 
 // ------------------------------------------------------------------ the weeks and the years

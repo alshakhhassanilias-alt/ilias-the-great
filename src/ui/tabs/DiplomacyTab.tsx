@@ -21,7 +21,11 @@ import { fmtMoney } from '../format';
 import { isDesk } from '../desk';
 import { namesOf, upperFirst } from '../../sim/log';
 import { previewReactions } from '../../sim/politics';
-import { actAid, actGuarantee, actMediate, actUltimatum } from '../../sim/actions';
+import { actAid, actGuarantee, actMediate, actUltimatum, demandOdds } from '../../sim/actions';
+import { standoffBetween, tooSoon } from '../../sim/standoff';
+import { NEED } from '../../sim/plots';
+import { placeName } from '../../sim/places';
+import { QuarrelSum } from '../Quarrel';
 import { LeaderCard } from '../Summit';
 import { hasGuarantee, guarantorsOf } from '../../sim/relations';
 import { actCancel, actDeclareWar, actSanction, actAcceptOffer, actDeclineOffer } from '../../sim/actions';
@@ -162,16 +166,19 @@ export function DiplomacyTab({ id }: { id: number }) {
           </button>
           <button className="btn" onClick={() => store.act((g) => actAid(g, g.player, id, 0.003))}>Send aid<small>{fmtMoney(0.003 * me.eco.gdp)} · relations up</small></button>
         </div>
-        {!atWar && (() => {
-          const odds = Math.max(0.02, Math.min(0.9, (as.ratio - 1.4) / 2.2));
+        {!atWar && !standoffBetween(s, s.player, id) && (() => {
+          const wait = tooSoon(s, s.player, id);
+          const land = demandOdds(s, geo, s.player, id, 'cede'), gold = demandOdds(s, geo, s.player, id, 'tribute');
+          const says = (x: typeof land) => (x ? `${x.sum.total} in 100 ready to give in` : 'none within your reach');
           return (
             <div className="card" style={{ marginTop: 8 }}>
               <div className="lab" style={{ fontWeight: 600 }}>Coercion</div>
-              <div className="hint" style={{ margin: '2px 0 8px' }}>An ultimatum can win land or money without a war, if they fear you. Odds of compliance ≈ {(odds * 100).toFixed(0)}%. Refusal costs relations and reputation.</div>
+              <div className="hint" style={{ margin: '2px 0 8px' }}>A demand can win land or money without a war, if they fear you. {isDesk() ? wait ? `You have only just had a quarrel with them. They would laugh at another one for ${wait} weeks.` : `At ${NEED} in 100 they give in; below that it becomes a stand-off. Costs 4 reputation and 12 in relations.` : `They give in at ${NEED} in 100. Now, for land: ${land?.sum.total ?? 0}, for money: ${gold?.sum.total ?? 0}. If not, it is a stand-off.`}</div>
               <div className="btnrow">
-                <button className="btn danger" onClick={() => { const r = store.act((g) => actUltimatum(g, geo, g.player, id, 'cede')); void r; }}>Demand a border region</button>
-                <button className="btn danger" onClick={() => { const r = store.act((g) => actUltimatum(g, geo, g.player, id, 'tribute')); void r; }}>Demand tribute (1.5% GDP)</button>
+                <button className="btn danger" disabled={!land || !!wait} onClick={() => store.act((g) => actUltimatum(g, geo, g.player, id, 'cede'))}>Demand {isDesk() && land?.p !== undefined ? placeName(land.p) : 'a border region'}{isDesk() && <small>{says(land)}</small>}</button>
+                <button className="btn danger" disabled={!!wait} onClick={() => store.act((g) => actUltimatum(g, geo, g.player, id, 'tribute'))}>Demand tribute (0.8% GDP){isDesk() && <small>{says(gold)}</small>}</button>
               </div>
+              {isDesk() && (land ?? gold) && <QuarrelSum k={(land ?? gold)!.k} />}
             </div>
           );
         })()}

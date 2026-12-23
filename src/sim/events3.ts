@@ -21,6 +21,8 @@ import type { Country, GameState } from './types';
 import { voteShare as votePollFn } from './legacy';
 const votePoll = (s: GameState) => votePollFn(s);
 import type { Geo } from './geo';
+import { startStandoff, threatWorth } from './standoff';
+import { upperFirst } from './log';
 
 const rival = (s: GameState): Country | null => (s.rival >= 0 && s.countries[s.rival]?.alive ? s.countries[s.rival] : null);
 const pickOf = <T>(s: GameState, a: T[]): T => a[Math.floor(nextRand(s) * a.length)];
@@ -29,7 +31,8 @@ const provName = (geo: Geo, p: number) => geo.provinces[p]?.name || 'the region'
 /** Give a hostile neighbour a reason to press harder if the player stays passive. */
 function escalate(s: GameState, from: number, c: Country): string {
   addRelation(s, c.id, from, -10);
-  if (nextRand(s) < 0.3 && !isAtWar(s, from)) { s.scheduled.push({ tick: s.tick + 2, id: 'ultimatum', data: { from, kind: nextRand(s) < 0.5 ? 1 : 2 } }); return `${name(s, from)} saw weakness and sent an ultimatum!`; }
+  const geo = geoRefGet();
+  if (geo && nextRand(s) < 0.3 && !isAtWar(s, from) && threatWorth(s, geo, from, c.id, 0.5) >= 36 && startStandoff(s, geo, from, c.id, { ask: nextRand(s) < 0.5 ? 'land' : 'tribute', quick: true, heat: 0.5 })) return `${upperFirst(land(s, from))} takes your silence as weakness. Its demand is being written.`;
   return `${name(s, from)} took your silence as weakness.`;
 }
 
