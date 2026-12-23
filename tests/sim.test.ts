@@ -5301,3 +5301,127 @@ describe('round 61: choices that come back', () => {
     });
   });
 });
+
+import { NEED, contentWith, endPlot, openPlot, plannedBlow, plotOf, startPlot, stepPlots, strike, sums, suspects, type Deed, type Plot } from '../src/sim/plots';
+import { DEED, EVENTS19 } from '../src/sim/plotcards';
+import { actAcceptOffer as accept62 } from '../src/sim/actions';
+import { hasAlliance as allied62 } from '../src/sim/relations';
+describe('round 62: others attack you', () => {
+  const N = N58;
+  const game = (who: string, seed = 7) => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed }, N[who]);
+  const copy = (g: GameState) => JSON.parse(JSON.stringify(g)) as GameState;
+  /** Ethiopia plans against Kenya, and the day is `left` weeks away */
+  const planned = (left = 0, more: Partial<Plot> = {}, seed = 7) => {
+    const g = game('Kenya', seed), by = N['Ethiopia'], me = g.countries[g.player];
+    g.tick = 100; g.settings.difficulty = 'normal';
+    const prov = me.provinces.find((q) => q !== me.capital && geo.adj[q].some((r) => g.owner[r] === by))!;
+    g.plots = { next: 9999, seq: 1, hist: [], cur: { id: 1, by, kind: 'war', why: 'feud', want: 14, prov, with: [], set: 70, go: 100 + left, know: 2, deeds: [], signed: true, tested: true, ...more } };
+    return { g, me, by, prov, p: g.plots.cur! };
+  };
+  it('the reasons on the card are the ones that decide', () => {
+    for (const [troops, war] of [[0.15, true], [30, false]] as const) {
+      const { g, me, by, p } = planned();
+      me.mil.troops *= troops;
+      const t = sums(g, geo, p).total;
+      expect(t >= NEED).toBe(war);
+      stepPlots(g, geo);
+      expect(areAtWar(g, by, me.id)).toBe(war); expect(plotOf(g)).toBeUndefined(); expect(g.plots!.hist.at(-1)!.end).toBe(war ? 'war' : 'off');
+      expect(!!g.plots!.aim).toBe(war);
+    }
+  });
+  it('what you do about it counts, exactly as the button says', () => {
+    const { g, p } = planned(9);
+    const total = (deeds: Deed[]) => sums(g, geo, { ...p, deeds }).list.reduce((t, x) => t + x.v, 0), none = total([]);
+    for (const k of Object.keys(DEED) as Deed[]) {
+      // (once you are ready, or have told the world, it is no secret either)
+      const secret = k === 'guard' || k === 'shown' ? 8 : 0;
+      expect(total([k]) - none, k).toBe(DEED[k] - secret);
+    }
+    for (const e of EVENTS19) for (const o of e.options) for (const m of o.hint.matchAll(/(less|more) sure: ([−+]\d+)/g)) expect(Object.values(DEED)).toContain(Number(m[2].replace('−', '-')));
+  });
+  it('an army that is waiting for them loses less than one that is asleep', () => {
+    let asleep = 0, awake = 0;
+    for (const seed of [3, 7, 11]) for (const deeds of [[], ['guard']] as Deed[][]) {
+      const { g, me, p } = planned(0, { know: deeds.length ? 3 : 0, deeds }, seed), n = me.provinces.length;
+      me.mil.readiness = deeds.length ? 0.8 : 0.72;
+      expect(strike(g, geo, p)).toBeTruthy();
+      for (let i = 0; i < 10; i++) { g.inbox = []; g.offers = []; tick(g, geo); }
+      if (deeds.length) awake += n - me.provinces.length; else asleep += n - me.provinces.length;
+    }
+    expect(awake).toBeLessThanOrEqual(asleep);
+  }, 60000);
+  it('an attacker who has what it came for stops, and offers peace; refuse, and it goes on', () => {
+    const { g, me, by, p } = planned();
+    const w = strike(g, geo, p)!, a = g.plots!.aim!;
+    expect(contentWith(g, w, me.provinces[0])).toBe(false);
+    const near = me.provinces.filter((q) => q !== me.capital).sort((x, y) => geo.dist(x, p.prov) - geo.dist(y, p.prov)).slice(0, a.n);
+    for (const q of near) transferProvince(g, geo, q, by);
+    g.offers = [];
+    stepPlots(g, geo);
+    expect(contentWith(g, w, me.provinces[0])).toBe(true);
+    g.tick += 2; stepPlots(g, geo);
+    expect(g.offers.some((o) => o.from === by && o.kind === 'peace' && o.terms?.kind === 'status_quo')).toBe(true);
+    expect(g.log.at(-1)!.text).toMatch(/has what it came for/);
+    const yes = copy(g); accept62(yes, geo, yes.offers.find((o) => o.from === by)!.id);
+    expect(areAtWar(yes, by, me.id)).toBe(false); stepPlots(yes, geo); expect(yes.plots!.aim).toBeUndefined();
+    g.offers = []; g.tick += 6; stepPlots(g, geo);
+    expect(contentWith(g, w, me.provinces[0])).toBe(false);
+  });
+  it('friends do not plan wars on you, and a country that has just been at war is left alone', () => {
+    const g = game('Poland');
+    for (const x of suspects(g, geo)) expect(orgsOf(g, x.plot.by).some((o) => o.kind !== 'economic' && o.members.includes(g.player)) || allied62(g, x.plot.by, g.player)).toBe(false);
+    const k = planned().g; delete k.plots!.cur; k.plots!.next = 0; k.plots!.war = k.tick - 10; k.tick = 102;
+    for (let i = 0; i < 12; i++) { stepPlots(k, geo); k.tick += 4; }
+    expect(plotOf(k)).toBeUndefined();
+    const off = game('Kenya'); off.settings.randomEvents = false; off.tick = 400; stepPlots(off, geo); expect(off.plots).toBeUndefined();
+  });
+  it('you see signs first, then who, then where; and the plan can be opened again', () => {
+    let seen = 0, told = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const { g, p } = planned(24, { set: 100, know: 0, signed: false, tested: false }, seed), ids = new Set<string>();
+      while (plotOf(g) && g.tick < 124) { g.tick++; stepPlots(g, geo); for (const x of g.inbox) ids.add(x.id); g.inbox = []; if (plotOf(g) && p.know === 3) expect(plannedBlow(g)!.prov).toBe(p.prov); }
+      if (ids.has('plot_sign') && ids.has('plot_test')) seen++;
+      if (ids.has('plot_desk')) told++;
+    }
+    expect(seen).toBeGreaterThanOrEqual(4); expect(told).toBeGreaterThanOrEqual(3);
+    const { g } = planned(9), uid = openPlot(g)!;
+    expect(uid).toBeGreaterThan(0); expect(openPlot(g)).toBe(uid); expect(g.inbox.filter((x) => x.id === 'plot_desk').length).toBe(1);
+    endPlot(g, 'off'); expect(g.inbox.length).toBe(0); expect(openPlot(g)).toBeNull();
+  });
+  it('a country that cannot win cuts your rails until it is found out', () => {
+    const { g, me } = planned(1, { kind: 'shadow', know: 0, set: 99 });
+    let hits = 0;
+    for (let i = 0; i < 90 && plotOf(g); i++) { g.tick++; me.mil.intel = 0; stepPlots(g, geo); hits += g.inbox.filter((x) => x.id === 'plot_hit').length; if (g.inbox.some((x) => x.id === 'plot_proof')) break; g.inbox = []; }
+    expect(hits).toBeGreaterThanOrEqual(1); expect(hits).toBeLessThanOrEqual(3); expect(areAtWar(g, g.player, N['Ethiopia'])).toBe(false);
+  });
+  it('the same game makes the same plans, and a save keeps them', () => {
+    const run = () => { const g = game('Kenya', 21); for (let i = 0; i < 90; i++) { tick(g, geo); g.inbox = []; g.offers = []; } return g; };
+    const a = run(), b = run();
+    expect(JSON.stringify(a.plots)).toBe(JSON.stringify(b.plots)); expect(JSON.stringify(a)).not.toMatch(/undefined/);
+    const k = planned().g; delete k.plots!.cur; k.plots!.next = 0; const q = startPlot(k, geo);
+    if (q) expect(copy(k).plots!.cur).toEqual(q);
+  }, 120000);
+  it('every card can be read, and every press does what it says', () => {
+    const num = (h: string, k: string) => [...h.replace(/−/g, '-').matchAll(new RegExp(`(?:^|· |: |, )${k} ([+-][\\d.]+)`, 'gi'))].map((m) => Number(m[1]));
+    for (const e of EVENTS19) for (let v = 0; v < 12; v++) {
+      const { g: g0, by, prov } = planned(8, { hits: 2, kind: /hit|proof/.test(e.id) ? 'shadow' : 'war', know: (2 + (v % 2)) as 2 | 3, with: v % 3 ? [N['Somalia']] : [] });
+      const d: Record<string, number> = { n: by, p: prov, q: 1, v, h: 1 + (v % 3), f: N['Tanzania'], k: 5 }, c0 = g0.countries[g0.player], js = JSON.stringify({ ...g0, log: [], news: [] });
+      const t = e.text(g0, c0, d);
+      expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(75);
+      for (const y of [t, titleOf(g0, e, d), ...answersOf(g0, e, d).flatMap((q) => [q.label, q.hint])]) { expect(y).not.toMatch(/undefined|NaN|\{\w+\}|\bour\b|\bwe\b/i); expect(y).toMatch(/\w/); }
+      e.options.forEach((o, i) => {
+        for (let r = 0; r < 4; r++) {
+          const g = JSON.parse(js) as GameState, c = g.countries[g.player]; g.rng = (g.rng + r * 77777) >>> 0;
+          c.eco.stability = 50; c.reputation = 50; c.politics!.pc = 50; const rel = getRelation(g, c.id, by), hint = answersOf(g, e, d)[i].hint;
+          const done = o.apply(g, c, d, geo);
+          expect(done).toMatch(/\w/); expect(done).not.toMatch(/undefined|It was over before/);
+          if (/It is war/.test(hint)) { expect(areAtWar(g, c.id, by)).toBe(true); continue; }
+          for (const [k, x] of [['stability', c.eco.stability - 50], ['reputation', c.reputation - 50], ['political capital', c.politics!.pc - 50], ['relations with Ethiopia', getRelation(g, c.id, by) - rel]] as const) {
+            const said = num(hint, k), can = [0, ...said, ...said.flatMap((a, n) => said.slice(n + 1).map((z) => a + z))];
+            expect(can.some((a) => Math.abs(a - x) < 0.02), `${e.id} "${o.label}": ${k} ${x}, says "${hint}"`).toBe(true);
+          }
+        }
+      });
+    }
+  });
+});

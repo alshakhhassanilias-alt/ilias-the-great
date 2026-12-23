@@ -583,6 +583,8 @@ export interface GameState {
   dir?: import('./director').Director;
   /** people and countries that remember what you did, waiting for their moment (marks.ts, comebacks.ts) */
   past?: import('./marks').Past;
+  /** plans of other countries against the player (plots.ts) */
+  plots?: import('./plots').Plots;
   /** the nation's great ambition: three stages over decades (great.ts) */
   great?: import('./great').GreatState;
   /** Legacy: the house that rules across generations (dynasty.ts) */

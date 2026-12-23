@@ -26,6 +26,7 @@ import { SWAY_PC, actSway, brinksOf, swayCost, swayWait, weeksLeft, whyText } fr
 import { areAtWar, warSideOf } from '../../sim/relations';
 import { FEUD_PC, actFeud, feudCost, feudOdds, feudWait, feudsOf } from '../../sim/feuds';
 import { inText, upperFirst } from '../../sim/log';
+import { NEED, openPlot, plotOf, sums } from '../../sim/plots';
 import { SCHEMES, actAnswerScheme } from '../../sim/rivals';
 import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
 
@@ -66,6 +67,12 @@ export function deskItems(s: GameState, c: Country, geo: Geo, opts: { missionSho
     if (f.heat < 0.6 || feudWait(s, f) || areAtWar(s, f.a, f.b) || (c.politics?.pc ?? 99) < FEUD_PC) continue;
     out.push({ key: `feud:${f.id}`, tone: f.heat >= 0.8 ? 'urgent' : 'chance', icon: 'handshake', title: `The quarrel with ${inText(s, x)} is getting dangerous`, sub: `It is over ${f.about}. Talks have a ${Math.round(feudOdds(s, f, 'settle') * 100)}% chance to cool it down.`,
       act: { label: 'Hold talks', price: `${fmtMoney(feudCost(s, f, 'settle'))} · ${FEUD_PC} capital`, run: (g) => actFeud(g, f.id, 'settle') } });
+  }
+  // a plan to attack you that your spies have found (plots.ts), once its card is off the desk
+  const pl = plotOf(s);
+  if (pl && pl.kind === 'war' && pl.know >= 2 && !s.inbox.some((x) => x.id === 'plot_desk')) {
+    const t = sums(s, geo, pl).total, w = Math.max(1, pl.go - s.tick);
+    out.push({ key: 'plot', tone: 'urgent', icon: 'eye', title: `${upperFirst(inText(s, pl.by))} is ${t} in 100 sure that it can beat you`, sub: `${pl.know === 3 ? `The day is ${w === 1 ? 'next week' : `in ${w} weeks`}. ` : ''}${t >= NEED ? `From ${NEED} up it attacks: change its mind.` : `It attacks from ${NEED} up, so today you are safe.`}`, act: { label: 'Open the plan', open: () => { const u = store.state && openPlot(store.state); if (u) store.openInbox(u); } } });
   }
   // the nemesis's latest scheme (rivals.ts)
   const sch = s.rivals?.scheme;
@@ -126,7 +133,7 @@ let deskCache: { key: string; s: GameState; items: DeskItem[] } | null = null;
 export function deskNow(): DeskItem[] {
   const s = store.state!, c = s.countries[s.player];
   // the desk is costly to build (the advisor, law forecasts): once a week, and again after anything you do
-  const key = `${s.tick}|${store.actSeq}|${s.player}|${c.focus ?? ''}|${s.plan?.pending ? 1 : 0}`;
+  const key = `${s.tick}|${store.actSeq}|${s.player}|${c.focus ?? ''}|${s.plan?.pending ? 1 : 0}|${s.plots?.cur?.know ?? 0}|${s.inbox.some((x) => x.id === 'plot_desk') ? 1 : 0}`;
   if (deskCache?.key !== key || deskCache.s !== s) deskCache = { key, s, items: deskItems(s, c, store.geo, { missionShown: true }) };
   return deskCache.items;
 }

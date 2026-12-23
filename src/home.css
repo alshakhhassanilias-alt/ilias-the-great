@@ -107,3 +107,17 @@
 .fd-head .fd-heat { grid-column: 2; grid-row: 2; width: 84px; align-self: center; }
 .fd-more { padding: 0 2px 12px; }
 .fd-note { margin: 6px 0; font-size: 13px; color: var(--muted, #9a8f78); }
+
+/* their sum on the card of a plan against you (PlotSum.tsx) */
+.plot-sum { margin: 10px 0 12px; padding: 10px 12px; border: 1px solid #6b5a3c; background: #17120cd9; color: #e6dcc6; border-radius: 4px; }
+.plot-head { display: flex; justify-content: space-between; gap: 10px; font-size: 15px; }
+.plot-head .bad { color: #ff9a86; } .plot-head .good { color: #a9dba0; }
+.plot-bar { position: relative; height: 10px; margin: 8px 0 5px; background: #0b0805; border-radius: 5px; }
+.plot-bar i { display: block; height: 100%; border-radius: 5px; background: #6fb56c; } .plot-bar i.on { background: #d9604a; }
+.plot-bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+.plot-sum small { color: #b9ab8d; font-size: 12.5px; }
+.plot-cols { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; }
+.plot-cols ul { flex: 1 1 220px; margin: 0; padding: 0; list-style: none; }
+.plot-cols li { display: flex; gap: 8px; padding: 2px 0; font-size: 13.5px; line-height: 1.35; }
+.plot-cols li b { flex: 0 0 34px; text-align: right; font-variant-numeric: tabular-nums; }
+.plot-cols .up b { color: #ff9a86; } .plot-cols .down b { color: #a9dba0; } .plot-cols .none { color: #b9ab8d; font-style: italic; }

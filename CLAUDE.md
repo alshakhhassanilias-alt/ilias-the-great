@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 383, a few minutes) | `npx vitest run` |
+| Unit tests (about 392, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -219,6 +219,18 @@ director) looks for a mark whose moment has come: `momentOf` says whether you ar
 leaves it (which must have a `later`) and a story: the tests "round 61" check all three. What a story does beyond the
 numbers goes in `fn`, and must be named in `note` (or `say`, on one end of a gamble). `helpedCountry` is the mark for aid and for
 fighting in somebody's war. `whoRemembers` is the list on the home screen.
+
+### Plans against you (`plots.ts`, `plotcards.ts`)
+`s.plots.cur` is the one plan being made against the player: `kind: 'war'` (an attack, perhaps `with` others) or `'shadow'`
+(sabotage by a country that could not win). `suspects` lists who would and why, `startPlot` picks one, `stepPlots` runs weekly
+right after `stepAgency`. `know` is what the player has found out (0 nothing, 1 a sign, 2 who, 3 where and when). `sums` is their
+whole calculation and the ONLY thing that decides: at `NEED` or more on the day they attack, below it they wait once or go home.
+The card shows the same list (`ui/PlotSum.tsx`), so a new reason needs a plain sentence, and `HOME` a line for when it is why they
+gave up. What the player did is in `deeds`, with its weight in `DEED`; the hints are made from it. `strike` starts the war,
+`aim` is what the attacker came for: when it has it, `contentWith` (called by `holdsBack`) stops its army and it offers peace once.
+`considerWar` (`ai.ts`) goes through `startPlot` when the target is the player, and nobody starts a war with a player who has just
+had one (`resting`). An `EventDef` may have `advice` (the minister looks at more than the hints), and an answer `says`/`tells`
+(label and hint worked out for this game): always show them through `answersOf`.
 
 ### Rivalries (`feuds.ts`)
 `s.feuds` holds one rivalry per pair: `a` wants something, `b` holds it, with a cause, `heat` (0..1) and a history.

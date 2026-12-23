@@ -7,6 +7,7 @@
  *  - A town freed by an ally goes back to its owner. A country that is overrun while its friends fight on keeps a
  *    government in exile, and comes back when its land is freed (`rightfulOwner`, war.ts `capture`).
  */
+import { contentWith } from './plots';
 import type { Geo } from './geo';
 import { clamp } from './util';
 import { navalPower, strength } from './military';
@@ -109,6 +110,7 @@ export class Spread {
  * enough to make it sue for peace). The player may go on; the AI allies then stay behind.
  */
 export function holdsBack(s: GameState, w: War, p: ProvId): boolean {
+  if (contentWith(s, w, p)) return true;
   const e = s.owner[p], E = s.countries[e];
   if (!w.attackers.includes(e) || w.defenders.length < 2 || s.core[p] !== e || (!E.mil.nuclear && e === w.attackers[0])) return false;
   const start = w.startProvs[e] ?? E.provinces.length;

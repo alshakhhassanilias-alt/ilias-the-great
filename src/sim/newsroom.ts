@@ -44,6 +44,8 @@ const BAR = 2.1, BAR_UP = 0.9, BAR_KEEP = 0.94, PER_WEEK = 2;
 const KNOWN = /^💼|let it lapse|you gave no answer|Game begins|War council:|launched:|TROPHY|goes before|withdraws the|doctrine:|is declared a year of|Change of course|sets out the agenda|declares .+'s year:|RESEARCH COMPLETE(?!.*first nation)|in review: grade|'s \w+ grows to|DEED FOR THE HISTORY|has taken its objective|is operational|THE VOTE IS NEXT WEEK|Demand met|Objective complete|joins? the government|Reshuffle|STAR WON|chapter|Chapter|CHAPTER|The war council meets|escalates: now|is promoted to|(sanctions|embargo|alliance|agreement|pact|cooperation|guarantee): .*(objected|approved|applauded)/;
 /** What a kind of line weighs, first match counts; a line nobody listed weighs by its flags. */
 const WEIGHTS: [RegExp, number][] = [
+  [/^(At ten past four|They come at ten past four)/, 11],
+  [/has what it came for|There will be no attack|^Your spies have the date|^You publish .+ plan to attack you/, 7.5],
   [/declares .+'s year:|sets a long-term aim|📖|is done\b|completes "|first nation to master|settles for the union|now feels secure|applauded|objected/, 0],
   [/non-aggression pact|military cooperation|lifted its sanctions|lifts its (ban|tariffs)/, 0.6],
   [/WORLD (CRISIS|BOOM)|wiped off the map|GREAT-POWER WAR|has used|will use every weapon/, 12],

@@ -12,6 +12,7 @@ import { EVENTS11 } from './events11';
 import { EVENTS12 } from './events12';
 import { EVENTS13 } from './events13';
 import { EVENTS14 } from './events14';
+import { EVENTS19 } from './plotcards';
 import { EVENTS18, clearPassed, stepComebacks } from './comebacks';
 import { EVENTS15 } from './events15';
 import { EVENTS16 } from './events16';
@@ -216,7 +217,7 @@ import { EVENTS10 } from './events10';
 let all: EventDef[] | null = null;
 let byId: Map<string, EventDef> | null = null;
 export function allEvents(): EventDef[] {
-  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS18, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
+  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS18, ...EVENTS19, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
 }
 /** (the list as an array-like for older callers and the tests) */
 export const ALL_EVENTS: EventDef[] = new Proxy([] as EventDef[], {

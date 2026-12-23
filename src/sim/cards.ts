@@ -66,7 +66,8 @@ export function titleOf(s: GameState, def: EventDef, d: D | undefined): string {
 }
 /** A card's answers with the names filled in. */
 export function answersOf(s: GameState, def: EventDef, d: D | undefined): { label: string; hint: string }[] {
-  return def.options.map((o) => ({ label: fill(s, d, o.label), hint: fill(s, d, o.hint) }));
+  const c = s.countries[s.player];
+  return def.options.map((o) => ({ label: fill(s, d, d && o.says ? o.says(s, c, d) : o.label), hint: fill(s, d, d && o.tells ? o.tells(s, c, d) : o.hint) }));
 }
 
 // ------------------------------------------------------------------ no story twice
@@ -95,7 +96,7 @@ export function freshTopic(s: GameState, id: string): boolean {
 export interface Chip { text: string; tone: 'cost' | 'good' | 'bad' | 'odds' | 'plain'; /** the chance that it goes well, 0..1 */ p?: number }
 
 /** numbers that hurt when they rise */
-const WORSE_UP = /inflation|unemployment|debt|exhaustion|damage|loss|tax\b|income tax|vat|spending|deficit/i;
+const WORSE_UP = /inflation|unemployment|debt|exhaustion|damage|loss|tax\b|income tax|vat|spending|deficit|less sure|more sure/i;
 const BAD = /\b(angry|furious|unhappy|uneasy|grumbles?|bitter|suffers?|alarmed|restless|nervous|disappointed|resent|lost|falls?|hit|war begins|at war|casualties|jobs lost|colder|weaker|dearer|leave|riots|chaos|worse|bleeds?|cut off|fear)\b/i;
 const GOOD = /\b(pleased|grows?|safe|saved|contained|loyal|grateful|calmer?|better|cheaper|stronger|freed|come home|sharper|ends)\b/i;
 const GAMBLE = /\((\d+) in (\d+)\)|\((\d+)%\)|(?:^|chance: )(\d+)%/;

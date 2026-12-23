@@ -67,6 +67,22 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 62: others attack you
+
+* **Other countries make plans against you**, in secret, one at a time, for months. Two weak ones can agree to come together.
+* **You see signs**: lorries at night, a school full of soldiers, an ambassador who sends the piano home. Then they test you: men
+  without badges hold a customs house for three hours. How you answer goes into their sum.
+* **Their sum is on your desk.** When your spies find the plan, you read the same list of reasons that decides whether they
+  come: "Their armies together are 1.7 times as strong as yours +24", "You did nothing when they tested you +10". At 50 or more
+  they attack.
+* **You can change it**: dig in, show the plan to the world, ask a strong friend for a promise, pay, or attack first. The
+  screen shows by how much. If you know the day, the map shows where.
+* **If they come unseen, it hurts more.** If your army is waiting there, the first attack runs into it.
+* **They want something, not everything.** An attacker who has it stops and offers peace. Refuse, and it goes on.
+* **A country that could never beat you** cuts your rails, pylons and cables instead, until you find out who it is.
+* In 16 countries played for ten years each, a player who does little is attacked 14 times (it was 4 before) and 9 of 16 war plans
+  end in war; a player who answers the plans is attacked 11 times, and 3 of 13 plans end in war.
+
 ## Round 61: choices that come back
 
 * **About fifty answers are now remembered by somebody**: a general, a poet, a bank, a gang, a country. The answer says so before

@@ -4,7 +4,7 @@ import { fund } from './actions';
 import type { Country, GameState } from './types';
 
 export type D = Record<string, number>;
-export interface EventOption { label: string; hint: string; enabled?: (s: GameState, c: Country) => boolean; /** why a disabled option is locked (default: cannot afford) */ why?: (s: GameState, c: Country) => string; apply: (s: GameState, c: Country, d: D, geo: Geo) => string }
+export interface EventOption { label: string; hint: string; /** the label and the hint as they read in this game, when they are not fixed */ says?: (s: GameState, c: Country, d: D) => string; tells?: (s: GameState, c: Country, d: D) => string; enabled?: (s: GameState, c: Country) => boolean; /** why a disabled option is locked (default: cannot afford) */ why?: (s: GameState, c: Country) => string; apply: (s: GameState, c: Country, d: D, geo: Geo) => string }
 export interface EventDef {
   id: string; icon: string; title: string; weight: number; cooldown: number;
   /** the title for this game, when a name in it is not simply a country of the data ("The dockers want more") */
@@ -16,6 +16,8 @@ export interface EventDef {
   ttl?: number;
   /** urgent items are flagged red and slow fast-forward down */
   urgent?: boolean;
+  /** a card on which the minister looks at more than the hints */
+  advice?: (s: GameState, c: Country, d: D, can: boolean[]) => { idx: number; why: string } | null;
   /** what happens if the player lets it lapse (default: nothing, the chance is gone) */
   lapse?: (s: GameState, c: Country, d: D, geo: Geo) => string;
   /** who brings it to you (shown with their portrait); default: the minister in charge */

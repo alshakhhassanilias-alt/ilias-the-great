@@ -147,9 +147,9 @@ export function enterWar(s: GameState, w: War, c: CountryId, side: 0 | 1, agains
   onEnterWar(s, C, why === 'road' ? 'defender' : why === 'chance' ? 'aggressor' : 'ally', true);
   addRelation(s, c, against, -30);
   addRelation(s, c, sideIds(w, side)[0], 8);
-  if (why === 'chance') { s.stats[`opp:${w.id}:${c}`] = against; addGrudge(s, against, c, 'attacked it when it was busy fighting', 25); addAggression(s, c, 8); addRec(s, c, 'aggr', 0.5); }
+  if (why === 'chance') { s.stats[`opp:${w.id}:${c}`] = against; addGrudge(s, against, c, because ? 'attacked it together with another country' : 'attacked it when it was busy fighting', 25); addAggression(s, c, 8); addRec(s, c, 'aggr', 0.5); }
   const e = is(s, against), E = Is(s, against), N = Is(s, c), S = c === s.player;
-  const text = why === 'chance' ? `SECOND FRONT: ${N} ${S ? 'attack' : 'attacks'} ${e} while ${against === s.player ? 'your' : 'its'} armies are busy elsewhere, and ${S ? 'join' : 'joins'} the ${w.name}.`
+  const text = why === 'chance' ? `SECOND FRONT: ${N} ${S ? 'attack' : 'attacks'} ${e} ${because ? `on the same morning. ${because}` : `while ${against === s.player ? 'your' : 'its'} armies are busy elsewhere, and ${S ? 'join' : 'joins'} the ${w.name}.`}`
     : why === 'next' ? `${N} ${S ? 'join' : 'joins'} the ${w.name} against ${e} before it is ${S ? 'your' : 'its'} turn.`
       : why === 'road' ? `${E} ${against === s.player ? 'march' : 'marches'} into ${inText(s, c)}, which had refused to open its roads. ${N} ${S ? 'are' : 'is'} at war.`
         : `${N} ${S ? 'enter' : 'enters'} the ${w.name} beside ${is(s, sideIds(w, side)[0])}, ${because ?? `because ${bigOnes(s, w, side)} on the other side`}.`;

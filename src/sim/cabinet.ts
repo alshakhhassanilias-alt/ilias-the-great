@@ -246,7 +246,7 @@ for (const id of ['trade_offer', 'ally_aid', 'summit', 'ally_attacked', 'ultimat
 for (const id of ['border_incident', 'arms_deal', 'arms_race', 'nuclear_scare', 'rival_buildup', 'airspace_incident', 'naval_standoff', 'generals_hawks', 'mutiny', 'mercenaries', 'allied_exercise', 'cyberattack', 'cyber_blackout', 'rival_sabotage', 'defector', 'incident']) PRESENTER[id] = 'defence';
 for (const id of ['arc_bank_1', 'arc_bank_2a', 'arc_bank_2b']) PRESENTER[id] = 'finance';
 for (const id of ['feud_born', 'standoff_demand', 'standoff_side']) PRESENTER[id] = 'foreign';
-for (const id of ['standoff_brink', 'arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
+for (const id of ['plot_sign', 'plot_test', 'plot_desk', 'standoff_brink', 'arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
 for (const [role, ids] of Object.entries({
   finance: 'bread gas investor unicorn currency vendor greenbonds bankrun find games gold tycoon pipeline',
   foreign: 'refugees patron spillover hostages embassy talks defector ultimatum',

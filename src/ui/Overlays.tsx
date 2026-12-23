@@ -1,3 +1,4 @@
+import { PlotSum } from './PlotSum';
 import { plainNews } from '../sim/newsroom';
 import { extrasText } from '../sim/peaceterms';
 import { previewLapse } from '../sim/events';
@@ -316,7 +317,7 @@ export function InboxTray() {
               const sp = def.speaker?.(s, c, it.data) ?? null;
               const ans = answersOf(s, def, it.data);
               const en = def.options.map((o) => !o.enabled || o.enabled(s, c));
-              const adv = who && !it.id.startsWith('min_') ? adviceOf(who, ans, en, c) : null;
+              const adv = who && !it.id.startsWith('min_') ? (def.advice ? def.advice(s, c, it.data, en) : adviceOf(who, ans, en, c)) : null;
               const place = placeOf(s, it);
               const spC = sp ? s.countries[sp.cid] : c;
               return (
@@ -333,6 +334,7 @@ export function InboxTray() {
                   </div>
                 )}
                 <EventText text={def.text(s, c, it.data)} />
+                {it.id === 'plot_desk' && <PlotSum />}
                 {adv && <div className="advice-line">💬 <b>{who!.name.split(' ')[0]}</b> recommends <i>{ans[adv.idx].label}</i>: {adv.why}.</div>}
                 <div className="event-options">
                   {def.options.map((o, i) => {

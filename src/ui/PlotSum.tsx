@@ -1,0 +1,20 @@
+/** Their sum, on your desk: why a country would attack you and why not, with the line it has to cross (sim/plots.ts). */
+import { store } from '../state/store';
+import { NEED, plotOf, sums } from '../sim/plots';
+import { inText, upperFirst } from '../sim/log';
+
+export function PlotSum() {
+  const s = store.state, p = s && plotOf(s);
+  if (!s || !p) return null;
+  const { list, total } = sums(s, store.geo, p), on = total >= NEED;
+  const up = list.filter((x) => x.v > 0).sort((a, b) => b.v - a.v), down = list.filter((x) => x.v < 0).sort((a, b) => a.v - b.v);
+  const row = (x: (typeof list)[number]) => <li key={x.k} className={x.v > 0 ? 'up' : 'down'}><b>{x.v > 0 ? '+' : '−'}{Math.abs(x.v)}</b>{x.text}</li>;
+  return (
+    <div className="plot-sum">
+      <div className="plot-head"><span>{upperFirst(inText(s, p.by))} is <b>{total} in 100</b> sure</span><span className={on ? 'bad' : 'good'}>{on ? 'It would attack' : 'It would not attack'}</span></div>
+      <div className="plot-bar" role="img" aria-label={`${total} in 100. It attacks from ${NEED}`}><i className={on ? 'on' : ''} style={{ width: `${total}%` }} /><u style={{ left: `${NEED}%` }} /></div>
+      <small>It attacks if this is {NEED} or more when the day comes.</small>
+      <div className="plot-cols"><ul>{up.map(row)}</ul><ul>{down.length ? down.map(row) : <li className="none">Nothing holds it back yet</li>}</ul></div>
+    </div>
+  );
+}

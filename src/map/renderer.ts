@@ -9,6 +9,7 @@
  * settles. Per-frame overlays (hover, selection, fronts, effects, labels) are cheap and drawn on top.
  */
 import { threatsTo } from '../sim/offensives';
+import { plannedBlow } from '../sim/plots';
 import { PlanLayer, type PlanView, type StrokeView } from './planlayer';
 import { MapGeometry, edgeLod, type EdgePath, type LabelCurve } from './geometry';
 import type { GameState } from '../sim/types';
@@ -521,7 +522,7 @@ export class MapRenderer {
     // nothing on the overlay at all (no hover, no selected region, no battle, army or effect): once it is clear, it stays
     // clear, whatever the view does (dragging the map at peace no longer redraws it every frame)
     const bd = this.battleData;
-    const nothingShown = !live && !this.plan && !threatsTo(state).length && this.hoverOwner < 0 && this.selectedProv === null && !(this.showRivalries && this.selected !== null && this.selected !== state.player) && !!this.lctx && !state.armies?.length
+    const nothingShown = !live && !this.plan && !threatsTo(state).length && !plannedBlow(state) && this.hoverOwner < 0 && this.selectedProv === null && !(this.showRivalries && this.selected !== null && this.selected !== state.player) && !!this.lctx && !state.armies?.length
       && !bd.fronts.length && !bd.markers.length && !bd.pockets.length && !bd.planes.length && !bd.counters.length && !bd.supplies.length && !bd.arrows?.length;
     // only while the map moves: at rest the overlay is drawn as usual, which is also when it finds what came into view
     // (garrisons when you zoom in, battles when you pan to them)

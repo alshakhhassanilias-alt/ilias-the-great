@@ -4,6 +4,7 @@
  * scripted against the player. Decisions: fiscal & military posture, treaty proposals, sanctions,
  * war declaration (power ratio incl. logistics/terrain/allies/deterrence + desire), and peace.
  */
+import { resting, startPlot } from './plots';
 import { carried } from './alliedwar';
 import { coalitionAgainst, inCoalitionAgainst } from './coalitions';
 import { warSupport } from './warsupport';
@@ -261,7 +262,7 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
   let best: { t: number; desire: number; why: string } | null = null;
   for (const t of targets) {
     const T = s.countries[t];
-    if (!T.alive || areAtWar(s, c.id, t) || hasAlliance(s, c.id, t)) continue;
+    if (!T.alive || areAtWar(s, c.id, t) || hasAlliance(s, c.id, t) || (t === s.player && resting(s))) continue;
     if (s.tick - (s.stats[`pair:${c.id}>${t}`] ?? -9999) < 312) continue; // no serial conquest of the same victim: a breathing space of six years
     const rel = getRelation(s, c.id, t);
     // no war without a cause: a claim, a feud, a grudge, a plan aimed at them, or a case made at home. Weakness and a
@@ -305,7 +306,8 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
     }
   }
   if (best && rand(s) < 0.07 * Math.min(1.6, best.desire / 0.62)) {
-    // against the player, a credible threat first takes the form of an ultimatum
+    // against the player it plans in secret (plots.ts), or gives an ultimatum; one war at a time
+    if (best.t === s.player && s.settings.randomEvents !== false && (s.plots?.cur || s.plots?.aim || (rand(s) < 0.6 && startPlot(s, geo, c.id)))) return;
     if (best.t === s.player && rand(s) < 0.65 && !s.scheduled.some((x) => x.id === 'ultimatum')) {
       c.lastWarDecl = s.tick;
       s.scheduled.push({ tick: s.tick + 1, id: 'ultimatum', data: { from: c.id, kind: rand(s) < 0.6 ? 1 : 2 } });
