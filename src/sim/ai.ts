@@ -24,6 +24,7 @@ import { computeBlocs } from './politics';
 import { aiExtras } from './peaceterms';
 import { charDeter } from './character';
 import { boundTo } from './redlines';
+import { claimNow, feudBetween } from './feuds';
 import { claimStrength, declareWar, evaluatePeace, makePeace, warScore, type PeaceTerms, isCoastalCountry } from './war';
 import { buildProject, demobilize, recruit } from './actions';
 import { build, levelOf } from './buildings';
@@ -256,7 +257,7 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
   if (c.eco.stability < 35 || c.mil.exhaustion > 0.25 || c.mil.troops < 500) return;
   const near = neighborsOf(s, geo, c.id);
   const targets = new Set<number>(near);
-  if (isCoastalCountry(s, geo, c) && strength(c) > 3e5) for (const o of s.countries) if (o.alive && claimStrength(c.id, o.id) > 0.3) targets.add(o.id);
+  if (isCoastalCountry(s, geo, c) && strength(c) > 3e5) for (const o of s.countries) if (o.alive && claimNow(s, c.id, o.id) > 0.3) targets.add(o.id);
   let best: { t: number; desire: number; why: string } | null = null;
   for (const t of targets) {
     const T = s.countries[t];
@@ -265,14 +266,14 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
     const rel = getRelation(s, c.id, t);
     // no war without a cause: a claim, a feud, a grudge, a plan aimed at them, or a case made at home. Weakness and a
     // hawkish temper decide whether, not whom: friends and neighbours with nothing between them are left alone
-    const claim0 = claimStrength(c.id, t), grudge = grudgeScore(s, c.id, t), op0 = opinionOf(s, c.id, t).v;
-    const hasCause = claim0 > 0.3 || rel < -40 || grudge > 25 || op0 < -30 || planWarPull(s, c, t) > 0.1 || !!s.stats[`cb:${c.id}>${t}`];
+    const claim0 = claimNow(s, c.id, t), feud = feudBetween(s, c.id, t), heat = feud?.heat ?? 0, grudge = grudgeScore(s, c.id, t), op0 = opinionOf(s, c.id, t).v;
+    const hasCause = claim0 > 0.3 || heat > 0.55 || (rel < -50 && (!feud || heat > 0.35)) || grudge > 25 || op0 < -30 || planWarPull(s, c, t) > 0.1 || !!s.stats[`cb:${c.id}>${t}`];
     if (!hasCause || rel > 20) continue;
     const as = assessAttack(s, geo, c, T);
     const ratio = as.ratio;
     const need = 1.5 - 0.5 * Math.min(1, c.ai.aggression);
     if (ratio < need) continue;
-    const claim = claimStrength(c.id, t);
+    const claim = claim0;
     const revenge = Math.min(0.25, grudgeScore(s, c.id, t) / 220) * (0.6 + c.ai.aggression);
     const goalPull = 0; // folded into the plan's pull below
     const cause = s.stats[`cb:${c.id}>${t}`] ? 0.2 : 0; // a national project made the case for this war
@@ -281,7 +282,7 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
     const mind = (ag.expansion - 0.15) * 0.5 + (ag.prestige - 0.15) * 0.1 - (ag.wealth - 0.2) * 0.25 - md.weary * 0.3 + planWarPull(s, c, t) + Math.max(0, -opinionOf(s, c.id, t).v) / 150;
     // coalitions: an aggressor already facing one thinks twice; members pile on the common enemy
     const coal = (coalitionAgainst(s, c.id) ? -0.25 : 0) + (inCoalitionAgainst(s, t, c.id) ? -0.15 : 0) + (inCoalitionAgainst(s, c.id, t) ? 0.12 : 0);
-    let desire = mind + revenge + goalPull + cause + coal + c.ai.aggression * 0.6 * s.settings.aggression * (s.crisis?.id === 'coldwar' ? 1.3 : 1) + c.ai.expansion * 0.3 + claim * 0.5 + Math.max(0, -rel / 100) * 0.5
+    let desire = mind + revenge + goalPull + cause + coal + c.ai.aggression * 0.6 * s.settings.aggression * (s.crisis?.id === 'coldwar' ? 1.3 : 1) + c.ai.expansion * 0.3 + claim * 0.4 + heat * (feud && feud.born >= 0 ? 0.7 : 0.35) + Math.max(0, -rel / 100) * (feud ? 0.1 + 0.4 * heat : 0.3)
       + Math.min(0.2, (T.eco.gdp / Math.max(c.eco.gdp, 1)) * 0.1) + Math.min(0.2, (ratio - need) * 0.05)
       - c.ai.caution * 0.35 - (hasNap(s, c.id, t) ? 0.3 : 0) - (hasTrade(s, c.id, t) ? 0.12 : 0) - (c.eco.debt / c.eco.gdp > 2 ? 0.15 : 0);
     if (as.guarded) desire -= 0.3;
@@ -294,7 +295,7 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
       const why: string[] = [];
       if (planWarPull(s, c, t) > 0.1 && c.goal) why.push(`its aim: ${lowerFirst(c.goal.text)}`);
       if (opinionOf(s, c.id, t).v < -15) why.push(`${c.leader?.name ?? 'its leader'} has judged ${T.name}'s record and does not like it`);
-      if (claim > 0.3) why.push('old territorial claims');
+      if (claim > 0.3) why.push(claimStrength(c.id, t) > 0.3 ? 'old territorial claims' : 'the land it says is its own');
       if (rel < -40) why.push('deep hostility');
       if (ratio > 2.5) why.push(`it sees ${T.name} as weak (${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)} times stronger)`);
       if (c.ai.expansion > 0.6) why.push('an expansionist government');

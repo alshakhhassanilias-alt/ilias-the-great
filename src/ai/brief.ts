@@ -50,6 +50,7 @@ export function worldBrief(s: GameState, extra: CountryId[] = []): string {
     `Player's allies: ${alliesOf(s, c.id).slice(0, 32).map((x) => nm(s, x)).join(', ') || 'none'}. Member of: ${orgsOf(s, c.id).map((o) => o.name).join(', ') || 'nothing'}.`,
     `WARS: ${s.wars.map((w) => `${w.attackers.map((x) => nm(s, x)).join('+')} attacks ${w.defenders.map((x) => nm(s, x)).join('+')} (since ${dateLabel(w.start)}, attacker's score ${warScore(s, w, w.attackers[0]).toFixed(2)})`).join('; ') || 'none'}.`,
     `STAND-OFFS: ${(s.standoffs ?? []).map((k) => `${nm(s, k.a)} against ${nm(s, k.b)} over ${k.about} (${['', 'incident', 'demand refused', 'both mobilising'][k.stage]})`).join('; ') || 'none'}.`,
+    `RIVALRIES (heat 0-100): ${(s.feuds ?? []).filter((f) => f.heat > 0.45 && (ids.includes(f.a) || ids.includes(f.b))).sort((a, b) => b.heat - a.heat).slice(0, 14).map((f) => `${nm(s, f.a)} against ${nm(s, f.b)} over ${f.about} (${Math.round(f.heat * 100)})`).join('; ') || 'none'}.`,
     `COUNTRIES THAT MATTER NOW:\n${ids.map((i) => line(s, i)).join('\n')}`,
     pairs.length ? `STRONG FEELINGS BETWEEN THEM (−100..100): ${pairs.slice(0, 40).join('; ')}.` : '',
     `RECENT NEWS:\n${news.join('\n') || 'nothing yet'}`,

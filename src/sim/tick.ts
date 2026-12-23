@@ -1,3 +1,4 @@
+import { stepFeuds } from './feuds';
 import { stepNews } from './newsroom';
 import { stepOngoing } from './ongoing';
 import { stepGreat } from './great';
@@ -160,6 +161,7 @@ export function* tickSlices(s: GameState, geo: Geo): Generator<void> {
   yield* stepAIGen(s, geo);
   yield;
   mark('stepAgency');
+  stepFeuds(s, geo);
   stepAgency(s, geo);
   yield;
   mark('stepArcs');

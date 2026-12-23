@@ -593,6 +593,9 @@ export interface GameState {
   standoffs?: import('./standoff').Standoff[];
   /** countries outside a war that are being drawn into it (spread.ts) */
   brink?: import('./spread').Brink[];
+  /** rivalries now, and the ones that ended (feuds.ts) */
+  feuds?: import('./feuds').Feud[];
+  feudHist?: { tick: number; a: CountryId; b: CountryId; about: string; born: number }[];
   standoffHist?: import('./standoff').StandoffRec[];
   /** orders in your own words: what was said, what follows later, moves the leaders have planned (will.ts) */
   orders?: import('./will').OrderRec[];

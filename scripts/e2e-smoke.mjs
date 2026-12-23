@@ -491,6 +491,31 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('influence: a foreign country shows who holds sway there', (await pg.locator('.inf-acts .btn').count()) === 5);
   await pg.evaluate(() => window.__store.setMapMode('spheres')); await sleep(400);
   check('influence: the Spheres map mode is available', (await pg.evaluate(() => window.__store.mapMode)) === 'spheres');
+  // rivalries: on the home screen, on the rival's page, on the map and in the World drawer
+  const riv = await pg.evaluate(() => {
+    const st = window.__store, s = st.state, P = s.player;
+    st.setMapMode?.('political');
+    let f = s.feuds.find((x) => x.a === P || x.b === P);
+    if (!f) { const o = s.countries.find((c) => c.alive && c.id !== P && s.stats[`nb:${P}:${c.id}`] === 1 && !s.wars.length) ?? s.countries.find((c) => c.alive && c.id !== P); f = { id: 9001, a: o.id, b: P, cause: 'gas', about: 'the gas field near the border', born: s.tick - 5, heat: 0.5, crises: 1, wars: 0, past: [{ tick: s.tick - 5, text: 'Gas is found.' }] }; s.feuds = [...s.feuds, f]; }
+    s.wars = []; f.heat = 0.85; delete f.acted; s.countries[P].politics.pc = 90; s.countries[P].eco.cash = 1e12; s.inbox = []; s.offers = []; st.deskActs++;
+    st.select(P, null, false); st.setTab('overview'); st.notify();
+    return { id: f.id, x: f.a === P ? f.b : f.a, heat: f.heat };
+  });
+  await pg.waitForTimeout(400);
+  check('rivalries: a dangerous one is on the home screen', /quarrel with .+ is getting dangerous/.test(await pg.locator('.needs').innerText()));
+  await pg.evaluate((x) => { window.__store.select(x, null, true); window.__store.setTab('diplomacy'); }, riv.x);
+  await pg.waitForTimeout(400);
+  check('rivalries: the rival\'s page says what it is about', (await pg.locator('.fd-card .btn').count()) === 2 && (await pg.locator('.fd-card p').first().innerText()).length > 20);
+  check('rivalries: the map draws them for the country you look at', await pg.evaluate(() => window.__map.showRivalries === true));
+  await pg.locator('.fd-card .btn').first().click();
+  await pg.waitForTimeout(300);
+  const rv = await pg.evaluate((id) => { const s = window.__store.state, f = s.feuds.find((x) => x.id === id); return { acted: !f || f.acted === s.tick, pc: s.countries[s.player].politics.pc }; }, riv.id);
+  check('rivalries: talks cost capital and cannot be repeated at once', rv.acted && rv.pc <= 82 && (await pg.locator('.fd-card .btn').count()) === 0, JSON.stringify(rv));
+  await pg.evaluate(() => window.__store.openDrawer('world', 'wars'));
+  await pg.waitForTimeout(300);
+  await pg.locator('.fd-list .fd-head').nth(1).click();
+  check('rivalries: the World drawer lists them, and you can meddle in those of others', (await pg.locator('.fd-list .fd-row').count()) >= 5 && (await pg.locator('.fd-more .btn').count()) >= 1);
+  await pg.evaluate(() => window.__store.closeDrawer?.() ?? window.__store.openDrawer('none'));
   await pg.evaluate(() => window.__store.setMapMode('political'));
   await pg.close();
 }

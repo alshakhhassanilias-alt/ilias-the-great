@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 360, a few minutes) | `npx vitest run` |
+| Unit tests (about 367, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -192,6 +192,16 @@ the buttons; foreign acts are checked for plausibility, and `applyFx` bounds fre
 state, is called only from a player's click, and is absent on most pages, so every feature needs its built-in fallback.
 What the AI returns is untrusted text. A game that used it is still deterministic from the resulting state on.
 A front fought over for more than five weeks with 20%+ progress wears its defence down (`front.worn`, `war.ts`).
+
+### Rivalries (`feuds.ts`)
+`s.feuds` holds one rivalry per pair: `a` wants something, `b` holds it, with a cause, `heat` (0..1) and a history.
+`initFeuds` makes the old ones (`src/data/oldfeuds.ts` for what they are about; `asleep` decides per game which are cold),
+`seeds` finds new ones on the map (`src/data/rivers.ts`), `wounds` those that follow from lost land and grudges. `levelOf`
+is where the heat drifts to. Ask `claimNow(s, a, b)` whether a country presses a claim *now*; `claimStrength` (`war.ts`)
+is only the fixed table of old claims. Stand-offs (`standoff.ts`) are picked by `tension`, which counts the heat, and
+report back through `afterStandoff`. `s.feuds` is replaced, never changed in place, when a rivalry begins or ends
+(`feudBetween` keeps an index). The player: decision `feud_born` (`events17.ts`), `actFeud`, `ui/Feuds.tsx`,
+`PlanLayer.rivalries`. A new cause needs `demandOf`, `feudWhy` and `SPARKS`.
 
 ### Domestic politics and legacy
 Factions, laws and political capital are in `domestic.ts`; bills are fought seat by seat in `bill.ts`; coalitions are in

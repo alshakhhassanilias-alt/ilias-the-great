@@ -30,6 +30,8 @@ import { alliesOf, areAtWar, baseRelation, relationBreakdown, getRelation, getTr
 import { grudgesOf } from '../../sim/leaders';
 import { assessAttack } from '../../sim/ai';
 import { whoComes } from '../../sim/spread';
+import { FeudSection } from '../Feuds';
+import { claimNow } from '../../sim/feuds';
 
 /** attack-vs-defence ratio in words a player reads at a glance */
 /** Before the first shot: the countries that would probably come, by name (spread.ts). */
@@ -40,7 +42,6 @@ function WhoComes({ id }: { id: number }) {
   return <ul className="who-comes">{line('Sworn to defend them:', f.sworn, 'bad')}{line('Would send weapons, perhaps soldiers:', f.powers, 'bad')}{line('Could attack you while you are busy:', f.against, 'bad')}{line('Could join you:', f.beside, 'good')}</ul>;
 }
 const oddsText = (r: number) => r >= 1.15 ? `Your attack is about ${r >= 10 ? Math.round(r) : r.toFixed(1)} times their defence` : r > 0.87 ? 'Your attack and their defence are about even' : `Their defence is about ${1 / r >= 10 ? Math.round(1 / r) : (1 / r).toFixed(1)} times your attack`;
-import { claimStrength } from '../../sim/war';
 
 const KINDS: Proposal[] = ['trade', 'nap', 'alliance', 'coop'];
 
@@ -64,12 +65,13 @@ export function DiplomacyTab({ id }: { id: number }) {
   const theirSanction = sanctionLevel(s, id, s.player);
   const as = assessAttack(s, geo, me, c);
   const wars = warsOf(s, id);
-  const claim = claimStrength(id, s.player);
+  const claim = claimNow(s, id, s.player);
   const allies = alliesOf(s, id);
 
   return (
     <>
       {!atWar && <LeaderCard id={id} />}
+      {isDesk() && <FeudSection id={id} />}
       <Section title="Relations" hint={rl.text}>
         <div className="card">
           <div className="row" style={{ border: 'none' }}><div className="grow"><b className="num" style={{ fontSize: 22 }}>{rel >= 0 ? '+' : ''}{rel.toFixed(0)}</b></div><span className={`pill ${rl.cls}`}>{rl.text}</span></div>

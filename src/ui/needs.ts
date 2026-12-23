@@ -27,7 +27,7 @@ export function needsOf(s: GameState, desk: DeskItem[], open: Openers): { now: D
   const now: { it: DeskItem; rank: number }[] = [], later: DeskItem[] = [], small: DeskItem[] = [];
   for (const x of s.inbox) {
     const left = Math.max(0, x.expires - s.tick);
-    now.push({ rank: (x.urgent ? 0 : left <= 4 ? 1 : 4) + Math.min(0.9, left / 100), it: { key: `in:${x.uid}`, tone: x.urgent || left <= 4 ? 'urgent' : 'decision', icon: x.id.startsWith('story') ? 'book' : 'speech', title: eventById(x.id).title, sub: weeks(left), act: { label: 'Decide', open: () => open.decision(x.uid) } } });
+    now.push({ rank: (x.urgent ? 0 : left <= 4 ? 1 : 4) + Math.min(0.9, left / 100), it: { key: `in:${x.uid}`, tone: x.urgent || left <= 4 ? 'urgent' : 'decision', icon: x.id.startsWith('story') ? 'book' : 'speech', title: x.id === 'feud_born' && s.countries[x.data.with] ? `A quarrel with ${inText(s, x.data.with)} begins` : eventById(x.id).title, sub: weeks(left), act: { label: 'Decide', open: () => open.decision(x.uid) } } });
   }
   for (const t of threatsTo(s)) now.push({ rank: 0.9 + t.weeks / 100, it: { key: `threat:${t.by}:${t.prov}`, tone: 'urgent', icon: 'sword', title: `${upperFirst(inText(s, t.by))} will attack ${open.place(t.prov)}`, sub: `${t.weeks === 1 ? 'Next week' : `In about ${t.weeks} weeks`}. Draw a line there and it will hold better.`, act: { label: 'Draw a line', open: () => open.threat(t.prov) } } });
   for (const o of s.offers) {

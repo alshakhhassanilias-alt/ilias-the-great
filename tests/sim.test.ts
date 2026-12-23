@@ -4946,3 +4946,93 @@ describe('round 57: wars that spread', () => {
     expect(w.startProvs[N['Turkey']]).toBe(g.countries[N['Turkey']].provinces.length);
   });
 });
+
+import { FEUD_PC, FEUD_WAIT, actFeud, beginFeud, claimNow, endFeud, feudBetween, feudOdds, feudWhy } from '../src/sim/feuds';
+import { RIVERS } from '../src/data/rivers';
+import { OLD_FEUDS } from '../src/data/oldfeuds';
+import { giveWay, refuse as refuse58, settle } from '../src/sim/standoff';
+import { NAME_TO_ID as N58, pairKey } from '../src/sim/relations';
+describe('round 58: rivalries', () => {
+  const N = N58;
+  const game = (who: string, seed = 7) => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed }, N[who]);
+  const weeks = (g: GameState, n: number) => { for (let i = 0; i < n; i++) { tick(g, geo); g.inbox = []; g.offers = []; } };
+  it('every game starts with the old enmities, each with a cause, and no two games have the same ones hot', () => {
+    const a = game('New Zealand', 1), b = game('New Zealand', 2), hot = (g: GameState) => g.feuds!.filter((f) => f.heat > 0.3).map((f) => `${f.a}-${f.b}`);
+    expect(a.feuds!.length).toBeGreaterThan(45);
+    for (const f of a.feuds!) { expect(f.about).not.toBe('old wounds'); expect(feudWhy(a, f).length).toBeGreaterThan(20); }
+    expect(hot(a).length).toBeGreaterThan(5);
+    expect(hot(a)).not.toEqual(hot(b));
+    expect(JSON.stringify(game('New Zealand', 1).feuds)).toBe(JSON.stringify(a.feuds)); // same seed, same world
+    for (const [river, up, down] of RIVERS) for (const n of [up, down]) expect(N[n], `${river}: ${n}`).toBeDefined();
+    for (const [x, y] of OLD_FEUDS) for (const n of [x, y]) expect(N[n], n).toBeDefined();
+  });
+  it('new ones are born from the map, some die, and a save keeps them', () => {
+    const g = game('New Zealand', 5);
+    weeks(g, 156);
+    const young = g.feuds!.filter((f) => f.born >= 0);
+    expect(young.length + (g.feudHist ?? []).filter((x) => x.born >= 0).length).toBeGreaterThan(3);
+    expect(new Set(young.map((f) => f.cause)).size).toBeGreaterThan(1);
+    expect(new Set(g.feuds!.map((f) => pairKey(f.a, f.b))).size).toBe(g.feuds!.length); // one per pair
+    for (const f of g.feuds!) { expect(f.heat).toBeGreaterThanOrEqual(0); expect(f.heat).toBeLessThanOrEqual(1); expect(f.past.length).toBeLessThanOrEqual(8); expect(Object.values(f).includes(undefined)).toBe(false); }
+    expect(deserialize(serialize(g), geo.provinces.length).feuds!.length).toBe(g.feuds!.length);
+  });
+  it('a claim is worth what the rivalry is worth: loud when hot, quiet once they have made up', () => {
+    const g = game('New Zealand'), v = N['Venezuela'], u = N['Guyana'], f = feudBetween(g, v, u)!;
+    f.heat = 0.9; const loud = claimNow(g, v, u);
+    f.heat = 0.1; const quiet = claimNow(g, v, u), rel = getRelation(g, v, u);
+    expect(loud).toBeGreaterThan(0.5); expect(quiet).toBeLessThan(0.3);
+    endFeud(g, f, 'test');
+    expect(feudBetween(g, v, u)).toBeUndefined();
+    expect(getRelation(g, v, u)).toBeGreaterThan(rel + 20);
+    const n = beginFeud(g, { a: N['Kenya'], b: N['Uganda'], cause: 'gas', about: 'the gas field', heat: 0.6, text: 'Gas.' }, true);
+    expect(claimNow(g, n.a, n.b)).toBeGreaterThan(0.3); // a new rivalry over land is a new claim
+    expect(claimNow(g, n.b, n.a)).toBe(0);
+  });
+  it('a stand-off is about the rivalry and leaves its mark on it', () => {
+    const g = game('New Zealand'), f = beginFeud(g, { a: N['Iraq'], b: N['Turkey'], cause: 'dam', about: 'the water of the Tigris', heat: 0.5, text: 'A dam.' }, true);
+    const k = startStandoff(g, geo, f.a, f.b, { kind: 'feud', about: f.about })!;
+    refuse58(g, k);
+    expect(g.log[g.log.length - 1].text).toMatch(/open the gates and let the Tigris run/);
+    giveWay(g, k, f.a);
+    expect(f.crises).toBe(1); expect(f.heat).toBeGreaterThan(0.5);
+    expect(f.past[f.past.length - 1].text).toMatch(/^Iraq backed down/);
+    const j = startStandoff(g, geo, f.a, f.b, { kind: 'feud', about: f.about })!, h = f.heat;
+    settle(g, j, -1);
+    expect(f.heat).toBeLessThan(h);
+  });
+  it('lost land is not forgotten, and is forgiven when it comes back', () => {
+    const g = game('New Zealand'), p = g.countries[N['Peru']].provinces.find((q) => q !== g.countries[N['Peru']].capital)!;
+    weeks(g, 13);
+    transferProvince(g, geo, p, N['Brazil']);
+    weeks(g, 9);
+    const f = feudBetween(g, N['Peru'], N['Brazil'])!;
+    expect(f.cause).toBe('land'); expect(f.a).toBe(N['Peru']);
+    transferProvince(g, geo, p, N['Peru']);
+    weeks(g, 5);
+    expect(feudBetween(g, N['Peru'], N['Brazil'])).toBeUndefined();
+  });
+  it('the player can settle or press their own, and calm or stir up those of others; not again at once', () => {
+    const g = game('Egypt'), P = g.countries[g.player], f = feudBetween(g, g.player, N['Ethiopia'])!, o = feudBetween(g, N['Russia'], N['Ukraine'])!;
+    P.politics!.pc = 100; P.eco.cash = 1e12; P.eco.gdp = Math.max(P.eco.gdp, 1e11);
+    f.heat = 0.5;
+    expect(actFeud(g, f.id, 'mediate').ok).toBe(false); // your own quarrel
+    expect(actFeud(g, o.id, 'press').ok).toBe(false); // not yours
+    expect(actFeud(g, f.id, 'press').ok).toBe(true);
+    expect(f.heat).toBeCloseTo(0.68, 5); expect(g.stats[`cb:${g.player}>${N['Ethiopia']}`]).toBe(1); expect(P.politics!.pc).toBe(100 - FEUD_PC);
+    expect(actFeud(g, f.id, 'settle').ok).toBe(false); // half a year between two moves
+    g.tick += FEUD_WAIT; f.heat = 0.2;
+    const odds = feudOdds(g, f, 'settle'); expect(odds).toBeGreaterThan(0.3);
+    for (let i = 0; i < 12 && g.feuds!.includes(f); i++) { P.politics!.pc = 100; g.tick += FEUD_WAIT; actFeud(g, f.id, 'settle'); }
+    expect(g.feuds!.includes(f)).toBe(false);
+    const h = o.heat; expect(actFeud(g, o.id, 'stoke').ok).toBe(true); expect(o.heat).toBeGreaterThan(h);
+  });
+  it('the day a rivalry of your own begins you are asked, and every answer works', () => {
+    for (const i of [0, 1, 2]) {
+      const g = game('Egypt'), c = g.countries[g.player], e = eventById('feud_born');
+      const f = beginFeud(g, { a: N['Libya'], b: g.player, cause: 'gas', about: 'the gas field near Siwa', prov: c.capital, heat: 0.4, text: 'Gas.' });
+      expect(e.text(g, c, { f: f.id, with: N['Libya'] })).toMatch(/gas/);
+      expect(e.options[i].apply(g, c, { f: f.id, with: N['Libya'] }, geo).length).toBeGreaterThan(10);
+      expect(e.options[i].apply(g, c, { f: 9999, with: N['Libya'] }, geo)).toMatch(/over before/);
+    }
+  });
+});

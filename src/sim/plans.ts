@@ -12,7 +12,7 @@ import type { Geo } from './geo';
 import { clamp, lowerFirst } from './util';
 import { nextRand } from './rng';
 import { logEvent } from './log';
-import { claimStrength } from './war';
+import { claimNow } from './feuds';
 import { addRelation, alliesOf, getRelation, hasAlliance, isAtWar, orgsOf, sanctionLevel } from './relations';
 import { applyTreaty, evaluateProposal, imposeSanction, liftSanction, neighborsOf } from './diplomacy';
 import { strength } from './military';
@@ -92,7 +92,7 @@ export function choosePlan(s: GameState, geo: Geo, c: Country, fresh = false): N
   const lost = lostLand(s, c);
   if (lost) add('revanche', lost[0], `Win back ${lost[1]} lost region${lost[1] > 1 ? 's' : ''} from ${name(s, lost[0])}`, (a.expansion * 1.5 + m.shame * 0.6 + a.prestige * 0.4) * (0.4 + 0.6 * odds(s, geo, c, lost[0])));
   let claim = -1, cv = 0.3;
-  for (const o of s.countries) if (o.alive && o.id !== c.id) { const v = claimStrength(c.id, o.id); if (v > cv) { cv = v; claim = o.id; } }
+  for (const o of s.countries) if (o.alive && o.id !== c.id) { const v = claimNow(s, c.id, o.id); if (v > cv) { cv = v; claim = o.id; } }
   if (claim >= 0 && c.ai.expansion > 0.15) add('claims', claim, `Press its claims on ${name(s, claim)}`, (a.expansion * 1.3 + a.prestige * 0.3) * (0.25 + 0.75 * odds(s, geo, c, claim)));
   const th = mainThreat(s, geo, c);
   // a leader elected to stand up to someone starts by doing exactly that
@@ -160,7 +160,7 @@ function measure(s: GameState, geo: Geo, c: Country, g: NatGoal): number {
     case 'recover': return clamp(Math.min((1.6 - c.eco.debt / c.eco.gdp) / 0.4 + 0.5, (c.eco.stability - 30) / 20 + 0.5), 0, 1);
     case 'sanctions': return clamp(1 - c.eco.sanctionShare / 0.15, 0, 1);
     case 'revanche': { const l = lostLand(s, c); return !l || l[0] !== g.target ? 1 : clamp(odds(s, geo, c, g.target) * 0.6, 0, 0.9); }
-    case 'claims': return claimStrength(c.id, g.target) < 0.3 ? 1 : clamp(odds(s, geo, c, g.target) * 0.6, 0, 0.9);
+    case 'claims': return claimNow(s, c.id, g.target) < 0.22 ? 1 : clamp(odds(s, geo, c, g.target) * 0.6, 0, 0.9);
     case 'security': {
       const T = s.countries[g.target]; if (!T?.alive) return 1;
       const mine = strength(c) + 0.6 * alliesOf(s, c.id).filter((x) => !hasAlliance(s, x, g.target)).reduce((t, x) => t + strength(s.countries[x]), 0);

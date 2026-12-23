@@ -3,6 +3,8 @@ import type { MapGeometry } from './geometry';
 import type { GameState, ProvId } from '../sim/types';
 import { threatsTo } from '../sim/offensives';
 import { warFor } from '../sim/warplan';
+import { feudsOf } from '../sim/feuds';
+import { areAtWar } from '../sim/relations';
 
 export interface PlanView {
   arrows: { id: number; path: ProvId[] }[];
@@ -142,6 +144,33 @@ export class PlanLayer {
       ctx.fillStyle = 'rgba(58,10,5,0.95)'; ctx.strokeStyle = '#ff9a86'; ctx.lineWidth = 1 / k;
       ctx.beginPath(); ctx.roundRect(x - wd, y - 11 / k, wd * 2, 22 / k, 5 / k); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe1d9'; ctx.fillText(text, x, y);
+    }
+  }
+
+  /** The country you are looking at, and whom it is at odds with: a red thread to each, with what it is about. */
+  rivalries(ctx: CanvasRenderingContext2D, state: GameState, id: number, k: number, font: string) {
+    const geo = this.geom.geo, C = state.countries[id];
+    if (!C?.alive) return;
+    const S = geo.provinces[C.capital].seed, put: [number, number][] = [];
+    for (const f of feudsOf(state, id).slice(0, 3)) {
+      const x = f.a === id ? f.b : f.a;
+      if (f.heat < 0.4 || areAtWar(state, id, x)) continue;
+      const T = geo.provinces[state.countries[x].capital].seed, pts = smooth([[S[0], S[1]], [T[0], T[1]]]), line = new Path2D();
+      pts.forEach(([a, b], i) => (i ? line.lineTo(a, b) : line.moveTo(a, b)));
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(30,6,3,0.7)'; ctx.lineWidth = 4.4 / k; ctx.stroke(line);
+      ctx.strokeStyle = `rgba(255,${Math.round(150 - 90 * f.heat)},${Math.round(120 - 80 * f.heat)},0.95)`; ctx.lineWidth = 2.2 / k; ctx.setLineDash([7 / k, 6 / k]); ctx.stroke(line); ctx.setLineDash([]);
+      for (const E of [S, T]) { ctx.beginPath(); ctx.arc(E[0], E[1], 4 / k, 0, 6.283); ctx.fillStyle = '#ffb09f'; ctx.fill(); ctx.strokeStyle = '#2e0804'; ctx.lineWidth = 1.4 / k; ctx.stroke(); }
+      if (Math.hypot(T[0] - S[0], T[1] - S[1]) * k < 46) continue; // too close together for words
+      const m = pts[Math.round(pts.length * 0.62)], text = f.about.replace(/^the /, '');
+      let y = m[1];
+      while (put.some((q) => Math.abs(q[0] - m[0]) < 150 / k && Math.abs(q[1] - y) < 23 / k)) y += 24 / k;
+      put.push([m[0], y]);
+      ctx.font = `600 ${12 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const wd = ctx.measureText(text).width / 2 + 7 / k;
+      ctx.fillStyle = 'rgba(40,10,6,0.92)'; ctx.strokeStyle = 'rgba(255,154,134,0.8)'; ctx.lineWidth = 1 / k;
+      ctx.beginPath(); ctx.roundRect(m[0] - wd, y - 10 / k, wd * 2, 20 / k, 5 / k); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe1d9'; ctx.fillText(text, m[0], y);
     }
   }
 

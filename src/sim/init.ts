@@ -5,6 +5,7 @@
  * baseline rate. Values derived here (capital stock, tech, infrastructure, tax-rate split ...) are
  * game-generated estimates, not real statistics.
  */
+import { initFeuds } from './feuds';
 import { seedOngoingWars } from './ongoing';
 import { ensurePlan } from './plan';
 import { ensureRivals } from './rivals';
@@ -313,6 +314,7 @@ export function createGame(geo: Geo, settings: Settings, player: number): GameSt
     rank: ranked.findIndex((c) => c.id === player) + 1, gdp: P.eco.gdp, tech: P.eco.tech, debt: P.eco.debt / P.eco.gdp,
   };
   logEvent(state, `Game begins January ${START_YEAR}. You lead ${P.name}.`, 'info', [player]);
+  initFeuds(state);
   initLeaders(state, geo);
   applyWorldStart(state);
   ensureCabinet(state);

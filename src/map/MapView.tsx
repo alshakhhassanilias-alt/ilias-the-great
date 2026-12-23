@@ -10,6 +10,7 @@ import { sfx } from '../audio';
 import { readStroke } from '../sim/warplan';
 import { attackCandidates } from '../sim/war';
 import { PlanButton } from '../ui/WarPlan';
+import { isDesk } from '../ui/desk';
 
 let geomSingleton: MapGeometry | null = null;
 const getGeom = () => (geomSingleton ??= new MapGeometry(store.geo));
@@ -99,6 +100,7 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
     r.mode = store.mapMode;
     r.plain = store.preview;
     r.selected = store.selected;
+    r.showRivalries = isDesk();
     r.selectedProv = store.selectedProv;
     r.running = store.speed > 0 && !store.preview;
     r.selectedArmy = store.selectedArmy;

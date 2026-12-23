@@ -23,7 +23,8 @@ import { ensureIndustry } from '../../sim/industry';
 import { focusById } from '../../sim/focus';
 import { playerWars } from '../../sim/warmode';
 import { SWAY_PC, actSway, brinksOf, swayCost, swayWait, weeksLeft, whyText } from '../../sim/spread';
-import { warSideOf } from '../../sim/relations';
+import { areAtWar, warSideOf } from '../../sim/relations';
+import { FEUD_PC, actFeud, feudCost, feudOdds, feudWait, feudsOf } from '../../sim/feuds';
 import { inText, upperFirst } from '../../sim/log';
 import { SCHEMES, actAnswerScheme } from '../../sim/rivals';
 import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
@@ -58,6 +59,13 @@ export function deskItems(s: GameState, c: Country, geo: Geo, opts: { missionSho
     const able = (c.politics?.pc ?? 99) >= SWAY_PC;
     out.push({ key: `brink:${w.id}:${b.c}`, tone: us ? 'chance' : 'urgent', icon: us ? 'handshake' : 'sword', title: `${upperFirst(inText(s, b.c))} could join ${us ? 'you' : 'your enemies'}${b.go !== undefined ? ` in ${n} week${n === 1 ? '' : 's'}` : ''}`, sub: whyText(s, b),
       act: able ? { label: us ? 'Bring them in' : 'Keep them out', price: `${fmtMoney(swayCost(s, b.c))} · ${SWAY_PC} capital`, run: (g) => actSway(g, w.id, b.c) } : { label: 'See the war', tab: 'military' } });
+  }
+  // your own rivalry, when it is close to a war (feuds.ts)
+  for (const f of feudsOf(s, s.player).slice(0, 1)) {
+    const x = f.a === s.player ? f.b : f.a;
+    if (f.heat < 0.6 || feudWait(s, f) || areAtWar(s, f.a, f.b) || (c.politics?.pc ?? 99) < FEUD_PC) continue;
+    out.push({ key: `feud:${f.id}`, tone: f.heat >= 0.8 ? 'urgent' : 'chance', icon: 'handshake', title: `The quarrel with ${inText(s, x)} is getting dangerous`, sub: `It is over ${f.about}. Talks have a ${Math.round(feudOdds(s, f, 'settle') * 100)}% chance to cool it down.`,
+      act: { label: 'Hold talks', price: `${fmtMoney(feudCost(s, f, 'settle'))} · ${FEUD_PC} capital`, run: (g) => actFeud(g, f.id, 'settle') } });
   }
   // the nemesis's latest scheme (rivals.ts)
   const sch = s.rivals?.scheme;

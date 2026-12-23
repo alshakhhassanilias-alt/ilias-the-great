@@ -242,7 +242,8 @@ for (const id of ['oil_spike', 'investment', 'rates', 'tax_demand', 'deposit', '
 for (const id of ['trade_offer', 'ally_aid', 'summit', 'ally_attacked', 'ultimatum', 'peace_conference', 'sanction_pressure', 'summit_invite', 'coup_in_ally', 'proxy_support', 'humanitarian', 'assembly', 'rival_courts_ally', 'rival_summit', 'neighbor_collapse', 'neighbor_hunger', 'hostage_crisis', 'rival_prestige']) PRESENTER[id] = 'foreign';
 for (const id of ['border_incident', 'arms_deal', 'arms_race', 'nuclear_scare', 'rival_buildup', 'airspace_incident', 'naval_standoff', 'generals_hawks', 'mutiny', 'mercenaries', 'allied_exercise', 'cyberattack', 'cyber_blackout', 'rival_sabotage', 'defector', 'incident']) PRESENTER[id] = 'defence';
 for (const id of ['arc_bank_1', 'arc_bank_2a', 'arc_bank_2b']) PRESENTER[id] = 'finance';
-for (const id of ['arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
+for (const id of ['feud_born', 'standoff_demand', 'standoff_side']) PRESENTER[id] = 'foreign';
+for (const id of ['standoff_brink', 'arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
 export function presenterOf(s: GameState, eventId: string, data?: Record<string, number>): Minister | undefined {
   // out of power there is no cabinet: your own campaign's decisions come to you directly
   if (eventId.startsWith('sit_o_') || eventId.startsWith('opp_') || (s.legacy && s.settings.mode === 'legacy' && s.legacy.status !== 'office')) return undefined;
@@ -268,7 +269,7 @@ export function adviceOf(m: Minister, options: { label: string; hint: string }[]
     const tough = /(refuse|reject|force|crack|army|troops|war|retaliat|strike back|stand firm|expel|arrest|deploy|military|defy|seize)/.test(t) ? 1 : 0;
     const bold = /(invest|reform|build|launch|new|modern|research|open)/.test(t) ? 1 : 0;
     let v = 0;
-    if (view === 'prudent') v = -cost * 3 + stabv * 0.5 + repv * 0.3 - tough * 0.5;
+    if (view === 'prudent') v = -cost * 3 + stabv * 0.5 + repv * 0.3 - tough * 0.5 - (/heats up|end in war/.test(t) ? 2 : 0);
     if (view === 'popular') v = stabv * 1.2 + repv * 0.4 - cost * 0.5;
     if (view === 'tough') v = tough * 3 + stabv * 0.2 - repv * 0.1;
     if (view === 'bold') v = bold * 2 + repv * 0.4 + stabv * 0.3 - cost * 0.3;

@@ -67,6 +67,21 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 58: new wars and rivalries
+
+* **Rivalries have a cause, a temperature and a history** (`feuds.ts`). The world starts with 55 old ones (Kashmir, the
+  Nile dam, Essequibo). In every game about half of them are asleep, so the same wars do not break out each time.
+* **New ones are born from the map and from what happened in this game**: a dam upstream (on the real river), a gas field
+  under a border, fishing grounds, port fees for a landlocked country, a crackdown next door, refugees, lost land, a
+  broken alliance, a humiliation.
+* **They grow or die.** Every stand-off leaves a mark, hawks and sanctions heat a rivalry up, trade and treaties cool it
+  down. A cold one can end in a treaty of friendship. A hot one over land becomes a claim, and a cause for war.
+* **You get your own**, every two or three years, usually with somebody who can hurt you. Settle it, stand firm, or wait.
+  A hot one comes to a head: demands, mobilisation, sometimes an attack. You can also calm down the rivalries of others,
+  or stir them up in secret.
+* **On the desktop** a country's page shows whom it is at odds with and why, the map draws a red thread to each rival,
+  and *World → Wars* lists the rivalries that could become a war.
+
 ## Round 57: wars that spread
 
 * **Outsiders are drawn in, each for a reason you can see coming** (`spread.ts`): an old rival uses the moment and opens a

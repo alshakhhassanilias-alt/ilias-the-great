@@ -20,6 +20,7 @@ import { dateLabel } from '../sim/tick';
 import { areAtWar, warBetween } from '../sim/relations';
 import { brinksOf, weeksLeft, whyText } from '../sim/spread';
 import { isDesk } from './desk';
+import { FeudList } from './Feuds';
 import type { Difficulty, VictoryMode } from '../sim/types';
 import { computeBlocs, RES_LABEL, tensionIndex } from '../sim/politics';
 import { HelpModal } from './Help';
@@ -194,6 +195,7 @@ function WorldDrawer({ onClose }: { onClose: () => void }) {
             </div>
           ))
       )}
+      {tab === 'wars' && isDesk() && <FeudList />}
       {tab === 'history' && <HistoryTab onClose={onClose} />}
       {tab === 'news' && <NewsTab onClose={onClose} />}
     </Modal>

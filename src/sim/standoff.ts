@@ -22,13 +22,14 @@ import { assessAttack } from './ai';
 import { addArms } from './agency';
 import { recruit } from './actions';
 import { neighborsOf } from './diplomacy';
-import { canDeclareWar, claimStrength, declareWar, isCoastalCountry } from './war';
+import { canDeclareWar, declareWar, isCoastalCountry } from './war';
 import { addRelation, alliesOf, areAtWar, getRelation, hasAlliance, isAtWar, orgsOf, sanctionLevel } from './relations';
 import { pushInbox } from './events';
 import { placeName } from './places';
+import { afterStandoff, claimNow, demandOf, feudBetween, feudHeat, feudsOf } from './feuds';
 import type { Country, CountryId, GameState } from './types';
 
-export type StandoffKind = 'border' | 'claim' | 'ship' | 'arms' | 'sanctions' | 'spies' | 'words';
+export type StandoffKind = 'border' | 'claim' | 'ship' | 'arms' | 'sanctions' | 'spies' | 'words' | 'feud';
 export type StandoffEnd = 'war' | 'deal' | 'gave_way' | 'backed_down';
 export interface Standoff {
   id: number; a: CountryId; b: CountryId; kind: StandoffKind;
@@ -56,6 +57,8 @@ const say = (s: GameState, k: Standoff, salt: string, xs: string[]) => xs[Math.f
 /** What the offended side asks for. */
 function wants(s: GameState, k: Standoff): string {
   const B = nm(s, k.b), place = k.about.replace(/^the (claim to|shooting near) /, '');
+  const f = k.kind === 'feud' ? feudBetween(s, k.a, k.b) : undefined;
+  if (f) return demandOf(s, f, k.a);
   if (k.kind === 'border' && /^the shooting/.test(k.about)) return `that ${B} hand over the officers who gave the order to fire`;
   if (k.kind === 'claim' && /^the claim/.test(k.about)) return `a vote in ${place} on which country it belongs to`;
   if (k.kind === 'ship' && /seized/.test(k.about)) return 'the ship and its crew back, and damages';
@@ -72,9 +75,10 @@ const lastKey = (a: number, b: number) => `so:${Math.min(a, b)}-${Math.max(a, b)
 export function tension(s: GameState, geo: Geo, c: Country, t: CountryId): number {
   const T = s.countries[t], rel = getRelation(s, c.id, t);
   if (rel > 15 || hasAlliance(s, c.id, t) || areAtWar(s, c.id, t)) return 0;
-  const claim = Math.max(claimStrength(c.id, t), 0.6 * claimStrength(t, c.id));
+  const claim = Math.max(claimNow(s, c.id, t), 0.6 * claimNow(s, t, c.id)), f = feudBetween(s, c.id, t);
   void geo;
-  return Math.max(0, -rel / 110) + 0.45 * claim + planWarPull(s, c, t) + Math.min(0.3, grudgeScore(s, c.id, t) / 150)
+  // a rivalry counts for its heat; bad relations without one are mostly talk
+  return Math.max(0, -rel / 110) * (f ? 0.1 + 0.5 * f.heat : 0.6) + (f ? 0.75 * f.heat : 0) + 0.3 * claim + planWarPull(s, c, t) + Math.min(0.3, grudgeScore(s, c.id, t) / 150)
     + Math.max(0, -opinionOf(s, c.id, t).v) / 140 + 0.35 * c.ai.aggression * s.settings.aggression - 0.3 * c.ai.caution
     + (sanctionLevel(s, t, c.id) ? 0.15 : 0) + 0.25 * agendaOf(s, c).prestige + clamp((strength(c) / Math.max(1, strength(T)) - 1) * 0.05, -0.15, 0.1);
 }
@@ -85,12 +89,14 @@ export function startStandoff(s: GameState, geo: Geo, a: CountryId, b: CountryId
   const border = B.provinces.filter((p) => geo.adj[p].some((q) => s.owner[q] === a));
   const kinds: StandoffKind[] = [];
   if (border.length) kinds.push('border', 'border');
-  if (claimStrength(a, b) > 0.3) kinds.push('claim', 'claim');
+  if (claimNow(s, a, b) > 0.3) kinds.push('claim', 'claim');
   if (isCoastalCountry(s, geo, A) && isCoastalCountry(s, geo, B)) kinds.push('ship');
   if (sanctionLevel(s, b, a)) kinds.push('sanctions', 'sanctions');
   if (isMajor(s, a) || isMajor(s, b)) kinds.push('spies', 'arms');
   if (!kinds.length) kinds.push('words');
-  const kind = o.kind ?? kinds[Math.floor(nextRand(s) * kinds.length)];
+  // most crises between rivals are about what they are rivals over
+  const f = feudBetween(s, a, b), own1 = !o.kind && !o.about && f && f.cause !== 'old' && nextRand(s) < 0.7;
+  const kind = own1 ? 'feud' : o.kind ?? kinds[Math.floor(nextRand(s) * kinds.length)];
   const p = border.length ? border[Math.floor(nextRand(s) * border.length)] : B.capital;
   const where = placeName(p), n = 2 + Math.floor(nextRand(s) * 9);
   const An = nm(s, a), Bn = nm(s, b), AN = upperFirst(An), BN = upperFirst(Bn);
@@ -101,6 +107,7 @@ export function startStandoff(s: GameState, geo: Geo, a: CountryId, b: CountryId
     arms: [`${own(Bn)} new missiles`, `${AN} publishes satellite pictures of new missiles in ${Bn} and calls them a direct threat.`],
     sanctions: ['the sanctions', `${AN} calls ${own(Bn)} sanctions an act of hostility and gives it weeks to end them.`],
     spies: ['the arrested agents', `${BN} arrests ${n} people from ${An} as spies and shows them on television.`],
+    feud: [f?.about ?? 'old wounds', `${upperFirst(lead(s, a))} says the time for talking about ${f?.about ?? 'old wounds'} is over, and gives ${Bn} one last chance.`],
     words: ['the insult', `${upperFirst(lead(s, a))} recalls the ambassador to ${Bn} after a public insult.`],
   };
   const id = (s.stats.soSeq = (s.stats.soSeq ?? 0) + 1);
@@ -117,6 +124,7 @@ function close(s: GameState, k: Standoff, end: StandoffEnd) {
   s.standoffs = (s.standoffs ?? []).filter((x) => x !== k);
   (s.standoffHist ??= []).push({ tick: s.tick, a: k.a, b: k.b, about: k.about, end });
   if (s.standoffHist.length > 40) s.standoffHist.shift();
+  afterStandoff(s, k.a, k.b, k.about, end);
   s.stats[`so_${end}`] = (s.stats[`so_${end}`] ?? 0) + 1;
   s.inbox = s.inbox.filter((x) => !x.id.startsWith('standoff_') || x.data.k !== k.id);
 }
@@ -198,7 +206,7 @@ function decide(s: GameState, geo: Geo, k: Standoff) {
   const as = assessAttack(s, geo, A, B);
   const bothNuclear = A.mil.nuclear && B.mil.nuclear;
   const need = 1.35 - 0.4 * Math.min(1, A.ai.aggression);
-  const desire = planWarPull(s, A, k.b) * 1.5 + A.ai.aggression * 0.55 * s.settings.aggression + claimStrength(k.a, k.b) * 0.4 + A.ai.expansion * 0.2 + k.heat * 0.5 + Math.min(0.2, (as.ratio - need) * 0.06)
+  const desire = planWarPull(s, A, k.b) * 1.5 + A.ai.aggression * 0.55 * s.settings.aggression + claimNow(s, k.a, k.b) * 0.35 + feudHeat(s, k.a, k.b) * ((feudBetween(s, k.a, k.b)?.born ?? -1) >= 0 ? 0.5 : 0.25) + A.ai.expansion * 0.2 + k.heat * 0.5 + Math.min(0.2, (as.ratio - need) * 0.06)
     - A.ai.caution * 0.35 - (as.guarded ? 0.3 : 0) - (isAtWar(s, k.a) ? 0.4 : 0) - (A.eco.stability < 40 ? 0.2 : 0) - (k.b === s.player && s.settings.difficulty === 'easy' ? 0.25 : 0);
   const canFight = canReach(s, geo, k.a, k.b) && !bothNuclear && as.ratio >= need && canDeclareWar(s, k.a, k.b).ok && A.mil.exhaustion < 0.3 && s.tick - A.lastWarDecl > 78;
   if (canFight && desire > 0.55 && nextRand(s) < clamp((desire - 0.3) * 1.2, 0.2, 0.85)) { goToWar(s, geo, k); return; }
@@ -234,6 +242,16 @@ export function stepStandoffs(s: GameState, geo: Geo) {
     } else decide(s, geo, k);
   }
   if (s.tick % 4 !== 1 || s.tick < 10) return;
+  // a hot rivalry with the player comes to a head sooner or later, whatever the rest of the world is doing
+  const P = s.countries[s.player], you = P.alive && s.settings.randomEvents !== false && !isAtWar(s, P.id) && s.tick - (s.stats.soMine ?? -999) > 78
+    ? feudsOf(s, P.id).find((f) => { const x = f.a === P.id ? f.b : f.a, X = s.countries[x]; return f.heat > 0.4 && !isAtWar(s, x) && X.eco.stability > 25 && s.tick - (s.stats[lastKey(x, P.id)] ?? -999) > 104; }) : undefined;
+  if (you && nextRand(s) < (0.02 + 0.12 * you.heat) * s.settings.aggression * (s.settings.difficulty === 'easy' ? 0.5 : s.settings.difficulty === 'hard' ? 1.3 : 1)) {
+    const X = s.countries[you.a === P.id ? you.b : you.a];
+    // nobody picks a fight it is sure to lose, unless a hothead rules it
+    if (assessAttack(s, geo, X, P).ratio < 0.6 - 0.3 * X.ai.aggression) return;
+    if (startStandoff(s, geo, you.a === P.id ? you.b : you.a, P.id, { heat: clamp(you.heat, 0.3, 0.8) })) s.stats.soMine = s.tick;
+    return;
+  }
   // a new quarrel: mostly between countries that have been drifting towards one
   const live = (s.standoffs ?? []).length;
   if (live >= 3 || nextRand(s) > (live ? 0.16 : 0.34)) return;
@@ -247,13 +265,18 @@ export function stepStandoffs(s: GameState, geo: Geo) {
       if (t === c.id || !s.countries[t]?.alive || s.tick - (s.stats[lastKey(c.id, t)] ?? -999) < 130 || standoffBetween(s, c.id, t)) continue;
       const v = tension(s, geo, c, t);
       if (t === s.player && s.settings.randomEvents === false) continue; // a player who switched events off is left in peace
-      if (v > 0.5) pool.push({ a: c.id, b: t, v, w: (v - 0.4) ** 2 * (canReach(s, geo, c.id, t) ? 2 : 0.5) * (isMajor(s, c.id) ? 2.5 : 1) * (isMajor(s, t) ? 1.5 : 1) * (t === s.player ? 2 : 1) });
+      if (v > 0.5) pool.push({ a: c.id, b: t, v, w: (v - 0.4) ** 2 * (canReach(s, geo, c.id, t) ? 2 : 0.5) * (isMajor(s, c.id) ? 2.5 : 1) * (isMajor(s, t) ? 1.5 : 1) * (t === s.player ? 2 : 1) * freshness(s, c.id, t) });
     }
   }
   if (!pool.length) return;
   let r = nextRand(s) * pool.reduce((t, x) => t + x.w, 0), pick = pool[0];
   for (const x of pool) { r -= x.w; if (r <= 0) { pick = x; break; } }
   startStandoff(s, geo, pick.a, pick.b, { heat: clamp(pick.v * 0.6, 0.25, 0.8) });
+}
+/** Quarrels born in this game come before the old ones, and a pair that has been at it again and again gets old. */
+function freshness(s: GameState, a: CountryId, b: CountryId): number {
+  const f = feudBetween(s, a, b);
+  return !f ? 0.8 : (f.born >= 0 ? 3 : 1) / (1 + 0.5 * Math.max(0, f.crises - 1));
 }
 /** Every alliance partner of either side, for the interface. */
 export const partiesOf = (s: GameState, k: Standoff) => ({ a: alliesOf(s, k.a), b: alliesOf(s, k.b) });
