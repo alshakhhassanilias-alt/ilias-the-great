@@ -7,17 +7,19 @@ import { actFeud, demandOf, endFeud, feudOdds, feudWhy, heatWord, type Feud } fr
 import { clamp } from './util';
 import type { GameState } from './types';
 
+/** "that Egypt pull its patrol boats back" → "you to pull your patrol boats back" */
+const forYou = (what: string, me: string) => what.startsWith(`that ${me} `) ? `you to ${what.slice(6 + me.length)}`.replace(/\bits\b/g, 'your') : what.replace(/^that /, 'you to see to it that ');
 const byId = (s: GameState, id: number): Feud | undefined => s.feuds?.find((f) => f.id === id);
 const over = 'The quarrel was over before it began.';
 const speaker = (s: GameState, _c: unknown, d: Record<string, number>) => { const C = s.countries[d.with]; return C?.leader ? { name: C.leader.name, role: `Leader of ${C.name}`, cid: d.with, kind: 'leader' as const } : null; };
 
 export const EVENTS17: EventDef[] = [
   {
-    id: 'feud_born', icon: '⚑', title: 'A quarrel begins', weight: 0, cooldown: 0, ttl: 10, eligible: () => null, speaker,
+    id: 'feud_born', icon: '⚑', title: 'A quarrel with {with}', weight: 0, cooldown: 0, ttl: 10, eligible: () => null, speaker,
     text: (s, _c, d) => {
       const f = byId(s, d.f);
       if (!f) return over;
-      return `${feudWhy(s, f)} ${f.b === s.player ? `They want ${demandOf(s, f, f.a).replace(/^that /, 'us to see to it that ')}.` : 'Our people want to know what we will do about it.'} This can grow for years, or end here.`;
+      return `${feudWhy(s, f)} ${f.b === s.player ? `They want ${forYou(demandOf(s, f, f.a), inText(s, s.player))}.` : 'Your people want to know what you will do about it.'} This can grow for years, or end here.`;
     },
     options: [
       { label: 'Settle it now', hint: 'Costs 0.3% of GDP · the quarrel probably ends here', enabled: canPay(0.003), apply: (s, c, d) => {
@@ -33,8 +35,8 @@ export const EVENTS17: EventDef[] = [
         if (!f) return over;
         return actFeud(s, f.id, 'press', true).message;
       } },
-      { label: 'Wait and see', hint: 'Nothing changes for now', apply: (s, _c, d) => { const f = byId(s, d.f); if (!f) return over; addRelation(s, s.player, d.with, 1); return `We said little. The mood between us: ${heatWord(f.heat).toLowerCase()}.`; } },
+      { label: 'Wait and see', hint: 'Nothing changes for now', apply: (s, _c, d) => { const f = byId(s, d.f); if (!f) return over; addRelation(s, s.player, d.with, 1); return `You said little. The mood between you: ${heatWord(f.heat).toLowerCase()}.`; } },
     ],
-    lapse: () => 'We said nothing. The quarrel did not go away.',
+    lapse: () => 'You said nothing. The quarrel did not go away.',
   },
 ];

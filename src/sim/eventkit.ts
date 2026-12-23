@@ -7,6 +7,8 @@ export type D = Record<string, number>;
 export interface EventOption { label: string; hint: string; enabled?: (s: GameState, c: Country) => boolean; /** why a disabled option is locked (default: cannot afford) */ why?: (s: GameState, c: Country) => string; apply: (s: GameState, c: Country, d: D, geo: Geo) => string }
 export interface EventDef {
   id: string; icon: string; title: string; weight: number; cooldown: number;
+  /** the title for this game, when a name in it is not simply a country of the data ("The dockers want more") */
+  titled?: (s: GameState, c: Country, d: D) => string;
   eligible: (s: GameState, c: Country, geo: Geo) => D | null;
   text: (s: GameState, c: Country, d: D) => string;
   options: EventOption[];
@@ -17,7 +19,7 @@ export interface EventDef {
   /** what happens if the player lets it lapse (default: nothing, the chance is gone) */
   lapse?: (s: GameState, c: Country, d: D, geo: Geo) => string;
   /** who brings it to you (shown with their portrait); default: the minister in charge */
-  speaker?: (s: GameState, c: Country, d: D) => { name: string; role: string; cid: number; kind: 'leader' | 'minister' | 'general' } | null;
+  speaker?: (s: GameState, c: Country, d: D) => { name: string; role: string; cid: number; kind: 'leader' | 'minister' | 'general'; /** the card is about them, they did not bring it */ about?: boolean } | null;
   /** part of a multi-stage crisis: shown as "stage n of m" */
   arc?: { title: string; stage: number; of: number };
 }

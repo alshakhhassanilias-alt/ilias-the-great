@@ -39,30 +39,30 @@ export const EVENTS6: EventDef[] = [
   {
     id: 'war_siege', icon: '🏰', title: 'A city under siege', weight: 0, cooldown: 0, ttl: 8,
     eligible: () => null,
-    text: (s, _c, d) => `Our troops have surrounded ${placeName(d.p)}. Inside are ${Math.round(8 + (d.p % 30))},000 soldiers of ${nm(s, d.e)} and ${Math.round(150 + (d.p * 37) % 600)},000 civilians. The garrison commander refuses to surrender.`,
+    text: (s, _c, d) => `Your troops have surrounded ${placeName(d.p)}. Inside are ${Math.round(8 + (d.p % 30))},000 soldiers of ${nm(s, d.e)} and ${Math.round(150 + (d.p * 37) % 600)},000 civilians. The garrison commander refuses to surrender.`,
     options: [
       { label: 'Storm the city', hint: 'The offensive there jumps forward · heavy casualties · war support +2', apply: (s, c, d) => { const f = frontAt(s, d.p); if (f) f.progress = Math.min(0.98, f.progress + 0.35); c.mil.troops *= 0.985; ws(c, 0.02, 'victories'); return `Street by street, ${placeName(d.p)} is being taken.`; } },
-      { label: 'Starve them out', hint: 'Slow but cheap · reputation −2', apply: (s, c, d) => { const f = frontAt(s, d.p); if (f) f.progress = Math.min(0.98, f.progress + 0.15); rep(c, -2); return 'The siege tightens.'; } },
+      { label: 'Starve them out', hint: 'Slow but cheap · reputation −2', apply: (s, c, d) => { const f = frontAt(s, d.p); if (f) f.progress = Math.min(0.98, f.progress + 0.15); rep(c, -2); return 'There is no more smoke from the bakeries.'; } },
       { label: 'Offer the garrison safe passage', hint: 'Reputation +2 · they leave in a few weeks', apply: (s, c, d) => { const f = frontAt(s, d.p); if (f) f.progress = Math.min(0.98, f.progress + 0.25); rep(c, 2); return 'The garrison marches out under a white flag.'; } },
     ],
   },
   {
     id: 'war_volunteers', icon: '🙋', title: 'Foreign volunteers', weight: 0, cooldown: 0, ttl: 10,
     eligible: () => null,
-    text: (s, _c, d) => `${Math.round(4 + (d.x % 12))},000 volunteers from ${nm(s, d.x)} have arrived at the border asking to fight for us against ${nm(s, d.e)}. Their government says it "cannot stop its citizens".`,
+    text: (s, _c, d) => `${Math.round(4 + (d.x % 12))},000 volunteers from ${nm(s, d.x)} have arrived at the border asking to fight for you against ${nm(s, d.e)}. Their government says it "cannot stop its citizens".`,
     options: [
-      { label: 'Welcome them into the army', hint: 'Troops +2% · relations with their government +6 · the enemy calls it foreign intervention', apply: (s, c, d) => { c.mil.troops *= 1.02; addRelation(s, c.id, d.x, 6); addRelation(s, d.e, d.x, -10); ws(c, 0.01); return 'A foreign legion is formed.'; } },
-      { label: 'Send them home', hint: 'Nationalists +3 · no foreign entanglements', apply: (_s, c) => { sway(c, 'nationalists', 3); return 'We fight our own wars.'; } },
+      { label: 'Welcome them into the army', hint: 'Troops +2% · relations with their government +6 · the enemy calls it foreign intervention', apply: (s, c, d) => { c.mil.troops *= 1.02; addRelation(s, c.id, d.x, 6); addRelation(s, d.e, d.x, -10); ws(c, 0.01); return 'They speak eleven languages and share one cook. The first company leaves on Monday.'; } },
+      { label: 'Send them home', hint: 'Nationalists +3 · no foreign entanglements', apply: (_s, c) => { sway(c, 'nationalists', 3); return 'You thank them, and send them home with a medal each.'; } },
     ],
   },
   {
     id: 'war_atrocity', icon: '📸', title: 'A massacre is reported', weight: 0, cooldown: 0, urgent: true, ttl: 8,
     eligible: () => null,
-    text: (s, _c, d) => `Foreign journalists have published photographs from a village outside ${placeName(d.p)}: ${12 + (d.p % 40)} civilians shot, allegedly by our soldiers. ${nm(s, d.e)} calls it a war crime; the World Assembly wants an inquiry.`,
+    text: (s, _c, d) => `Foreign journalists have published photographs from a village outside ${placeName(d.p)}: ${12 + (d.p % 40)} civilians shot, allegedly by your soldiers. ${nm(s, d.e)} calls it a war crime; the World Assembly wants an inquiry.`,
     options: [
-      { label: 'Investigate and punish the guilty', hint: 'Reputation +3 · military −8 · war support −2', apply: (_s, c) => { rep(c, 3); sway(c, 'military', -8); sway(c, 'liberals', 6); ws(c, -0.02, 'events'); return 'A court-martial is convened.'; } },
-      { label: 'Deny everything', hint: 'Reputation −6 · liberals −10 · nationalists +4', apply: (_s, c) => { rep(c, -6); sway(c, 'liberals', -10); sway(c, 'nationalists', 4); return 'The government calls the photos fake.'; } },
-      { label: 'Blame the enemy', hint: 'Reputation −2 · may be exposed later (40%)', apply: (s, c) => { rep(c, -2); if (nextRand(s) < 0.4) { rep(c, -6); stab(c, -2); return 'The cover story fell apart within days.'; } return 'The story muddies; nobody is sure.'; } },
+      { label: 'Investigate and punish the guilty', hint: 'Reputation +3 · military −8 · war support −2', apply: (_s, c) => { rep(c, 3); sway(c, 'military', -8); sway(c, 'liberals', 6); ws(c, -0.02, 'events'); return 'The court-martial sits in a school gym. The names of the dead are read out first.'; } },
+      { label: 'Deny everything', hint: 'Reputation −6 · liberals −10 · nationalists +4', apply: (_s, c) => { rep(c, -6); sway(c, 'liberals', -10); sway(c, 'nationalists', 4); return 'You call the photographs fake. The people in them had names.'; } },
+      { label: 'Blame the enemy', hint: 'Reputation −2 · it holds (3 in 5) · If not: reputation −8, stability −2', apply: (s, c) => { rep(c, -2); if (nextRand(s) < 0.4) { rep(c, -6); stab(c, -2); return 'Your story lasts three days, until somebody finds the shoes.'; } return 'Enough doubt is spread that nobody is sure of anything. That was the idea.'; } },
     ],
   },
   {
@@ -70,27 +70,27 @@ export const EVENTS6: EventDef[] = [
     eligible: () => null,
     text: (_s, c, d) => `General ${genName(c)} reports that the enemy line near ${placeName(d.p)} is "one push from breaking". The general wants every reserve battalion sent forward now.`,
     options: [
-      { label: 'Send the reserves', hint: 'More troops on offensives · that front jumps forward · readiness −5%', apply: (s, c, d) => { c.mil.commit = Math.min(1, c.mil.commit + 0.12); c.mil.readiness = Math.max(0.2, c.mil.readiness - 0.05); const f = frontAt(s, d.p); if (f) f.progress = Math.min(0.98, f.progress + 0.2); sway(c, 'military', 4); return 'The reserves move up.'; } },
-      { label: 'Keep them back', hint: 'Military −4 · the home front stays safe', apply: (_s, c) => { sway(c, 'military', -4); return 'The general is not pleased.'; } },
+      { label: 'Send the reserves', hint: 'More troops on offensives · that front jumps forward · readiness −5%', apply: (s, c, d) => { c.mil.commit = Math.min(1, c.mil.commit + 0.12); c.mil.readiness = Math.max(0.2, c.mil.readiness - 0.05); const f = frontAt(s, d.p); if (f) f.progress = Math.min(0.98, f.progress + 0.2); sway(c, 'military', 4); return 'The reserves go up in the night, in buses with the lights off.'; } },
+      { label: 'Keep them back', hint: 'Military −4 · the home front stays safe', apply: (_s, c) => { sway(c, 'military', -4); return '"Then I shall hold with what I have," says the general, and hangs up.'; } },
     ],
   },
   {
     id: 'war_mediator', icon: '🕊', title: 'A mediator steps in', weight: 0, cooldown: 0, ttl: 10,
     eligible: () => null,
-    text: (s, _c, d) => `${nm(s, d.x)} offers to host talks between us and ${nm(s, d.e)} in its capital. Both sides would send delegations; the world is watching.`,
+    text: (s, _c, d) => `${nm(s, d.x)} offers to host talks between you and ${nm(s, d.e)} in its capital. Both sides would send delegations; the world is watching.`,
     options: [
-      { label: 'Accept the talks', hint: 'Reputation +2 · they will likely offer a ceasefire', apply: (s, c, d) => { rep(c, 2); addRelation(s, c.id, d.x, 6); if (!s.offers.some((o) => o.from === d.e && o.kind === 'peace')) s.offers.push({ id: s.nextOfferId++, from: d.e, kind: 'peace', terms: { kind: 'status_quo' }, tick: s.tick }); return 'Delegations are on their way.'; } },
-      { label: 'Refuse: we will finish this on the battlefield', hint: 'Nationalists +5 · relations with the mediator −6', apply: (s, c, d) => { sway(c, 'nationalists', 5); addRelation(s, c.id, d.x, -6); return 'No talks.'; } },
+      { label: 'Accept the talks', hint: 'Reputation +2 · they will likely offer a ceasefire', apply: (s, c, d) => { rep(c, 2); addRelation(s, c.id, d.x, 6); if (!s.offers.some((o) => o.from === d.e && o.kind === 'peace')) s.offers.push({ id: s.nextOfferId++, from: d.e, kind: 'peace', terms: { kind: 'status_quo' }, tick: s.tick }); return 'Two delegations, two aeroplanes, one runway.'; } },
+      { label: 'Refuse: we will finish this on the battlefield', hint: 'Nationalists +5 · relations with the mediator −6', apply: (s, c, d) => { sway(c, 'nationalists', 5); addRelation(s, c.id, d.x, -6); return 'You send the mediator home. The guns had not stopped anyway.'; } },
     ],
   },
   {
     id: 'war_arms', icon: '📦', title: 'An arms offer, with conditions', weight: 0, cooldown: 0, ttl: 10,
     eligible: () => null,
-    text: (s, c, d) => `${nm(s, d.x)} will send ${fmtMoney(0.006 * c.eco.gdp)} worth of tanks, artillery shells and air-defence missiles. In return it wants a long-term trade deal on its terms and our vote at the World Assembly.`,
+    text: (s, c, d) => `${nm(s, d.x)} will send ${fmtMoney(0.006 * c.eco.gdp)} worth of tanks, artillery shells and air-defence missiles. In return it wants a long-term trade deal on its terms and your vote at the World Assembly.`,
     options: [
-      { label: 'Accept the weapons', hint: 'Army and air equipment ↑ · relations +10 · reputation −1', apply: (s, c, d) => { c.mil.equipArmy += 0.004 * c.eco.gdp; c.mil.equipAir += 0.002 * c.eco.gdp; addRelation(s, c.id, d.x, 10); rep(c, -1); return 'The first convoys cross the border.'; } },
-      { label: 'Pay for them ourselves instead', hint: 'Costs 0.5% of GDP · no strings', enabled: canPay(0.005), apply: (s, c) => { pay(s, c, 0.005); c.mil.equipArmy += 0.004 * c.eco.gdp; return 'We buy them on the open market.'; } },
-      { label: 'Refuse', hint: 'Nothing changes', apply: () => 'We decline.' },
+      { label: 'Accept the weapons', hint: 'Army and air equipment ↑ · relations +10 · reputation −1', apply: (s, c, d) => { c.mil.equipArmy += 0.004 * c.eco.gdp; c.mil.equipAir += 0.002 * c.eco.gdp; addRelation(s, c.id, d.x, 10); rep(c, -1); return 'The first convoy crosses at night. Your gunners stop counting shells.'; } },
+      { label: 'Pay for them ourselves instead', hint: 'Costs 0.5% of GDP · no strings', enabled: canPay(0.005), apply: (s, c) => { pay(s, c, 0.005); c.mil.equipArmy += 0.004 * c.eco.gdp; return 'You buy them yourself, at a price that makes the treasury whistle.'; } },
+      { label: 'Refuse', hint: 'Nothing changes', apply: () => 'You say no, and go on with what you have.' },
     ],
   },
   {
@@ -98,9 +98,9 @@ export const EVENTS6: EventDef[] = [
     eligible: () => null,
     text: (_s, c) => `${Math.round(30 + (c.id % 7) * 15)},000 people marched through ${placeName(c.capital)} demanding an end to the war. Mothers of soldiers carried photographs of their sons. War support is ${Math.round(warSupport(c) * 100)}%.`,
     options: [
-      { label: 'Let them march', hint: 'War support −3 · liberals +6', apply: (_s, c) => { ws(c, -0.03, 'events'); sway(c, 'liberals', 6); return 'The march ends peacefully.'; } },
-      { label: 'Ban the protests', hint: 'War support +2 · stability −2 · liberals −12', apply: (_s, c) => { ws(c, 0.02, 'events'); stab(c, -2); sway(c, 'liberals', -12); return 'Riot police disperse the crowd.'; } },
-      { label: 'Address the nation', hint: 'Costs 8 political capital · war support +4', enabled: hasPC(8), apply: (_s, c) => { spendPC(c, 8); ws(c, 0.04, 'propaganda'); return 'A televised address steadies the country.'; } },
+      { label: 'Let them march', hint: 'War support −3 · liberals +6', apply: (_s, c) => { ws(c, -0.03, 'events'); sway(c, 'liberals', 6); return 'They march, they sing, they sweep up after themselves.'; } },
+      { label: 'Ban the protests', hint: 'War support +2 · stability −2 · liberals −12', apply: (_s, c) => { ws(c, 0.02, 'events'); stab(c, -2); sway(c, 'liberals', -12); return 'Water cannon in November. The photograph goes round the world.'; } },
+      { label: 'Address the nation', hint: 'Costs 8 political capital · war support +4', enabled: hasPC(8), apply: (_s, c) => { spendPC(c, 8); ws(c, 0.04, 'propaganda'); return 'Nine minutes, one flag, no music. People go back to work a little straighter.'; } },
     ],
   },
   {
@@ -108,8 +108,8 @@ export const EVENTS6: EventDef[] = [
     eligible: () => null,
     text: (_s, c, d) => `Sergeant ${soldier(c, d.p)} held a bridge near ${placeName(d.p)} for two days with eleven soldiers against an entire battalion. The video is everywhere.`,
     options: [
-      { label: 'A medal and a national tour', hint: 'War support +5 · political capital +4', apply: (_s, c) => { ws(c, 0.05, 'propaganda'); if (c.politics) c.politics.pc = Math.min(100, c.politics.pc + 4); return 'The whole country knows the name.'; } },
-      { label: 'A quiet medal', hint: 'Military +4', apply: (_s, c) => { sway(c, 'military', 4); return 'The army honours its own.'; } },
+      { label: 'A medal and a national tour', hint: 'War support +5 · political capital +4', apply: (_s, c) => { ws(c, 0.05, 'propaganda'); if (c.politics) c.politics.pc = Math.min(100, c.politics.pc + 4); return 'By evening every child knows the name. By the weekend it is on a bus.'; } },
+      { label: 'A quiet medal', hint: 'Military +4', apply: (_s, c) => { sway(c, 'military', 4); return 'A medal, in front of the company, in the mud. The company prefers it that way.'; } },
     ],
   },
   {
@@ -118,7 +118,7 @@ export const EVENTS6: EventDef[] = [
     text: (s, _c, d) => `${nm(s, d.e)} proposes to exchange ${Math.round(200 + (d.e * 53) % 1800)} prisoners of war, through ${nm(s, d.x)} as go-between.`,
     options: [
       { label: 'Agree to the exchange', hint: 'War support +2 · relations with them +5', apply: (s, c, d) => { ws(c, 0.02, 'events'); addRelation(s, c.id, d.e, 5); return 'Buses cross the front line under the Red Cross flag.'; } },
-      { label: 'Refuse', hint: 'Nationalists +4 · war support −1', apply: (_s, c) => { sway(c, 'nationalists', 4); ws(c, -0.01, 'events'); return 'No deals with the enemy.'; } },
+      { label: 'Refuse', hint: 'Nationalists +4 · war support −1', apply: (_s, c) => { sway(c, 'nationalists', 4); ws(c, -0.01, 'events'); return 'You leave them there. Their families stand outside your office.'; } },
     ],
   },
   {
@@ -126,8 +126,8 @@ export const EVENTS6: EventDef[] = [
     eligible: () => null,
     text: (s, _c, d) => `Saboteurs working for ${nm(s, d.e)} blew up a railway junction and a fuel depot near ${placeName(d.p)}. Supplies to the front are delayed.`,
     options: [
-      { label: 'Hunt them down', hint: 'Stability −1 · liberals −4 · it stops', apply: (_s, c) => { stab(c, -1); sway(c, 'liberals', -4); return 'Security sweeps begin.'; } },
-      { label: 'Guard every line', hint: 'Costs 0.1% of GDP · readiness +3%', enabled: canPay(0.001), apply: (s, c) => { pay(s, c, 0.001); c.mil.readiness = Math.min(1, c.mil.readiness + 0.03); return 'Guards on every bridge.'; } },
+      { label: 'Hunt them down', hint: 'Stability −1 · liberals −4 · it stops', apply: (_s, c) => { stab(c, -1); sway(c, 'liberals', -4); return 'Every van is stopped, every bag opened. It is slow, and it finds two things.'; } },
+      { label: 'Guard every line', hint: 'Costs 0.1% of GDP · readiness +3%', enabled: canPay(0.001), apply: (s, c) => { pay(s, c, 0.001); c.mil.readiness = Math.min(1, c.mil.readiness + 0.03); return 'Two soldiers on every bridge, in the rain, all winter.'; } },
     ],
   },
   {
@@ -135,9 +135,9 @@ export const EVENTS6: EventDef[] = [
     eligible: () => null,
     text: (_s, c) => `Arms factories are running 60-hour weeks and still cannot keep up. Prices are rising (inflation ${(c.eco.inflation * 100).toFixed(1)}%) and the Treasury wants a decision on how to pay for the war.`,
     options: [
-      { label: 'Ration consumer goods', hint: 'Equipment ↑ · stability −2 · unions −6', apply: (_s, c) => { c.mil.equipArmy += 0.003 * c.eco.gdp; stab(c, -2); sway(c, 'labour', -6); return 'Ration books are printed.'; } },
-      { label: 'Borrow', hint: 'Debt +1% of GDP · cash +1%', apply: (_s, c) => { c.eco.debt += 0.01 * c.eco.gdp; c.eco.cash += 0.01 * c.eco.gdp; return 'War bonds and loans.'; } },
-      { label: 'A war tax on profits', hint: 'Corporate tax +2 points · business −8', apply: (_s, c) => { c.budget.taxCorporate = Math.min(0.6, c.budget.taxCorporate + 0.02); sway(c, 'business', -8); return 'Profits will pay for the war.'; } },
+      { label: 'Ration consumer goods', hint: 'Equipment ↑ · stability −2 · unions −6', apply: (_s, c) => { c.mil.equipArmy += 0.003 * c.eco.gdp; stab(c, -2); sway(c, 'labour', -6); return 'The ration books are blue. Children start collecting the stamps.'; } },
+      { label: 'Borrow', hint: 'Debt +1% of GDP · cash +1%', apply: (_s, c) => { c.eco.debt += 0.01 * c.eco.gdp; c.eco.cash += 0.01 * c.eco.gdp; return 'People queue to lend you their savings. You will have to pay them back one day.'; } },
+      { label: 'A war tax on profits', hint: 'Corporate tax +2 points · business −8', apply: (_s, c) => { c.budget.taxCorporate = Math.min(0.6, c.budget.taxCorporate + 0.02); sway(c, 'business', -8); return 'The arms makers pay in full. They had really hoped nobody would ask.'; } },
     ],
   },
 ];

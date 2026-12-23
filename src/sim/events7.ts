@@ -29,7 +29,7 @@ export const EVENTS7: EventDef[] = [
       { label: 'Tie future pay to productivity', hint: 'Costs 8 political capital · unions +2 · business +4 · productivity +0.1%', enabled: hasPC(8), apply: (_s, c) => { spendPC(c, 8); sway(c, 'labour', 2); sway(c, 'business', 4); c.eco.tfp *= 1.001; return 'A productivity pact is signed. Nobody is delighted; nobody strikes.'; } },
       { label: 'Hold the line', hint: 'Unions −8 · business +4 · stability −2', apply: (_s, c) => { sway(c, 'labour', -8); sway(c, 'business', 4); stab(c, -2); return 'No more raises. The unions call it a betrayal.'; } },
     ],
-    lapse: (_s, c) => { sway(c, 'labour', -5); return 'The unions take your silence as a no.'; },
+    lapse: (_s, c) => { sway(c, 'labour', -5); return 'The unions take your silence as a no. They have started to print banners.'; },
   },
   {
     id: 'strike_return', icon: '✊', title: 'The strike leaders are back', weight: 0, cooldown: 0, ttl: 16,
@@ -37,10 +37,10 @@ export const EVENTS7: EventDef[] = [
     text: (_s, c, d) => `The union leaders you broke in ${when(d)} are out of jail and touring the country as martyrs. Membership has doubled. They demand an apology and a seat at the table, or "the next strike will not be broken".`,
     options: [
       { label: 'Amnesty and talks', hint: 'Unions +10 · stability +2 · nationalists −3', apply: (_s, c) => { sway(c, 'labour', 10); stab(c, 2); sway(c, 'nationalists', -3); return 'Old enemies shake hands on television.'; } },
-      { label: 'Ban the union', hint: 'Stability −4 · unions −12 · liberals −10 · reputation −3', apply: (_s, c) => { stab(c, -4); sway(c, 'labour', -12); sway(c, 'liberals', -10); rep(c, -3); return 'The union is banned. It goes underground.'; } },
+      { label: 'Ban the union', hint: 'Stability −4 · unions −12 · liberals −10 · reputation −3', apply: (_s, c) => { stab(c, -4); sway(c, 'labour', -12); sway(c, 'liberals', -10); rep(c, -3); return 'The union is banned. It meets in kitchens now.'; } },
       { label: 'Ignore them', hint: 'Unions −6', apply: (_s, c) => { sway(c, 'labour', -6); return 'You refuse to dignify them with an answer.'; } },
     ],
-    lapse: (_s, c) => { sway(c, 'labour', -6); return 'They organise without you.'; },
+    lapse: (_s, c) => { sway(c, 'labour', -6); return 'They go on without you, and book the biggest hall in town.'; },
   },
   {
     id: 'coverup_unravels', icon: '🗞', title: 'The cover-up unravels', weight: 0, cooldown: 0, urgent: true, ttl: 12,
@@ -56,10 +56,10 @@ export const EVENTS7: EventDef[] = [
   {
     id: 'reform_dividend', icon: '⚖', title: 'Recovered millions', weight: 0, cooldown: 0, ttl: 24,
     eligible: () => null,
-    text: (_s, c, d) => `The anti-corruption drive you launched in ${when(d)} has recovered ${money(c, 0.004)} in stolen public money. What should happen to it?`,
+    text: (_s, c, d) => `The anti-corruption drive you launched in ${when(d)} has recovered ${money(c, 0.008)} in stolen public money. What should happen to it?`,
     options: [
       { label: 'Into hospitals and schools', hint: 'Stability +3 · unions +4', apply: (_s, c) => { stab(c, 3); sway(c, 'labour', 4); return 'New wards open with a plaque: "paid for by the corrupt".'; } },
-      { label: 'Into the treasury', hint: 'Gain 0.4% of GDP', apply: (_s, c) => { c.eco.cash += 0.004 * c.eco.gdp; return 'The money closes part of the deficit.'; } },
+      { label: 'Into the treasury', hint: 'Gain 0.4% of GDP', apply: (_s, c) => { c.eco.cash += 0.004 * c.eco.gdp; return 'It goes into the hole in the budget. The hole is still there.'; } },
     ],
   },
   {
@@ -68,8 +68,8 @@ export const EVENTS7: EventDef[] = [
     text: (s, c, d) => `The investors from ${name(s, d.from)} who built factories in ${c.name} in ${when(d)} now want a ten-year tax exemption. Otherwise, they say, they will move production elsewhere.`,
     options: [
       { label: 'Grant the exemption', hint: 'Corporate tax −0.5pt · relations +5 · unions −4', apply: (s, c, d) => { c.budget.taxCorporate = Math.max(0, c.budget.taxCorporate - 0.005); addRelation(s, c.id, d.from, 5); sway(c, 'labour', -4); return 'The factories stay; the tax office grumbles.'; } },
-      { label: 'Buy them out', hint: 'Costs 0.5% of GDP · the factories become national · business −4', enabled: canPay(0.005), apply: (s, c, d) => { pay(s, c, 0.005); sway(c, 'business', -4); sway(c, 'nationalists', 5); addRelation(s, c.id, d.from, -4); return 'The state takes over the plants.'; } },
-      { label: 'Call their bluff', hint: '50%: they stay · else industrial capital −0.8% and relations −8', apply: (s, c, d) => { if (nextRand(s) < 0.5) return 'They stay. The bluff was a bluff.'; c.eco.capital *= 0.992; addRelation(s, c.id, d.from, -8); return 'Two plants close and move abroad.'; } },
+      { label: 'Buy them out', hint: 'Costs 0.5% of GDP · the factories become national · business −4', enabled: canPay(0.005), apply: (s, c, d) => { pay(s, c, 0.005); sway(c, 'business', -4); sway(c, 'nationalists', 5); addRelation(s, c.id, d.from, -4); return 'You change the locks on a Sunday. On Monday the workers clock in as usual.'; } },
+      { label: 'Call their bluff', hint: '50%: they stay · else industrial capital −0.8% and relations −8', apply: (s, c, d) => { if (nextRand(s) < 0.5) return 'They stay. The bluff was a bluff.'; c.eco.capital *= 0.992; addRelation(s, c.id, d.from, -8); return 'It was not a bluff. Two plants are taken apart and shipped, down to the coffee machine.'; } },
     ],
     lapse: (s, c, d) => { c.eco.capital *= 0.995; addRelation(s, c.id, d.from, -4); return 'One plant closes while you hesitate.'; },
   },
@@ -82,7 +82,7 @@ export const EVENTS7: EventDef[] = [
       { label: 'Send them to fill labour shortages', hint: 'Business +6 · unions −5 · workforce +0.2%', apply: (_s, c) => { c.eco.laborForce *= 1.002; sway(c, 'business', 6); sway(c, 'labour', -5); return 'Farms and factories hire them; wages dip.'; } },
       { label: 'Leave it to the towns', hint: 'Stability −2 · nationalists +4', apply: (_s, c) => { stab(c, -2); sway(c, 'nationalists', 4); return 'Some towns cope. Some do not.'; } },
     ],
-    lapse: (_s, c) => { stab(c, -2); return 'The camps become permanent.'; },
+    lapse: (_s, c) => { stab(c, -2); return 'Somebody plants a tree in the camp. You do that when you are staying.'; },
   },
   {
     id: 'border_camps', icon: '⛺', title: 'Camps at the border', weight: 0, cooldown: 0, ttl: 14,
@@ -90,7 +90,7 @@ export const EVENTS7: EventDef[] = [
     text: (s, c, d) => `Since you sealed the border in ${when(d)}, tens of thousands of people from ${name(s, d.n)} are stuck in camps on the other side. Foreign television is filming children in the mud.`,
     options: [
       { label: 'Open a humanitarian corridor', hint: 'Costs 0.1% of GDP · reputation +3 · nationalists −3', enabled: canPay(0.001), apply: (s, c) => { pay(s, c, 0.001); rep(c, 3); sway(c, 'nationalists', -3); return 'Families with children are let through.'; } },
-      { label: 'Hold firm', hint: 'Reputation −3 · nationalists +5', apply: (_s, c) => { rep(c, -3); sway(c, 'nationalists', 5); return 'The border stays shut.'; } },
+      { label: 'Hold firm', hint: 'Reputation −3 · nationalists +5', apply: (_s, c) => { rep(c, -3); sway(c, 'nationalists', 5); return 'The border stays shut. The tents have numbers now, and streets.'; } },
     ],
     lapse: (_s, c) => { rep(c, -2); return 'The pictures keep coming.'; },
   },
@@ -101,7 +101,7 @@ export const EVENTS7: EventDef[] = [
     options: [
       { label: 'Prosecute', hint: 'Costs 8 political capital · liberals +8 · business −4 · tax collection +0.5pt', enabled: hasPC(8), apply: (_s, c) => { spendPC(c, 8); sway(c, 'liberals', 8); sway(c, 'business', -4); c.eco.collection = clamp(c.eco.collection + 0.005, 0.4, 0.98); return 'Arrests make the evening news.'; } },
       { label: 'Quietly claw the money back', hint: 'Gain 0.3% of GDP · reputation −1', apply: (_s, c) => { c.eco.cash += 0.003 * c.eco.gdp; rep(c, -1); return 'The firms repay without a trial.'; } },
-      { label: 'Bury the report', hint: 'Liberals −6 · 40%: it leaks later', apply: (s, c) => { sway(c, 'liberals', -6); if (nextRand(s) < 0.4) { stab(c, -4); rep(c, -3); return 'It leaked anyway.'; } return 'The report gathers dust.'; } },
+      { label: 'Bury the report', hint: 'Liberals −6 · 40%: it leaks later', apply: (s, c) => { sway(c, 'liberals', -6); if (nextRand(s) < 0.4) { stab(c, -4); rep(c, -3); return 'It leaked anyway.'; } return 'You put it in a drawer and lock it. So far nobody has asked.'; } },
     ],
   },
   {

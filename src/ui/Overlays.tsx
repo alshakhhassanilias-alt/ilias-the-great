@@ -28,6 +28,8 @@ import { storyChip } from '../sim/story';
 import { isDesk } from './desk';
 import { waiting } from './needs';
 import { Glyph } from './art/Glyphs';
+import { answersOf, chipsOf, titleOf } from '../sim/cards';
+import { cardGlyph } from './cardglyph';
 import type { GameState, InboxItem } from '../sim/types';
 
 const DOMESTIC = new Set(['strike', 'disaster', 'quake', 'flood', 'refugees', 'separatists', 'pandemic', 'housing', 'harvest', 'famine', 'oil_province', 'deposit', 'mutiny', 'cyber_blackout', 'olympics', 'world_cup', 'bank_run', 'brain_drain', 'investment', 'tech_giant', 'free_zone', 'coup_plot', 'coup', 'scandal', 'pension', 'green_transition']);
@@ -297,50 +299,52 @@ export function InboxTray() {
       {items.length > 1 && <div className="inbox-head">{items.length} decisions waiting · most urgent first</div>}
       {items.map((it) => {
         const def = eventById(it.id);
+        const title = titleOf(s, def, it.data);
         const open = store.inboxOpen === it.uid;
         const left = Math.max(0, it.expires - s.tick);
         const total = Math.max(1, it.expires - it.tick);
         return (
           <div key={it.uid} className={`inbox-item ${it.urgent ? 'urgent' : ''} ${open ? 'open' : ''}`}>
             <button className="inbox-row" aria-expanded={open} onClick={() => store.openInbox(open ? null : it.uid)}>
-              <span className="inbox-icon" aria-hidden="true">{def.icon}</span>
-              <span className="inbox-title"><b>{def.title}</b><small className={left <= 3 ? 'soon' : ''}>{it.urgent ? 'Urgent · ' : ''}{left <= 0 ? 'lapses now' : `${left} wk left · lapses ${dateLabel(it.expires)}`}</small></span>
+              <span className="inbox-icon" aria-hidden="true">{desk ? <Glyph name={cardGlyph(def.icon)} size={24} /> : def.icon}</span>
+              <span className="inbox-title"><b>{title}</b><small className={left <= 3 ? 'soon' : ''}>{it.urgent ? 'Urgent · ' : ''}{left <= 0 ? 'lapses now' : `${left} wk left · ${desk ? 'until' : 'lapses'} ${dateLabel(it.expires)}`}</small></span>
               <span className="inbox-go">{open ? '▾' : 'Decide'}</span>
               <i className="inbox-bar" style={{ width: `${(100 * left) / total}%` }} />
             </button>
             {open && (() => {
               const who = presenterOf(s, it.id, it.data);
               const sp = def.speaker?.(s, c, it.data) ?? null;
+              const ans = answersOf(s, def, it.data);
               const en = def.options.map((o) => !o.enabled || o.enabled(s, c));
-              const adv = who && !it.id.startsWith('min_') ? adviceOf(who, def.options, en, c) : null;
+              const adv = who && !it.id.startsWith('min_') ? adviceOf(who, ans, en, c) : null;
               const place = placeOf(s, it);
               const spC = sp ? s.countries[sp.cid] : c;
               return (
               <div className="inbox-body">
-                {(() => { const f = FOLLOW_UPS.find((x) => x.next === it.id); return f && it.data.t !== undefined ? <div className="arc-chip conseq">↩ A consequence of how you handled “{eventById(f.after).title}” ({dateLabel(it.data.t)})</div> : null; })()}
+                {(() => { const f = FOLLOW_UPS.find((x) => x.next === it.id); return f && it.data.t !== undefined ? <div className="arc-chip conseq">↩ A consequence of how you handled “{titleOf(s, eventById(f.after), it.data)}” ({dateLabel(it.data.t)})</div> : null; })()}
                 {it.id.startsWith('story') && c.story && <div className="arc-chip story-chip">📖 {storyChip(c)}<span className="arc-steps">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= c.story!.act ? 'on' : ''} />)}</span></div>}
                 {def.arc && <div className="arc-chip">⚠ {def.arc.title} · stage {def.arc.stage} of {def.arc.of}<span className="arc-steps">{Array.from({ length: def.arc.of }, (_, i) => <i key={i} className={i < def.arc!.stage ? 'on' : ''} />)}</span></div>}
                 {(sp || who) && (
                   <div className="presenter">
                     <Portrait f={faceFor(spC, sp ? sp.name : who!.name, sp ? sp.kind : 'minister')} size={46} title={sp ? sp.name : who!.name} />
-                    <div><small>{sp && sp.cid !== s.player ? 'A message from' : it.id === 'min_scandal' || it.id === 'min_revolt' ? 'About' : sp ? 'From' : 'On your desk from'}</small><b>{sp ? sp.name : who!.name}</b><span className="faint">{sp ? sp.role : roleTitle(who!.role)}</span></div>
+                    <div><small>{sp && sp.cid !== s.player ? 'A message from' : it.id === 'min_scandal' || it.id === 'min_revolt' || sp?.about ? 'About' : sp ? 'From' : 'On your desk from'}</small><b>{sp ? sp.name : who!.name}</b><span className="faint">{sp ? sp.role : roleTitle(who!.role)}</span></div>
                     {place && <span className="place-chip" title="Where it is happening">📍 {place}</span>}
                   </div>
                 )}
                 <EventText text={def.text(s, c, it.data)} />
-                {adv && <div className="advice-line">💬 <b>{who!.name.split(' ')[0]}</b> recommends <i>{def.options[adv.idx].label}</i>: {adv.why}.</div>}
+                {adv && <div className="advice-line">💬 <b>{who!.name.split(' ')[0]}</b> recommends <i>{ans[adv.idx].label}</i>: {adv.why}.</div>}
                 <div className="event-options">
                   {def.options.map((o, i) => {
                     const ok = en[i];
                     return (
-                      <button key={i} className={`btn event-opt ${i === 0 ? 'primary' : ''} ${adv?.idx === i ? 'advised' : ''}`} disabled={!ok}
+                      <button key={i} className={`btn event-opt ${i === 0 && !desk ? 'primary' : ''} ${adv?.idx === i ? 'advised' : ''}`} disabled={!ok}
                         onClick={() => { store.act((g) => actResolveEvent(g, store.geo, i, it.uid)); store.inboxOpen = null; store.notify(); }}>
-                        {o.label}<small>{ok ? costHint(c, o.hint) : (o.why?.(s, c) ?? 'Cannot afford this')}</small>{ok && optionFunding(c, o.hint) && <small className="opt-fund">💰 {optionFunding(c, o.hint)}</small>}
+                        {desk ? <b className="opt-label">{ans[i].label}</b> : ans[i].label}{desk ? <Effects hint={costHint(c, ans[i].hint)} why={ok ? undefined : o.why?.(s, c) ?? 'Cannot afford this'} /> : <small>{ok ? costHint(c, ans[i].hint) : (o.why?.(s, c) ?? 'Cannot afford this')}</small>}{ok && optionFunding(c, o.hint) && !(desk && /^one-off: \S+ from the treasury$/.test(optionFunding(c, o.hint)!)) && <small className="opt-fund">💰 {optionFunding(c, o.hint)}</small>}
                       </button>
                     );
                   })}
                 </div>
-                {(() => { const lp = lapseOf(it.uid); const fx = lp.fx.filter((f) => !lp.text.toLowerCase().includes(f.toLowerCase())); return <div className="lapse-line"><b>If you let it lapse ({dateLabel(it.expires)}):</b> {lp.text}{fx.length > 0 && <span className="lapse-fx"> {fx.join(' · ')}</span>}</div>; })()}
+                {(() => { const lp = lapseOf(it.uid); const fx = lp.fx.filter((f) => !lp.text.toLowerCase().includes(f.toLowerCase())); return <div className="lapse-line"><b>{desk ? 'If you give no answer' : 'If you let it lapse'} ({dateLabel(it.expires)}):</b> {lp.text}{fx.length > 0 && <span className="lapse-fx"> {fx.join(' · ')}</span>}</div>; })()}
                 <button className="linkbtn" onClick={() => store.openInbox(null)}>Decide later{store.holdWhileReading ? ' (the clock is held while this is open)' : ' (the game keeps running)'}</button>
               </div>
               );
@@ -353,13 +357,23 @@ export function InboxTray() {
 }
 
 /** A decision's story. On the desktop a long one shows its first lines, and the rest on request (the phone shows all). */
+/** What an answer does, one effect at a time: a price, what it helps, what it hurts, and the odds of a gamble as a number. */
+function Effects({ hint, why }: { hint: string; why?: string }) {
+  return (
+    <span className="fx">
+      {why && <i className="fx-why">{why}</i>}
+      {chipsOf(hint).map((x, i) => x.p === undefined ? <i key={i} className={`fx-${x.tone}`}>{x.text}</i> : <i key={i} className="fx-odds" title={`It goes well ${Math.round(x.p * 100)} times in 100`}><b>{Math.round(x.p * 100)}%</b>{x.text}</i>)}
+    </span>
+  );
+}
+
 function EventText({ text }: { text: string }) {
   const [more, setMore] = useState(false);
   const parts = text.match(/[^.!?]+[.!?]+["”']?\s*|[^.!?]+$/g) ?? [text];
   let short = '';
   for (const p of parts) { if (short.length >= 110) break; short += p; }
   short = short.trim();
-  if (short.length >= text.trim().length - 20) return <p className="event-text">{text}</p>;
+  if (text.length <= 460 || short.length >= text.trim().length - 20) return <p className="event-text">{text}</p>;
   return (
     <>
       <p className="event-text mob-only">{text}</p>

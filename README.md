@@ -67,6 +67,21 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 59: decision cards
+
+* **The 73 oldest cards are rewritten**: who stands in front of you, in which town, what is at stake, and a result that
+  tells what was seen. About 90 dead one-word results elsewhere ("Money talks.", "Reform passed.") are rewritten too.
+* **The card tells the truth.** Every paid answer in the situations showed half its real price, and dozens of answers hid
+  a loss of stability or reputation. All are corrected, and a test now presses the buttons and compares.
+* **Gambles show their odds**, and what happens if they fail: "55% they sign: stability +2 / if not: stability −3".
+* **Answers bite.** The factions now react to most of the old cards, and an answer that beat all the others costs something.
+* **Silence is an answer** (`silence.ts`). Ignoring a bank run or a strike deadline used to cost nothing.
+* **Names, not "the first" and "the second"**: "Back Iran", "Karim Radwan is in the papers".
+* **No doubles**: cards from different tables that tell the same story (two strikes, two spy rings) stay a year and a half
+  apart (`TOPICS` in `cards.ts`).
+* **On the desktop** each effect is its own small coloured label, icons are drawn, no answer is dressed up as the right
+  one, and the face is that of the person actually talking. The phone keeps its layout and gets the new words.
+
 ## Round 58: new wars and rivalries
 
 * **Rivalries have a cause, a temperature and a history** (`feuds.ts`). The world starts with 55 old ones (Kashmir, the

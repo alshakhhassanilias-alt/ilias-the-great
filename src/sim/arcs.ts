@@ -5,6 +5,7 @@
  * a new one can start roughly once a year, triggered by the state of the country (debt, an angry army, a hostile
  * neighbour, restless regions).
  */
+import { freshTopic, noteTopic } from './cards';
 import type { Geo } from './geo';
 import { nextRand } from './rng';
 import { logEvent } from './log';
@@ -76,6 +77,7 @@ export const arcById = (id: string) => ARCS.find((a) => a.id === id);
 
 function push(s: GameState, ev: string, data: Record<string, number>, ttl: number, urgent: boolean) {
   const it: InboxItem = { uid: s.nextInbox++, id: ev, tick: s.tick, expires: s.tick + ttl, urgent, data };
+  noteTopic(s, ev);
   s.inbox.push(it);
   s.lastEventTick = s.tick;
 }
@@ -114,7 +116,7 @@ export function stepArcs(s: GameState, geo: Geo) {
   if (s.tick < 52 || s.tick - P.lastArc < 130 || s.settings.randomEvents === false) return;
   if ((s.tick + c.id) % 3 !== 0 || nextRand(s) > 0.1) return;
   // the same story does not come back for five years, and never more than twice
-  const fresh = (max: number) => ARCS.filter((a) => (s.stats[`arc:${a.id}`] ?? 0) < max && s.tick - (s.stats[`arcAt:${a.id}`] ?? -999) > 260).map((a) => ({ a, d: a.trigger(s, c, geo) })).filter((x) => x.d);
+  const fresh = (max: number) => ARCS.filter((a) => freshTopic(s, `arc_${a.id}`) && (s.stats[`arc:${a.id}`] ?? 0) < max && s.tick - (s.stats[`arcAt:${a.id}`] ?? -999) > 260).map((a) => ({ a, d: a.trigger(s, c, geo) })).filter((x) => x.d);
   // a story you have not seen comes first; one you have seen can return only when nothing new fits
   let opts = fresh(1);
   if (!opts.length) opts = fresh(2);

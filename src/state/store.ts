@@ -16,6 +16,7 @@ import { DEFAULT_SETTINGS, type CountryId, type GameState, type LogEntry, type S
 import { alliesOf, areAtWar } from '../sim/relations';
 import { neighborsOf } from '../sim/diplomacy';
 import { eventById } from '../sim/events';
+import { titleOf } from '../sim/cards';
 import { sfx, setSound, audio, type Sfx } from '../audio';
 import type { ActionResult } from '../sim/actions';
 import { achieve, saves, type SaveMeta } from '../platform';
@@ -506,7 +507,7 @@ class Store {
         this.lapseWarned.add(it.uid);
         if (this.speed !== 0) { this.lastSpeed = this.speed; this.speed = 0; }
         // (the desktop says it once: first in the home screen's list, or on the red button over the map)
-        if (!isDesk()) this.toast(`⏳ “${def.title}” needs your answer`, 'danger');
+        if (!isDesk()) this.toast(`⏳ “${titleOf(this.state!, def, it.data)}” needs your answer`, 'danger');
       }
     }
   }
@@ -686,7 +687,7 @@ class Store {
         this.processLog();
         if ((this.speed as number) === 0) { stopped = this.jumpStop(s); break; }
         const urgent = s.inbox.find((x) => x.uid >= uid && x.urgent);
-        if (until && urgent) { stopped = eventById(urgent.id)?.title ?? 'A decision'; break; }
+        if (until && urgent) { stopped = eventById(urgent.id) ? titleOf(this.state!, eventById(urgent.id), urgent.data) : 'A decision'; break; }
         if (s.victory?.achieved === false) break;
         if (performance.now() - t0 > 28) { this.notify(false); await new Promise((r) => requestAnimationFrame(r)); t0 = performance.now(); }
       }
@@ -703,7 +704,7 @@ class Store {
     if (s.wars.some((w) => w.start >= s.tick - 1 && (w.attackers.includes(s.player) || w.defenders.includes(s.player)))) return 'War';
     if (s.plan?.pending) return 'A new year to plan';
     const it = s.inbox.find((x) => x.expires - s.tick <= 2) ?? s.inbox.find((x) => x.urgent);
-    return it ? eventById(it.id)?.title ?? 'A decision' : 'Something needs you';
+    return it ? (eventById(it.id) ? titleOf(this.state!, eventById(it.id), it.data) : 'A decision') : 'Something needs you';
   }
 
   // ---- dialogs ----

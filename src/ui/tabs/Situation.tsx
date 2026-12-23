@@ -1,3 +1,5 @@
+import { eventById } from '../../sim/events';
+import { titleOf } from '../../sim/cards';
 import { arcById } from '../../sim/arcs';
 import { pathOf } from '../../sim/nations';
 import { aggOf, coalitionAgainst } from '../../sim/coalitions';
@@ -40,7 +42,7 @@ export function SituationSection() {
   if (s.stats.nextVote !== undefined) upcoming.push({ wk: s.stats.nextVote - s.tick, text: me.gov === 'D' || me.gov === 'F' ? '🗳 Election' : '🏛 Leadership congress' });
   upcoming.push({ wk: (((13 - s.tick) % 104) + 104) % 104 || 104, text: '🌐 World Assembly vote' });
   for (const r of runsOf(s, s.player)) upcoming.push({ wk: r.weeks - r.done, text: `${projectById(r.id).icon} ${projectById(r.id).title} completes` });
-  for (const it of s.inbox) upcoming.push({ wk: it.expires - s.tick, text: `⏳ Decision lapses: ${it.id.replace(/_/g, ' ')}` });
+  for (const it of s.inbox) upcoming.push({ wk: it.expires - s.tick, text: `⏳ Still waiting for your answer: ${titleOf(s, eventById(it.id), it.data)}` });
   upcoming.sort((a, b) => a.wk - b.wk);
   if (!rv && !cr && !hot.length && !mineWars.length && !upcoming.length && !me.politics?.arc) return null;
   const focus = (cid: number, prov?: number) => store.select(cid, prov ?? null, true);

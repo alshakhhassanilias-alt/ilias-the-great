@@ -3,6 +3,7 @@
  * answered); world events hit AI countries and appear in the news, shifting the global situation.
  * Everything is driven by the seeded RNG, so a seed + the same choices give the same history.
  */
+import { Land, He, borderTown, capitalOf, folk, him, land, oneOf, town } from './cards';
 import { EVENTS4 } from './events4';
 import { EVENTS5 } from './events5';
 import { EVENTS6 } from './events6';
@@ -27,175 +28,177 @@ import { applyTreaty, neighborsOf } from './diplomacy';
 import { declareWar, forcePeaceAll } from './war';
 import type { Country, GameState, InboxItem } from './types';
 
+import { withSilence } from './silence';
+import { freshTopic, noteTopic, titleOf } from './cards';
 import { type D, type EventDef, type EventOption, name, pay, stab, rep, money, canPay } from './eventkit';
 import { asPurchase } from './treasury';
 import { changeGov } from './alignment';
-import { FACTIONS } from './domestic';
+import { FACTIONS, sway } from './domestic';
 export type { EventDef, EventOption };
 
 export const EVENTS: EventDef[] = [
   {
-    id: 'strike', icon: '✊', title: 'General strike threatened', weight: 1.2, cooldown: 90,
+    id: 'strike', icon: '✊', title: 'The unions name a day', weight: 1.2, cooldown: 90,
     eligible: (_s, c) => (c.eco.stability < 80 ? {} : null),
-    text: (_s, c) => `Trade unions across ${c.name} are threatening a general strike over wages and living costs.`,
+    text: (s, c) => { const p = c.politics?.factions.find((f) => f.id === 'labour')?.leader ?? folk(s, c, 'strike'); return `${p}, who speaks for the unions, has given you until Friday. If wages do not follow prices, the trains, the ports and the schools of ${c.name} stop together. ${He(p)} has the votes: four members in five said yes.`; },
     options: [
-      { label: 'Grant pay rises', hint: 'Costs 0.6% of GDP · stability +6 · inflation +0.4pt', enabled: canPay(0.006), apply: (s, c) => { pay(s, c, 0.006); stab(c, 6); c.eco.monetary += 0.004; return `Pay rises agreed (${money(c, 0.006)}). Unrest eases.`; } },
-      { label: 'Negotiate', hint: 'Free · stability +2, but talks may drag on', apply: (s, c) => { if (nextRand(s) < 0.45) { stab(c, -3); return 'Talks collapsed; protests flare up.'; } stab(c, 2); return 'A compromise was reached.'; } },
-      { label: 'Break the strike', hint: 'Stability −7 · reputation −3', apply: (_s, c) => { stab(c, -7); rep(c, -3); return 'Police broke the strike. Resentment simmers.'; } },
+      { label: 'Raise public pay', hint: 'Costs 0.6% of GDP · stability +6 · unions +6 · inflation +0.4pt', enabled: canPay(0.006), apply: (s, c) => { sway(c, 'labour', 6); pay(s, c, 0.006); stab(c, 6); c.eco.monetary += 0.004; return `You sign at two in the morning (${money(c, 0.006)}). The trains run. Every other union in the country starts doing sums.`; } },
+      { label: 'Bargain through the night', hint: 'They sign (11 in 20): stability +2 · If not: stability −3', apply: (s, c) => { if (nextRand(s) < 0.45) { stab(c, -3); return 'They walked out at dawn and took the cameras with them. The strike begins on Friday.'; } stab(c, 2); return 'Half the rise now, half next year. Nobody cheers, and on Friday everybody goes to work.'; } },
+      { label: 'Break the strike', hint: 'Stability −7 · reputation −3 · business +5 · unions −8', apply: (_s, c) => { sway(c, 'business', 5); sway(c, 'labour', -8); stab(c, -7); rep(c, -3); return 'Soldiers drive the trains. The leaders are taken from their homes before breakfast.'; } },
     ],
   },
   {
-    id: 'oil_spike', icon: '🛢', title: 'Energy price spike', weight: 1, cooldown: 120,
+    id: 'oil_spike', icon: '🛢', title: 'Fuel has doubled', weight: 1, cooldown: 120,
     eligible: (_s, c) => (c.eco.energyCap < c.eco.energyDemand * 0.9 ? {} : null),
-    text: () => 'A supply shock has sent energy prices soaring. Households and industry are feeling it.',
+    text: (s, c) => `Petrol costs twice what it did in spring, and ${c.name} cannot cover its own needs. In ${town(s, c, 'oil_spike')} the taxi drivers parked across the main road this morning, locked their cars and went home.`,
     options: [
-      { label: 'Subsidise energy', hint: 'Costs 0.8% of GDP · stability +1', enabled: canPay(0.008), apply: (s, c) => { pay(s, c, 0.008); stab(c, 1); return 'Energy subsidies shield households.'; } },
-      { label: 'Let prices pass through', hint: 'Inflation +1.5pt · stability −3', apply: (_s, c) => { c.eco.monetary += 0.015; stab(c, -3); return 'Prices rise across the economy.'; } },
-      { label: 'Emergency power build-out', hint: 'Costs 0.5% of GDP · energy capacity +2.5%', enabled: canPay(0.005), apply: (s, c) => { pay(s, c, 0.005); c.eco.energyCap *= 1.025; return 'Emergency generation comes online.'; } },
+      { label: 'Pay part of every bill', hint: 'Costs 0.8% of GDP · stability +1 · unions +5', enabled: canPay(0.008), apply: (s, c) => { sway(c, 'labour', 5); pay(s, c, 0.008); stab(c, 1); return 'The state pays a third of every bill until summer. The taxis move.'; } },
+      { label: 'Let prices rise', hint: 'Inflation +1.5pt · stability −3', apply: (_s, c) => { c.eco.monetary += 0.015; stab(c, -3); return 'People drive less, heat less and complain more. The treasury keeps its money.'; } },
+      { label: 'Build power stations, fast', hint: 'Costs 0.5% of GDP · energy capacity +2.5% · regions −3', enabled: canPay(0.005), apply: (s, c) => { sway(c, 'regions', -3); pay(s, c, 0.005); c.eco.energyCap *= 1.025; return 'Turbines go up behind a school and next to a vineyard. Nobody was asked, and the lights stay on.'; } },
     ],
   },
   {
-    id: 'border_incident', icon: '⚠', title: 'Border incident', weight: 1.1, cooldown: 80,
+    id: 'border_incident', icon: '⚠', title: 'Four guards killed on the border with {n}', weight: 1.1, cooldown: 80,
     eligible: (s, c, geo) => {
       const n = neighborsOf(s, geo, c.id).filter((x) => getRelation(s, c.id, x) < 25 && !areAtWar(s, c.id, x));
       return n.length ? { n: n[Math.floor(nextRand(s) * n.length)] } : null;
     },
-    text: (s, _c, d) => `Troops from ${name(s, d.n)} clashed with your border guards. Casualties are reported on both sides.`,
+    text: (s, c, d) => `A patrol from ${land(s, d.n)} came over the line near ${borderTown(s, c, d.n, 'border_incident')} before dawn. Four of your border guards are dead, and two of theirs. Their ambassador says it was your men who crossed.`,
     options: [
-      { label: 'Formal protest', hint: 'Relations −4', apply: (s, c, d) => { addRelation(s, c.id, d.n, -4); return 'Your protest was lodged.'; } },
-      { label: 'Reinforce the border', hint: 'Costs 0.2% of GDP · readiness +5% · relations −10', enabled: canPay(0.002), apply: (s, c, d) => { pay(s, c, 0.002); c.mil.readiness = clamp(c.mil.readiness + 0.05, 0, 1); addRelation(s, c.id, d.n, -10); stab(c, 1); return 'Units were rushed to the frontier.'; } },
-      { label: 'Offer talks', hint: 'Relations +8 · stability −1', apply: (s, c, d) => { addRelation(s, c.id, d.n, 8); stab(c, -1); return 'De-escalation talks opened.'; } },
-      { label: 'Retaliate — declare war', hint: 'War begins immediately', apply: (s, c, d, geo) => { const r = declareWar(s, geo, c.id, d.n); return r.ok ? `You declared war on ${name(s, d.n)}!` : (r.reason ?? 'Could not declare war'); } },
+      { label: 'Send a formal protest', hint: 'Relations −4 · nationalists −4', apply: (s, c, d) => { sway(c, 'nationalists', -4); addRelation(s, c.id, d.n, -4); return 'The note is firm, correct and two pages long. The families of the four were hoping for more.'; } },
+      { label: 'Reinforce the border', hint: 'Costs 0.2% of GDP · readiness +5% · stability +1 · relations −10', enabled: canPay(0.002), apply: (s, c, d) => { pay(s, c, 0.002); c.mil.readiness = clamp(c.mil.readiness + 0.05, 0, 1); addRelation(s, c.id, d.n, -10); stab(c, 1); return 'Two brigades move up in the night. On the other side, engines start too.'; } },
+      { label: 'Call their general', hint: 'Relations +8 · stability −1 · military −3', apply: (s, c, d) => { sway(c, 'military', -3); addRelation(s, c.id, d.n, 8); stab(c, -1); return 'Forty minutes on a bad line. The bodies are exchanged at noon, and both sides pull back two kilometres.'; } },
+      { label: 'Declare war', hint: 'War begins at once · reputation −3, or −10 if you attack without a cause', apply: (s, c, d, geo) => { const r = declareWar(s, geo, c.id, d.n); return r.ok ? `The guns open up at dawn. You are at war with ${land(s, d.n)}.` : (r.reason ?? 'The army cannot start this war now.'); } },
     ],
   },
   {
-    id: 'tech', icon: '🔬', title: 'Research breakthrough', weight: 0.9, cooldown: 150,
+    id: 'tech', icon: '🔬', title: 'It works in the laboratory', weight: 0.9, cooldown: 150,
     eligible: (_s, c) => (c.eco.tech > 20 ? {} : null),
-    text: (_s, c) => `Researchers in ${c.name} have made a promising breakthrough and are asking for funding to commercialise it.`,
+    text: (s, c) => `${oneOf(s, 'tech', [`A team in ${town(s, c, 'tech')} has built a battery that charges in four minutes.`, `A team in ${town(s, c, 'tech')} has made a chip that needs a tenth of the power.`, `A team in ${town(s, c, 'tech')} has grown a wheat that lives on half the water.`])} It works in the laboratory. A foreign company has offered ${folk(s, c, 'tech')}, who leads the team, a house, a salary and forty assistants.`,
     options: [
-      { label: 'Fund it fully', hint: 'Costs 1% of GDP · technology +4 · productivity +0.4%', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); c.eco.tech = clamp(c.eco.tech + 4, 0, 100); c.eco.tfp *= 1.004; c.mil.milTech += 1.5; return 'The breakthrough is in production.'; } },
-      { label: 'License to industry', hint: 'Costs 0.3% of GDP · technology +1.5', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); c.eco.tech = clamp(c.eco.tech + 1.5, 0, 100); return 'Industry licenses the technology.'; } },
-      { label: 'Let it go abroad', hint: 'Free · nothing happens', apply: () => 'Foreign firms snapped it up.' },
+      { label: 'Build the factory here', hint: 'Costs 1% of GDP · technology +4 · productivity +0.4%', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); c.eco.tech = clamp(c.eco.tech + 4, 0, 100); c.eco.tfp *= 1.004; c.mil.milTech += 1.5; return 'The first line opens in a hall that used to make tractors. The foreign company sends its congratulations.'; } },
+      { label: 'Let our own firms license it', hint: 'Costs 0.3% of GDP · technology +1.5 · business +4', enabled: canPay(0.003), apply: (s, c) => { sway(c, 'business', 4); pay(s, c, 0.003); c.eco.tech = clamp(c.eco.tech + 1.5, 0, 100); return 'Six firms pay for the patent. Two of them will do something with it.'; } },
+      { label: 'Let them go', hint: 'Nothing to pay · somebody else will sell it to you', apply: () => 'They fly out on a Sunday, with their families. In five years you will buy it from them.' },
     ],
   },
   {
-    id: 'disaster', icon: '🌊', title: 'Natural disaster', weight: 0.8, cooldown: 140,
+    id: 'disaster', icon: '🌊', title: 'The river took half the town', weight: 0.8, cooldown: 140,
     eligible: () => ({}),
-    text: (_s, c) => `A devastating flood and earthquake swarm has struck ${c.name}. Roads and homes are destroyed.`,
+    text: (s, c) => `In one night the river took the lower half of ${town(s, c, 'disaster')}: eleven bridges, two hospitals, about four thousand homes. People are sleeping in school halls and asking who is coming.`,
     options: [
-      { label: 'Full reconstruction', hint: 'Costs 2% of GDP · infrastructure +1', enabled: canPay(0.02), apply: (s, c) => { pay(s, c, 0.02); c.eco.infra = clamp(c.eco.infra + 1, 5, 100); stab(c, 2); return 'A full rebuilding programme begins.'; } },
-      { label: 'Basic relief only', hint: 'Costs 0.8% of GDP · infrastructure −3 · stability −2', enabled: canPay(0.008), apply: (s, c) => { pay(s, c, 0.008); c.eco.infra = clamp(c.eco.infra - 3, 5, 100); stab(c, -2); return 'Relief reaches the worst-hit areas.'; } },
-      { label: 'Appeal for foreign aid', hint: 'Gain 0.5% of GDP · stability −4 · reputation +2', apply: (_s, c) => { c.eco.cash += 0.005 * c.eco.gdp; stab(c, -4); rep(c, 2); c.eco.infra = clamp(c.eco.infra - 2, 5, 100); return 'Aid arrives from abroad.'; } },
+      { label: 'Rebuild all of it', hint: 'Costs 2% of GDP · infrastructure +1 · stability +2 · regions +6', enabled: canPay(0.02), apply: (s, c) => { sway(c, 'regions', 6); pay(s, c, 0.02); c.eco.infra = clamp(c.eco.infra + 1, 5, 100); stab(c, 2); return 'You promise it on the spot, in borrowed boots. The contracts are signed within a month, some of them very quickly.'; } },
+      { label: 'Tents, water, medicine', hint: 'Costs 0.8% of GDP · infrastructure −3 · stability −2', enabled: canPay(0.008), apply: (s, c) => { pay(s, c, 0.008); c.eco.infra = clamp(c.eco.infra - 3, 5, 100); stab(c, -2); return 'Nobody goes hungry and nobody goes home. The bridges can wait, says the ministry.'; } },
+      { label: 'Ask the world for help', hint: 'Gain 0.5% of GDP · reputation +2 · stability −4 · infrastructure −2 · nationalists −4', apply: (_s, c) => { sway(c, 'nationalists', -4); c.eco.cash += 0.005 * c.eco.gdp; stab(c, -4); rep(c, 2); c.eco.infra = clamp(c.eco.infra - 2, 5, 100); return 'Planes land with blankets and foreign flags on them. Some people are grateful. Some ask what their own state is for.'; } },
     ],
   },
   {
-    id: 'scandal', icon: '📰', title: 'Corruption scandal', weight: 0.9, cooldown: 120,
+    id: 'scandal', icon: '📰', title: 'Nine families, every contract', weight: 0.9, cooldown: 120,
     eligible: (_s, c) => (c.eco.stability < 85 ? {} : null),
-    text: (_s, c) => `Newspapers expose a corruption scandal reaching deep into the government of ${c.name}.`,
+    text: (_s, c) => `A clerk from the public works ministry carried two boxes of paper into a newspaper office in ${capitalOf(c)}. For three years every road contract in the country went to the same nine families. The first story runs tomorrow.`,
     options: [
-      { label: 'Launch real reforms', hint: 'Costs 0.3% of GDP · stability +3 · tax collection +1pt', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); stab(c, 3); c.eco.collection = clamp(c.eco.collection + 0.01, 0.4, 0.98); return 'An anti-corruption drive begins.'; } },
-      { label: 'Cover it up', hint: 'Stability −4 · reputation −5', apply: (_s, c) => { stab(c, -4); rep(c, -5); return 'The cover-up holds, for now.'; } },
-      { label: 'Sacrifice a minister', hint: 'Stability +1, 30% chance of backlash (−6)', apply: (s, c) => { if (nextRand(s) < 0.3) { stab(c, -6); return 'The scapegoat talked. Backlash.'; } stab(c, 1); return 'The minister resigned; the story fades.'; } },
+      { label: 'Open every file', hint: 'Costs 0.3% of GDP · stability +3 · tax collection +1pt · business −6', enabled: canPay(0.003), apply: (s, c) => { sway(c, 'business', -6); pay(s, c, 0.003); stab(c, 3); c.eco.collection = clamp(c.eco.collection + 0.01, 0.4, 0.98); return 'Prosecutors carry out computers for a week. Two of the nine families leave for the airport.'; } },
+      { label: 'Bury it', hint: 'Business +4 · reputation −2 · it may come out later (3 in 4)', apply: (_s, c) => { rep(c, -2); sway(c, 'business', 4); return 'The paper is bought, the clerk is transferred, the boxes are lost. For now there is no story.'; } },
+      { label: 'Give them one minister', hint: 'It holds (7 in 10): stability +1 · If not: the minister talks, stability −6', apply: (s, c) => { if (nextRand(s) < 0.3) { stab(c, -6); return 'The minister had kept copies of everything. By evening there are more boxes than before.'; } stab(c, 1); return 'One resignation, one tearful press conference. By the weekend the papers are writing about football.'; } },
     ],
   },
   {
-    id: 'investment', icon: '🏭', title: 'Foreign investment offer', weight: 1, cooldown: 100,
+    id: 'investment', icon: '🏭', title: '{From} wants to build here', weight: 1, cooldown: 100,
     eligible: (s, c) => { const p = partnersOf(s, c.id, 'trade'); return p.length ? { from: p[Math.floor(nextRand(s) * p.length)] } : null; },
-    text: (s, c, d) => `${name(s, d.from)} is offering a large investment package in ${c.name}'s industry — with strings attached.`,
+    text: (s, c, d) => `${Land(s, d.from)} offers three factories near ${town(s, c, 'investment')} and nine thousand jobs. The small print asks for its own guards at the gate and a say in who gets hired.`,
     options: [
-      { label: 'Accept the package', hint: 'Industrial capital +1.5% · relations +5 · stability −1', apply: (s, c, d) => { c.eco.capital *= 1.015; addRelation(s, c.id, d.from, 5); stab(c, -1); return 'New factories open.'; } },
-      { label: 'Negotiate better terms', hint: 'Capital +0.8% · relations −2', apply: (s, c, d) => { c.eco.capital *= 1.008; addRelation(s, c.id, d.from, -2); return 'A leaner deal was signed.'; } },
-      { label: 'Decline', hint: 'Stability +1', apply: (_s, c) => { stab(c, 1); return 'You kept the economy in national hands.'; } },
+      { label: 'Take the whole offer', hint: 'Industrial capital +1.5% · relations +5 · stability −1 · nationalists −4', apply: (s, c, d) => { sway(c, 'nationalists', -4); c.eco.capital *= 1.015; addRelation(s, c.id, d.from, 5); stab(c, -1); return 'The steel frames are up by autumn. So is a fence with their flag on it.'; } },
+      { label: 'Cross out the small print', hint: 'Industrial capital +0.8% · relations −2', apply: (s, c, d) => { c.eco.capital *= 1.008; addRelation(s, c.id, d.from, -2); return 'One factory instead of three, with your own guards at the gate.'; } },
+      { label: 'Say no', hint: 'Stability +1 · nationalists +4 · business −4', apply: (_s, c) => { sway(c, 'nationalists', 4); sway(c, 'business', -4); stab(c, 1); return 'The delegation packs its models. A neighbour has already called them.'; } },
     ],
   },
   {
-    id: 'refugees', icon: '🚸', title: 'Refugee crisis', weight: 1, cooldown: 100,
+    id: 'refugees', icon: '🚸', title: 'Families at the crossing', weight: 1, cooldown: 100,
     eligible: (s, c, geo) => { const n = neighborsOf(s, geo, c.id).find((x) => isAtWar(s, x)); return n !== undefined ? { n } : null; },
-    text: (s, _c, d) => `War in ${name(s, d.n)} is driving thousands of refugees towards your border.`,
+    text: (s, c, d) => `The war in ${land(s, d.n)} has reached the road to ${borderTown(s, c, d.n, 'refugees')}. Six thousand people came through last night, most of them on foot, and the queue behind them is eleven kilometres long. The border police want to know: gate open or gate shut?`,
     options: [
-      { label: 'Admit them', hint: 'Costs 0.3% of GDP · population +0.2% · reputation +5 · stability −3', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); c.eco.pop *= 1.002; rep(c, 5); stab(c, -3); return 'Refugees are admitted and housed.'; } },
-      { label: 'Close the border', hint: 'Stability +2 · reputation −5', apply: (_s, c) => { stab(c, 2); rep(c, -5); return 'The border is sealed.'; } },
-      { label: 'Fund camps abroad', hint: 'Costs 0.15% of GDP · reputation +2', enabled: canPay(0.0015), apply: (s, c) => { pay(s, c, 0.0015); rep(c, 2); return 'Camps are funded across the border.'; } },
+      { label: 'Open the gate', hint: 'Costs 0.3% of GDP · population +0.2% · reputation +5 · stability −3', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); c.eco.pop *= 1.002; rep(c, 5); stab(c, -3); return 'Buses take them to sports halls and empty barracks. Some towns bring soup, some bring placards.'; } },
+      { label: 'Shut the gate', hint: 'Stability +2 · reputation −5 · liberals −5', apply: (_s, c) => { sway(c, 'liberals', -5); stab(c, 2); rep(c, -5); return 'The gate closes at six. The cameras stay on the other side of it.'; } },
+      { label: 'Pay for camps on their side', hint: 'Costs 0.15% of GDP · reputation +2 · nationalists +2', enabled: canPay(0.0015), apply: (s, c) => { sway(c, 'nationalists', 2); pay(s, c, 0.0015); rep(c, 2); return 'Rows of white tents, forty metres from your fence. You pay for the water.'; } },
     ],
   },
   {
-    id: 'rates', icon: '🏦', title: 'Central bank decision', weight: 1.2, cooldown: 100,
+    id: 'rates', icon: '🏦', title: 'Prices are up again', weight: 1.2, cooldown: 100,
     eligible: (_s, c) => (c.eco.inflation > 0.05 ? {} : null),
-    text: (_s, c) => `Inflation in ${c.name} is running at ${(c.eco.inflation * 100).toFixed(1)}%. The central bank wants your backing for a rate decision.`,
+    text: (s, c) => { const p = folk(s, c, 'rates'); return `Prices are rising ${(c.eco.inflation * 100).toFixed(1)}% a year. ${p}, who runs the central bank, will raise interest rates on Thursday if you stand beside ${him(p)}. ${He(p)} will not do it alone.`; },
     options: [
-      { label: 'Raise interest rates', hint: 'Inflation −2pt · unemployment +0.6pt · stability −1', apply: (_s, c) => { c.eco.monetary = 0; c.eco.inflation = Math.max(0.02, c.eco.inflation - 0.02); c.eco.unemployment += 0.006; stab(c, -1); return 'Rates go up; inflation cools.'; } },
-      { label: 'Hold steady', hint: 'Stability −1', apply: (_s, c) => { stab(c, -1); return 'No change; the public grumbles.'; } },
+      { label: 'Stand beside the governor', hint: 'Inflation −2pt · unemployment +0.6pt · stability −1 · business −4', apply: (_s, c) => { sway(c, 'business', -4); c.eco.monetary = 0; c.eco.inflation = Math.max(0.02, c.eco.inflation - 0.02); c.eco.unemployment += 0.006; stab(c, -1); return 'Loans get dear overnight. Building sites go quiet first, and then the prices do.'; } },
+      { label: 'Keep money cheap', hint: 'Stability −1 · business +4 · prices go on rising', apply: (_s, c) => { sway(c, 'business', 4); stab(c, -1); return 'The governor reads out one sentence and takes no questions. Shops change their price tags again on Monday.'; } },
     ],
   },
   {
-    id: 'coup_plot', icon: '🪖', title: 'Coup plot uncovered', weight: 1.4, cooldown: 120,
+    id: 'coup_plot', icon: '🪖', title: 'Seven names on a list', weight: 1.4, cooldown: 120,
     eligible: (_s, c) => (c.eco.stability < 55 && c.gov !== 'D' ? {} : null),
-    text: () => 'Intelligence reports that a group of senior officers is plotting to seize power.',
+    text: (_s, c) => `Your security chief puts a list on the desk: seven colonels, three meetings, one of them in a house outside ${capitalOf(c)}. They have talked about which bridges to close.`,
     options: [
-      { label: 'Purge the officer corps', hint: 'Readiness −10% · stability +4 · reputation −3', apply: (_s, c) => { c.mil.readiness = clamp(c.mil.readiness - 0.1, 0.05, 1); stab(c, 4); rep(c, -3); return 'The plotters were arrested.'; } },
-      { label: 'Buy their loyalty', hint: 'Costs 0.5% of GDP · stability +5', enabled: canPay(0.005), apply: (s, c) => { pay(s, c, 0.005); stab(c, 5); return 'Bonuses calm the barracks.'; } },
-      { label: 'Open political reforms', hint: 'Stability +2 · reputation +3 · tax collection −1pt', apply: (_s, c) => { stab(c, 2); rep(c, 3); c.eco.collection = clamp(c.eco.collection - 0.01, 0.4, 0.98); return 'Concessions defuse the plot.'; } },
+      { label: 'Arrest all seven', hint: 'Stability +4 · readiness −10% · reputation −3 · military −8', apply: (_s, c) => { sway(c, 'military', -8); c.mil.readiness = clamp(c.mil.readiness - 0.1, 0.05, 1); stab(c, 4); rep(c, -3); return 'Seven doors at four in the morning. Their regiments wake up without commanders and with questions.'; } },
+      { label: `Raise the army's pay`, hint: 'Costs 0.5% of GDP · stability +5 · military +6', enabled: canPay(0.005), apply: (s, c) => { sway(c, 'military', 6); pay(s, c, 0.005); stab(c, 5); return `New pay, new flats, a new officers' club. The meetings stop. The list stays in your drawer.`; } },
+      { label: 'Give the country a freer press', hint: 'Stability +2 · reputation +3 · liberals +8 · military −5 · tax collection −1pt', apply: (_s, c) => { sway(c, 'liberals', 8); sway(c, 'military', -5); stab(c, 2); rep(c, 3); c.eco.collection = clamp(c.eco.collection - 0.01, 0.4, 0.98); return 'You take away their best argument. The colonels are transferred to seven different ends of the country.'; } },
     ],
   },
   {
-    id: 'trade_offer', icon: '🤝', title: 'Trade delegation', weight: 1.3, cooldown: 60,
+    id: 'trade_offer', icon: '🤝', title: '{From} wants a trade deal', weight: 1.3, cooldown: 60,
     eligible: (s, c) => {
       const cand = s.countries.filter((x) => x.alive && x.id !== c.id && !areAtWar(s, x.id, c.id) && !s.treaties[c.id < x.id ? `${c.id}-${x.id}` : `${x.id}-${c.id}`]?.trade && getRelation(s, c.id, x.id) > -10 && x.eco.gdp > c.eco.gdp * 0.15);
       if (!cand.length) return null;
       cand.sort((a, b) => b.eco.gdp - a.eco.gdp);
       return { from: cand[Math.floor(nextRand(s) * Math.min(6, cand.length))].id };
     },
-    text: (s, _c, d) => `A delegation from ${name(s, d.from)} proposes a trade agreement.`,
+    text: (s, _c, d) => `A delegation from ${land(s, d.from)} is downstairs with a draft: lower tariffs both ways, from machine parts to medicine. Your exporters like it. Your farmers have read page nine.`,
     options: [
-      { label: 'Sign the agreement', hint: 'Trade boost for both economies · relations up', apply: (s, c, d) => { applyTreaty(s, c.id, d.from, 'trade'); return `Trade agreement signed with ${name(s, d.from)}.`; } },
-      { label: 'Decline politely', hint: 'No change', apply: () => 'The delegation left empty-handed.' },
+      { label: 'Sign it', hint: 'A trade agreement · relations up · political capital +2 · regions −3', apply: (s, c, d) => { sway(c, 'regions', -3); applyTreaty(s, c.id, d.from, 'trade'); return `Signed with ${land(s, d.from)}, two pens each. The first containers are booked before dinner.`; } },
+      { label: 'Send them home politely', hint: 'Nothing changes · regions +2', apply: (_s, c) => { sway(c, 'regions', 2); return 'They take the draft with them. It will be offered to somebody else.'; } },
     ],
   },
   {
-    id: 'arms_deal', icon: '💼', title: 'Arms export deal', weight: 0.7, cooldown: 150,
+    id: 'arms_deal', icon: '💼', title: 'A buyer for your old tanks', weight: 0.7, cooldown: 150,
     eligible: (_s, c) => (c.mil.equipArmy > c.mil.troops * 80_000 ? {} : null),
-    text: () => 'A foreign government wants to buy a large batch of your surplus military equipment.',
+    text: () => 'A middleman with good manners and no business card wants three hundred of your older tanks, and shells for them. He pays in advance. He will not say who for.',
     options: [
-      { label: 'Sell the weapons', hint: 'Gain 0.6% of GDP · readiness −4% · army equipment −3%', apply: (_s, c) => { c.eco.cash += 0.006 * c.eco.gdp; c.mil.readiness = clamp(c.mil.readiness - 0.04, 0.05, 1); c.mil.equipArmy *= 0.97; return `You earned ${money(c, 0.006)} from arms sales.`; } },
-      { label: 'Refuse', hint: 'Reputation +1', apply: (_s, c) => { rep(c, 1); return 'You refused the deal.'; } },
+      { label: 'Sell, and ask nothing', hint: 'Gain 0.6% of GDP · readiness −4% · army equipment −3% · reputation −2', apply: (_s, c) => { rep(c, -2); c.eco.cash += 0.006 * c.eco.gdp; c.mil.readiness = clamp(c.mil.readiness - 0.04, 0.05, 1); c.mil.equipArmy *= 0.97; return `Three ships load at night. ${money(c, 0.012)} arrives from a bank nobody has heard of.`; } },
+      { label: 'Refuse', hint: 'Reputation +1 · business −2', apply: (_s, c) => { sway(c, 'business', -2); rep(c, 1); return 'He thanks you for your time and asks for the way to the airport.'; } },
     ],
   },
   {
-    id: 'harvest', icon: '🌾', title: 'Harvest failure', weight: 0.8, cooldown: 140,
+    id: 'harvest', icon: '🌾', title: 'The wheat did not come up', weight: 0.8, cooldown: 140,
     eligible: () => ({}),
-    text: (_s, c) => `Drought has ruined much of this year's harvest in ${c.name}.`,
+    text: (s, c) => `It has not rained around ${town(s, c, 'harvest')} since spring. The co-operatives expect a third of a normal harvest, and the mills have six weeks of flour.`,
     options: [
-      { label: 'Emergency food imports', hint: 'Costs 0.6% of GDP', enabled: canPay(0.006), apply: (s, c) => { pay(s, c, 0.006); return 'Grain shipments arrive in time.'; } },
-      { label: 'Ration supplies', hint: 'Stability −4 · food output −2%', apply: (_s, c) => { stab(c, -4); c.eco.foodCap *= 0.98; return 'Rationing begins.'; } },
-      { label: 'Subsidise farmers', hint: 'Costs 0.4% of GDP · food capacity +1.5%', enabled: canPay(0.004), apply: (s, c) => { pay(s, c, 0.004); c.eco.foodCap *= 1.015; return 'Irrigation projects are funded.'; } },
+      { label: 'Buy grain abroad', hint: 'Costs 0.6% of GDP · the shelves stay full', enabled: canPay(0.006), apply: (s, c) => { pay(s, c, 0.006); return 'Four ships are turned round at sea with a better offer. Bread costs what it did.'; } },
+      { label: 'Ration flour', hint: 'Stability −4 · food output −2%', apply: (_s, c) => { stab(c, -4); c.eco.foodCap *= 0.98; return 'Two kilos a week for each household, with a stamp. Bakers open at five and are sold out by six.'; } },
+      { label: 'Dig canals for next year', hint: 'Costs 0.4% of GDP · food capacity +1.5% · stability −3 · regions +5', enabled: canPay(0.004), apply: (s, c) => { stab(c, -3); sway(c, 'regions', 5); pay(s, c, 0.004); c.eco.foodCap *= 1.015; return 'This winter will be thin. The diggers are already in the fields for the next one.'; } },
     ],
   },
   {
-    id: 'tax_demand', icon: '🗳', title: 'Opposition demands tax cuts', weight: 1, cooldown: 100,
+    id: 'tax_demand', icon: '🗳', title: 'The tax on bread and shoes', weight: 1, cooldown: 100,
     eligible: (_s, c) => (c.budget.taxVat > 0.12 ? {} : null),
-    text: () => 'The opposition is campaigning loudly for lower consumption taxes.',
+    text: (s, c) => { const p = folk(s, c, 'tax_demand'); return `${p} stands in a supermarket with a camera crew and puts back one item in five: "This is what the government takes." The clip has been seen eleven million times. The opposition wants the sales tax cut.`; },
     options: [
-      { label: 'Cut VAT by 2 points', hint: 'Stability +4 · revenue falls', apply: (_s, c) => { c.budget.taxVat = Math.max(0, c.budget.taxVat - 0.02); stab(c, 4); return 'VAT cut by two points.'; } },
-      { label: 'Cut income tax by 1 point', hint: 'Stability +2', apply: (_s, c) => { c.budget.taxIncome = Math.max(0, c.budget.taxIncome - 0.01); stab(c, 2); return 'Income tax trimmed.'; } },
-      { label: 'Refuse', hint: 'Stability −2', apply: (_s, c) => { stab(c, -2); return 'You held firm.'; } },
+      { label: 'Cut VAT by two points', hint: 'Stability +4 · unions +4 · the budget loses that money every year', apply: (_s, c) => { sway(c, 'labour', 4); c.budget.taxVat = Math.max(0, c.budget.taxVat - 0.02); stab(c, 4); return 'Price tags are changed over a weekend. Some shops forget to.'; } },
+      { label: 'Cut income tax by one point instead', hint: 'Stability +2 · business +4 · the budget loses that money every year', apply: (_s, c) => { sway(c, 'business', 4); c.budget.taxIncome = Math.max(0, c.budget.taxIncome - 0.01); stab(c, 2); return 'A little more on every payslip. The clip with the shopping basket goes on being shared.'; } },
+      { label: 'Explain why you cannot', hint: 'Stability −2 · nothing is lost from the budget', apply: (_s, c) => { stab(c, -2); return 'You explain it well, for twenty minutes, on a channel that nobody was watching.'; } },
     ],
   },
   {
-    id: 'ally_aid', icon: '🛡', title: 'Ally asks for help', weight: 1.1, cooldown: 90,
+    id: 'ally_aid', icon: '🛡', title: '{A} is running out of shells', weight: 1.1, cooldown: 90,
     eligible: (s, c) => { const a = alliesOf(s, c.id).find((x) => isAtWar(s, x)); return a !== undefined ? { a } : null; },
-    text: (s, _c, d) => `${name(s, d.a)}, your ally, is at war and asks for arms and ammunition.`,
+    text: (s, _c, d) => `${Land(s, d.a)}, your ally, is firing more in a week than its factories make in a month. Their ambassador has brought a list. It is long, and it starts with "anything".`,
     options: [
-      { label: 'Send equipment', hint: 'Costs 0.5% of GDP · relations +15 · reputation +2', enabled: canPay(0.005), apply: (s, c, d) => { pay(s, c, 0.005); addRelation(s, c.id, d.a, 15); s.countries[d.a].mil.equipArmy += 0.004 * c.eco.gdp; rep(c, 2); return 'A shipment of arms is on its way.'; } },
-      { label: 'Decline', hint: 'Relations −8 · reputation −2', apply: (s, c, d) => { addRelation(s, c.id, d.a, -8); rep(c, -2); return 'Your ally was left disappointed.'; } },
+      { label: 'Open the depots', hint: 'Costs 0.5% of GDP · relations +15 · reputation +2', enabled: canPay(0.005), apply: (s, c, d) => { pay(s, c, 0.005); addRelation(s, c.id, d.a, 15); s.countries[d.a].mil.equipArmy += 0.004 * c.eco.gdp; rep(c, 2); return 'The first train leaves with the wagons sealed. Everyone at the station knows what is in them.'; } },
+      { label: 'Say you have none to spare', hint: 'Relations −8 · reputation −2', apply: (s, c, d) => { addRelation(s, c.id, d.a, -8); rep(c, -2); return 'The ambassador folds the list and thanks you. How full your depots are is no secret.'; } },
     ],
   },
   {
-    id: 'deposit', icon: '⛏', title: 'Major resource discovery', weight: 0.5, cooldown: 260,
+    id: 'deposit', icon: '⛏', title: 'Gas under the farmland', weight: 0.5, cooldown: 260,
     eligible: () => ({}),
-    text: (_s, c) => `Surveyors have found huge energy and mineral deposits in ${c.name}.`,
+    text: (s, c) => `The drill near ${town(s, c, 'deposit')} was looking for water. It found gas, enough for a generation. The farmer who owns the field has already been offered a lot of money by a man in a very clean car.`,
     options: [
-      { label: 'State-led development', hint: 'Costs 1% of GDP · energy capacity +6%', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); c.eco.energyCap *= 1.06; return 'State companies begin drilling.'; } },
-      { label: 'Auction licences', hint: 'Gain 0.8% of GDP · energy capacity +3%', apply: (_s, c) => { c.eco.cash += 0.008 * c.eco.gdp; c.eco.energyCap *= 1.03; return `Licences raised ${money(c, 0.008)}.`; } },
+      { label: 'Drill it ourselves', hint: 'Costs 1% of GDP · energy capacity +6% · nationalists +4', enabled: canPay(0.01), apply: (s, c) => { sway(c, 'nationalists', 4); pay(s, c, 0.01); c.eco.energyCap *= 1.06; return 'A state company, a state rig and a flag on top. The first flame burns in eleven months.'; } },
+      { label: 'Sell the licence', hint: 'Gain 0.8% of GDP · energy capacity +3% · nationalists −4', apply: (_s, c) => { sway(c, 'nationalists', -4); c.eco.cash += 0.008 * c.eco.gdp; c.eco.energyCap *= 1.03; return `The bidding ends at ${money(c, 0.016)}. The clean car has a clean office here now.`; } },
     ],
   },
 ];
@@ -212,7 +215,7 @@ import { EVENTS10 } from './events10';
 let all: EventDef[] | null = null;
 let byId: Map<string, EventDef> | null = null;
 export function allEvents(): EventDef[] {
-  return (all ??= [...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]);
+  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
 }
 /** (the list as an array-like for older callers and the tests) */
 export const ALL_EVENTS: EventDef[] = new Proxy([] as EventDef[], {
@@ -237,6 +240,8 @@ export function pushInbox(s: GameState, id: string, data: D, ttl?: number): Inbo
   const it: InboxItem = { uid: s.nextInbox++, id, tick: s.tick, expires: s.tick + (ttl ?? def.ttl ?? (urgent ? URGENT_TTL : NORMAL_TTL)), urgent, data };
   s.inbox.push(it);
   s.lastEventTick = s.tick;
+  noteTopic(s, id);
+  if (def.weight <= 0) s.eventCooldown[id] = s.tick; // (also what the card's stable draws hang on: other people, other towns next time)
   s.recentEvents.push(id);
   if (s.recentEvents.length > 12) s.recentEvents.shift();
   return it;
@@ -262,7 +267,7 @@ function expireInbox(s: GameState, geo: Geo) {
     const def = eventById(it.id);
     const msg = def.lapse ? def.lapse(s, c, it.data, geo) : 'The chance passed.';
     rememberChoice(s, it.id, -1, it.data);
-    logEvent(s, `${def.title}: you let it lapse. ${msg}`, 'info', [s.player], it.urgent);
+    logEvent(s, `${titleOf(s, def, it.data)}: you gave no answer. ${msg}`, 'info', [s.player], it.urgent);
   }
 }
 
@@ -289,7 +294,7 @@ export function rollPlayerEvent(s: GameState, geo: Geo) {
   for (const def of allEvents()) {
     if (def.weight <= 0) continue;
     if ((s.eventCooldown[def.id] ?? -9999) + def.cooldown > s.tick) continue;
-    if (s.recentEvents.includes(def.id)) continue;
+    if (s.recentEvents.includes(def.id) || !freshTopic(s, def.id)) continue;
     const d = def.eligible(s, c, geo);
     if (d) pool.push({ def, d, w: def.weight });
   }
@@ -311,10 +316,11 @@ export function resolveEvent(s: GameState, geo: Geo, option: number, uid?: numbe
   if (!opt) return { ok: false, message: 'Unknown option' };
   if (opt.enabled && !opt.enabled(s, c)) return { ok: false, message: 'Cannot afford that option' };
   // every cost, income and loan in this decision is one line in the treasury ledger
-  const msg = asPurchase(s, c, def.title, () => opt.apply(s, c, it.data, geo));
+  const title = titleOf(s, def, it.data);
+  const msg = asPurchase(s, c, title, () => opt.apply(s, c, it.data, geo));
   s.inbox = s.inbox.filter((x) => x !== it);
   rememberChoice(s, it.id, option, it.data);
-  logEvent(s, `${def.title}: ${msg}`, 'info', [s.player]);
+  logEvent(s, `${title}: ${msg}`, 'info', [s.player]);
   return { ok: true, message: msg };
 }
 

@@ -41,7 +41,7 @@ const BAR = 2.1, BAR_UP = 0.9, BAR_KEEP = 0.94, PER_WEEK = 2;
 
 // ------------------------------------------------------------------ how much a line weighs
 /** Lines about your own country that are not news to you: you did it, or a screen of its own shows it. */
-const KNOWN = /^💼|let it lapse|Game begins|War council:|launched:|TROPHY|goes before|withdraws the|doctrine:|is declared a year of|Change of course|sets out the agenda|declares .+'s year:|RESEARCH COMPLETE(?!.*first nation)|in review: grade|'s \w+ grows to|DEED FOR THE HISTORY|has taken its objective|is operational|THE VOTE IS NEXT WEEK|Demand met|Objective complete|joins? the government|Reshuffle|STAR WON|chapter|Chapter|CHAPTER|The war council meets|escalates: now|is promoted to|(sanctions|embargo|alliance|agreement|pact|cooperation|guarantee): .*(objected|approved|applauded)/;
+const KNOWN = /^💼|let it lapse|you gave no answer|Game begins|War council:|launched:|TROPHY|goes before|withdraws the|doctrine:|is declared a year of|Change of course|sets out the agenda|declares .+'s year:|RESEARCH COMPLETE(?!.*first nation)|in review: grade|'s \w+ grows to|DEED FOR THE HISTORY|has taken its objective|is operational|THE VOTE IS NEXT WEEK|Demand met|Objective complete|joins? the government|Reshuffle|STAR WON|chapter|Chapter|CHAPTER|The war council meets|escalates: now|is promoted to|(sanctions|embargo|alliance|agreement|pact|cooperation|guarantee): .*(objected|approved|applauded)/;
 /** What a kind of line weighs, first match counts; a line nobody listed weighs by its flags. */
 const WEIGHTS: [RegExp, number][] = [
   [/declares .+'s year:|sets a long-term aim|📖|is done\b|completes "|first nation to master|settles for the union|now feels secure|applauded|objected/, 0],

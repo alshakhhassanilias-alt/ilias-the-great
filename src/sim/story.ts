@@ -397,7 +397,7 @@ export function actTitles(c: Country): string[] {
 /** The label of the option taken in an act (or how it lapsed). */
 export function choiceLabel(c: Country, act: number, idx: number | undefined): string {
   if (idx === undefined) return '';
-  if (idx < 0) return 'let it lapse';
+  if (idx < 0) return 'gave no answer';
   const st = c.story;
   if (act === 1) return ISSUE[issueOf(c)].opts[idx]?.[0] ?? '';
   const id = act === 2 ? `story2_${st?.arch ?? 'pragmatic'}` : act === 3 ? `story3_${seedOf(c).econ}_${st?.arch ?? 'pragmatic'}` : 'story4';

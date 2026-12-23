@@ -15,6 +15,7 @@
  * with PC), are rubber-stamped with a little help in a hybrid regime, and are simply decreed in an autocracy,
  * at a higher price and with a cost to legitimacy. Only the player has politics; AI countries are unaffected.
  */
+import { freshTopic, noteTopic } from './cards';
 import { focusById, focusMood, focusMult } from './focus';
 import { clamp, keyOf } from './util';
 import { hash01, nextRand } from './rng';
@@ -412,6 +413,9 @@ export function actRepealLaw(s: GameState, id: string) {
 // ------------------------------------------------------------------ the weekly step
 function queue(s: GameState, id: string, data: Record<string, number>, ttl: number, urgent: boolean, quiet = false) {
   if (s.inbox.length >= 4 || s.inbox.some((x) => x.id === id)) return false;
+  // unrest among the workers is a strike: not a second one soon after another
+  if (id === 'fac_unrest' && s.countries[s.player].politics?.factions[data.f]?.id === 'labour') { if (!freshTopic(s, 'strike')) return false; noteTopic(s, 'strike'); }
+  s.eventCooldown[id] = s.tick;
   const it: InboxItem = { uid: s.nextInbox++, id, tick: s.tick, expires: s.tick + ttl, urgent, data };
   s.inbox.push(it);
   // a routine faction demand does not hold back the other stories the world has for you

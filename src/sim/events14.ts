@@ -35,7 +35,7 @@ export const OPP_SITUATIONS: Situation[] = [
     stages: [
       { text: (s, c, d) => `${who(s, c, 'leak', d)}, a mid-level official at the finance ministry, has left an envelope with your people: ${free(c) ? 'bank transfers from a state contract to a company owned by the governing party\'s treasurer' : 'proof that the ruling council\'s families moved billions abroad'}. It could finish ${govName(s)}. It could also be a trap.`,
         options: [
-          { label: 'Publish it tonight', hint: 'Support +6 now · if it is a forgery (1 in 3), support −6', apply: (s, c) => { if (nextRand(s) < 0.34) { sup(s, -6); return 'Within a day the documents are shown to be forged. You were set up, and everyone saw it.'; } sup(s, 6); gov(c, -2); news(s, c, `📂 ${c.name}: the opposition publishes documents that shake the government.`); return 'The front pages are yours for a week. Ministers stop taking questions.'; } },
+          { label: 'Publish it tonight', hint: 'It is real (2 in 3): support +6, government stability −2 · If not: a forgery, support −6', apply: (s, c) => { if (nextRand(s) < 0.34) { sup(s, -6); return 'Within a day the documents are shown to be forged. You were set up, and everyone saw it.'; } sup(s, 6); gov(c, -2); news(s, c, `📂 ${c.name}: the opposition publishes documents that shake the government.`); return 'The front pages are yours for a week. Ministers stop taking questions.'; } },
           { label: 'Have it checked first', hint: 'Six weeks · then a bigger story (support +8) if it holds', apply: (s, _c, d) => { then(s, 'o_leak', 1, 6, d); return 'Two forensic accountants and a retired judge go through it, page by page.'; } },
           { label: 'Hand it to the prosecutors', hint: 'Support +3 · the next vote +2 · you look clean', apply: (s) => { sup(s, 3); vote(s, 2); return 'You give it to the law, publicly. Some say you lack the killer instinct. Most say you are trustworthy.'; } },
         ] },
@@ -72,8 +72,8 @@ export const OPP_SITUATIONS: Situation[] = [
     pick: (s, c) => (free(c) ? k0(s) : null),
     stages: [{ text: (s, c, d) => `The country's toughest interviewer, ${who(s, c, 'tv', d)}, has offered you forty minutes live on Sunday night. The government's spin doctors are already briefing that you have no plan.`,
       options: [
-        { label: 'Go on the attack', hint: 'A gamble: support +7 (1 in 2) or −4', apply: (s) => { if (nextRand(s) < 0.5) { sup(s, 7); return 'One answer, about the price of bread, is clipped and shared a million times. You looked like a leader.'; } sup(s, -4); return 'You lost your temper on the fourth question. That is the clip they show.'; } },
-        { label: 'Present the plan, line by line', hint: 'Support +3 (3 in 4)', apply: (s) => { if (nextRand(s) < 0.75) { sup(s, 3); return 'Dull, solid, believable. The polls tick up.'; } return 'Too many numbers. Nobody remembers a word.'; } },
+        { label: 'Go on the attack', hint: 'It lands (1 in 2): support +7 · If not: support −4', apply: (s) => { if (nextRand(s) < 0.5) { sup(s, 7); return 'One answer, about the price of bread, is clipped and shared a million times. You looked like a leader.'; } sup(s, -4); return 'You lost your temper on the fourth question. That is the clip they show.'; } },
+        { label: 'Present the plan, line by line', hint: 'It convinces (3 in 4): support +3', apply: (s) => { if (nextRand(s) < 0.75) { sup(s, 3); return 'Dull, solid, believable. The polls tick up.'; } return 'Too many numbers. Nobody remembers a word.'; } },
         { label: 'Send your deputy', hint: 'No risk · support −1', apply: (s) => { sup(s, -1); return 'Your deputy does fine. People notice that you did not.'; } },
       ] }] },
   { id: 'o_split', icon: '💔', title: 'The movement splits', weight: 2,
@@ -82,7 +82,7 @@ export const OPP_SITUATIONS: Situation[] = [
       options: [
         { label: 'Expel the rebels', hint: 'Support −3 now · the next vote +3 (a united campaign)', apply: (s) => { sup(s, -3); vote(s, 3); return 'A painful week of headlines. Then one voice, one message.'; } },
         { label: 'Give them the deputy leadership', hint: 'Support +2 · the next vote −1', apply: (s) => { sup(s, 2); vote(s, -1); return 'A compromise. They are inside the tent, and arguing in it.'; } },
-        { label: 'Call a vote of the members', hint: 'A gamble: you win (2 in 3), support +5; lose, support −6', apply: (s) => { if (nextRand(s) < 0.66) { sup(s, 5); return 'Seventy-one percent back you. The rebels fall into line.'; } sup(s, -6); return 'You win by four votes. Everyone can see the cracks.'; } },
+        { label: 'Call a vote of the members', hint: 'You win (2 in 3): support +5 · If not: support −6', apply: (s) => { if (nextRand(s) < 0.66) { sup(s, 5); return 'Seventy-one percent back you. The rebels fall into line.'; } sup(s, -6); return 'You win by four votes. Everyone can see the cracks.'; } },
       ] }] },
   { id: 'o_strike', icon: '✊', title: 'The general strike', weight: 2,
     pick: (s, c) => (c.eco.unemployment > c.eco.uNat || c.eco.inflation > 0.04 || nextRand(s) < 0.4 ? k0(s) : null),
@@ -97,7 +97,7 @@ export const OPP_SITUATIONS: Situation[] = [
     stages: [
       { text: (s, c) => `${free(c) ? 'A prosecutor close to the government has charged you with "misuse of party funds".' : 'The regime has issued a warrant for your arrest on charges of "treason against the state".'} Your lawyers say the case is thin. Your friends say the verdict is already written.`,
         options: [
-          { label: 'Go home and face it', hint: 'A gamble: they dare not (1 in 2, support +10) or you are detained (support +4, the vote −3)', apply: (s, c) => { if (nextRand(s) < 0.5) { sup(s, 10); news(s, c, `⚖ ${s.legacy?.leader ?? 'The opposition leader'} returns to face the charges. The government blinks.`); return 'Thousands meet you at the airport. The police watch, and do nothing.'; } sup(s, 4); vote(s, -3); return 'Handcuffs at passport control. Your face is on every placard now, but you are in a cell.'; } },
+          { label: 'Go home and face it', hint: 'They dare not touch you (1 in 2): support +10 · If not: a cell, support +4, the next vote −3', apply: (s, c) => { if (nextRand(s) < 0.5) { sup(s, 10); news(s, c, `⚖ ${s.legacy?.leader ?? 'The opposition leader'} returns to face the charges. The government blinks.`); return 'Thousands meet you at the airport. The police watch, and do nothing.'; } sup(s, 4); vote(s, -3); return 'Handcuffs at passport control. Your face is on every placard now, but you are in a cell.'; } },
           { label: 'Fight it from abroad, through the courts', hint: 'Eight weeks · support +2', apply: (s, _c, d) => { sup(s, 2); then(s, 'o_warrant', 1, 8, d); return 'An international legal team, a hearing date, and a long wait.'; } },
           { label: 'Keep your head down', hint: 'Support −2', apply: (s) => { sup(s, -2); return 'You cancel your appearances. Some of your people wonder whether you are still in the fight.'; } },
         ] },
@@ -119,7 +119,7 @@ export const OPP_SITUATIONS: Situation[] = [
     pick: (s, c) => (free(c) ? k0(s) : null),
     stages: [{ text: (s, c, d) => `A safe government seat in ${geoRefGet()?.provinces[d.p ?? c.capital]?.name || 'the provinces'} is up for grabs after a scandal. Win it and the whole country will say the tide has turned. Lose it and they will say you are finished.`,
       options: [
-        { label: 'Throw everything at it', hint: 'A gamble: win (2 in 5) support +9 · lose support −4', apply: (s, c) => { if (nextRand(s) < 0.4) { sup(s, 9); gov(c, -2); news(s, c, `🗳 SHOCK BY-ELECTION: the opposition takes a government stronghold in ${c.name}.`); return 'You win by eleven hundred votes. The victory speech goes on until two in the morning.'; } sup(s, -4); return 'You come a respectable second. Respectable seconds do not make headlines.'; } },
+        { label: 'Throw everything at it', hint: 'You win (2 in 5): support +9, government stability −2 · If not: support −4', apply: (s, c) => { if (nextRand(s) < 0.4) { sup(s, 9); gov(c, -2); news(s, c, `🗳 SHOCK BY-ELECTION: the opposition takes a government stronghold in ${c.name}.`); return 'You win by eleven hundred votes. The victory speech goes on until two in the morning.'; } sup(s, -4); return 'You come a respectable second. Respectable seconds do not make headlines.'; } },
         { label: 'Back a local independent', hint: 'Support +2 (no risk)', apply: (s) => { sup(s, 2); return 'Your candidate is not on the ballot, but your friend wins. Quietly, it counts.'; } },
         { label: 'Save the money for the general election', hint: 'The next vote +2', apply: (s) => { vote(s, 2); return 'You let the seat go. The war chest grows.'; } },
       ] }] },
@@ -159,7 +159,7 @@ export const OPP_SITUATIONS: Situation[] = [
     pick: (s) => ((s.legacy?.opposition?.support ?? 0) > 44 ? k0(s) : null),
     stages: [{ text: (s, c) => `A poll nobody expected: you at ${Math.round(s.legacy?.opposition?.support ?? 45)}%, ${govName(s)} sinking. Your advisers say this is the moment to ${free(c) ? 'force a vote of no confidence' : 'call the country into the streets'}. Others say wait: a failed attempt would be the end.`,
       options: [
-        { label: 'Strike now', hint: 'A gamble on the moment: support +6 and the vote brought forward (1 in 2), else support −5', apply: (s, c) => { const L = s.legacy!; if (nextRand(s) < 0.5) { sup(s, 6); L.nextVote = Math.min(L.nextVote, s.tick + 8); news(s, c, `⚡ ${free(c) ? 'The government loses a confidence vote: elections in eight weeks!' : 'The streets fill: the regime agrees to a vote in eight weeks.'}`); return 'It works. In eight weeks the country decides.'; } sup(s, -5); return 'The government survives by three votes, and laughs at you across the chamber.'; } },
+        { label: 'Strike now', hint: 'It works (1 in 2): support +6 and a vote in eight weeks · If not: support −5', apply: (s, c) => { const L = s.legacy!; if (nextRand(s) < 0.5) { sup(s, 6); L.nextVote = Math.min(L.nextVote, s.tick + 8); news(s, c, `⚡ ${free(c) ? 'The government loses a confidence vote: elections in eight weeks!' : 'The streets fill: the regime agrees to a vote in eight weeks.'}`); return 'It works. In eight weeks the country decides.'; } sup(s, -5); return 'The government survives by three votes, and laughs at you across the chamber.'; } },
         { label: 'Bank it: build for the real vote', hint: 'The next vote +4', apply: (s) => { vote(s, 4); return 'You do not gloat. You hire organisers.'; } },
       ] }] },
 ];

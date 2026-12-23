@@ -363,7 +363,7 @@ describe('things to do: events, goals, covert ops, war actions', () => {
       maxInbox = Math.max(maxInbox, s.inbox.length);
       const it = s.inbox[0];
       if (it && s.tick % 5 === 0) {
-        seen++; ids.push(it.id.startsWith('fac_') ? `${it.id}:${it.data.f}` : it.id);
+        seen++; ids.push(it.id.startsWith('fac_') ? `${it.id}:${it.data.f}` : it.id === 'ally_attacked' ? `${it.id}:${it.data.ally}:${it.data.war}` : it.id); // (another friend, another war: another question)
         const n = eventById(it.id).options.length;
         let r = resolveEvent(s, geo, n - 1, it.uid); // the last option is the cautious one
         for (let o = 0; !r.ok && o < n; o++) r = resolveEvent(s, geo, o, it.uid);
@@ -383,7 +383,7 @@ describe('things to do: events, goals, covert ops, war actions', () => {
     for (let i = 0; i < 52 * 4; i++) tick(s, geo); // never answer anything
     expect(s.inbox.every((x) => x.expires > s.tick)).toBe(true);
     expect(s.inbox.length).toBeLessThanOrEqual(5);
-    expect(s.log.some((e) => /let it lapse/.test(e.text))).toBe(true);
+    expect(s.log.some((e) => /you gave no answer/.test(e.text))).toBe(true);
   });
   it('every event definition is internally consistent', () => {
     const s = fresh('Germany');
@@ -5034,5 +5034,84 @@ describe('round 58: rivalries', () => {
       expect(e.options[i].apply(g, c, { f: f.id, with: N['Libya'] }, geo).length).toBeGreaterThan(10);
       expect(e.options[i].apply(g, c, { f: 9999, with: N['Libya'] }, geo)).toMatch(/over before/);
     }
+  });
+});
+
+import { allEvents, pushInbox } from '../src/sim/events';
+import { hintCost } from '../src/sim/eventkit';
+import { answersOf, chipsOf, freshTopic, titleOf } from '../src/sim/cards';
+describe('round 59: decision cards', () => {
+  const N = N58;
+  const game = (who: string, seed = 7) => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed }, N[who]);
+  const num = (x: string) => parseFloat(x.replace('−', '-'));
+  /** cards that fit this country now, with their data */
+  const deal = (g: GameState) => {
+    const c = g.countries[g.player], out: { id: string; data: Record<string, number> }[] = [];
+    for (const e of allEvents()) { if (e.weight <= 0) continue; const d = e.eligible(g, c, geo); if (d) out.push({ id: e.id, data: d }); }
+    for (const x of SITS38) { const d = x.pick(g, c, geo); if (d) x.stages.forEach((_, i) => out.push({ id: `sit_${x.id}_${i}`, data: { p: c.capital, ...d } })); }
+    return out;
+  };
+  it('every answer does what it says: price, stability and reputation', () => {
+    const wrong: string[] = [], seen = new Set<string>();
+    for (const who of ['Egypt', 'Poland', 'Vietnam', 'Brazil']) {
+      const g = game(who);
+      for (let i = 0; i < 6; i++) { tick(g, geo); g.inbox = []; g.offers = []; }
+      for (const { id, data } of deal(g)) {
+        if (seen.has(id)) continue; seen.add(id);
+        const e = eventById(id), A = answersOf(g, e, data);
+        const { log: _l, news: _n, ...rest } = g; const js = JSON.stringify({ ...rest, log: [], news: [] });
+        e.options.forEach((o, i) => {
+          const said = A[i].hint.replace(/−/g, '-');
+          for (let q = 0; q < 3; q++) {
+            const t = JSON.parse(js) as GameState; t.rng = (t.rng + q * 77777) >>> 0;
+            const c = t.countries[t.player]; c.eco.stability = 50; c.reputation = 50; c.eco.cash = c.eco.gdp;
+            const debt = c.eco.debt;
+            o.apply(t, c, { ...data }, geo);
+            for (const [k, v] of [['stability', c.eco.stability - 50], ['reputation', c.reputation - 50]] as const) {
+              if (Math.abs(v) < 1.5 || /War begins|if you are caught/.test(A[i].hint)) continue;
+              const nums = [...said.matchAll(new RegExp(`${k} ([+-]?[\\d.]+)`, 'gi'))].map((m) => num(m[1]));
+              if (!nums.some((n) => Math.abs(n - v) <= 0.6)) wrong.push(`${id} "${A[i].label}": ${k} ${v.toFixed(1)}, says "${A[i].hint}"`);
+            }
+            const price = hintCost(c, A[i].hint) / c.eco.gdp, paid = (c.eco.gdp - c.eco.cash + c.eco.debt - debt) / c.eco.gdp;
+            if (price > 0 && Math.abs(price - paid) > 0.0006 + 0.05 * price && !/Gain|Treasury|pay/.test(A[i].hint)) wrong.push(`${id} "${A[i].label}": says ${(price * 100).toFixed(2)}%, takes ${(paid * 100).toFixed(2)}%`);
+          }
+        });
+      }
+    }
+    expect(seen.size).toBeGreaterThan(80);
+    expect([...new Set(wrong)]).toEqual([]);
+  });
+  it('every card can be read: names filled in, no emoji, short, and the same words each time you look', () => {
+    for (const who of ['Egypt', 'Poland', 'Japan']) {
+      const g = game(who), c = g.countries[g.player];
+      for (const { id, data } of deal(g)) {
+        const e = eventById(id), t = titleOf(g, e, data), x = e.text(g, c, data);
+        for (const w of [t, x, ...answersOf(g, e, data).flatMap((a) => [a.label, a.hint])]) {
+          expect(w, id).not.toMatch(/undefined|NaN|\{\w+\}|\bthem will\b/); expect(w, id).not.toMatch(/\p{Extended_Pictographic}/u);
+        }
+        expect(t.length, `${id}: ${t}`).toBeLessThanOrEqual(62); expect(x.length, id).toBeLessThan(620);
+        if (!/nextRand/.test(String(e.text))) expect(e.text(g, c, data)).toBe(x);
+        const v = e.speaker?.(g, c, data); if (v && !v.about && v.cid === c.id && id.startsWith('sit_')) expect(v.name.length).toBeGreaterThan(3);
+      }
+    }
+  });
+  it('an answer names the country it is about, and its effects come one by one with the odds', () => {
+    const g = game('Kenya'), e = eventById('summit_invite');
+    expect(answersOf(g, e, { a: N['Egypt'], b: N['United States of America'] }).map((o) => o.label).slice(0, 2)).toEqual(['Stand with Egypt', 'Stand with the United States']);
+    const ch = chipsOf('Costs $2B (0.5% of GDP) · they sign (11 in 20): stability +2 · If not: stability −3 · business −4 · inflation +1pt');
+    expect(ch.map((x) => x.tone)).toEqual(['cost', 'odds', 'bad', 'bad', 'bad']);
+    expect(ch[1].p).toBeCloseTo(0.55);
+  });
+  it('the same story does not come twice from two tables, and silence is an answer', () => {
+    const g = game('Egypt');
+    expect(freshTopic(g, 'sit_strike')).toBe(true);
+    pushInbox(g, 'strike', {});
+    expect(freshTopic(g, 'sit_strike')).toBe(false); expect(freshTopic(g, 'sit_flood')).toBe(true);
+    g.inbox = []; g.tick += 40; expect(freshTopic(g, 'sit_strike')).toBe(false);
+    g.tick += 60; expect(freshTopic(g, 'sit_strike')).toBe(true);
+    const it = pushInbox(g, 'strike', {})!, was = g.countries[g.player].eco.stability;
+    expect(previewLapse(g, geo, it.uid).fx.join()).toMatch(/stability −4/);
+    expect(g.countries[g.player].eco.stability).toBe(was);
+    for (const e of allEvents()) if (e.weight > 0) expect(typeof e.lapse, e.id).toBe('function');
   });
 });

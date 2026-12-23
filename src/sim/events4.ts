@@ -35,7 +35,7 @@ const DEMANDS: Record<string, string> = {
 
 export const EVENTS4: EventDef[] = [
   {
-    id: 'min_scandal', icon: '📰', title: 'Cabinet scandal', weight: 0, cooldown: 0, urgent: true, ttl: 20,
+    id: 'min_scandal', icon: '📰', title: 'A minister in the papers', titled: (_s, c, d) => { const m = who(c, d.m); return m ? `${m.name} is in the papers` : 'A minister in the papers'; }, weight: 0, cooldown: 0, urgent: true, ttl: 20,
     eligible: () => null,
     lapse: (s, c, d) => { stab(c, -3); camp(s, -2); return `The scandal around ${who(c, d.m)?.name ?? 'the minister'} dragged on for weeks. Stability −3.`; },
     text: (s, c, d) => {
@@ -50,13 +50,13 @@ export const EVENTS4: EventDef[] = [
         const n = replaceMinister(s, m.id, 'is sacked over the scandal');
         return `${m.name} is gone. ${n ? `${n.name} takes over.` : ''}`;
       } },
-      { label: 'Stand by them', hint: 'Stability −3 · their loyalty +20 · polls −2 · it may not be over', apply: (s, c, d) => {
+      { label: 'Stand by them', hint: 'Stability −3 · their loyalty +20 · polls −2 · it may drag on (7 in 20), and then stability −2 more', apply: (s, c, d) => {
         const m = who(c, d.m); stab(c, -3); loy(m, 20); camp(s, -2);
         if (m) m.scandal = s.tick;
         if (nextRand(s) < 0.35) { stab(c, -2); return `More revelations: ${m?.name ?? 'the minister'} survives, but the story runs for another month (stability −2 more).`; }
         return `You back ${m?.name ?? 'your minister'}. The story fades, slowly.`;
       } },
-      { label: 'Order a quiet internal inquiry', hint: 'Costs 0.02% of GDP · half the time it clears them (stability +1), half the time it leaks (stability −4, they resign)', enabled: canPay(0.0002), apply: (s, c, d) => {
+      { label: 'Order a quiet internal inquiry', hint: 'Costs 0.02% of GDP · it clears them (1 in 2): stability +1 · If not: it leaks, they resign, stability −4', enabled: canPay(0.0002), apply: (s, c, d) => {
         pay(s, c, 0.0002);
         const m = who(c, d.m);
         if (nextRand(s) < 0.5) { stab(c, 1); loy(m, 10); return `The inquiry clears ${m?.name ?? 'the minister'}. The papers move on.`; }
@@ -67,7 +67,7 @@ export const EVENTS4: EventDef[] = [
     ],
   },
   {
-    id: 'min_revolt', icon: '🗡', title: 'A minister turns on you', weight: 0, cooldown: 0, urgent: true, ttl: 14,
+    id: 'min_revolt', icon: '🗡', title: 'A minister turns on you', titled: (_s, c, d) => { const m = who(c, d.m); return m ? `${m.name} turns on you` : 'A minister turns on you'; }, weight: 0, cooldown: 0, urgent: true, ttl: 14,
     eligible: () => null,
     lapse: (s, c, d) => { const m = who(c, d.m); stab(c, -2); camp(s, -2); if (m) replaceMinister(s, m.id, 'quits and joins your critics'); return 'Ignored, the minister walked out and went straight to the television studios.'; },
     text: (s, c, d) => {
@@ -75,7 +75,7 @@ export const EVENTS4: EventDef[] = [
       return `${nm(c, d.m)} (${m ? mtraitById(m.trait).title : ''}, loyalty ${m ? m.loyalty.toFixed(0) : '?'}) has been briefing journalists against you for weeks. Now ${m?.name.split(' ')[0] ?? 'they'} demands ${m ? DEMANDS[m.role] : 'concessions'}, or a very public resignation${s.legacy?.status === 'office' ? ' just as your re-election campaign needs a united front' : ''}.`;
     },
     options: [
-      { label: 'Give them what they want', hint: 'Their loyalty +30 · the policy changes now (see the demand)', apply: (s, c, d) => {
+      { label: 'Give them what they want', hint: 'Loyalty +30 · the policy changes now · Finance: stability −2 · Defence: +0.4% of GDP a year · Interior: stability +3, reputation −4 · Foreign: reputation −1', apply: (s, c, d) => {
         const m = who(c, d.m); if (!m) return 'They already left.';
         loy(m, 30);
         if (m.role === 'finance') { c.budget.social = Math.max(0.02, c.budget.social - 0.006); c.budget.infra = Math.max(0.003, c.budget.infra - 0.004); stab(c, -2); return 'Spending cuts are announced. Unions grumble (stability −2).'; }
@@ -89,7 +89,7 @@ export const EVENTS4: EventDef[] = [
         replaceMinister(s, m.id, 'is dismissed after weeks of open rebellion');
         return `${m.name} is out, and now a free agent with a grudge.`;
       } },
-      { label: 'Call their bluff', hint: 'Half the time they back down (loyalty +10); otherwise a public resignation (stability −3)', apply: (s, c, d) => {
+      { label: 'Call their bluff', hint: 'They back down (1 in 2): loyalty +10 · If not: a public resignation, stability −3', apply: (s, c, d) => {
         const m = who(c, d.m); if (!m) return 'They already left.';
         if (nextRand(s) < 0.5 + (m.skill <= 2 ? 0.15 : 0)) { loy(m, 10); return `${m.name} backs down. For now.`; }
         stab(c, -3); camp(s, -2);

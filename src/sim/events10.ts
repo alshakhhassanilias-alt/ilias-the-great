@@ -21,11 +21,11 @@ const toNeighbours = (s: GameState, c: Country, v: number) => { for (const x of 
 export const EVENTS10: EventDef[] = [
   {
     id: 'path_conqueror', icon: '⚔', title: 'A nation of conquerors?', weight: 0, cooldown: 0, ttl: 20, eligible: () => null,
-    text: (s, c) => `Our flag flies over land that was not ours a few years ago. The generals speak of a greater ${c.name}; the neighbours speak of us in fear. Every capital in ${c.region === 'EU' ? 'Europe' : 'the region'} is waiting to see what we do next.`,
+    text: (s, c) => `Your flag flies over land that was not yours a few years ago. The generals speak of a greater ${c.name}; the neighbours speak of you in fear. Every capital in ${c.region === 'EU' ? 'Europe' : 'the region'} is waiting to see what you do next.`,
     options: [
       { label: 'Proclaim a greater nation', hint: 'Army readiness +10% · nationalists +12 · reputation −8 · neighbours −10 · conquest objectives follow', apply: (s, c) => { c.mil.readiness = clamp(c.mil.readiness + 0.1, 0, 1); sway(c, 'nationalists', 12); sway(c, 'liberals', -8); rep(c, -8); toNeighbours(s, c, -10); addRec(s, c.id, 'aggr', 0.6); return 'Maps of a greater nation hang in every school. The neighbours arm.'; } },
       { label: 'Consolidate what we hold', hint: 'Stability +6 · occupied regions settle faster · the army rests', apply: (s, c) => { stab(c, 6); for (const p of c.provinces) if (s.core[p] !== c.id) s.integ[p] = clamp(s.integ[p] + 0.15, 0, 1); c.mil.exhaustion = Math.max(0, c.mil.exhaustion - 0.15); return 'Roads, schools and governors for the new regions. The army goes home.'; } },
-      { label: 'Offer a grand peace', hint: 'Costs 10 political capital · reputation +8 · relations with neighbours +12 · the path turns to peace', enabled: (_s, c) => pcOf(c) >= 10, why: () => 'Needs 10 political capital', apply: (s, c) => { spendPC(c, 10); rep(c, 8); toNeighbours(s, c, 12); addRec(s, c.id, 'aid', 0.6); return 'A conference of the region in our capital. The guns fall silent.'; } },
+      { label: 'Offer a grand peace', hint: 'Costs 10 political capital · reputation +8 · relations with neighbours +12 · the path turns to peace', enabled: (_s, c) => pcOf(c) >= 10, why: () => 'Needs 10 political capital', apply: (s, c) => { spendPC(c, 10); rep(c, 8); toNeighbours(s, c, 12); addRec(s, c.id, 'aid', 0.6); return 'A conference of the region in your capital. The guns fall silent.'; } },
     ],
   },
   {
@@ -48,16 +48,16 @@ export const EVENTS10: EventDef[] = [
   },
   {
     id: 'path_trader', icon: '💱', title: 'A trading nation', weight: 0, cooldown: 0, ttl: 20, eligible: () => null,
-    text: (_s, c) => `Our ports and border posts have never been busier. ${c.name} sells to half the world, and half the world's money flows through our banks. Some say we should lead a trading bloc of our own; others warn we depend on everyone and control nothing.`,
+    text: (_s, c) => `Your ports and border posts have never been busier. ${c.name} sells to half the world, and half the world's money flows through your banks. Some say you should lead a trading bloc of your own; others warn you depend on everyone and control nothing.`,
     options: [
-      { label: 'Build a free-trade bloc around us', hint: 'Relations with trade partners +8 · business +8 · reputation +3', apply: (s, c) => { for (const k of Object.keys(s.treaties)) { const [a, b] = k.split('-').map(Number); if (s.treaties[k].trade && (a === c.id || b === c.id)) addRelation(s, a, b, 8); } sway(c, 'business', 8); rep(c, 3); return 'Our trade ministers tour the partners: a common market, under our lead.'; } },
+      { label: 'Build a free-trade bloc around us', hint: 'Relations with trade partners +8 · business +8 · reputation +3', apply: (s, c) => { for (const k of Object.keys(s.treaties)) { const [a, b] = k.split('-').map(Number); if (s.treaties[k].trade && (a === c.id || b === c.id)) addRelation(s, a, b, 8); } sway(c, 'business', 8); rep(c, 3); return 'Your trade ministers tour the partners: a common market, under your lead.'; } },
       { label: 'Secure the supply chains at home', hint: 'Energy and food capacity +4% · unions +6 · business −4', apply: (_s, c) => { c.eco.energyCap *= 1.04; c.eco.foodCap *= 1.04; sway(c, 'labour', 6); sway(c, 'business', -4); return 'Strategic reserves, home factories for what matters most.'; } },
       { label: 'A sovereign wealth fund', hint: 'Treasury +1% of GDP now · stability +2', apply: (_s, c) => { c.eco.cash += 0.01 * c.eco.gdp; stab(c, 2); return 'The fund opens with a first deposit from the trade surplus.'; } },
     ],
   },
   {
     id: 'path_peacemaker', icon: '🕊', title: 'The honest broker', weight: 0, cooldown: 0, ttl: 20, eligible: () => null,
-    text: (s, c) => `${c.name}'s diplomats are asked to every negotiation now; ${alliesOf(s, c.id).length ? 'our allies trust our word' : 'even rivals take our calls'}. Some want a seat among the great powers; some fear we are everybody's friend and nobody's ally.`,
+    text: (s, c) => `${c.name}'s diplomats are asked to every negotiation now; ${alliesOf(s, c.id).length ? 'your allies trust your word' : 'even rivals take your calls'}. Some want a seat among the great powers; some fear you are everybody's friend and nobody's ally.`,
     options: [
       { label: 'Seek a permanent role in world diplomacy', hint: 'Reputation +10 · costs 0.3% of GDP a year in missions (one-off 0.3% now)', apply: (_s, c) => { rep(c, 10); c.eco.cash -= 0.003 * c.eco.gdp; return 'A new academy of diplomacy, and envoys in every crisis.'; } },
       { label: 'Turn goodwill into alliances', hint: 'Relations with friends (above +40) +8', apply: (s, c) => { for (const x of s.countries) if (x.alive && x.id !== c.id && getRelation(s, c.id, x.id) > 40) addRelation(s, c.id, x.id, 8); return 'Friendships become treaties.'; } },

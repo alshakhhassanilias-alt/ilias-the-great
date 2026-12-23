@@ -3,6 +3,8 @@
  * crises, separatists in your own provinces, military hawks, standoffs at sea. Each one is tied to real
  * countries and regions and changes the world, not just a number.
  */
+import { sway } from './domestic';
+import { Land, He, borderTown, capitalOf, folk, him, land, oneOf, town } from './cards';
 import { nextRand } from './rng';
 import { clamp, fmtMoney } from './util';
 import { fiscalNow } from './economy';
@@ -42,314 +44,314 @@ const polls = (s: GameState) => (s.legacy?.status === 'opposition' ? s.legacy.op
 
 export const EVENTS3: EventDef[] = [
   {
-    id: 'legacy_campaign', icon: '🗳', title: 'The election campaign begins', weight: 0, cooldown: 0, ttl: 8, urgent: true,
+    id: 'legacy_campaign', icon: '🗳', title: 'Eight weeks to the vote', weight: 0, cooldown: 0, ttl: 8, urgent: true,
     eligible: () => null,
-    text: (s, c) => `Eight weeks to election day in ${c.name}. The polls put you at ${polls(s).toFixed(0)}%. You need a majority. How do you campaign?`,
+    text: (s, c) => `The polls put you at ${polls(s).toFixed(0)}% in ${c.name}, and you need more than half. Your campaign bus is outside, with your face on it, slightly too large. What does it say underneath?`,
     options: [
-      { label: 'Run on your record', hint: 'No cost · the result rests on what you achieved', apply: () => 'You campaigned on your record.' },
-      { label: 'Promise tax cuts', hint: 'Polls +4 · income tax −1 point after the vote', apply: (s, c) => { camp(s, 4); c.budget.taxIncome = clamp(c.budget.taxIncome - 0.01, 0, 0.6); return 'Tax cuts were promised, and delivered.'; } },
-      { label: 'Big spending pledges', hint: 'Costs 0.5% of GDP · polls +5', enabled: canPay(0.005), apply: (s, c) => { pay(s, c, 0.005); camp(s, 5); return 'New hospitals, schools and bridges were announced in every town.'; } },
-      { label: 'Rally the nation around the flag', hint: 'Polls +3 · war support +5% if at war · reputation −1', apply: (s, c) => { camp(s, 3); if (isAtWar(s, c.id)) c.mil.warSupport = Math.min(1, (c.mil.warSupport ?? 0.6) + 0.05); rep(c, -1); return 'The campaign wrapped itself in the flag.'; } },
-      { label: 'Go negative on your opponent', hint: 'Polls +2 to +7 (risky) · stability −2', apply: (s, c) => { camp(s, 2 + Math.round(nextRand(s) * 5)); stab(c, -2); return 'The campaign turned ugly.'; } },
+      { label: '"Look at what we did"', hint: 'Nothing to pay · it stands or falls with your record', apply: () => 'You talk about roads, wages and schools. People who like them clap.' },
+      { label: '"Lower taxes"', hint: 'Polls +4 · income tax −1 point, for good', apply: (s, c) => { camp(s, 4); c.budget.taxIncome = clamp(c.budget.taxIncome - 0.01, 0, 0.6); return 'You promise it on a market square. The finance minister hears it on the radio.'; } },
+      { label: '"Something for every town"', hint: 'Costs 0.5% of GDP · polls +5', enabled: canPay(0.005), apply: (s, c) => { pay(s, c, 0.005); camp(s, 5); return 'A clinic here, a bridge there, a swimming pool in a place with a lake.'; } },
+      { label: '"The nation first"', hint: 'Polls +3 · reputation −1 · war support +5% if you are at war', apply: (s, c) => { camp(s, 3); if (isAtWar(s, c.id)) c.mil.warSupport = Math.min(1, (c.mil.warSupport ?? 0.6) + 0.05); rep(c, -1); return 'Flags on every seat. Abroad, they turn the sound down.'; } },
+      { label: '"You know what they are"', hint: 'Polls +2 to +7 · stability −2', apply: (s, c) => { camp(s, 2 + Math.round(nextRand(s) * 5)); stab(c, -2); return 'The posters show your opponent at the worst possible moment. It is a dirty few weeks.'; } },
     ],
     lapse: () => 'You let the campaign run itself.',
   },
   {
-    id: 'legacy_loyalty', icon: '🏛', title: 'The leadership will be decided', weight: 0, cooldown: 0, ttl: 8, urgent: true,
+    id: 'legacy_loyalty', icon: '🏛', title: 'The inner circle counts heads', weight: 0, cooldown: 0, ttl: 8, urgent: true,
     eligible: () => null,
-    text: (s) => `In eight weeks the ruling circle decides whether you stay. Loyalty to you stands at about ${polls(s).toFixed(0)}%. Rival factions are counting votes.`,
+    text: (s) => `In eight weeks the people around the long table decide whether you still sit at the end of it. About ${polls(s).toFixed(0)}% of them are yours. Two have stopped looking at you when they speak.`,
     options: [
-      { label: 'Reward the loyal generals', hint: 'Costs 0.4% of GDP · loyalty +5', enabled: canPay(0.004), apply: (s, c) => { pay(s, c, 0.004); camp(s, 5); return 'Promotions and villas for the faithful.'; } },
-      { label: 'Purge the rival faction', hint: 'Loyalty +7 · stability −4 · reputation −3', apply: (s, c) => { camp(s, 7); stab(c, -4); rep(c, -3); return 'Several ministers disappeared from public life.'; } },
-      { label: 'Promise careful reforms', hint: 'Loyalty +3 · stability +1', apply: (s, c) => { camp(s, 3); stab(c, 1); return 'You promised a modernised, orderly future.'; } },
-      { label: 'Trust your record', hint: 'No cost', apply: () => 'You trusted the elite to recognise your achievements.' },
+      { label: 'Look after the loyal generals', hint: 'Costs 0.4% of GDP · loyalty +5', enabled: canPay(0.004), apply: (s, c) => { pay(s, c, 0.004); camp(s, 5); return 'New stars, new villas, a new road to the villas.'; } },
+      { label: 'Remove the two', hint: 'Loyalty +7 · stability −4 · reputation −3', apply: (s, c) => { camp(s, 7); stab(c, -4); rep(c, -3); return 'Their chairs are taken away overnight, so that the table looks the way it always did.'; } },
+      { label: 'Promise careful reforms', hint: 'Loyalty +3 · stability +1', apply: (s, c) => { camp(s, 3); stab(c, 1); return 'You speak of renewal without saying what will be new. It calms the right people.'; } },
+      { label: 'Trust your record', hint: 'Nothing to pay · loyalty stays where it is', apply: () => 'You carry on as if there were no vote. Some find that impressive.' },
     ],
     lapse: () => 'You left the factions to their scheming.',
   },
   {
-    id: 'legacy_comeback', icon: '🔥', title: 'The comeback campaign', weight: 0, cooldown: 0, ttl: 8, urgent: true,
+    id: 'legacy_comeback', icon: '🔥', title: 'Eight weeks to come back', weight: 0, cooldown: 0, ttl: 8, urgent: true,
     eligible: () => null,
-    text: (s, c) => `The vote that decides whether you return to power is eight weeks away. Support for you stands at ${polls(s).toFixed(0)}% against the government of ${s.legacy?.opposition?.gov ?? 'your rival'} in ${c.name}.`,
+    text: (s) => `You stand at ${polls(s).toFixed(0)}% against the government of ${s.legacy?.opposition?.gov ?? 'your rival'}. The bus is older than last time, and so are you. People still come out to look.`,
     options: [
-      { label: 'Tour every town', hint: 'Support +3', apply: (s) => { camp(s, 3); return 'You shook a hundred thousand hands.'; } },
-      { label: 'A bold new manifesto', hint: 'Support +2 to +6', apply: (s) => { camp(s, 2 + Math.round(nextRand(s) * 4)); return 'Your manifesto set the agenda.'; } },
-      { label: 'Unite the opposition', hint: 'Support +4 · you will owe your partners', apply: (s, c) => { camp(s, 4); stab(c, -1); return 'Old rivals lined up behind you.'; } },
+      { label: 'Every town, every market', hint: 'Support +3', apply: (s) => { camp(s, 3); return 'A hundred thousand hands. By the end you need both of yours in a bucket of ice.'; } },
+      { label: 'A bold new programme', hint: 'Support +2 to +6', apply: (s) => { camp(s, 2 + Math.round(nextRand(s) * 4)); return 'Forty pages. The papers print the two that matter.'; } },
+      { label: 'Bring the old rivals together', hint: 'Support +4 · stability −1 · you will owe them', apply: (s, c) => { camp(s, 4); stab(c, -1); return 'Five people who cannot stand each other, in one photograph, behind you.'; } },
     ],
     lapse: () => 'The campaign drifted.',
   },
   {
-    id: 'treasury_plan', icon: '🏦', title: 'The treasury proposes a budget', weight: 0, cooldown: 0, ttl: 12,
+    id: 'treasury_plan', icon: '🏦', title: 'The treasury wants to change the budget', weight: 0, cooldown: 0, ttl: 12,
     eligible: () => null,
-    text: (s, c, d) => { const bal = fiscalNow(c, s).balance; return `Your finance minister has looked at the books and proposes to ${describeBudget(c, d)}. Right now the budget runs ${balanceText(bal)} (${(Math.abs(bal) / c.eco.gdp * 100).toFixed(1)}% of GDP), the treasury holds ${fmtMoney(c.eco.cash)} and debt is ${(c.eco.debt / c.eco.gdp * 100).toFixed(0)}% of GDP.`; },
+    text: (s, c, d) => (() => { const bal = fiscalNow(c, s).balance; return `Your finance minister has gone through the books with a pencil and wants to ${describeBudget(c, d)}. As it stands, the budget runs ${balanceText(bal)} (${(Math.abs(bal) / c.eco.gdp * 100).toFixed(1)}% of GDP). There is ${fmtMoney(c.eco.cash)} in the treasury, and the debt is ${(c.eco.debt / c.eco.gdp * 100).toFixed(0)}% of GDP.`; })(),
     options: [
-      { label: 'Approve the plan', hint: 'The budget changes as proposed', apply: (_s, c, d) => { for (const [k, v] of Object.entries(d)) (c.budget as unknown as Record<string, number>)[k] = v; return 'The new budget passed.'; } },
-      { label: 'Reject it', hint: 'Keep the current budget', apply: () => 'You kept the budget as it is.' },
+      { label: 'Sign it', hint: 'The budget changes as described, for good', apply: (_s, c, d) => { for (const [k, v] of Object.entries(d)) (c.budget as unknown as Record<string, number>)[k] = v; return 'The new numbers go to the printers tonight.'; } },
+      { label: 'Leave it as it is', hint: 'Nothing changes', apply: () => 'The minister puts the pencil away, and will be back with it.' },
     ],
   },
   // ------------------------------------------------------------------ the political calendar
   {
-    id: 'election', icon: '🗳', title: 'Election day approaches', weight: 0, cooldown: 0, ttl: 20,
+    id: 'election', icon: '🗳', title: 'The country votes', weight: 0, cooldown: 0, ttl: 20,
     eligible: () => null,
-    text: (s, c) => `Voters go to the polls in ${c.name} soon. Polls put your approval at ${approval(s, c).toFixed(0)}%. You need more than half to stay in power.`,
+    text: (s, c) => `On Sunday ${c.name} decides whether you stay. The last poll has your approval at ${approval(s, c).toFixed(0)}%, and you need more than half. You have one week left, and one more move.`,
     options: [
-      { label: 'Run on your record', hint: 'No cost · result depends on how the country is doing', apply: (s, c) => electionResult(s, c, 0) },
-      { label: 'Campaign on the economy', hint: 'Costs 0.3% of GDP · approval +6', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); return electionResult(s, c, 6); } },
-      { label: 'Hand out cash to voters', hint: 'Costs 1% of GDP · approval +10 · adds to inflation', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); c.eco.monetary += 0.002; return electionResult(s, c, 10); } },
+      { label: 'Trust your record', hint: 'Nothing to pay · win: stability +3 (+6 in a landslide) · lose: stability −7, and 0.4% of GDP', apply: (s, c) => electionResult(s, c, 0) },
+      { label: 'One week of factories and farms', hint: 'Costs 0.3% of GDP · approval +6 · win: stability +3 (+6 in a landslide) · lose: stability −7, and 0.4% of GDP', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); return electionResult(s, c, 6); } },
+      { label: 'Send every household a cheque', hint: 'Costs 1% of GDP · approval +10 · inflation up a little · win: stability +3 (+6 in a landslide) · lose: stability −7, and 0.4% of GDP', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); c.eco.monetary += 0.002; return electionResult(s, c, 10); } },
     ],
     lapse: (s, c) => electionResult(s, c, 0),
   },
   {
-    id: 'party_congress', icon: '🏛', title: 'Leadership congress', weight: 0, cooldown: 0, ttl: 20,
+    id: 'party_congress', icon: '🏛', title: 'The congress decides on you', weight: 0, cooldown: 0, ttl: 20,
     eligible: () => null,
-    text: (s, c) => `The ruling circle of ${c.name} gathers to decide the next leadership. Loyalty in the elite stands at ${approval(s, c).toFixed(0)}%. A rival faction is watching for weakness.`,
+    text: (s, c) => `Eight hundred delegates, one hall, one question. The loyalty of the people who matter in ${c.name} stands at ${approval(s, c).toFixed(0)}%. In the third row somebody is laughing with your deputy.`,
     options: [
-      { label: 'Purge the rivals', hint: 'Stability −3 · reputation −3 · elite loyalty +12', apply: (s, c) => { stab(c, -3); rep(c, -3); return electionResult(s, c, 12); } },
-      { label: 'Buy loyalty with reforms', hint: 'Costs 0.6% of GDP · loyalty +8 · stability +2', enabled: canPay(0.006), apply: (s, c) => { pay(s, c, 0.006); stab(c, 2); return electionResult(s, c, 8); } },
-      { label: 'Let things take their course', hint: 'No cost', apply: (s, c) => electionResult(s, c, 0) },
+      { label: 'Clear the third row', hint: 'Loyalty +12 · reputation −3 · win: stability 0 (+3 in a landslide) · lose: stability −10, and 0.4% of GDP', apply: (s, c) => { stab(c, -3); rep(c, -3); return electionResult(s, c, 12); } },
+      { label: 'Give them reforms and posts', hint: 'Costs 0.6% of GDP · loyalty +8 · win: stability +5 (+8 in a landslide) · lose: stability −5, and 0.4% of GDP', enabled: canPay(0.006), apply: (s, c) => { pay(s, c, 0.006); stab(c, 2); return electionResult(s, c, 8); } },
+      { label: 'Let them vote', hint: 'Nothing to pay · win: stability +3 (+6 in a landslide) · lose: stability −7, and 0.4% of GDP', apply: (s, c) => electionResult(s, c, 0) },
     ],
     lapse: (s, c) => electionResult(s, c, 0),
   },
 
   // ------------------------------------------------------------------ the rival
   {
-    id: 'rival_spies', icon: '🕵', title: 'Rival spy ring uncovered', weight: 1.3, cooldown: 140,
+    id: 'rival_spies', icon: '🕵', title: '{O} has a map of your power grid', weight: 1.3, cooldown: 140,
     eligible: (s) => { const r = rival(s); return r ? { o: r.id } : null; },
-    text: (s, _c, d) => `Counter-intelligence has rounded up a spy ring run by ${name(s, d.o)}, your rival. The agents were mapping your power grid and your army bases.`,
+    text: (s, c, d) => `Your people followed a cable repair van for eleven days. In it: a crew from ${land(s, d.o)}, your rival, and a map of every substation and barracks around ${capitalOf(c)}. You have the crew. ${Land(s, d.o)} does not know it yet.`,
     options: [
-      { label: 'Expel their diplomats', hint: 'Relations −10 · stability +1 · public approval', apply: (s, c, d) => { addRelation(s, c.id, d.o, -10); stab(c, 1); return `${name(s, d.o)}'s embassy staff were sent home.`; } },
-      { label: 'Turn the agents', hint: 'Costs 0.1% of GDP · you see their true strength for a year', enabled: canPay(0.001), apply: (s, c, d) => { pay(s, c, 0.001); s.intelUntil[d.o] = s.tick + 52; return `The turned agents now feed you ${name(s, d.o)}'s secrets.`; } },
-      { label: 'Retaliate in kind', hint: 'Launches sabotage against them · may be exposed', apply: (s, c, d) => runOp(s, c.id, d.o, 'sabotage').message },
+      { label: 'Throw out their diplomats', hint: 'Relations −10 · stability +1', apply: (s, c, d) => { addRelation(s, c.id, d.o, -10); stab(c, 1); return `The embassy of ${land(s, d.o)} burns paper in the courtyard all afternoon.`; } },
+      { label: 'Turn the crew', hint: 'Costs 0.1% of GDP · you see their true strength for a year', enabled: canPay(0.001), apply: (s, c, d) => { pay(s, c, 0.001); s.intelUntil[d.o] = s.tick + 52; return 'The van goes on driving around. It works for you now, and it reports what you want.'; } },
+      { label: 'Send a van of your own', hint: 'Sabotage against {o} · it costs money · if you are caught, reputation −4', apply: (s, c, d) => runOp(s, c.id, d.o, 'sabotage').message },
     ],
     lapse: (s, c, d) => { c.eco.infra = Math.max(5, c.eco.infra - 1); return `Their plans were stolen. ${escalate(s, d.o, c)}`; },
   },
   {
-    id: 'rival_buildup', icon: '🪖', title: 'Rival masses troops on the border', weight: 1.4, cooldown: 150, ttl: 28,
+    id: 'rival_buildup', icon: '🪖', title: 'Tanks of {o} at your border', weight: 1.4, cooldown: 150, ttl: 28,
     eligible: (s, c, geo) => { const r = rival(s); return r && neighborsOf(s, geo, c.id).includes(r.id) && getRelation(s, c.id, r.id) < 35 && !isAtWar(s, r.id) ? { o: r.id } : null; },
-    text: (s, _c, d) => `Satellite photos show ${name(s, d.o)} moving armour and artillery up to your frontier. They call it an exercise. Your generals are not convinced.`,
+    text: (s, c, d) => `${Land(s, d.o)} calls it an exercise. It has brought four hundred tanks, a field hospital and enough bridges to cross two rivers to within sight of ${borderTown(s, c, d.o, 'rival_buildup')}. "Nobody brings a hospital to an exercise," says your chief of staff.`,
     options: [
-      { label: 'Fortify the border', hint: 'Costs 0.6% of GDP · +1 fortress level in up to 4 border regions facing them', enabled: canPay(0.006), apply: (s, c, d, geo) => {
+      { label: 'Dig in along the border', hint: 'Costs 0.6% of GDP · one fortress level in up to four regions facing them', enabled: canPay(0.006), apply: (s, c, d, geo) => {
         pay(s, c, 0.006);
         const facing = c.provinces.filter((p) => geo.adj[p].some((q) => s.owner[q] === d.o)).slice(0, 4);
         for (const p of facing) setLevel(s, p, 'fort', levelOf(s, p, 'fort') + 1);
         recount(s, [c.id]);
-        return `${facing.length} border regions were reinforced.`;
+        return `Concrete, wire and mines in ${facing.length} border region${facing.length === 1 ? '' : 's'}. Farmers there plough around it.`;
       } },
-      { label: 'Mobilise reserves', hint: 'Costs 0.3% of GDP · readiness +8% · stability −1', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); c.mil.readiness = clamp(c.mil.readiness + 0.08, 0, 1); stab(c, -1); return 'Reservists are called up.'; } },
-      { label: 'Open the hotline', hint: 'Relations +8 · 50% chance they pull back', apply: (s, c, d) => { addRelation(s, c.id, d.o, 8); return nextRand(s) < 0.5 ? `${name(s, d.o)} withdrew its forces. Crisis over.` : `${name(s, d.o)} stayed put but talks continue.`; } },
+      { label: 'Call up the reserves', hint: 'Costs 0.3% of GDP · readiness +8% · stability −1', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); c.mil.readiness = clamp(c.mil.readiness + 0.08, 0, 1); stab(c, -1); return 'Two hundred thousand letters go out. Offices are short of people on Monday.'; } },
+      { label: 'Pick up the red telephone', hint: 'Relations +8 · they pull back (1 in 2)', apply: (s, c, d) => { addRelation(s, c.id, d.o, 8); return nextRand(s) < 0.5 ? `The hospital is packed up first. A week later the last tank of ${land(s, d.o)} has left.` : `${Land(s, d.o)} is friendly on the telephone. The tanks stay where they are.`; } },
     ],
     lapse: (s, c, d) => escalate(s, d.o, c),
   },
   {
-    id: 'rival_prestige', icon: '🏆', title: 'Rival grabs the headlines', weight: 1, cooldown: 160,
+    id: 'rival_prestige', icon: '🏆', title: 'The world is applauding {o}', weight: 1, cooldown: 160,
     eligible: (s, c) => { const r = rival(s); return r && r.eco.gdp > c.eco.gdp * 0.4 && (r.mil.nuclear || r.eco.tech > c.eco.tech) ? { o: r.id } : null; },
-    text: (s, _c, d) => `${name(s, d.o)} is celebrating a national triumph and the whole world is watching. Back home, newspapers ask why your country is falling behind.`,
+    text: (s, c, d) => `${Land(s, d.o)} has done something the whole world is talking about, and its leader is on every front page, waving. In ${capitalOf(c)} a newspaper prints two photographs side by side: theirs, and one of your ring road.`,
     options: [
-      { label: 'Answer with a national project', hint: 'Starts the best megaproject you can currently run', apply: (s, c) => {
+      { label: 'Build something bigger', hint: 'Starts your best great project · stability +2', apply: (s, c) => {
         for (const id of ['space', 'ai', 'carriers', 'cyber', 'education', 'rail']) if (!canStart(s, c.id, id)) { stab(c, 2); return startProject(s, c.id, id).message; }
-        return 'You had nothing to launch right now.';
+        return 'You ask your ministers for something great that is ready to start. They look at their shoes.';
       } },
-      { label: 'Patriotic parade', hint: 'Costs 0.3% of GDP · stability +4', enabled: canPay(0.003), apply: (s, c) => { pay(s, c, 0.003); stab(c, 4); return 'Flags and fireworks lift national mood.'; } },
-      { label: 'Ignore it', hint: 'Stability −2', apply: (_s, c) => { stab(c, -2); return 'You shrugged it off. The press did not.'; } },
+      { label: 'Hold a parade', hint: 'Costs 0.3% of GDP · stability +4 · liberals −2', enabled: canPay(0.003), apply: (s, c) => { sway(c, 'liberals', -2); pay(s, c, 0.003); stab(c, 4); return 'Jets in the national colours, and children who were given the day off school. It was a nice day.'; } },
+      { label: 'Congratulate them', hint: 'Stability −2 · relations +3', apply: (s, c, d) => { stab(c, -2); addRelation(s, c.id, d.o, 3); return 'You are gracious about it. At home, that is not what they wanted to see.'; } },
     ],
     lapse: (_s, c) => { stab(c, -2); return 'The public noticed.'; },
   },
   {
-    id: 'rival_courts_ally', icon: '🤝', title: 'Rival courts your ally', weight: 1, cooldown: 140,
+    id: 'rival_courts_ally', icon: '🤝', title: '{O} is courting {a}', weight: 1, cooldown: 140,
     eligible: (s, c) => { const r = rival(s); const a = r ? alliesOf(s, c.id).find((x) => x !== r.id && getRelation(s, x, r.id) > -20) : undefined; return r && a !== undefined ? { o: r.id, a } : null; },
-    text: (s, _c, d) => `${name(s, d.o)} has invited your ally ${name(s, d.a)} to a lavish state visit and is offering cheap loans. ${name(s, d.a)} is wavering.`,
+    text: (s, _c, d) => `Red carpet, twenty-one guns, a dinner that went on until two. ${Land(s, d.o)} has had the leader of ${land(s, d.a)}, your ally, as its guest all week, and there is talk of a very cheap loan. Your ambassador was not invited.`,
     options: [
-      { label: 'Counter with an aid package', hint: 'Costs 0.3% of GDP · ally relations +14 · rival relations with them −6', enabled: canPay(0.003), apply: (s, c, d) => { pay(s, c, 0.003); addRelation(s, c.id, d.a, 14); addRelation(s, d.o, d.a, -6); return `${name(s, d.a)} remembers who its friends are.`; } },
-      { label: 'Invite them to a summit', hint: 'Free · ally relations +8', apply: (s, c, d) => { addRelation(s, c.id, d.a, 8); return `You hosted ${name(s, d.a)}'s leaders.`; } },
-      { label: 'Let it play out', hint: 'Ally relations −6 · rival gains +8', apply: (s, c, d) => { addRelation(s, c.id, d.a, -6); addRelation(s, d.o, d.a, 8); return `${name(s, d.a)} drifted toward ${name(s, d.o)}.`; } },
+      { label: 'Offer something better', hint: 'Costs 0.3% of GDP · relations with {a} +14', enabled: canPay(0.003), apply: (s, c, d) => { pay(s, c, 0.003); addRelation(s, c.id, d.a, 14); addRelation(s, d.o, d.a, -6); return `Your offer has fewer guns and better terms. ${Land(s, d.a)} remembers who its friends are.`; } },
+      { label: 'Invite them to your capital', hint: 'Relations with {a} +8 · business −2', apply: (s, c, d) => { sway(c, 'business', -2); addRelation(s, c.id, d.a, 8); return 'No carpet, but you drive the guest yourself. It is a good evening.'; } },
+      { label: 'Let them flirt', hint: 'Relations with {a} −6 · they move closer to {o}', apply: (s, c, d) => { addRelation(s, c.id, d.a, -6); addRelation(s, d.o, d.a, 8); return `The loan is signed. ${Land(s, d.a)} is a little slower to call you back now.`; } },
     ],
     lapse: (s, c, d) => { addRelation(s, c.id, d.a, -8); addRelation(s, d.o, d.a, 8); return `${name(s, d.a)} drifted toward ${name(s, d.o)}.`; },
   },
   {
-    id: 'rival_sabotage', icon: '💥', title: 'Mysterious blast at a power plant', weight: 1, cooldown: 170,
+    id: 'rival_sabotage', icon: '💥', title: 'Somebody blew up a power station', weight: 1, cooldown: 170,
     eligible: (s) => { const r = rival(s); return r && getRelation(s, s.player, r.id) < 15 ? { o: r.id } : null; },
-    text: (s, _c, d) => `An explosion has knocked out a major power plant. Investigators found traces pointing to ${name(s, d.o)}. Nobody has claimed responsibility.`,
+    text: (s, c, d) => `The turbine hall at ${town(s, c, 'rival_sabotage')} went up at ten past three in the morning. Nobody was inside. The investigators found a detonator of a kind that is made in one factory, in ${land(s, d.o)}. Nobody has claimed it.`,
     options: [
-      { label: 'Publicly blame them', hint: 'Relations −12 · stability +2 (nationalism) · reputation +1', apply: (s, c, d) => { addRelation(s, c.id, d.o, -12); stab(c, 2); rep(c, 1); return `You pointed the finger at ${name(s, d.o)}.`; } },
-      { label: 'Investigate quietly', hint: 'Costs 0.1% of GDP · 60% to find proof: rival reputation falls', enabled: canPay(0.001), apply: (s, c, d) => {
+      { label: 'Accuse {o} in public', hint: 'Relations −12 · stability +2 · reputation +1', apply: (s, c, d) => { addRelation(s, c.id, d.o, -12); stab(c, 2); rep(c, 1); return `You hold the detonator up in a plastic bag. ${Land(s, d.o)} says that anybody can buy one.`; } },
+      { label: 'Find out quietly', hint: 'Costs 0.1% of GDP · you find proof (3 in 5), and the world turns on them', enabled: canPay(0.001), apply: (s, c, d) => {
         pay(s, c, 0.001);
-        if (nextRand(s) < 0.6) { const R = s.countries[d.o]; R.reputation = clamp(R.reputation - 8, 0, 100); imposeSanction(s, c.id, d.o, 1); return `Proof leaked. ${R.name}'s reputation plunged and you imposed sanctions.`; }
-        return 'Investigators found nothing conclusive.';
+        if (nextRand(s) < 0.6) { const R = s.countries[d.o]; R.reputation = clamp(R.reputation - 8, 0, 100); imposeSanction(s, c.id, d.o, 1); return `Your people find the man who bought it, and he talks. The world believes you now, and you put sanctions on ${land(s, d.o)}.`; }
+        return 'The trail ends in a rented garage, swept clean.';
       } },
-      { label: 'Repair and move on', hint: 'Costs 0.2% of GDP · infrastructure restored', enabled: canPay(0.002), apply: (s, c) => { pay(s, c, 0.002); return 'Engineers restored power within weeks.'; } },
+      { label: 'Repair it and say nothing', hint: 'Costs 0.2% of GDP · military −3', enabled: canPay(0.002), apply: (s, c) => { sway(c, 'military', -3); pay(s, c, 0.002); return 'The lights are back within the month. The detonator lies in a safe.'; } },
     ],
     lapse: (_s, c) => { c.eco.infra = Math.max(5, c.eco.infra - 2); stab(c, -1); return 'Blackouts dragged on for weeks.'; },
   },
   {
-    id: 'rival_summit', icon: '🕊', title: 'Rival offers talks', weight: 0.9, cooldown: 180,
+    id: 'rival_summit', icon: '🕊', title: '{O} wants to meet', weight: 0.9, cooldown: 180,
     eligible: (s, c) => { const r = rival(s); return r && getRelation(s, c.id, r.id) < 5 && !isAtWar(s, r.id) ? { o: r.id } : null; },
-    text: (s, _c, d) => `Out of the blue, ${name(s, d.o)} proposes a summit to "reset relations". Your advisers are split on whether it is sincere.`,
+    text: (s, _c, d) => `No conditions, no agenda, a house by a lake. ${Land(s, d.o)}, your rival, proposes that the two of you sit down and "start again". Half your advisers say it is a chance. The other half say it is a trap. They looked at the same letter.`,
     options: [
-      { label: 'Accept in good faith', hint: 'Relations +15 · trade agreement · reputation +2', apply: (s, c, d) => { addRelation(s, c.id, d.o, 15); rep(c, 2); applyTreaty(s, c.id, d.o, 'trade', true); return `You and ${name(s, d.o)} agreed to trade freely.`; } },
-      { label: 'Demand concessions first', hint: '50%: they pay 0.5% of your GDP and relations +5 · else relations −12', apply: (s, c, d) => { if (nextRand(s) < 0.5) { c.eco.cash += 0.005 * c.eco.gdp; addRelation(s, c.id, d.o, 5); return `${name(s, d.o)} agreed to a payment of ${money(c, 0.005)}.`; } addRelation(s, c.id, d.o, -12); return 'They walked out of the talks.'; } },
-      { label: 'Refuse', hint: 'Relations −3', apply: (s, c, d) => { addRelation(s, c.id, d.o, -3); return 'You turned the offer down.'; } },
+      { label: 'Go, with an open hand', hint: 'Relations +15 · a trade agreement · reputation +2 · nationalists −5', apply: (s, c, d) => { sway(c, 'nationalists', -5); addRelation(s, c.id, d.o, 15); rep(c, 2); applyTreaty(s, c.id, d.o, 'trade', true); return 'You walk round the lake twice. At the end there is a trade agreement, and a photograph in which both of you are really laughing.'; } },
+      { label: 'Go, with a bill', hint: 'They pay (1 in 2): relations +5, and 0.5% of GDP · If not: relations −12', apply: (s, c, d) => { if (nextRand(s) < 0.5) { c.eco.cash += 0.005 * c.eco.gdp; addRelation(s, c.id, d.o, 5); return `They read the bill twice and pay ${money(c, 0.01)}. Then they ask about lunch.`; } addRelation(s, c.id, d.o, -12); return 'They read the bill, put it down and leave. The lunch is eaten by the drivers.'; } },
+      { label: 'Stay at home', hint: 'Relations −3 · nationalists +3', apply: (s, c, d) => { sway(c, 'nationalists', 3); addRelation(s, c.id, d.o, -3); return 'The house by the lake stays empty. You will never know.'; } },
     ],
   },
 
   // ------------------------------------------------------------------ neighbours in turmoil
   {
-    id: 'neighbor_collapse', icon: '🔥', title: 'A neighbour is falling apart', weight: 1.5, cooldown: 120,
+    id: 'neighbor_collapse', icon: '🔥', title: '{O} is coming apart', weight: 1.5, cooldown: 120,
     eligible: (s, c, geo) => { const n = neighborsOf(s, geo, c.id).filter((x) => s.countries[x].eco.stability < 30 && s.countries[x].alive && !isAtWar(s, x)).sort((a, b) => s.countries[a].eco.stability - s.countries[b].eco.stability)[0]; return n !== undefined ? { o: n } : null; },
-    text: (s, _c, d) => `The government of ${name(s, d.o)} is on the brink as unrest sweeps the country. Whoever is on the ground now will shape what comes next.`,
+    text: (s, _c, d) => `The police in ${land(s, d.o)} have stopped going to work. Three ministers are already in your country, on holiday, they say. Whoever helps now will have friends in the next government, whoever that is.`,
     options: [
-      { label: 'Back the government', hint: 'Costs 0.4% of GDP · their stability +8 · relations +20', enabled: canPay(0.004), apply: (s, c, d) => { pay(s, c, 0.004); s.countries[d.o].eco.stability = clamp(s.countries[d.o].eco.stability + 8, 0, 100); addRelation(s, c.id, d.o, 20); return `Your support steadied ${name(s, d.o)}.`; } },
-      { label: 'Back the opposition', hint: 'Covert · their stability −9 · relations fall if exposed', apply: (s, c, d) => runOp(s, c.id, d.o, 'unrest').message },
-      { label: 'Send troops to "restore order"', hint: 'Declares war · reputation −8', enabled: (s, c) => c.mil.troops > 20000, apply: (s, c, d, geo) => { const r = declareWar(s, geo, c.id, d.o); rep(c, -8); return r.ok ? `Your army crossed the border into ${name(s, d.o)}!` : `Could not intervene: ${r.reason}`; } },
-      { label: 'Stay out', hint: 'Nothing happens', apply: () => 'You watched from a distance.' },
+      { label: 'Prop up the government', hint: 'Costs 0.4% of GDP · relations +20 · their country steadies', enabled: canPay(0.004), apply: (s, c, d) => { pay(s, c, 0.004); s.countries[d.o].eco.stability = clamp(s.countries[d.o].eco.stability + 8, 0, 100); addRelation(s, c.id, d.o, 20); return `Money for wages, fuel for the police cars. ${Land(s, d.o)} gets through the month, and knows why.`; } },
+      { label: 'Back the people in the squares', hint: 'Secret · it costs money · if you are caught, reputation −4 and relations fall', apply: (s, c, d) => runOp(s, c.id, d.o, 'unrest').message },
+      { label: 'March in "to restore order"', hint: 'War begins at once · reputation −11 or worse', enabled: (s, c) => c.mil.troops > 20000, apply: (s, c, d, geo) => { const r = declareWar(s, geo, c.id, d.o); rep(c, -8); return r.ok ? `Your soldiers cross into ${land(s, d.o)}. Some people wave. Most close their shutters.` : `The army stays where it is: ${r.reason}`; } },
+      { label: 'Watch', hint: 'Nothing changes for you', apply: () => 'You put more guards on the border and buy more newspapers.' },
     ],
   },
   {
-    id: 'neighbor_hunger', icon: '🍞', title: 'Neighbour begs for food', weight: 1, cooldown: 140,
+    id: 'neighbor_hunger', icon: '🍞', title: '{O} has no bread', weight: 1, cooldown: 140,
     eligible: (s, c, geo) => { const n = neighborsOf(s, geo, c.id).find((x) => s.countries[x].eco.foodUnmet > 0.08 && s.countries[x].alive); return n !== undefined && c.eco.foodCap > c.eco.foodDemand * 1.0 ? { o: n } : null; },
-    text: (s, _c, d) => `${name(s, d.o)} is short of food and asks you for grain. Your own silos are full enough to help.`,
+    text: (s, _c, d) => `The bakeries in ${land(s, d.o)} have been shut for nine days. Your silos are full. Their minister has come in person, by car, because there was no fuel for the plane, and would like to know what your grain costs.`,
     options: [
-      { label: 'Send food aid', hint: 'Costs 0.3% of GDP · relations +25 · reputation +3', enabled: canPay(0.003), apply: (s, c, d) => { pay(s, c, 0.003); addRelation(s, c.id, d.o, 25); rep(c, 3); s.countries[d.o].eco.stability = clamp(s.countries[d.o].eco.stability + 4, 0, 100); return `Convoys of grain rolled into ${name(s, d.o)}.`; } },
-      { label: 'Sell at a profit', hint: 'Gain 0.15% of GDP · relations +5', apply: (s, c, d) => { c.eco.cash += 0.0015 * c.eco.gdp; addRelation(s, c.id, d.o, 5); return `You sold grain for ${money(c, 0.0015)}.`; } },
-      { label: 'Refuse', hint: 'Relations −5', apply: (s, c, d) => { addRelation(s, c.id, d.o, -5); return 'You kept your grain.'; } },
+      { label: '"Nothing"', hint: 'Costs 0.3% of GDP · relations +25 · reputation +3', enabled: canPay(0.003), apply: (s, c, d) => { pay(s, c, 0.003); addRelation(s, c.id, d.o, 25); rep(c, 3); s.countries[d.o].eco.stability = clamp(s.countries[d.o].eco.stability + 4, 0, 100); return `Six hundred lorries. In ${land(s, d.o)} people stand at the road and clap for the drivers.`; } },
+      { label: '"The market price"', hint: 'Gain 0.15% of GDP · relations +5', apply: (s, c, d) => { c.eco.cash += 0.0015 * c.eco.gdp; addRelation(s, c.id, d.o, 5); return `The minister signs for ${money(c, 0.003)} and does not say thank you. The lorries leave anyway.`; } },
+      { label: '"It is not for sale"', hint: 'Relations −5 · reputation −2', apply: (s, c, d) => { rep(c, -2); addRelation(s, c.id, d.o, -5); return 'The minister nods, and asks if it would be possible to buy some petrol for the way home.'; } },
     ],
   },
   {
-    id: 'hostage_crisis', icon: '⛓', title: 'Citizens taken hostage', weight: 1.1, cooldown: 200, ttl: 30,
+    id: 'hostage_crisis', icon: '⛓', title: 'Nine of your people held in {o}', weight: 1.1, cooldown: 200, ttl: 30,
     eligible: (s, c, geo) => { const n = neighborsOf(s, geo, c.id).concat([s.rival]).filter((x) => x >= 0 && s.countries[x]?.alive && getRelation(s, c.id, x) < 10 && !isAtWar(s, x)); return n.length ? { o: pickOf(s, n) } : null; },
-    text: (s, _c, d) => `A group of your citizens has been detained in ${name(s, d.o)} on trumped-up charges. Their families are on every news channel and the public wants action.`,
+    text: (s, c, d) => `Nine engineers from ${town(s, c, 'hostage_crisis')} were taken off a bus in ${land(s, d.o)}. Spies, says their television. Bridge builders, say their wives, who have been standing outside your office since Tuesday with photographs.`,
     options: [
-      { label: 'Pay a quiet ransom', hint: 'Costs 1% of GDP · stability +3 · reputation −2', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); stab(c, 3); rep(c, -2); return 'The hostages came home.'; } },
-      { label: 'Send in a commando team', hint: 'Success depends on military tech and intelligence · failure sours relations', apply: (s, c, d) => {
+      { label: 'Pay, and deny it', hint: 'Costs 1% of GDP · stability +3 · reputation −2', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); stab(c, 3); rep(c, -2); return 'A plane at night, nine people, no questions. The price will get around.'; } },
+      { label: 'Send the commandos', hint: `All nine free, stability +8 · or stability −4 and relations sour · your army's skill decides`, apply: (s, c, d) => {
         const p = clamp(0.3 + c.mil.milTech / 220 + (c.mil.intel - s.countries[d.o].mil.intel) * 0.4, 0.15, 0.85);
-        if (nextRand(s) < p) { stab(c, 8); rep(c, 2); return 'A daring raid freed every hostage. The nation erupts in celebration.'; }
-        addRelation(s, c.id, d.o, -15); stab(c, -4); c.mil.readiness = clamp(c.mil.readiness - 0.03, 0, 1); return 'The raid failed. Casualties and humiliation.';
+        if (nextRand(s) < p) { stab(c, 8); rep(c, 2); return 'In at two, out at nineteen minutes past. All nine. The wives hear it before you do.'; }
+        addRelation(s, c.id, d.o, -15); stab(c, -4); c.mil.readiness = clamp(c.mil.readiness - 0.03, 0, 1); return 'The helicopter was heard. Four of the nine come home alive, and three of the men sent to get them do not.';
       } },
-      { label: 'Impose sanctions', hint: 'Relations −10 · they lose trade', apply: (s, c, d) => { imposeSanction(s, c.id, d.o, 1); addRelation(s, c.id, d.o, -10); return `Sanctions on ${name(s, d.o)} are in force.`; } },
+      { label: 'Put sanctions on {o}', hint: 'Relations −10 · trade with them is cut · it takes time', apply: (s, c, d) => { imposeSanction(s, c.id, d.o, 1); addRelation(s, c.id, d.o, -10); return 'Their exports stand on the quay. The photographs outside your office stay up a while longer.'; } },
     ],
     lapse: (_s, c) => { stab(c, -4); rep(c, -2); return 'The hostage families blamed the government.'; },
   },
   {
-    id: 'airspace_incident', icon: '✈', title: 'Airspace violation', weight: 1.2, cooldown: 110,
+    id: 'airspace_incident', icon: '✈', title: 'Jets from {o} in your sky', weight: 1.2, cooldown: 110,
     eligible: (s, c, geo) => { const n = neighborsOf(s, geo, c.id).filter((x) => getRelation(s, c.id, x) < 30 && !isAtWar(s, x) && s.countries[x].alive); return n.length ? { o: pickOf(s, n) } : null; },
-    text: (s, _c, d) => `Fighter jets from ${name(s, d.o)} have crossed deep into your airspace. Air defence asks for orders.`,
+    text: (s, c, d) => `Two fighters from ${land(s, d.o)} crossed the border at four hundred metres, low enough to break windows in ${borderTown(s, c, d.o, 'airspace_incident')}. They are still inside. Air defence has them on the screen and a finger over the key.`,
     options: [
-      { label: 'Scramble jets and warn them off', hint: 'Relations −5 · stability +1', apply: (s, c, d) => { addRelation(s, c.id, d.o, -5); stab(c, 1); return 'Your jets escorted theirs out.'; } },
-      { label: 'Shoot one down', hint: 'Relations −20 · stability +4 · 30% they retaliate', apply: (s, c, d) => { addRelation(s, c.id, d.o, -20); stab(c, 4); return nextRand(s) < 0.3 ? escalate(s, d.o, c) : 'The message was received.'; } },
-      { label: 'File a formal protest', hint: 'Relations −2 · reputation +1', apply: (s, c, d) => { addRelation(s, c.id, d.o, -2); rep(c, 1); return 'A strongly worded note was delivered.'; } },
+      { label: 'Escort them out', hint: 'Relations −5 · stability +1', apply: (s, c, d) => { addRelation(s, c.id, d.o, -5); stab(c, 1); return `Your pilots fly so close that they can see the other man's moustache. He waves. Everyone goes home.`; } },
+      { label: 'Shoot one down', hint: 'Stability +4 · relations −20 · they may strike back (3 in 10)', apply: (s, c, d) => { addRelation(s, c.id, d.o, -20); stab(c, 4); return nextRand(s) < 0.3 ? escalate(s, d.o, c) : 'One comes down in a field. The pilot walks out of the smoke with his hands up. Their capital says nothing, for once.'; } },
+      { label: 'Write a letter', hint: 'Relations −2 · reputation +1 · military −3', apply: (s, c, d) => { sway(c, 'military', -3); addRelation(s, c.id, d.o, -2); rep(c, 1); return 'It is a strong letter. The windows are replaced at public expense.'; } },
     ],
   },
   {
-    id: 'naval_standoff', icon: '⚓', title: 'Standoff at sea', weight: 1.1, cooldown: 170,
+    id: 'naval_standoff', icon: '⚓', title: 'Warships around a gas field', weight: 1.1, cooldown: 170,
     eligible: (s, c, geo) => { const n = neighborsOf(s, geo, c.id).filter((x) => getRelation(s, c.id, x) < 25 && !isAtWar(s, x) && s.countries[x].alive && s.countries[x].mil.equipNavy > 0); return c.mil.equipNavy > 0 && n.length ? { o: pickOf(s, n) } : null; },
-    text: (s, _c, d) => `Warships of ${name(s, d.o)} and your own fleet are circling each other over a disputed gas field. One wrong move and shots will be fired.`,
+    text: (s, _c, d) => `Your frigate and two ships of ${land(s, d.o)} have been circling the same patch of sea for three days, four hundred metres apart. Under it lies gas. The captains have started to use each other's first names on the radio. It could still go wrong.`,
     options: [
-      { label: 'Hold the line with the fleet', hint: 'Relations −10 · 50%: you win the field (+3% energy) · else reputation −3', apply: (s, c, d) => { addRelation(s, c.id, d.o, -10); const win = c.mil.equipNavy * (1 + c.mil.milTech / 100) > s.countries[d.o].mil.equipNavy * (0.8 + s.countries[d.o].mil.milTech / 100) * (0.7 + nextRand(s) * 0.6); if (win) { c.eco.energyCap *= 1.03; stab(c, 3); return `${name(s, d.o)}'s ships backed off. The gas field is yours.`; } rep(c, -3); return 'Your fleet had to withdraw.'; } },
-      { label: 'Joint development deal', hint: 'Relations +10 · energy +1.5% · trade agreement', apply: (s, c, d) => { addRelation(s, c.id, d.o, 10); c.eco.energyCap *= 1.015; applyTreaty(s, c.id, d.o, 'trade', true); return `You agreed to share the field with ${name(s, d.o)}.`; } },
-      { label: 'Take it to the Assembly', hint: 'Reputation +3 · relations −2', apply: (s, c, d) => { rep(c, 3); addRelation(s, c.id, d.o, -2); return 'The case was filed. It will take years.'; } },
+      { label: 'Hold your course', hint: 'Relations −10 · the stronger navy wins the field · win: energy +3%, stability +3 · lose: reputation −3', apply: (s, c, d) => { addRelation(s, c.id, d.o, -10); const win = c.mil.equipNavy * (1 + c.mil.milTech / 100) > s.countries[d.o].mil.equipNavy * (0.8 + s.countries[d.o].mil.milTech / 100) * (0.7 + nextRand(s) * 0.6); if (win) { c.eco.energyCap *= 1.03; stab(c, 3); return 'On the fourth night their lights turn away. The field is yours.'; } rep(c, -3); return 'On the fourth night a third ship arrives, and it is not one of yours. Your captain turns away.'; } },
+      { label: 'Share the field', hint: 'Relations +10 · energy +1.5% · a trade agreement · nationalists −5', apply: (s, c, d) => { sway(c, 'nationalists', -5); addRelation(s, c.id, d.o, 10); c.eco.energyCap *= 1.015; applyTreaty(s, c.id, d.o, 'trade', true); return 'One platform, two flags, a kitchen where they argue about soup.'; } },
+      { label: 'Let judges decide', hint: 'Reputation +3 · relations −2', apply: (s, c, d) => { rep(c, 3); addRelation(s, c.id, d.o, -2); return 'The case has a number now. The judges expect to visit the sea next spring.'; } },
     ],
   },
 
   // ------------------------------------------------------------------ home front
   {
-    id: 'separatists', icon: '🏴', title: 'Separatists rally', weight: 1.5, cooldown: 130,
+    id: 'separatists', icon: '🏴', title: 'Another flag in the square', weight: 1.5, cooldown: 130,
     eligible: (s, c) => {
       const occ = c.provinces.filter((p) => s.core[p] !== c.id && s.integ[p] < 0.85 && p !== c.capital);
       const pool = occ.length ? occ : c.provinces.filter((p) => p !== c.capital && c.eco.stability < 55);
       return pool.length ? { p: pickOf(s, pool) } : null;
     },
-    text: (s, _c, d) => `Thousands march in the streets of ${provName(geoRef(s), d.p)}, demanding autonomy or independence. Flags are burning and police are overwhelmed.`,
+    text: (s, _c, d) => `Forty thousand people filled the main square of ${provName(geoRef(s), d.p)} and took your flag down from the town hall. They did not burn it. They folded it and handed it to a policeman. They want to run their own affairs.`,
     options: [
-      { label: 'Grant autonomy', hint: 'Integration +25% · stability +2 · some revenue lost', apply: (s, c, d) => { s.integ[d.p] = clamp(s.integ[d.p] + 0.25, 0, 1); stab(c, 2); c.eco.cash -= 0.001 * c.eco.gdp; return 'Local self-government calmed the region.'; } },
-      { label: 'Crack down', hint: 'Integration +15% · stability −4 · reputation −4', apply: (s, c, d) => { s.integ[d.p] = clamp(s.integ[d.p] + 0.15, 0, 1); stab(c, -4); rep(c, -4); return 'Riot police cleared the streets.'; } },
-      { label: 'Invest in the region', hint: 'Costs 0.6% of GDP · integration +35% · stability +3', enabled: canPay(0.006), apply: (s, c, d) => { pay(s, c, 0.006); s.integ[d.p] = clamp(s.integ[d.p] + 0.35, 0, 1); stab(c, 3); return 'New schools and roads won over many.'; } },
+      { label: 'Let them run their own affairs', hint: 'The region settles (+25% integration) · stability +2 · nationalists −6', apply: (s, c, d) => { sway(c, 'nationalists', -6); s.integ[d.p] = clamp(s.integ[d.p] + 0.25, 0, 1); stab(c, 2); c.eco.cash -= 0.001 * c.eco.gdp; return 'A parliament of their own, in a former cinema. Your flag is back up, next to theirs.'; } },
+      { label: 'Clear the square', hint: 'The region settles (+15% integration) · stability −4 · reputation −4 · liberals −6', apply: (s, c, d) => { sway(c, 'liberals', -6); s.integ[d.p] = clamp(s.integ[d.p] + 0.15, 0, 1); stab(c, -4); rep(c, -4); return 'It takes one night. In the morning somebody has painted the other flag on every shutter.'; } },
+      { label: 'Build there', hint: 'Costs 0.6% of GDP · the region settles (+35% integration) · stability +3', enabled: canPay(0.006), apply: (s, c, d) => { pay(s, c, 0.006); s.integ[d.p] = clamp(s.integ[d.p] + 0.35, 0, 1); stab(c, 3); return 'A hospital, a railway line, a football ground. It is hard to hate a good railway.'; } },
     ],
     lapse: (s, c, d) => { s.integ[d.p] = clamp(s.integ[d.p] - 0.1, 0, 1); stab(c, -2); return 'The movement grew bolder.'; },
   },
   {
-    id: 'oil_province', icon: '🛢', title: 'Oil strike in the provinces', weight: 0.8, cooldown: 240,
+    id: 'oil_province', icon: '🛢', title: 'Oil in the provinces', titled: (s, _c, d) => `Oil near ${provName(geoRef(s), d.p)}`, weight: 0.8, cooldown: 240,
     eligible: (s, c) => (c.provinces.length >= 2 ? { p: pickOf(s, c.provinces) } : null),
-    text: (s, _c, d) => `Drillers in ${provName(geoRef(s), d.p)} have struck oil. The region could become the country's new economic engine, if you can fund it.`,
+    text: (s, _c, d) => `A well near ${provName(geoRef(s), d.p)} blew its cap off this morning, and it is raining oil on a goat farm. The engineers are laughing and crying. Three foreign companies had men on a plane before you had been told.`,
     options: [
-      { label: 'State-led development', hint: 'Costs 0.8% of GDP · energy +5%', enabled: canPay(0.008), apply: (s, c) => { pay(s, c, 0.008); c.eco.energyCap *= 1.05; return 'State rigs went up across the region.'; } },
-      { label: 'Invite a foreign consortium', hint: 'Gain 0.6% of GDP · energy +2% · relations with a major power +8', apply: (s, c) => { c.eco.cash += 0.006 * c.eco.gdp; c.eco.energyCap *= 1.02; const o = s.countries.filter((x) => x.alive && x.id !== c.id).sort((a, b) => b.eco.gdp - a.eco.gdp)[Math.floor(nextRand(s) * 5)]; addRelation(s, c.id, o.id, 8); return `A ${o.name}-led consortium won the licence.`; } },
+      { label: 'Do it ourselves', hint: 'Costs 0.8% of GDP · energy +5% · nationalists +4', enabled: canPay(0.008), apply: (s, c) => { sway(c, 'nationalists', 4); pay(s, c, 0.008); c.eco.energyCap *= 1.05; return 'The first state rig goes up where the goats were. The farmer is made honorary director.'; } },
+      { label: 'Let the foreigners in', hint: 'Gain 0.6% of GDP · energy +2% · a great power warms to you (+8) · nationalists −4', apply: (s, c) => { sway(c, 'nationalists', -4); c.eco.cash += 0.006 * c.eco.gdp; c.eco.energyCap *= 1.02; const o = s.countries.filter((x) => x.alive && x.id !== c.id).sort((a, b) => b.eco.gdp - a.eco.gdp)[Math.floor(nextRand(s) * 5)]; addRelation(s, c.id, o.id, 8); return `A company from ${land(s, o.id)} wins, and pays before it drills.`; } },
     ],
   },
   {
-    id: 'generals_hawks', icon: '🎖', title: 'Generals demand action', weight: 1.2, cooldown: 160,
+    id: 'generals_hawks', icon: '🎖', title: 'The generals want {o}', weight: 1.2, cooldown: 160,
     eligible: (s, c) => { const r = rival(s); const targets = s.countries.filter((o) => o.alive && o.id !== c.id && getRelation(s, c.id, o.id) < -20 && !isAtWar(s, o.id)); const o = r && getRelation(s, c.id, r.id) < 0 ? r : targets[0]; return o && c.mil.troops > 20000 ? { o: o.id } : null; },
-    text: (s, _c, d) => `Your top generals tell the cabinet that ${name(s, d.o)} is weak and that a short, decisive campaign would settle the old score. The hawks in parliament agree.`,
+    text: (s, _c, d) => `Four generals, one map, and arrows on it. ${Land(s, d.o)} is weak now, they say; it will not be in two years. The arrows end at the other side of the country. "Six weeks," says the youngest of them. The oldest looks at the floor.`,
     options: [
-      { label: 'Boost the defence budget', hint: 'Costs 0.5% of GDP · army equipment up · stability +2', enabled: canPay(0.005), apply: (s, c) => { pay(s, c, 0.005); c.mil.equipArmy += 0.004 * c.eco.gdp; stab(c, 2); return 'The generals got their new tanks.'; } },
-      { label: 'Rein them in', hint: 'Readiness −5% · stability −2', apply: (_s, c) => { c.mil.readiness = clamp(c.mil.readiness - 0.05, 0, 1); stab(c, -2); return 'The army grumbled but obeyed.'; } },
-      { label: 'Declare war', hint: `Take the initiative · reputation and relations suffer`, enabled: (s, c) => { const d = s.inbox.find((x) => x.id === 'generals_hawks'); return d ? canDeclareWar(s, c.id, d.data.o).ok : false; }, apply: (s, c, d, geo) => { const r = declareWar(s, geo, c.id, d.o); return r.ok ? `You declared war on ${name(s, d.o)}!` : `Could not declare war: ${r.reason}`; } },
+      { label: 'Buy them new tanks instead', hint: 'Costs 0.5% of GDP · army equipment up · stability +2 · military +4', enabled: canPay(0.005), apply: (s, c) => { sway(c, 'military', 4); pay(s, c, 0.005); c.mil.equipArmy += 0.004 * c.eco.gdp; stab(c, 2); return 'The map is rolled up. The tanks are delivered with the plastic still on the seats.'; } },
+      { label: 'Send them back to barracks', hint: 'Readiness −5% · stability −2 · military −6', apply: (_s, c) => { sway(c, 'military', -6); c.mil.readiness = clamp(c.mil.readiness - 0.05, 0, 1); stab(c, -2); return '"As you wish," says the youngest. It does not sound like it.'; } },
+      { label: 'Follow the arrows: declare war', hint: 'War begins at once · reputation −3, or −10 if you attack without a cause', enabled: (s, c) => { const d = s.inbox.find((x) => x.id === 'generals_hawks'); return d ? canDeclareWar(s, c.id, d.data.o).ok : false; }, apply: (s, c, d, geo) => { const r = declareWar(s, geo, c.id, d.o); return r.ok ? `The army crosses into ${land(s, d.o)}. The youngest general sends a photograph of the border sign, from the other side.` : `Not yet: ${r.reason}`; } },
     ],
     lapse: (_s, c) => { c.mil.readiness = clamp(c.mil.readiness - 0.03, 0, 1); return 'The generals sulked.'; },
   },
   {
-    id: 'mutiny', icon: '🚩', title: 'Troops on the verge of mutiny', weight: 1.4, cooldown: 120, urgent: true, ttl: 12,
+    id: 'mutiny', icon: '🚩', title: 'A battalion will not go back up', weight: 1.4, cooldown: 120, urgent: true, ttl: 12,
     eligible: (s, c) => (isAtWar(s, c.id) && c.mil.exhaustion > 0.45 ? {} : null),
-    text: () => 'Months of fighting and losses have left your soldiers exhausted. Whole units are refusing orders and desertions are climbing.',
+    text: (s, c) => `They came down from the line for three days of rest, and this morning they did not get on the trucks. Six hundred men are sitting on the grass near ${town(s, c, 'mutiny')}. They are polite. They have simply had enough, and others are watching them.`,
     options: [
-      { label: 'Pay a war bonus', hint: 'Costs 0.4% of GDP · exhaustion −0.12 · readiness +6%', enabled: canPay(0.004), apply: (s, c) => { pay(s, c, 0.004); c.mil.exhaustion = clamp(c.mil.exhaustion - 0.12, 0, 1); c.mil.readiness = clamp(c.mil.readiness + 0.06, 0, 1); return 'The bonus restored morale, for now.'; } },
-      { label: 'Court-martial the ringleaders', hint: 'Stability −4 · reputation −3 · exhaustion −0.05', apply: (_s, c) => { stab(c, -4); rep(c, -3); c.mil.exhaustion = clamp(c.mil.exhaustion - 0.05, 0, 1); return 'Discipline was restored by force.'; } },
-      { label: 'Rotate units to rest', hint: 'Readiness −6% · exhaustion −0.1', apply: (_s, c) => { c.mil.readiness = clamp(c.mil.readiness - 0.06, 0, 1); c.mil.exhaustion = clamp(c.mil.exhaustion - 0.1, 0, 1); return 'Exhausted units were pulled back from the front.'; } },
+      { label: 'Pay every soldier a bonus', hint: 'Costs 0.4% of GDP · exhaustion −0.12 · readiness +6%', enabled: canPay(0.004), apply: (s, c) => { pay(s, c, 0.004); c.mil.exhaustion = clamp(c.mil.exhaustion - 0.12, 0, 1); c.mil.readiness = clamp(c.mil.readiness + 0.06, 0, 1); return 'It is not about the money, they say, and take it. In the evening the trucks are full.'; } },
+      { label: 'Court-martial the leaders', hint: 'Stability −4 · reputation −3 · exhaustion −0.05 · military −5', apply: (_s, c) => { sway(c, 'military', -5); stab(c, -4); rep(c, -3); c.mil.exhaustion = clamp(c.mil.exhaustion - 0.05, 0, 1); return 'Five men are led off the grass. The others get up slowly.'; } },
+      { label: 'Let them rest', hint: 'Readiness −6% · exhaustion −0.1', apply: (_s, c) => { c.mil.readiness = clamp(c.mil.readiness - 0.06, 0, 1); c.mil.exhaustion = clamp(c.mil.exhaustion - 0.1, 0, 1); return 'Two weeks behind the line for every worn-out unit. The line is thinner, and it sleeps.'; } },
     ],
     lapse: (_s, c) => { c.mil.readiness = clamp(c.mil.readiness - 0.08, 0, 1); c.mil.exhaustion = clamp(c.mil.exhaustion + 0.05, 0, 1); return 'Units deserted en masse.'; },
   },
   {
-    id: 'mercenaries', icon: '🪖', title: 'Private army for hire', weight: 1, cooldown: 140,
+    id: 'mercenaries', icon: '🪖', title: 'Soldiers for rent', weight: 1, cooldown: 140,
     eligible: (s, c) => (isAtWar(s, c.id) ? {} : null),
-    text: () => 'A private military company, famous for its brutal efficiency, offers you a contract. They are expensive, deniable and entirely without scruples.',
+    text: () => 'Their office has a fountain and no sign. They offer four thousand men, trained by armies that no longer want them, ready by the end of the month. "We do not ask why," says their director. "You do not ask how."',
     options: [
-      { label: 'Hire them', hint: 'Costs 0.4% of GDP · +3% troops · readiness +5% · reputation −4', enabled: canPay(0.004), apply: (s, c) => { pay(s, c, 0.004); c.mil.troops *= 1.03; c.mil.readiness = clamp(c.mil.readiness + 0.05, 0, 1); rep(c, -4); return 'Contractors joined the front.'; } },
-      { label: 'Decline', hint: 'Nothing happens', apply: () => 'You turned them away.' },
+      { label: 'Hire them', hint: 'Costs 0.4% of GDP · troops +3% · readiness +5% · reputation −4 · military −3', enabled: canPay(0.004), apply: (s, c) => { sway(c, 'military', -3); pay(s, c, 0.004); c.mil.troops *= 1.03; c.mil.readiness = clamp(c.mil.readiness + 0.05, 0, 1); rep(c, -4); return 'They arrive in good boots, without badges. Your own soldiers do not sit with them.'; } },
+      { label: 'Leave', hint: 'Nothing changes', apply: () => 'On the way out you count the cars in the yard. Somebody else is hiring.' },
     ],
   },
   {
-    id: 'allied_exercise', icon: '🎯', title: 'Joint war games', weight: 1, cooldown: 150,
+    id: 'allied_exercise', icon: '🎯', title: 'War games with {a}', weight: 1, cooldown: 150,
     eligible: (s, c) => { const a = alliesOf(s, c.id).filter((x) => s.countries[x].alive && !isAtWar(s, x)); return a.length ? { a: pickOf(s, a) } : null; },
-    text: (s, _c, d) => `${name(s, d.a)} proposes a major joint exercise. It would sharpen both armies and send a message to your rivals.`,
+    text: (s, _c, d) => `${Land(s, d.a)} wants to practise what your treaty promises: thirty thousand soldiers, ten days, live ammunition, on your ground. You would learn a lot. So would everyone who watches through binoculars.`,
     options: [
-      { label: 'Host the exercise', hint: 'Costs 0.2% of GDP · readiness +5% · military tech +1 · ally relations +10', enabled: canPay(0.002), apply: (s, c, d) => { pay(s, c, 0.002); c.mil.readiness = clamp(c.mil.readiness + 0.05, 0, 1); c.mil.milTech += 1; addRelation(s, c.id, d.a, 10); const r = rival(s); if (r) addRelation(s, c.id, r.id, -4); return 'Thousands of troops trained together.'; } },
-      { label: 'Send a token force', hint: 'Costs 0.05% of GDP · ally relations +4', enabled: canPay(0.0005), apply: (s, c, d) => { pay(s, c, 0.0005); addRelation(s, c.id, d.a, 4); return 'A small contingent took part.'; } },
-      { label: 'Decline politely', hint: 'Ally relations −3', apply: (s, c, d) => { addRelation(s, c.id, d.a, -3); return 'Your ally was a little disappointed.'; } },
+      { label: 'Host it, all ten days', hint: 'Costs 0.2% of GDP · readiness +5% · military technology +1 · relations +10 · your rival is annoyed', enabled: canPay(0.002), apply: (s, c, d) => { pay(s, c, 0.002); c.mil.readiness = clamp(c.mil.readiness + 0.05, 0, 1); c.mil.milTech += 1; addRelation(s, c.id, d.a, 10); const r = rival(s); if (r) addRelation(s, c.id, r.id, -4); return 'The two armies find that their radios do not fit together. Better now than later.'; } },
+      { label: 'Send one company', hint: 'Costs 0.05% of GDP · relations +4', enabled: canPay(0.0005), apply: (s, c, d) => { pay(s, c, 0.0005); addRelation(s, c.id, d.a, 4); return `A hundred and twenty of yours, in somebody else's field kitchen. They come home with new badges.`; } },
+      { label: 'Not this year', hint: 'Relations −3', apply: (s, c, d) => { addRelation(s, c.id, d.a, -3); return `${Land(s, d.a)} says it understands, and holds the exercise with someone else.`; } },
     ],
   },
   {
-    id: 'tech_licence', icon: '📡', title: 'Foreign firm offers technology', weight: 1, cooldown: 190,
+    id: 'tech_licence', icon: '📡', title: '{O} will sell you its secrets', weight: 1, cooldown: 190,
     eligible: (s, c) => { const o = s.countries.filter((x) => x.alive && x.id !== c.id && x.eco.tech > c.eco.tech + 8 && getRelation(s, c.id, x.id) > 0 && !isAtWar(s, x.id)).sort((a, b) => getRelation(s, c.id, b.id) - getRelation(s, c.id, a.id))[0]; return o ? { o: o.id } : null; },
-    text: (s, _c, d) => `Industry leaders from ${name(s, d.o)} are offering a licensing deal for their most advanced production methods. It is not cheap.`,
+    text: (s, _c, d) => `A firm from ${land(s, d.o)} makes in one hour what your factories make in a day. It is willing to sell you the drawings, the machines and two years of its engineers. The price has been written on a separate sheet, and your finance minister has gone quiet.`,
     options: [
-      { label: 'Buy the licence', hint: 'Costs 0.8% of GDP · technology +3 · relations +10', enabled: canPay(0.008), apply: (s, c, d) => { pay(s, c, 0.008); c.eco.tech = clamp(c.eco.tech + 3, 0, 100); addRelation(s, c.id, d.o, 10); return 'New factories came online with imported know-how.'; } },
-      { label: 'Steal it instead', hint: 'Covert operation · may be exposed', apply: (s, c, d) => runOp(s, c.id, d.o, 'steal').message },
-      { label: 'Decline', hint: 'Nothing happens', apply: () => 'You passed.' },
+      { label: 'Buy the drawings', hint: 'Costs 0.8% of GDP · technology +3 · relations +10', enabled: canPay(0.008), apply: (s, c, d) => { pay(s, c, 0.008); c.eco.tech = clamp(c.eco.tech + 3, 0, 100); addRelation(s, c.id, d.o, 10); return 'The machines arrive in forty crates, with instructions in a language nobody speaks. By winter they run.'; } },
+      { label: 'Copy them at night', hint: 'Secret · it costs money · if you are caught, reputation −4 and relations fall', apply: (s, c, d) => runOp(s, c.id, d.o, 'steal').message },
+      { label: 'Thank them and pass', hint: 'Nothing changes', apply: () => 'Your factories go on taking a day.' },
     ],
   },
   {
-    id: 'free_zone', icon: '🏭', title: 'Border trade zone proposed', weight: 1, cooldown: 190,
+    id: 'free_zone', icon: '🏭', title: 'Open the border to {o}', weight: 1, cooldown: 190,
     eligible: (s, c, geo) => { const n = neighborsOf(s, geo, c.id).filter((x) => s.countries[x].alive && getRelation(s, c.id, x) > 10 && !partnersOf(s, c.id, 'trade').includes(x)); return n.length ? { o: pickOf(s, n) } : null; },
-    text: (s, _c, d) => `${name(s, d.o)} proposes a joint free-trade zone along your common border. Local businesses are keen; unions are nervous.`,
+    text: (s, c, d) => `At ${borderTown(s, c, d.o, 'free_zone')} lorries wait nine hours for a stamp. ${Land(s, d.o)} proposes to do away with the stamp. The traders have already baked a cake. The customs officers have not.`,
     options: [
-      { label: 'Sign the agreement', hint: 'Costs 0.2% of GDP · trade agreement · relations +8', enabled: canPay(0.002), apply: (s, c, d) => { pay(s, c, 0.002); applyTreaty(s, c.id, d.o, 'trade', true); addRelation(s, c.id, d.o, 8); return `Trade with ${name(s, d.o)} is now duty-free.`; } },
-      { label: 'Stall for better terms', hint: 'Relations −2', apply: (s, c, d) => { addRelation(s, c.id, d.o, -2); return 'Talks dragged on.'; } },
+      { label: 'Do away with it', hint: 'Costs 0.2% of GDP · a trade agreement · relations +8 · unions −4', enabled: canPay(0.002), apply: (s, c, d) => { sway(c, 'labour', -4); pay(s, c, 0.002); applyTreaty(s, c.id, d.o, 'trade', true); addRelation(s, c.id, d.o, 8); return 'The barrier goes to a museum. The town finds out how many people were living off nine-hour waits.'; } },
+      { label: 'Ask for more', hint: 'Relations −2 · unions +2', apply: (s, c, d) => { sway(c, 'labour', 2); addRelation(s, c.id, d.o, -2); return 'You ask for more, and so do they. The lorries wait.'; } },
     ],
   },
   {
-    id: 'world_cup', icon: '⚽', title: 'National team wins the world cup', weight: 0.7, cooldown: 300,
+    id: 'world_cup', icon: '⚽', title: 'Champions of the world', weight: 0.7, cooldown: 300,
     eligible: (_s, c) => (c.eco.stability < 90 ? {} : null),
-    text: (_s, c) => `${c.name} has won the world cup! Millions are dancing in the streets and the president wants to capitalise on the mood.`,
+    text: (_s, c) => `In the ninety-third minute, off the post and in. ${c.name} has won the World Cup. Nobody in ${capitalOf(c)} will sleep tonight, and the team lands at noon.`,
     options: [
-      { label: 'Declare a national holiday', hint: 'Costs 0.1% of GDP · stability +6', enabled: canPay(0.001), apply: (s, c) => { pay(s, c, 0.001); stab(c, 6); return 'The country partied for three days.'; } },
-      { label: 'Cash in on tourism', hint: 'Gain 0.25% of GDP · stability +2', apply: (_s, c) => { c.eco.cash += 0.0025 * c.eco.gdp; stab(c, 2); return `Visitors spent ${money(c, 0.0025)}.`; } },
+      { label: 'Give the country the day off', hint: 'Costs 0.1% of GDP · stability +6', enabled: canPay(0.001), apply: (s, c) => { pay(s, c, 0.001); stab(c, 6); return 'Three days, in the end. Nobody asked, nobody minded.'; } },
+      { label: 'Sell the shirts', hint: 'Gain 0.25% of GDP · stability +2', apply: (_s, c) => { c.eco.cash += 0.0025 * c.eco.gdp; stab(c, 2); return `The shirt sells out in eleven countries. ${money(c, 0.005)} in a month, from cotton.`; } },
     ],
   },
   {
-    id: 'cyber_blackout', icon: '🖥', title: 'Cyberattack on banks', weight: 1, cooldown: 150,
+    id: 'cyber_blackout', icon: '🖥', title: 'The cash machines are dead', weight: 1, cooldown: 150,
     eligible: (s, c) => (c.eco.tech > 25 && s.tick > 40 ? {} : null),
-    text: () => 'Hackers have frozen the banking system. Cash machines are dead, shops accept nothing but notes, and nobody knows who is behind it.',
+    text: (s, c) => `Since seven this morning no card works anywhere in ${c.name}. In ${town(s, c, 'cyber_blackout')} a baker is writing down what people owe in a school exercise book. Nobody knows who did it. Nobody knows how long the book will last.`,
     options: [
-      { label: 'Emergency response team', hint: 'Costs 0.25% of GDP · restored in days', enabled: canPay(0.0025), apply: (s, c) => { pay(s, c, 0.0025); return 'Engineers rebuilt the systems quickly.'; } },
-      { label: 'Blame a rival', hint: 'Relations with your rival −10 · stability +1', apply: (s, c) => { const r = rival(s); if (r) addRelation(s, c.id, r.id, -10); stab(c, 1); return r ? `You accused ${r.name}.` : 'You accused unknown actors.'; } },
-      { label: 'Wait it out', hint: 'GDP and stability take a hit', apply: (_s, c) => { stab(c, -3); c.eco.tfp *= 0.998; return 'The economy limped on for weeks.'; } },
+      { label: 'Get everyone who can fix it into one room', hint: 'Costs 0.25% of GDP · back within days', enabled: canPay(0.0025), apply: (s, c) => { pay(s, c, 0.0025); return 'Four days, sixty people, a great many pizzas. On the fifth day the baker gets paid.'; } },
+      { label: 'Say it was your rival', hint: 'Stability +1 · relations with your rival −10 · you have no proof', apply: (s, c) => { const r = rival(s); if (r) addRelation(s, c.id, r.id, -10); stab(c, 1); return r ? `You say it was ${land(s, r.id)}. You may even be right.` : 'You say it was "a foreign power" and leave it at that.'; } },
+      { label: 'Wait', hint: 'Stability −3 · productivity −0.2%', apply: (_s, c) => { stab(c, -3); c.eco.tfp *= 0.998; return 'It takes three weeks. Some of what was in the exercise book is never paid back.'; } },
     ],
   },
 ];

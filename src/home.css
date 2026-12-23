@@ -29,6 +29,22 @@
   /* what you chose to read opens beside the list, on the right of the map */
   .inbox { left: auto; right: 12px; top: 56px; bottom: auto; width: 390px; max-height: calc(100% - 200px); z-index: 29; }
   .inbox-body { max-height: none; }
+  .inbox-item.open .inbox-title b { white-space: normal; font-size: 16px; line-height: 1.25; }
+  .inbox-icon { color: var(--brass-hi, #e7c98a); display: grid; place-items: center; }
+  .inbox-body .event-text { font-size: 15px; line-height: 1.55; margin: 4px 0 12px; }
+
+  /* an answer: what you do, then each effect by itself */
+  .event-opt { padding: 10px 12px; }
+  .event-opt .opt-label { display: block; font-size: 14.5px; line-height: 1.3; }
+  .fx { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+  .fx i { font: 500 13px/1.35 var(--cond); font-style: normal; letter-spacing: .01em; text-transform: none; padding: 2px 7px; border-radius: 3px; background: #14100bd9; border-left: 3px solid #8d8168; color: #e6dcc6; text-align: left; }
+  .fx .fx-good { border-left-color: #6fb56c; color: #cdeac6; }
+  .fx .fx-bad { border-left-color: #d9604a; color: #f6c9bf; }
+  .fx .fx-cost { border-left-color: #e0b04e; color: #f7e2ac; }
+  .fx .fx-odds { border-left-color: #7fa9d6; color: #d5e5f6; }
+  .fx .fx-odds b { font-weight: 700; margin-right: 6px; color: #fff; }
+  .fx .fx-why { border-left-color: #d9604a; color: #fff; background: #5a2219; }
+  .event-opt.advised::after { margin-top: 6px; }
   .app:has(.inbox-item.open) .notes-col { display: none; }
   .offer-read { position: relative; }
   .offer-read > .x { position: absolute; right: 6px; top: 6px; z-index: 1; width: 30px; height: 30px; background: none; border: 0; color: var(--muted); font-size: 20px; }

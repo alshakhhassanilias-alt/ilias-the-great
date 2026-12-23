@@ -3,6 +3,7 @@
  * With the live AI (src/ai) orders and answers are read by it; without it the built-in reader and leaders do the job.
  * On a wide screen it is a bar above the news line; on a phone one round button opens the same things in a window.
  */
+import { titleOf } from '../sim/cards';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { store, useStore } from '../state/store';
 import { ai, aiOn } from '../ai/bridge';
@@ -181,7 +182,7 @@ function Report() {
       {r.news.length ? <ol className="cmd-news">{r.news.map((e) => <li key={e.seq} className={e.mine ? 'mine' : ''}><small>{dateLabel(e.tick)}</small><span>{e.head}{e.why && <em className="news-why">{e.why}</em>}</span></li>)}</ol> : <p>A quiet stretch. Nothing that made the front page.</p>}
       <h3>Your country</h3>
       <div className="cmd-stats">{moved.length ? moved.map(([k, v, d]) => <div key={k}><span>{k}</span><b className={d > 0 ? 'good' : d < 0 ? 'bad' : ''}>{v}</b></div>) : <span className="faint">Much as you left it.</span>}</div>
-      {todo.length > 0 && <><h3>Waiting for you</h3><ul className="cmd-todo">{todo.map((i) => <li key={i.uid}>{clean(eventById(i.id)?.title ?? 'A decision')}{i.urgent ? <b className="bad"> · urgent</b> : ''}</li>)}</ul></>}
+      {todo.length > 0 && <><h3>Waiting for you</h3><ul className="cmd-todo">{todo.map((i) => <li key={i.uid}>{eventById(i.id) ? clean(titleOf(s, eventById(i.id), i.data)) : 'A decision'}{i.urgent ? <b className="bad"> · urgent</b> : ''}</li>)}</ul></>}
       <div className="btnrow"><button className="btn primary" autoFocus onClick={() => store.openRoom('none')}>{todo.length ? 'Deal with it' : 'Back to the map'}</button><button className="btn" onClick={() => store.openRoom('jump')}>Jump again</button></div>
     </>
   );

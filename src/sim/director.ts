@@ -9,6 +9,7 @@
 import type { GameState } from './types';
 import type { Geo } from './geo';
 import { nextRand } from './rng';
+import { freshTopic } from './cards';
 import { SITUATIONS } from './events13';
 import { OPP_SITUATIONS } from './events14';
 
@@ -32,7 +33,7 @@ function start(s: GameState, geo: Geo, opener: boolean, out: boolean): boolean {
   for (const gap of AGAIN) {
     fit = [];
     for (const x of list) {
-      if ((opener && !x.opener) || busy.has(x.id)) continue;
+      if ((opener && !x.opener) || busy.has(x.id) || !freshTopic(s, `sit_${x.id}`)) continue;
       const last = when[x.id];
       if (last !== undefined && s.tick - last < gap) continue;
       const d = x.pick(s, c, geo);

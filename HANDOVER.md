@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (367 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (371 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -81,9 +81,9 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 | `npm run audit:ui` | After a build: plays three years on desktop, laptop and phone sizes, opens every tab, view switch, drawer and map mode; reports console errors, broken text, empty panels, sideways scrolling on the phone. |
 | `npm run e2e` | Browser smoke test of the main loop (after a build). |
 
-## 6. Where things stand (end of round 58)
+## 6. Where things stand (end of round 59)
 
-- 367 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
+- 371 unit tests pass; `sim_test` passes on several seeds (no crash, no broken invariant, no freeze); the 20-year
   audit reports 0 errors in Legacy and Sandbox; the browser test and UI sweep pass.
 - **The owner judged the game up to round 50 harshly** ("boring", "no life", "surface level") and asked for a living
   world: a mix of Pax Historia and Hearts of Iron, simple to play but deep, with a real AI model paid for by their own
@@ -91,7 +91,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   1 countries that act (**done, round 51**, with the AI layer and typed orders); 2 tension that builds and long memory
   (stand-offs and rivalries with a history are in); 3 wars that spread (**allies done, round 52**: `alliedwar.ts`,
   `warwords.ts`; **drawing the front done, round 53**: `warplan.ts`; **wars between equals move, round 55**:
-  `offensives.ts`; **wars that spread, round 57**: `spread.ts`; **new wars and rivalries, round 58**: `feuds.ts`); 4 simple to play (**one
+  `offensives.ts`; **wars that spread, round 57**: `spread.ts`; **new wars and rivalries, round 58**: `feuds.ts`; **decision cards, round 59**: `cards.ts`, `silence.ts`); 4 simple to play (**one
   main screen, at most three things that need you: done on the desktop, round 56**: `Home.tsx`, `needs.ts`); 5 feels real (leader art, no emoji icons, real-sounding news, about 50
   items a year that matter: **the news is done, round 54**, `newsroom.ts`).
 - **The live AI** works only on the hosted page (section 3). The mirror link and the file have no AI and use the
@@ -129,7 +129,8 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   pairs instead of 14, the five most common make up 41% instead of 71%, and half come from hostility that did not exist
   at the start (6 of 38 before). Russia and China are still in most stand-offs, and the strong still pick weak neighbours.
 - **Still long on the desktop:** Research (about 1,900 pixels) and the Military tab during a war (about 2,600).
-- **Decision cards** still use emoji and an older writing style.
+- **Decision cards** (round 59): the words of the situations (`events13.ts`, two thirds of what a player sees) were corrected,
+  not rewritten; they come back word for word after about three years. The phone still shows the emoji icons.
 - **Some wars between equals still have long quiet spells** (9 of 60 measured wars had 20+ quiet weeks; the worst, a
   Germany–France game, 40).
 - **Laws:** over a long career nearly every law ends up passed; there is little reason to repeal or to choose between

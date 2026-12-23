@@ -5,6 +5,7 @@
  * rivals inside the cabinet clash over money, and a minister who is pushed too far resigns in public.
  * You can reshuffle (pick from three candidates) or buy goodwill. Only the player has a cabinet.
  */
+import { freshTopic, noteTopic } from './cards';
 import { clamp, fmtMoney } from './util';
 import { fiscalNow } from './economy';
 import { hash01, nextRand } from './rng';
@@ -197,8 +198,10 @@ export function replaceMinister(s: GameState, id: number, why: string) {
 const MIN_EVENT_GAP = 14;
 function queue(s: GameState, id: string, data: Record<string, number>, ttl: number, urgent = false): boolean {
   if (s.inbox.some((x) => x.id.startsWith('min_')) || s.inbox.length >= 4) return false;
-  if (s.tick - (s.stats.minEvt ?? -999) < MIN_EVENT_GAP) return false;
+  if (s.tick - (s.stats.minEvt ?? -999) < MIN_EVENT_GAP || !freshTopic(s, id)) return false;
   s.stats.minEvt = s.tick;
+  noteTopic(s, id);
+  s.eventCooldown[id] = s.tick;
   const it: InboxItem = { uid: s.nextInbox++, id, tick: s.tick, expires: s.tick + ttl, urgent, data };
   s.inbox.push(it);
   s.lastEventTick = s.tick;
@@ -244,6 +247,11 @@ for (const id of ['border_incident', 'arms_deal', 'arms_race', 'nuclear_scare', 
 for (const id of ['arc_bank_1', 'arc_bank_2a', 'arc_bank_2b']) PRESENTER[id] = 'finance';
 for (const id of ['feud_born', 'standoff_demand', 'standoff_side']) PRESENTER[id] = 'foreign';
 for (const id of ['standoff_brink', 'arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
+for (const [role, ids] of Object.entries({
+  finance: 'bread gas investor unicorn currency vendor greenbonds bankrun find games gold tycoon pipeline',
+  foreign: 'refugees patron spillover hostages embassy talks defector ultimatum',
+  defence: 'smugglers border drones mutiny general',
+}) as [MinRole, string][]) for (const id of ids.split(' ')) for (let i = 0; i < 4; i++) PRESENTER[`sit_${id}_${i}`] = role;
 export function presenterOf(s: GameState, eventId: string, data?: Record<string, number>): Minister | undefined {
   // out of power there is no cabinet: your own campaign's decisions come to you directly
   if (eventId.startsWith('sit_o_') || eventId.startsWith('opp_') || (s.legacy && s.settings.mode === 'legacy' && s.legacy.status !== 'office')) return undefined;
@@ -264,12 +272,16 @@ export function adviceOf(m: Minister, options: { label: string; hint: string }[]
     const t = `${o.label} ${o.hint}`.toLowerCase();
     const num = (re: RegExp) => { const x = re.exec(t); return x ? parseFloat(x[1].replace('−', '-')) : 0; }; // "−4" is minus four (it was read as +4)
     const cost = num(/costs? ([\d.]+)%/);
-    const stabv = num(/stability ([+−-]?[\d.]+)/);
-    const repv = num(/reputation ([+−-]?[\d.]+)/);
+    // a gamble counts for what it is worth on average: "They hold (1 in 2): stability +3 · If not: stability −4"
+    const odds = /\((\d+) in (\d+)\)/.exec(t), p = odds ? Number(odds[1]) / Number(odds[2]) : 1, [good, bad = ''] = t.split('if not:');
+    const worth = (re: RegExp) => { const v = (x: string) => { const m = re.exec(x); return m ? parseFloat(m[1].replace('−', '-')) : 0; }; return bad ? p * v(good) + (1 - p) * v(bad) : v(t); };
+    const stabv = worth(/stability ([+−-]?[\d.]+)/);
+    const repv = worth(/reputation ([+−-]?[\d.]+)/);
+    const gamble = !!bad;
     const tough = /(refuse|reject|force|crack|army|troops|war|retaliat|strike back|stand firm|expel|arrest|deploy|military|defy|seize)/.test(t) ? 1 : 0;
     const bold = /(invest|reform|build|launch|new|modern|research|open)/.test(t) ? 1 : 0;
     let v = 0;
-    if (view === 'prudent') v = -cost * 3 + stabv * 0.5 + repv * 0.3 - tough * 0.5 - (/heats up|end in war/.test(t) ? 2 : 0);
+    if (view === 'prudent') v = (gamble ? -2.5 : 0) - cost * 3 + stabv * 0.5 + repv * 0.3 - tough * 0.5 - (/heats up|end in war/.test(t) ? 2 : 0);
     if (view === 'popular') v = stabv * 1.2 + repv * 0.4 - cost * 0.5;
     if (view === 'tough') v = tough * 3 + stabv * 0.2 - repv * 0.1;
     if (view === 'bold') v = bold * 2 + repv * 0.4 + stabv * 0.3 - cost * 0.3;
@@ -280,7 +292,7 @@ export function adviceOf(m: Minister, options: { label: string; hint: string }[]
     if (b > 0 && c) v -= (m.role === 'finance' ? 3 : 1) * (b / c.eco.gdp) * 100;
     if (v > bv) {
       bv = v; best = i; borrow = b;
-      why = view === 'prudent' ? 'the safest and cheapest course' : view === 'popular' ? 'what the public wants to see' : view === 'tough' ? 'it shows strength' : view === 'bold' ? 'it moves the country forward' : 'it costs us least';
+      why = gamble ? 'a risk, but the better one' : view === 'prudent' ? (cost > 0 ? 'it costs money, and less than the rest will' : 'the surest way, and it costs nothing today') : view === 'popular' ? (stabv > 0 ? 'people will sleep better' : 'the others would anger more people') : view === 'tough' ? (tough ? 'they only respect a hard hand' : 'the others look weaker still') : view === 'bold' ? (bold ? 'it builds something that lasts' : 'it keeps our hands free') : 'it costs us least';
     }
   });
   if (best >= 0 && borrow > 0) why += `, even though the treasury cannot cover it and ${fmtMoney(borrow)} would be borrowed`;

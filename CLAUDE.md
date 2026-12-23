@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 367, a few minutes) | `npx vitest run` |
+| Unit tests (about 371, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -192,6 +192,16 @@ the buttons; foreign acts are checked for plausibility, and `applyFx` bounds fre
 state, is called only from a player's click, and is absent on most pages, so every feature needs its built-in fallback.
 What the AI returns is untrusted text. A game that used it is still deterministic from the resulting state on.
 A front fought over for more than five weeks with 20%+ progress wears its defence down (`front.worn`, `war.ts`).
+
+### Decision cards (`cards.ts`, `events*.ts`, `silence.ts`)
+A card is an `EventDef` (`eventkit.ts`). Its words: who, where and what is at stake, in two to four short sentences, spoken to
+"you"; no emoji in the text; the result tells what was seen. Names come from `folk`, `town`, `borderTown`, `land` (the
+same each time the card is read). Titles and answers may contain `{a}` (a country in the card's data) or use `titled`, so show
+them with `titleOf` and `answersOf`, never `def.title`. A hint lists every effect, separated by ` · ` ("Costs 0.6% of GDP ·
+stability +6 · unions +6"); a gamble is "They sign (11 in 20): stability +2 · If not: stability −3". `chipsOf` cuts it up for the
+desktop, `adviceOf` reads it, and the test "round 59" presses the buttons and compares. "Costs X%" is twice what is charged
+(`DECISION_COST`) and halved on the screen; the situations in `events13.ts` write the true price. Every ordinary card needs a
+`lapse`, or an entry in `silence.ts`. If two tables tell the same story, add them to `TOPICS`.
 
 ### Rivalries (`feuds.ts`)
 `s.feuds` holds one rivalry per pair: `a` wants something, `b` holds it, with a cause, `heat` (0..1) and a history.
