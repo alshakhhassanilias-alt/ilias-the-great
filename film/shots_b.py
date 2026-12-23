@@ -4,6 +4,7 @@ from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat
 from colosseum import *
 from people import figure, pose, curl, ik
 from mathutils import Quaternion
+import faces as FC
 
 def attach(prop, ar, bone, axis=(0, 1, 0), up=(0, 0, 1), loc=(0, .05, 0)):
     """hold a prop in a hand: axis is the prop's long axis in bone space"""
@@ -48,24 +49,26 @@ WORK_POSES = [{'uarm.R': (-120, 0, 10), 'farm.R': (-60, 0, 0), 'uarm.L': (-50, 0
               {'uarm.L': (0, 18, 0), 'uarm.R': (0, -18, 0), 'thigh.L': (-22, 0, 0), 'thigh.R': (18, 0, 0), 'shin.R': (18, 0, 0)},
               {'uarm.R': (-150, 0, 0), 'uarm.L': (0, 20, 0), 'head': (-12, 0, 0)}]
 
-def cycle(name, sk, cloth, posefn, n=24, prop=None, level=0):
+def cycle(name, cloth, posefn, n=24, prop=None, level=0, who=0, fine=.14):
     """one body's loop (walking, heaving, picking) baked to n plain meshes, feet always on the ground. swap them with o.data"""
-    ar, o, _ = figure(name, 'male', sk, level, tunic=cloth); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')]; T = {k: obj('tg' + k, None) for k in 'LR'}; hair = None; ik_ = [ik(ar, k, T[k]) for k in 'LR']; out = []
-    m0 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); c0 = np.array([f.center for f in m0.polygons]); zt = c0[:, 2].max(); hair = (c0[:, 2] > zt - .24) & (np.abs(c0[:, 0]) < .13) & (c0[:, 2] - zt + .10 + 1.5 * (c0[:, 1] + .03) > 0); hm = bpy.data.materials.get('hair') or flat('hair', (.022, .015, .010), .8); bpy.data.meshes.remove(m0)
+    col, hc, beard = MEN[who % len(MEN)]; ar, o, _ = figure(name, 'male', None, level, tunic=cloth); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')] + FC.face(ar, o, 'male', 11 + who, hc, beard, 'short', fine, FC.skin(f'{name}sk', col, hc, .3)); T = {k: obj('tg' + k, None) for k in 'LR'}; ik_ = [ik(ar, k, T[k]) for k in 'LR']; out = []; dz = 0.; ms = [m for m in o.modifiers if m.type == 'MULTIRES']; vis = [q for q in parts[1:]]
     for i in range(n):
-        dz = 0.
-        for it in range(3):
+        for m in ms: m.levels = 0                                                                       # find the ground on the coarse body, then bake the fine one
+        for q in vis: q.hide_viewport = True
+        for it in range(3 if i == 0 else 2):
             hands = posefn(ar, i / n)
             for c in ik_: c.influence = 1. if hands else 0.
             if hands: T['L'].location, T['R'].location = [Vector(h) + Vector((0, 0, dz)) for h in hands[:2]]
-            bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); me = parts[0].evaluated_get(dg).to_mesh(); v = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); dz = float(v.reshape(-1, 3)[:, 2].min()); parts[0].evaluated_get(dg).to_mesh_clear()
+            bpy.context.view_layer.update(); ev = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); v = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); dz = float(v.reshape(-1, 3)[:, 2].min()); ev.to_mesh_clear()
+        for m in ms: m.levels = level
+        for q in vis: q.hide_viewport = False
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
         bm = bmesh.new(); mats = []
         for q in parts:
-            m_ = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); k = len(bm.faces); bm.from_mesh(m_); bm.faces.ensure_lookup_table()
+            m_ = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); m_.transform(q.evaluated_get(dg).matrix_world); k = len(bm.faces); bm.from_mesh(m_); bm.faces.ensure_lookup_table()
             for f in bm.faces[k:]: f.material_index = len(mats); f.smooth = True
             mats.append(q.data.materials[0]); bpy.data.meshes.remove(m_)
-        for f in bm.faces[:len(hair)]: f.material_index = len(mats) if hair[f.index] else f.material_index
-        mats.append(hm); bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0, 0, -dz))
+        bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0, 0, -dz))
         if prop and hands: 
             for v_, f_, mt in prop(*hands): 
                 vs = [bm.verts.new(p) for p in v_]; [setattr(bm.faces.new([vs[j] for j in fc]), 'material_index', len(mats)) for fc in f_]; mats.append(mt)
@@ -74,8 +77,9 @@ def cycle(name, sk, cloth, posefn, n=24, prop=None, level=0):
     bpy.data.objects.remove(ar); return out
 
 STRIDE = 1.40
+MEN = [((.33, .185, .115), (.012, .008, .005), .45), ((.42, .25, .16), (.040, .022, .011), 0.), ((.24, .13, .080), (.008, .006, .005), .8), ((.38, .22, .14), (.018, .012, .008), .25), ((.44, .27, .185), (.075, .045, .022), .5), ((.30, .165, .10), (.10, .092, .085), .6)]     # skin, hair, beard
 def gait(ar, p, g=24., lean=3., back=0., arms=True):
-    leg = lambda q: (back - g * math.cos(6.2832 * q), 5 + 50 * math.exp(-(((q - .73 + .5) % 1 - .5) / .11) ** 2) + 9 * math.exp(-(((q - .14 + .5) % 1 - .5) / .08) ** 2)); P = {'spine': (lean, 0, 2.5 * math.sin(6.2832 * p)), 'chest': (lean * .4, 0, -5 * math.sin(6.2832 * p)), 'head': (-lean * .7, 0, 0)}
+    leg = lambda q: (back - g * math.cos(6.2832 * q), 5 + 50 * math.exp(-(((q - .73 + .5) % 1 - .5) / .11) ** 2) + 9 * math.exp(-(((q - .14 + .5) % 1 - .5) / .08) ** 2)); P = {'spine': (lean, 0, 2.5 * math.sin(6.2832 * p)), 'chest': (lean * .4, 0, -5 * math.sin(6.2832 * p)), 'head': (-lean * .95, 0, 0)}
     for s_, q in (('.L', p % 1), ('.R', (p + .5) % 1)): t, k = leg(q); P['thigh' + s_] = (t, 0, 0); P['shin' + s_] = (k, 0, 0); P['foot' + s_] = (-t * .35 - k * .25, 0, 0)
     if arms:
         for s_, q, sg in (('.L', p, 1), ('.R', p + .5, -1)): a = math.cos(6.2832 * q); P['uarm' + s_] = (g * .85 * a, 17 * sg, 0); P['farm' + s_] = (-20 - 12 * max(0, -a), 0, 0)
@@ -130,7 +134,7 @@ def s06():
     def pickaxe(l, r, d):
         c = Vector(l) - d * .06; e = c + d * .82; x = Vector((1, 0, 0)); y = d.cross(x); bar = lambda p, q, u, w: ([p + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [q + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1), (4, 5, 6, 7)])
         return [(*bar(c, e, x * .016, y * .016), wd), (*bar(e - y * .17 - d * .04, e + y * .17 - d * .04, x * .022, d * .024), iron)]
-    cyW = [cycle(f'wk{i}', sk, C[i], lambda ar, p: gait(ar, p)) for i in (0, 2)]; cyH = [cycle(f'hv{i}', sk, C[1 - i], heave) for i in (0, 1)]; cyP = [cycle(f'pk{i}', sk, C[2 - i], picking, prop=pickaxe) for i in (0, 1)]
+    cyW = [cycle(f'wk{i}', C[i], lambda ar, p: gait(ar, p), who=i + 1) for i in (0, 2)]; cyH = [cycle(f'hv{i}', C[1 - i], heave, level=1, who=4 * i, fine=.4) for i in (0, 1)]; cyP = [cycle(f'pk{i}', C[2 - i], picking, prop=pickaxe, who=3 + 2 * i) for i in (0, 1)]
     walk = [(put(cyW[i % 2][0], (*p, 0), 0), Vector((*p, 0)), Vector((*d, 0)).normalized(), v, i * .37) for i, (p, d, v) in enumerate(WALK)]; pick = []; side = Vector((-hd.y, hd.x, 0)); push = [(put(cyH[i][0], (0, 0, 0), HA + math.pi / 2), side * sg * .31) for i, sg in enumerate((-1, 1))]
     for i, (a, b, r) in enumerate(PICK): pick.append((put(cyP[i % 2][0], (a, b, zg(a, b)), r), i * .31, 1.75 + .13 * (i % 4))); q = bpy.data.objects.new('wk', srcs[i % 5].data); bpy.context.scene.collection.objects.link(q); a += math.sin(r) * 1.62; b -= math.cos(r) * 1.62; q.location = (a, b, zg(a, b) + .42); q.rotation_euler = (0, 0, r)
     def upd(f):
