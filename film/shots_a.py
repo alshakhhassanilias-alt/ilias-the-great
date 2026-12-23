@@ -1,0 +1,254 @@
+"""Act I: water, sediment, iron, light, the mark."""
+from lib import *
+import stone as ST
+
+def update_mesh(o, v, f=None):
+    """replace geometry in place (numpy)"""
+    me = o.data
+    if f is None or (len(me.vertices) == len(v) and len(me.polygons) == len(f)):
+        me.vertices.foreach_set('co', np.asarray(v, np.float32).ravel()); me.update(); return
+    mats = list(me.materials); me.clear_geometry()
+    f = np.asarray(f, np.int32); k = f.shape[1]
+    me.vertices.add(len(v)); me.vertices.foreach_set('co', np.asarray(v, np.float32).ravel())
+    me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.ravel())
+    me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, f.size, k, dtype=np.int32))
+    me.update(); me.shade_smooth()
+
+def gridfaces(nx, ny, flip=False):
+    i, j = np.meshgrid(np.arange(nx - 1), np.arange(ny - 1), indexing='ij'); a = (i * ny + j).ravel()
+    f = np.stack([a, a + ny, a + ny + 1, a + 1], 1); return f[:, ::-1] if flip else f
+
+def np_fbm(x, y, seed=0, oct=5, base=1.):
+    """vectorised value noise"""
+    r = np.random.default_rng(seed); o = 0; a = 1.
+    for k in range(oct):
+        T = r.uniform(-1, 1, (256, 256)); X = np.asarray(x) * base + 71.3 * k; Y = np.asarray(y) * base + 13.7 * k
+        i = np.floor(X).astype(int); j = np.floor(Y).astype(int); u = X - i; v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
+        g = lambda p, q: T[(i + p) % 256, (j + q) % 256]
+        o = o + a * ((g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v); a *= .5; base *= 2.03
+    return o
+
+# ------------------------------------------------------------------ 02 / 23  under the surface
+def _bed(seed=0, sun_pos=None):
+    m, nt, b, out = material('bed')
+    v = coords(nt, 'World', 1 / 1.6)
+    c = nt.mix(.5, boximg(nt, A.acg('Travertine009')['diff'], v), boximg(nt, A.ph_tex('coast_sand_01')['diff'], v))
+    w = coords(nt, 'World')
+    t = _T()
+    im = bpy.data.images.new('caustic', 512, 512, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+    n = nt.add('ShaderNodeTexImage', {'Vector': nt.add('ShaderNodeMapping', {'Vector': w, 'Scale': (1 / 3.4,) * 3}).outputs[0]}, extension='REPEAT'); n.image = im
+    ca = n.outputs[0]; t.caustic = im
+    lit = nt.math('ADD', .34, nt.math('MULTIPLY', ca, 1.35))
+    c = nt.mix(1., c, nt.add('ShaderNodeCombineColor', {0: lit, 1: lit, 2: lit}).outputs[0], 'MULTIPLY')
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .9); nt.set(b, 'Specular IOR Level', .1)
+    h = boximg(nt, A.acg('Travertine009')['disp'], v, True)
+    nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', h, nt.noise(w, 30, 4, .7)), 'Strength': .7, 'Distance': .02}).outputs[0])
+    x = np.linspace(-7, 7, 420); y = np.linspace(-3, 11, 420); X, Y = np.meshgrid(x, y, indexing='ij')
+    def H(X, Y):
+        a = np_fbm(X, Y, 3 + seed, 5, .35) * .35; ter = a * 9; ter = (np.floor(ter) + np.clip((ter - np.floor(ter)) * 2.2 - .6, 0, 1)) / 9     # travertine terraces
+        return .55 * a + .45 * ter + np_fbm(X, Y, 5, 4, 3.) * .018
+    Z = H(X, Y); o = mesh('bed', [(0, 0, 0)], [], m); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420))
+    return o, t, H
+
+class _T:            # carries the per-frame caustic map
+    pass
+_cw = None
+def caustic(im, t):
+    '''light focused by a rippling surface: intensity = 1/|det(I + d*Hessian(h))|'''
+    global _cw
+    n = 512
+    if _cw is None:
+        r = np.random.default_rng(3); k = []
+        while len(k) < 34:
+            a, b = r.integers(-9, 10, 2); m = math.hypot(a, b)
+            if 1.5 < m < 9.5: k.append((a, b, r.uniform(0, 6.28), r.uniform(.5, 1) / m ** 2.0, math.sqrt(m) * .95))
+        _cw = k
+    y, x = np.meshgrid(np.arange(n) / n * 2 * np.pi, np.arange(n) / n * 2 * np.pi); xx = yy = xy = 0
+    for a, b, ph, am, w in _cw:
+        s = am * np.sin(a * x + b * y + ph + w * t); xx = xx - a * a * s; yy = yy - b * b * s; xy = xy - a * b * s
+    d = .42; J = np.abs((1 + d * xx) * (1 + d * yy) - (d * xy) ** 2); c = np.clip(.22 / (J + .05), 0, 2.6)
+    from scipy import ndimage as ndi
+    c = ndi.gaussian_filter(c, 1.2, mode='wrap').astype(np.float32); px = np.stack([c, c, c, np.ones_like(c)], -1); im.pixels.foreach_set(px.ravel()); im.update()
+
+def _leaf(name, L=.17, Wd=.055, col=(.30, .17, .05)):
+    vs = []; fs = []; n = 14; m_ = 6
+    for i in range(n + 1):
+        u = i / n; w = Wd * math.sin(math.pi * u ** .8) ** .9 * .5
+        for j in range(-m_, m_ + 1): s = j / m_; vs.append((u * L - L / 2, s * w, .018 * math.sin(u * 3) + .25 * w * s * s + .003 * math.sin(u * 40) * abs(s)))
+    k = 2 * m_ + 1
+    for i in range(n):
+        for j in range(k - 1): a = i * k + j; fs.append((a, a + 1, a + k + 1, a + k))
+    m = flat('leaf', col, .6); m2, nt, b, out = material('leafm')
+    w_ = coords(nt, 'Object'); nt.set(b, 'Base Color', nt.mix(nt.noise(w_, 25, 4), (*col, 1), (col[0] * .35, col[1] * .4, col[2] * .4, 1))); nt.set(b, 'Roughness', .55)
+    return mesh(name, vs, fs, m2, True)
+
+def _reed(name, L=1.1, mat=None):
+    vs = []; fs = []; n = 40; k = 8
+    for i in range(n + 1):
+        u = i / n; r = .011 * (1 - .4 * u) * (1.35 if i % 9 == 0 else 1)
+        for j in range(k): a = j / k * 2 * math.pi; vs.append((u * L, r * math.cos(a) + .03 * math.sin(u * 2.4), r * math.sin(a) + .05 * u * u))
+    for i in range(n):
+        for j in range(k): a = i * k + j; b = i * k + (j + 1) % k; fs.append((a, a + k, b + k, b))
+    return mesh(name, vs, fs, mat or flat('reed', (.36, .28, .11), .6), True)
+
+def _underwater(seed=0):
+    world_flat((.10, .30, .33), 1.1)
+    sun(66, -20, 5.2, (.80, 1., .92), 2.)
+    return _bed(seed)
+
+def s02():
+    frames(int(9.5 * FPS)); N = bpy.context.scene.frame_end
+    bed, t, H = _underwater()
+    lf = _leaf('leaf'); rd = _reed('reed'); rd.location = (-.9, 2.0, float(H(-.9, 2.0)) + .05); rd.rotation_euler = (0, .02, .5)
+    lf.scale = (1.6,) * 3; gz = float(H(.35, 1.25)) + .035
+    def upd(f):
+        caustic(t.caustic, f / FPS)
+        u = min(1, f / (N * .62)); s = f / FPS
+        lf.location = (.35 + .42 * math.sin(s * 1.25 + 2.) * (1 - u), 1.25 + .2 * math.cos(s * 1.1) * (1 - u), gz + 1.35 * (1 - u) ** 1.15)
+        lf.rotation_euler = (.75 * math.cos(s * 1.25 + 2.) * (1 - u) + .06, .4 * math.sin(s * 1.6) * (1 - u), .8 + .5 * (1 - u) * math.sin(s * .6))
+    camera([(-1.0, -1.7, 1.05), (-.35, -.95, .62)], [(.0, 1.6, .55), (.25, 1.25, .12)], [30, 36], fstop=5.6, shake=.006)
+    return dict(update=upd, spp=12)
+
+def s23():
+    """same water, a hundred thousand years from now: the shape of a ruined arch lies on the bed"""
+    frames(int(11 * FPS)); N = bpy.context.scene.frame_end
+    bed, t, H = _underwater(4)
+    g = bpy.data.meshes.new('grain'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=.02)
+    for v in bm.verts: v.co *= 1 + .35 * fbm(v.co * 60, 1, 3)
+    bm.to_mesh(g); bm.free(); g.shade_smooth(); g.materials.append(flat('gr', (.85, .75, .58), .5)); go = obj('grain', g)
+    gz = float(H(.05, .55)) + .013
+    def upd(f):
+        caustic(t.caustic, f / FPS + 40); s = f / FPS; u = min(1, f / (N * .70)); q = 1 - u
+        go.location = (.05 + .05 * math.sin(s * .9) * q, .55 + .04 * math.cos(s * .7) * q, gz + 1.0 * q); go.rotation_euler = (s * .7 * q, s * .5 * q, 0)
+    E = lambda t: t
+    camera([(-.05, -.75, 1.12), (-.02, -.40, .42 + gz), (.0, -.16, .20 + gz)], [(.05, .55, 1.0 + gz), (.05, .55, .30 + gz), (.05, .55, .012 + gz)], [42, 50], ease=lambda x: min(1, x / .72) ** 1.0, fstop=2.8, focus=[(.05, .55, 1. + gz), (.05, .55, .3 + gz), (.05, .55, gz)], shake=.004)
+    return dict(update=upd, spp=12)
+
+# ------------------------------------------------------------------ 03  a hundred thousand years
+def s03():
+    frames(int(8 * FPS)); N = bpy.context.scene.frame_end
+    world_flat((.12, .30, .32), .9); sun(48, -35, 5., (.95, 1., .88), 1.5); lamp('AREA', (-1.5, -2.2, 1.), 60, (1, .82, .6), 2., (0, 0, 0))
+    m, nt, b, out = material('strata')
+    w = coords(nt, 'World'); v = coords(nt, 'World', 1 / 1.1)
+    c = nt.mix(.55, boximg(nt, A.acg('Travertine001')['diff'], v), boximg(nt, A.acg('Travertine009')['diff'], v))
+    warp = nt.math('MULTIPLY', nt.noise(w, 1.1, 4), .22)
+    z = nt.math('ADD', nt.add('ShaderNodeSeparateXYZ', {0: w}).outputs[2], warp)
+    band = nt.noise(nt.add('ShaderNodeCombineXYZ', {2: z}).outputs[0], 9., 6, .75)
+    c = nt.mix(1., c, nt.ramp(band, [(.30, (.33, .22, .13)), (.45, (.95, .82, .62)), (.55, (1.15, 1.05, .9)), (.68, (.62, .44, .27))]), 'MULTIPLY')
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .75)
+    nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', band, nt.noise(nt.add('ShaderNodeMapping', {'Vector': w, 'Scale': (20, 20, 70)}).outputs[0], 1., 4, .7)), 'Strength': .8, 'Distance': .02}).outputs[0])
+    o = mesh('strata', [(0, 0, 0)], [], m)
+    x = np.linspace(-1.9, 1.9, 520); nz = 420; D = 90
+    ln = np.random.default_rng(5).uniform(0, 1, 4000)
+    def layer(z): q = z * 38; i = np.floor(q).astype(int); u = q - i; return ln[i % 4000] * (1 - smoother_np(u)) + ln[(i + 1) % 4000] * smoother_np(u)
+    def smoother_np(u): u = np.clip(u * 3 - 1, 0, 1); return u * u * (3 - 2 * u)
+    R0, R1 = 0., 3.9
+    def upd(f):
+        e = f / N; h = R0 + (R1 - R0) * (e + .035 * math.sin(e * 40) / 6)
+        top = h + np_fbm(x, h * .8 + 0 * x, 8, 5, 1.6) * .075
+        s = np.linspace(0, 1, nz); Z = (h - 1.75) + s[None] * (top[:, None] - h + 1.75); X = np.broadcast_to(x[:, None], Z.shape)
+        zz = Z + np_fbm(X, X * 0 + 3, 2, 4, .55) * .2
+        Y = .055 * layer(zz) + np_fbm(X, Z, 11, 5, 2.2) * .05 + .02 * np.clip((s[None] - .985) / .015, 0, 1) ** 2
+        d = np.linspace(0, 1, D)[1:] ** 1.6 * 5
+        XT = np.broadcast_to(x[:, None], (len(x), D - 1)); YT = Y[:, -1:] + d[None]; ZT = top[:, None] + np_fbm(XT, YT, 21, 5, 1.2) * .10 * np.minimum(d * 2, 1)[None]
+        V = np.stack([np.concatenate([X, XT], 1), np.concatenate([Y, YT], 1), np.concatenate([Z, ZT], 1)], -1)
+        update_mesh(o, V.reshape(-1, 3), gridfaces(len(x), nz + D - 1))
+    camera([(-.55, -2.1, .12), (.35, -1.75, 4.05)], [(0, 0, -.22), (.1, 0, 3.72)], 35, ease=lambda t: t, fstop=4., focus=[(0, 0, 0.), (.1, 0, 3.8)])
+    return dict(update=upd, spp=12)
+
+# ------------------------------------------------------------------ 04  iron, then light
+BLOWS04 = [2.0, 2.75, 3.5, 4.2, 4.85, 5.4, 5.85]           # seconds; sound design hangs off these
+def s04():
+    frames(int(7 * FPS)); N = bpy.context.scene.frame_end
+    world_flat((.012, .011, .012), 1.)
+    bk = mesh('sky', [(-6, 2.6, -5), (6, 2.6, -5), (6, 2.6, 5), (-6, 2.6, 5)], [(0, 1, 2, 3)], emit('sky', (1., .72, .38), 9.))
+    s = sun(20, 0, 30, (1, .70, .36), 1.5); s.rotation_euler = Vector((.10, -1, -.35)).to_track_quat('-Z', 'Y').to_euler()
+    bk.visible_shadow = False
+    tm = A.acg('Travertine009'); m = pbr('rock', tm, 1.1, .02, 'World', tint=(.95, .86, .72), var=.3, rough=.85)
+    nz, nd, nx = 500, 34, 110; z = np.linspace(-1.5, 1.5, nz)
+    crack = np_fbm(z, z * 0 + .3, 14, 6, 1.3) * .16
+    L = mesh('L', [(0, 0, 0)], [], m); R = mesh('R', [(0, 0, 0)], [], m)
+    def gap(t):
+        g = np.zeros(nz)
+        for i, b in enumerate(BLOWS04):
+            if t < b: continue
+            a = 1 - math.exp(-(t - b) * 26); reach = [1.0, 1.25, 1.5, 1.85, 2.3, 3.2, 4][i]; w = [.0035, .0045, .007, .011, .018, .034, .10][i]
+            g += a * w * np.clip((z - (1.5 - reach)) / .5, 0, 1) ** 1.3
+        if t > BLOWS04[-1]: g += (t - BLOWS04[-1]) ** 2 * .55
+        return g
+    dep = np.linspace(0, 1, nd) * .9
+    def side(sg, t):
+        g = gap(t); 
+        edge = crack[:, None] + np_fbm(np.repeat(z[:, None], nd, 1), np.repeat(dep[None], nz, 0), 15, 5, 5.) * .028 * np.clip(dep[None] * 6, .15, 1)
+        XI = edge + sg * g[:, None] * (1 + .0 * dep[None]); YI = np.broadcast_to(dep[None], XI.shape); ZI = np.broadcast_to(z[:, None], XI.shape)
+        s = (np.linspace(0, 1, nx)[1:] ** 1.8) * 2.6; XF = XI[:, :1] + sg * s[None]; ZF = np.broadcast_to(z[:, None], XF.shape)
+        YF = -np_fbm(XF - sg * g[:, None], ZF, 16, 6, 1.7) * .10 * np.minimum(s * 9, 1)[None]
+        V = np.stack([np.concatenate([XI[:, ::-1], XF], 1), np.concatenate([YI[:, ::-1], YF], 1), np.concatenate([ZI[:, ::-1], ZF], 1)], -1)
+        return V.reshape(-1, 3), gridfaces(nz, nd + nx - 1, sg < 0)
+    def upd(f):
+        t = (f - 1) / FPS
+        for o, sg in ((L, -1), (R, 1)): update_mesh(o, *side(sg, t))
+    camera([(.14, -1.75, .10), (.02, -1.25, .05)], [(0, 0, .28), (0, 0, .05)], 32, ease=lambda t: t ** 1.4)
+    return dict(update=upd, spp=16)
+
+# ------------------------------------------------------------------ 07  the mark
+BLOW07 = [round(1.0 + i * .47, 3) for i in range(20)]
+def s07():
+    from people import figure, pose, curl, ik
+    frames(int(11.5 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('qwantani_puresky', .32, 2.1); 
+    s = sun(26, 0, 6.5, (1, .80, .56), .35); d = Vector((-.88, .92, -.44)); s.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    sm = stone_mat('fresh', dust=.12, val=1.05)
+    big = load_stone('dressed', sm); bm = bmesh.new(); bm.from_mesh(big.data)      # everything outside the close-up window
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if abs(v.co.x) < .69 and abs(v.co.z) < .39 and v.co.y < -.42], context='VERTS'); bm.to_mesh(big.data); bm.free()
+    faces = [np.load(f'{A.WORK}/stone/face_p{i:02d}.npz') for i in range(21)]
+    face = load_stone('face_p00', sm); 
+    skin = skin_mat(); cloth = flat('cloth', (.42, .34, .24), .9)
+    man, body, J = figure('mason', 'male', skin, 2, tunic=cloth); man.location = (.70, -.90, -1.10); man.rotation_euler = (0, 0, math.radians(180 - 12))
+    iron = flat('iron', (.10, .095, .09), .38, Metallic=.9); wood = pbr('wood', A.ph_tex('rough_wood'), .35, .01)
+    ch = mesh('chisel', *cyl(.0085, .21, 8), iron); hm = mesh('mallet', *cyl(.055, .13, 32), wood); hh = mesh('handle', *cyl(.013, .26, 8), wood)
+    tl = obj('tL', None); tr = obj('tR', None)
+    ik(man, 'L', tl); ik(man, 'R', tr)
+    curl(man, 'L', {k: (62, 78, 42) for k in ('index', 'middle', 'ring', 'pinky')} | {'thumb': (18, 25, 20)}); curl(man, 'R', {k: (72, 82, 45) for k in ('index', 'middle', 'ring', 'pinky')} | {'thumb': (20, 30, 20)})
+    pose(man, {'spine': (10, 0, 0), 'chest': (8, 0, 0), 'head': (18, 0, 0)})
+    cur = [None]
+    def prog(t): return sum(1 for b in BLOW07 if t >= b)
+    def tip(p):                                          # p blows -> position on the strokes
+        q = min(p / 20 * 4, 3.999); i = int(q); a, b = ST.MARK[i]; u = q - i; return Vector((a[0] + (b[0] - a[0]) * u + ST.MC[0], -.45, a[1] + (b[1] - a[1]) * u + ST.MC[1])), i, u
+    def upd(f):
+        t = (f - 1) / FPS; p = prog(t)
+        if cur[0] != p:
+            z = faces[min(p, 20)]; update_mesh(face, z['v'], z['f'])
+            for k in ('cav', 'pit'):
+                at = face.data.attributes.get(k) or face.data.attributes.new(k, 'FLOAT', 'POINT'); at.data.foreach_set('value', z[k])
+            cur[0] = p
+        tp, i, u = tip(min(p, 19.99)); a, b = ST.MARK[i]
+        if t > BLOW07[-1] + .35: k = smooth((t - BLOW07[-1] - .35) / .9); tp = tp + Vector((.45, -.30, -.12)) * k
+        ax = Vector((.42, -.80, .42 if i in (1, 2) else .30)).normalized()   # chisel leans back toward the mason
+        nxt = [b_ for b_ in BLOW07 if b_ > t]; prv = [b_ for b_ in BLOW07 if b_ <= t]
+        if nxt: ph = 1 - min(1, (nxt[0] - t) / .47); lift = math.sin(math.pi * min(1, ph) ** 1.6) ** 1.0 if ph < 1 else 0
+        else: lift = 0
+        bk = smooth((t - BLOW07[-1] - .5) / 1.8); man.location = (.70 + .75 * bk, -.90 - .25 * bk, -1.10); pose(man, {'spine': (10 - 14 * bk, 0, 0), 'head': (18 - 10 * bk, 0, 0)})
+        ch.location = tp + ax * .105; ch.rotation_euler = ax.to_track_quat('Z', 'X').to_euler()
+        tl.location = tp + ax * .135 + Vector((.055, -.03, .015)); head = tp + ax * (.215 + .07)
+        sw = head + (Vector((.16, -.13, .30)) * lift)
+        hm.location = sw; hd = (Vector((.75, -.35, -.35)) + Vector((.0, .1, .5)) * lift).normalized(); hx = (ax + Vector((.35, 0, .5)) * lift).normalized()
+        hm.rotation_euler = hx.to_track_quat('Z', 'X').to_euler(); tr.location = sw + hd * .27
+        bpy.context.view_layer.update(); g = man.matrix_world @ ((man.pose.bones['hand.R'].tail + man.pose.bones['hand.R'].head) / 2)
+        hd = (g - sw).normalized(); hh.location = sw + hd * .15; hh.scale = (1, 1, 1.25); hh.rotation_euler = hd.to_track_quat('Z', 'X').to_euler()
+    camera([(-.42, -1.02, -.06), (-.40, -1.30, .02), (-.34, -1.62, .06)], [(.02, -.45, -.06), (.03, -.45, .0), (.03, -.45, .02)], [46, 46], fstop=4., focus=(0, -.45, 0), shake=.004)
+    return dict(update=upd, spp=14)
+
+def skin_mat(col=(.30, .165, .10), dust=.25):
+    m, nt, b, out = material('skin'); w = coords(nt, 'Object')
+    c = nt.mix(nt.noise(w, 9, 5, .6), (*[x * 1.15 for x in col], 1), (col[0] * .8, col[1] * .68, col[2] * .6, 1))
+    c = nt.mix(nt.maprange(nt.noise(w, 26, 5, .7), .5, .75, 0, dust), c, (.62, .52, .40, 1))
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', nt.maprange(nt.noise(w, 40, 3), .3, .7, .42, .62)); nt.set(b, 'Subsurface Weight', .08); nt.set(b, 'Subsurface Radius', (.012, .004, .002))
+    h = nt.add('ShaderNodeTexVoronoi', {'Vector': w, 'Scale': 420.}).outputs[0]
+    nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', h, nt.noise(w, 60, 4, .6)), 'Strength': .35, 'Distance': .0012}).outputs[0]); return m
+
+def cyl(r, L, n=12, r2=None):
+    r2 = r if r2 is None else r2
+    v = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), -L / 2) for i in range(n)] + [(r2 * math.cos(2 * math.pi * i / n), r2 * math.sin(2 * math.pi * i / n), L / 2) for i in range(n)]
+    f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+    return v, f

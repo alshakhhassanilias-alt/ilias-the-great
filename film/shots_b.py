@@ -1,0 +1,348 @@
+"""Act II: quarry, wall, arena."""
+from lib import *
+from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat
+from colosseum import *
+from people import figure, pose, curl, ik
+
+def attach(prop, ar, bone, axis=(0, 1, 0), up=(0, 0, 1), loc=(0, .05, 0)):
+    """hold a prop in a hand: axis is the prop's long axis in bone space"""
+    M = ar.matrix_world @ ar.pose.bones[bone].matrix; y = Vector(axis).normalized(); x = y.cross(Vector(up)).normalized(); z = x.cross(y)
+    R = Matrix((x, y, z)).transposed().to_4x4(); R.translation = Vector(loc); prop.matrix_world = M @ R
+
+def beam(name, a, b, r, mat, sq=False, col=None):
+    a, b = Vector(a), Vector(b); v, f = cyl(r, (b - a).length, 4 if sq else 8); o = mesh(name, v, f, mat, not sq, col)
+    o.location = (a + b) / 2; o.rotation_euler = (b - a).to_track_quat('Z', 'Y').to_euler(); return o
+
+def wheel(name, R, mat, spokes=8, w=.09):
+    V = []; F = []; n = 32
+    def add(v, f): k = len(V); V.extend(v); F.extend([tuple(i + k for i in q) for q in f])
+    v = []; 
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        for r, y in ((R, -w / 2), (R, w / 2), (R * .86, w / 2), (R * .86, -w / 2)): v.append((r * math.cos(a), y, r * math.sin(a)))
+    add(v, [(i * 4 + j, i * 4 + (j + 1) % 4, ((i + 1) % n) * 4 + (j + 1) % 4, ((i + 1) % n) * 4 + j) for i in range(n) for j in range(4)])
+    for s in range(spokes):
+        a = 2 * math.pi * s / spokes; c, s_ = math.cos(a), math.sin(a); t = .035
+        add([(r * c - q * s_, y, r * s_ + q * c) for r in (.05, R * .9) for q, y in ((-t, -t), (t, -t), (t, t), (-t, t))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    v, f = cyl(R * .16, w * 2.2, 12); add([(x, z, y) for x, y, z in v], f)
+    return mesh(name, V, F, mat)
+
+def crowd_of(n_types, mat_list, poses, col):
+    """a few posed bodies baked to plain meshes, for instancing far from camera"""
+    out = []
+    for i, p in enumerate(poses):
+        ar, o, _ = figure(f'w{i}', 'male', mat_list[0], 0, tunic=mat_list[1 + i % (len(mat_list) - 1)]); pose(ar, p); bpy.context.view_layer.update()
+        dg = bpy.context.evaluated_depsgraph_get(); bm = bmesh.new(); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')]; mats = []
+        for q in parts:
+            me = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); k = len(bm.faces); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+            for f in bm.faces[k:]: f.material_index = len(mats); f.smooth = True
+            mats.append(q.data.materials[0])
+        me = bpy.data.meshes.new(f'worker{i}'); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in mats]; out.append(me)
+        for q in parts: bpy.data.objects.remove(q)
+        bpy.data.objects.remove(ar)
+    return out
+
+WORK_POSES = [{'uarm.R': (-120, 0, 10), 'farm.R': (-60, 0, 0), 'uarm.L': (-50, 0, 0), 'farm.L': (-50, 0, 0), 'spine': (18, 0, 0), 'thigh.L': (-20, 0, 0), 'shin.L': (25, 0, 0)},
+              {'spine': (38, 0, 0), 'chest': (15, 0, 0), 'uarm': (-70, 0, 0), 'farm': (-25, 0, 0), 'thigh.L': (-40, 0, 0), 'shin.L': (45, 0, 0), 'thigh.R': (15, 0, 0)},
+              {'uarm.L': (0, 18, 0), 'uarm.R': (0, -18, 0), 'thigh.L': (-22, 0, 0), 'thigh.R': (18, 0, 0), 'shin.R': (18, 0, 0)},
+              {'uarm.R': (-150, 0, 0), 'uarm.L': (0, 20, 0), 'head': (-12, 0, 0)}]
+
+def put(me, loc, rz, s=1., name='p'):
+    o = bpy.data.objects.new(name, me); o.location = loc; o.rotation_euler = (0, 0, rz); o.scale = (s,) * 3; bpy.context.scene.collection.objects.link(o); return o
+
+# ------------------------------------------------------------------ 06  the quarry
+def s06():
+    frames(int(9 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('qwantani_sunrise_puresky', .8, math.radians(200)); s = sun(9, 0, 6.5, (1, .66, .38), .8); s.rotation_euler = Vector((-.93, -.42, -.24)).to_track_quat('-Z', 'Y').to_euler()
+    q = pbr('quarry', A.ph_tex('quarry_wall'), 7., .12, 'World', tint=(1.05, .95, .80), sat=.75, var=.3)
+    fl = pbr('floor', A.ph_tex('dry_ground_rocks'), 4., .05, 'World', tint=(1.1, 1., .85), sat=.6, val=1.25)
+    tr = travertine('tq', 1.5, .7, .15, kind='Object', jitter=True)
+    x = np.linspace(-75, 75, 700); y = np.linspace(-6, 130, 620); X, Y = np.meshgrid(x, y, indexing='ij')
+    def H(X, Y):
+        cx = np.floor(X / 3.1 + .8 * np.sin(np.floor(Y / 5) * 2.1)) * 3.1; cy = np.floor(Y / 2.7 + .7 * np.sin(np.floor(X / 6) * 1.7)) * 2.7
+        d = np.hypot(cx * .82 - 3, (cy - 34) * 1.05) + 5.5 * np_fbm(cx, cy, 31, 3, .05)
+        lv = np.clip((d - 33) / 4.6, 0, 7); r = np.random.default_rng(4).uniform(0, .35, (400, 400)); j = r[(np.floor(cx).astype(int) % 400), (np.floor(cy).astype(int) % 400)]
+        z = (np.floor(lv) + j * (lv > .2)) * 2.7 + np_fbm(X, Y, 6, 4, .5) * .12; near = np.clip((14 - Y) / 6, 0, 1); return z * (1 - near) + near * np_fbm(X, Y, 6, 4, .4) * .15
+    Z = H(X, Y); o = mesh('pit', [(0, 0, 0)], [], q); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(len(x), len(y))); o.data.shade_flat()
+    f = mesh('fl', [(-75, -20, .16), (75, -20, .16), (75, 60, .16), (-75, 60, .16)], [(0, 1, 2, 3)], fl)
+    hero = load_stone('raw', stone_mat('raw', dust=.1)); hero.location = (1.55, 3.4, .16 + .40 + .24); hero.rotation_euler = (0, 0, -.42)
+    wd = pbr('wood', A.ph_tex('rough_wood'), .8, .02, tint=(.8, .7, .6)); rp = flat('rope', (.33, .25, .14), .95)
+    for k in range(3): r_ = mesh('roller', *cyl(.115, 1.5, 14), wd, True); r_.location = (1.55 + (k - 1) * .75 * math.cos(-.42), 3.4 + (k - 1) * .75 * math.sin(-.42), .28); r_.rotation_euler = (math.pi / 2, 0, -.42)
+    rng = np.random.default_rng(8); srcs = [stone_block(f's{i}', (rng.uniform(1.6, 2.4), rng.uniform(.8, 1.2), rng.uniform(.7, 1.)), tr, 34, .03, .07, i) for i in range(5)]
+    for i in range(70):
+        px, py = rng.uniform(-26, 30), rng.uniform(9, 50); z = float(H(np.array(px), np.array(py)))
+        if abs(px - 1) < 3 and py < 12: continue
+        o_ = bpy.data.objects.new('blk', srcs[i % 5].data); bpy.context.scene.collection.objects.link(o_); o_.location = (px, py, max(z, .16) + .42); o_.rotation_euler = (0, 0, rng.uniform(0, 3.1))
+        if i % 4 == 0: o2 = o_.copy(); bpy.context.scene.collection.objects.link(o2); o2.location.z += .88; o2.rotation_euler.z += .1
+    for s_ in srcs: s_.location = (0, 0, -50)
+    # the crane: sheer-legs with a treadwheel
+    cx, cy = -9., 24.; top = Vector((cx + 5.2, cy - 3, 11.5))
+    for dx in (-1.6, 1.6): beam('leg', (cx, cy + dx, 0), top + Vector((0, dx * .15, 0)), .19, wd)
+    beam('cross', (cx + .2, cy - 1.6, .5), (cx + .2, cy + 1.6, .5), .15, wd); beam('cross2', (cx + 2.6, cy - 2.2, 5.6), (cx + 2.6, cy - .5, 5.6), .1, wd)
+    w1 = wheel('tread', 2.1, wd, 6, .16); w1.location = (cx + .9, cy - 2.1, 2.2); w2 = wheel('tread2', 2.1, wd, 6, .16); w2.location = (cx + .9, cy - 1.0, 2.2)
+    for k in range(20): a = k / 20 * 6.283; beam('slat', (cx + .9 + 1.95 * math.cos(a), cy - 2.1, 2.2 + 1.95 * math.sin(a)), (cx + .9 + 1.95 * math.cos(a), cy - 1.0, 2.2 + 1.95 * math.sin(a)), .05, wd)
+    hb = bpy.data.objects.new('hang', srcs[2].data); bpy.context.scene.collection.objects.link(hb)
+    beam('stay', top, (cx - 13, cy + 5, 6), .035, rp); beam('stay2', top, (cx - 12, cy - 8, 0), .035, rp); fall = beam('fall', top, top - Vector((0, 0, 6)), .03, rp)
+    sk = flat('sk', (.25, .14, .085), .6); ws = crowd_of(4, [sk, flat('c1', (.40, .33, .24), .9), flat('c2', (.25, .13, .08), .9), flat('c3', (.52, .46, .36), .9)], WORK_POSES, None)
+    spots = [(-6.5, 21, 2.2, 2), (-4.2, 19, .6, 1), (-3, 20.4, 1.2, 1), (5, 17, 2.8, 0), (9.5, 21, .4, 0), (12, 24, 3.6, 2), (-12, 16, -.5, 2), (-14, 28, 2, 3), (3, 27, 1., 0), (6.4, 12.5, 2.1, 1), (7.6, 12.9, 2.3, 1), (-9, 13, .3, 0), (16, 31, 1, 0), (-1, 33, 3, 2), (20, 26, 2, 3), (-20, 24, 1, 0), (0.5, 15.5, -2.6, 2)]
+    P = [put(ws[k], (a, b, max(.16, float(H(np.array(a), np.array(b))))), r) for a, b, r, k in spots]
+    walkers = [(P[0], Vector((.010, -.012, 0))), (P[5], Vector((-.013, -.004, 0))), (P[6], Vector((.014, .002, 0))), (P[-1], Vector((.008, -.013, 0)))]
+    base = [(o_, o_.location.copy(), v) for o_, v in walkers]
+    def upd(f):
+        s_ = f / FPS; h = 5.2 + 1.3 * smooth(s_ / 9); sw = .10 * math.sin(s_ * .8)
+        hb.location = (top.x + sw, top.y, h); hb.rotation_euler = (0, .03 * math.sin(s_), .5 + s_ * .05); fall.location = (top.x + sw / 2, top.y, (top.z + h + .5) / 2); fall.scale = (1, 1, (top.z - h - .5) / 6)
+        for w in (w1, w2): w.rotation_euler = (0, s_ * .35, 0)
+        for i, (o_, b, v) in enumerate(base): o_.location = b + v * f; o_.location.z = b.z + .03 * abs(math.sin(s_ * 5 + i)); o_.rotation_euler.z = math.atan2(v.y, v.x) + math.pi / 2 + .06 * math.sin(s_ * 5 + i)
+        for i, k in enumerate((3, 4, 7, 8)): P[k].rotation_euler.x = .09 * max(0, math.sin(s_ * (4.2 + .3 * i) + i * 2)) 
+    camera([(-1.6, -3.4, .95), (-1.0, -2.4, 1.75), (-.2, -1.6, 3.0)], [(1.9, 9, 1.9), (1.6, 10, 2.1), (.6, 12, 2.5)], [27, 25], fstop=8, focus=(1.3, 3.4, .8), shake=.003)
+    return dict(update=upd, spp=14)
+
+# ------------------------------------------------------------------ 08a  set in the wall
+def _wall_set(age=0., stage='marked', holes=False, tone_seed=3, open_arch=False):
+    """The second ring: our stone sits above the keystones of an arch, neighbours either side. y- is outward here."""
+    m = travertine('wall', 1.5, .8, age, kind='Object', jitter=True, bump=.014)
+    rng = np.random.default_rng(tone_seed); sx, sy, sz = 2.0, .9, .8; J = .012
+    out = []
+    for r in range(-1, 4):
+        off = 0 if r % 2 == 0 else 1.0
+        for k in range(-4, 5):
+            if r == 0 and k == 0: continue
+            x = k * (sx + J) + off + (0 if r % 2 == 0 else J)
+            if r < 0: continue
+            b = stone_block(f'n{r}_{k}', (sx, sy, sz), m, 30, .010, .014 + .02 * age, int(rng.integers(1e4)), bevel=.012); b.location = (x, rng.uniform(-.012, .012), r * (sz + J)); out.append(b)
+    # voussoirs under our course
+    R = 3.0; cz = -.40 - J - .95 - R
+    for k in range(-7, 8):
+        a0, a1 = (k - .5) * .165, (k + .5) * .165; b = Blocks(); q = lambda a, r_, y: (r_ * math.sin(a), y, cz + r_ * math.cos(a)); D = .47
+        b.hexa([q(a0, R, -D), q(a1, R, -D), q(a1, R + .95, -D), q(a0, R + .95, -D), q(a0, R, .45), q(a1, R, .45), q(a1, R + .95, .45), q(a0, R + .95, .45)]); V, F, I, C = b.arrays()
+        o = mesh('v', [(0, 0, 0)], [], m); set_mesh(o, V, F); bv = o.modifiers.new('b', 'BEVEL'); bv.width = .02; bv.segments = 2; out.append(o)
+    for r in range(-6, 0):                                    # spandrel courses either side of the arch
+        for sg in (-1, 1):
+            zb = r * (sz + J); y_ = zb + .4 - cz; xi = math.sqrt(max(0, (R + .95) ** 2 - max(0, y_ - .0) ** 2)) if y_ < R + .95 else 0
+            x = xi + 1.0
+            while x < 9: b = stone_block('sp', (sx, .86, sz), m, 26, .010, .014, int(rng.integers(1e4)), bevel=.012); b.location = (sg * x, .03, zb); x += sx + J
+    for r in range(-1, 4):                                    # the backing course, a hand's breadth behind
+        for k in range(-4, 5): b = stone_block('bk', (sx, .8, sz), m, 22, .012, .02, int(rng.integers(1e4)), bevel=.014); b.location = (k * (sx + J) + (.5 if r % 2 else -.4), .90, r * (sz + J) - .06)
+    core = mesh('core', [(-9, 1.2, -9), (9, 1.2, -9), (9, 1.2, 5), (-9, 1.2, 5)], [(0, 1, 2, 3)], flat('dk', (.03, .025, .02), .9)); core.hide_render = open_arch
+    return m, out
+
+def s08a():
+    frames(int(6.5 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('kloofendal_43d_clear_puresky', .42, 1.2); s = sun(40, 0, 6., (1, .87, .70), .5); s.rotation_euler = Vector((.62, .60, -.66)).to_track_quat('-Z', 'Y').to_euler()
+    m, nb = _wall_set()
+    for o in list(nb):
+        if o.name.startswith('n') and (o.name[1] in '123' or o.name.startswith('n0_1') or o.name.startswith('n0_2') or o.name.startswith('n0_3') or o.name.startswith('n0_4')): bpy.data.objects.remove(o)
+    hero = load_stone('marked', stone_mat('m', dust=.08)); rope = flat('rope', (.40, .30, .17), .95); iron = flat('iron', (.09, .085, .08), .45, Metallic=.8)
+    rs = []
+    for x in (-.55, .55):
+        bm = [beam('r', (x, -.47, -.40), (x, -.47, .42), .017, rope), beam('r', (x, -.47, .415), (x, .47, .415), .017, rope), beam('r', (x, -.47, .41), (0, 0, 2.2), .017, rope), beam('r', (x, .47, .41), (0, 0, 2.2), .017, rope)]
+        rs += bm
+    rs.append(beam('r', (0, 0, 2.2), (0, 0, 9), .022, rope)); par = obj('H', None); hero.parent = par
+    for r in rs: r.parent = par
+    sk = skin_mat(); cloth = flat('cl', (.36, .27, .18), .9); man, body, J = figure('setter', 'male', sk, 2, tunic=cloth); man.location = (1.95, -.30, -.42 + .0); man.rotation_euler = (0, 0, math.radians(-90))
+    pose(man, {'spine': (24, 0, 0), 'chest': (12, 0, 0), 'head': (-5, 0, 0), 'thigh.L': (-35, 0, 0), 'shin.L': (30, 0, 0), 'thigh.R': (22, 0, 0)}); tl, tr = obj('a', None), obj('b', None); ik(man, 'L', tl); ik(man, 'R', tr); pose(man, {'hand': (-45, 0, 0)})
+    sl = stone_block('ledge', (2.0, .9, .8), m, 30, .010, .014, 77, bevel=.012); sl.location = (2.012, 0, -.812)
+    def upd(f):
+        t = f / FPS; land = 4.3; h = .62 * (1 - smooth(t / land)) if t < land else 0
+        if t >= land: h = .006 * math.exp(-(t - land) * 9) * abs(math.cos((t - land) * 26))
+        sw = .035 * math.sin(t * 1.5) * min(1, h / .25)
+        par.location = (sw, 0, h); par.rotation_euler = (0, 0, .025 * math.sin(t * 1.1) * min(1, h / .3))
+        tl.location = (1.13 + sw, -.18, h + .22); tr.location = (1.13 + sw, .18, h + .24)
+    camera([(-1.35, -2.75, -.10), (-.95, -2.55, .02)], [(-.16, 0, .24), (-.14, 0, .08)], [36, 38], fstop=5.6, focus=(0, -.45, .1), shake=.004)
+    return dict(update=upd, spp=14)
+
+# ------------------------------------------------------------------ 08  a building rises
+def s08():
+    frames(int(11 * FPS)); N = bpy.context.scene.frame_end
+    w = world_hdri('kloofendal_43d_clear_puresky', .40, .6); sn = sun(20, 0, 5.5, (1, .84, .64), .7)
+    bays = [i % 80 for i in range(51, 90)]
+    V, F, I, C, T = ring(bays); nB = len(C); rng = np.random.default_rng(2)
+    ang = np.arctan2(C[:, 1], C[:, 0]); birth = C[:, 2] / 48.5 + .10 * np_fbm(ang * 6, C[:, 2] * 0, 3, 3, 1.) * np.clip(1.2 - C[:, 2] / 48.5, 0, 1) + rng.uniform(0, .018, nB)
+    birth = (birth - birth.min()) / (birth.max() - birth.min()) * 7.6 + .15
+    tr = travertine('tr', 1.8, .5, 0., blocks='tone', bump=.015, kind='World'); o = mesh('ring', [(0, 0, 0)], [], tr)
+    VI = birth[I]; FB = birth[I[F[:, 0]]]
+    mass = inner_mass(0.1, mat=flat('mass', (.42, .33, .23), .95), n=200); mv = np.zeros(len(mass.data.vertices) * 3); mass.data.vertices.foreach_get('co', mv); mv = mv.reshape(-1, 3); prof = np.array([0, 1, 1, .2, .2, 0]); PH = np.tile([0, 30, 31.5, 4, 4, 0], len(mv) // 6)
+    grid('g', 700, 700, 2, 2, None, pbr('gr', A.ph_tex('dry_ground_rocks'), 7, .05, 'World', sat=.6, val=1.2, tint=(1.05, .97, .85)))
+    P0, T0, N0 = bay_frame(70); P0, T0, N0 = Vector(P0), Vector(T0), Vector(N0)
+    wd = pbr('wood', A.ph_tex('rough_wood'), 1.2, .02, tint=(.8, .7, .6)); trb = travertine('tb', 1.5, .7, .1, jitter=True)
+    srcs = [stone_block(f's{i}', (2.1, 1., .85), trb, 26, .02, .04, i) for i in range(3)]
+    for i in range(46):
+        p = P0 + N0 * rng.uniform(16, 44) + T0 * rng.uniform(-42, 42); q = bpy.data.objects.new('b', srcs[i % 3].data); bpy.context.scene.collection.objects.link(q); q.location = (p.x, p.y, .42); q.rotation_euler = (0, 0, rng.uniform(0, 3))
+        if i % 3 == 0: q2 = q.copy(); bpy.context.scene.collection.objects.link(q2); q2.location.z = 1.28; q2.rotation_euler.z += .2
+    for s in srcs: s.location = (0, 0, -40)
+    # scaffolding climbs with the wall
+    sc_ = []
+    for i in range(62, 80):
+        P, Tn, Nn = [Vector(q) for q in bay_frame(i)]
+        for L in range(8):
+            z0 = L * 5.6; bt = 7.6 * (z0 + 1) / 52 - .25; a = P + Nn * 3.1 - Tn * 3.3
+            for u in (0, 3.4): 
+                q = beam('pole', a + Tn * u + Vector((0, 0, z0)), a + Tn * u + Vector((0, 0, z0 + 5.9)), .10, wd); sc_.append((q, bt))
+            sc_.append((beam('led', a + Vector((0, 0, z0 + 5.5)), a + Tn * 6.8 + Vector((0, 0, z0 + 5.5)), .08, wd), bt + .1))
+            if (i + L) % 2: sc_.append((beam('br', a + Vector((0, 0, z0)), a + Tn * 3.4 + Vector((0, 0, z0 + 5.5)), .06, wd), bt + .15))
+            pl = beam('plank', a + Vector((0, 0, z0 + 5.62)) - Nn * .7, a + Tn * 6.8 + Vector((0, 0, z0 + 5.62)) - Nn * .7, .42, wd, True); pl.scale = (.12, 1.4, 1); sc_.append((pl, bt + .2))
+    ws = crowd_of(4, [flat('sk', (.25, .14, .085), .6), flat('c1', (.40, .33, .24), .9), flat('c2', (.25, .13, .08), .9)], WORK_POSES[:3], None)
+    men = []
+    for i in range(34): p = P0 + N0 * rng.uniform(9, 50) + T0 * rng.uniform(-40, 40); men.append((put(ws[i % 3], p, rng.uniform(0, 6.28)), p.copy(), rng.uniform(0, 100)))
+    masts = []
+    for i in range(51, 90):
+        P, Tn, Nn = [Vector(q) for q in bay_frame(i)]
+        for u in (-.62, 0, .62): masts.append(beam('mast', P + Nn * 1.25 + Tn * (u * 3.4) + Vector((0, 0, 43)), P + Nn * 1.25 + Tn * (u * 3.4) + Vector((0, 0, 53.)), .16, wd))
+    def upd(f):
+        t = f / FPS; age = t - VI; k = np.clip(age / .32, 0, 1); drop = (1 - k * k * (3 - 2 * k)) * 3.2
+        keep = FB <= t; v = V.copy(); v[:, 2] += drop * (age > 0)
+        used = age > 0; re = np.cumsum(used) - 1; set_mesh(o, v[used], re[F[keep]], {'tone': T[used]}) if keep.any() else None
+        h = np.clip((t - .5) / 7.3, 0.01, 1); m2 = mv.copy(); m2[:, 2] = PH * h; mass.data.vertices.foreach_set('co', m2.astype(np.float32).ravel()); mass.data.update()
+        for q, b in sc_: q.hide_render = not (b < t < b + 2.3 + .1 * (hash(q.name) % 9))
+        for i, (q, p, sd) in enumerate(men): r = np.random.default_rng(int(sd * 97) + int(t * 6 + sd)); q.location = p + Vector((r.uniform(-5, 5), r.uniform(-5, 5), 0)); q.rotation_euler.z = r.uniform(0, 6.28); q.hide_render = t > 8.3 and i % 3 != 0
+        for i, q in enumerate(masts): q.hide_render = t < 8.0 + .008 * (i * 37 % 100)
+        a = smooth(t / 10.5); el = 13 + 42 * math.sin(math.pi * (.08 + .74 * a)); az = lerp(-95, 62, a); base = math.atan2(-N0.y, -N0.x)
+        d = Vector((math.cos(base + math.radians(az)) * math.cos(math.radians(el)), math.sin(base + math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = 5.5; sn.data.color = (1, lerp(.70, .88, math.sin(math.pi * a)), lerp(.45, .72, math.sin(math.pi * a)))
+        if N < 0: pass
+    c0 = P0 + N0 * 60 - T0 * 30; c1 = P0 + N0 * 74 + T0 * 4; c0.z = 2.2; c1.z = 3.2
+    l0 = P0 + Vector((0, 0, 13)); l1 = P0 - N0 * 20 - T0 * 2 + Vector((0, 0, 21.5))
+    camera([c0, c1], [l0, l1], [24, 24], fstop=None)
+    return dict(update=upd, spp=12)
+
+# ------------------------------------------------------------------ 09 / 10  the arena
+def _sand(mat_only=False):
+    m = pbr('sand', A.ph_tex('coast_sand_02'), 3.2, .05, 'World', tint=(1.10, 1.0, .82), sat=.6, val=1.5, var=.12); return m
+
+def _gladiators():
+    sk = skin_mat((.33, .18, .11), .4); br = flat('bronze', (.42, .24, .08), .35, Metallic=.9); st = flat('steel', (.45, .44, .42), .3, Metallic=.95); lc = flat('loin', (.45, .10, .06), .85); sh = flat('scutum', (.38, .05, .035), .5)
+    A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2)
+    gear = {}
+    # secutor: smooth helmet with a low crest, long shield, short sword
+    he = bmesh.new(); bmesh.ops.create_uvsphere(he, u_segments=24, v_segments=16, radius=.145)
+    for v in he.verts: v.co.z *= 1.18
+    me = bpy.data.meshes.new('helm'); he.to_mesh(me); he.free(); me.shade_smooth(); me.materials.append(st); gear['helm'] = obj('helm', me)
+    cr = mesh('crest', [(0, .15 * math.cos(a) * r, .17 * math.sin(a) * r + (.02 if r > 1.1 else 0)) for r in (1., 1.38) for a in np.linspace(-.3, math.pi + .3, 16)], [(i, i + 1, i + 17, i + 16) for i in range(15)], st); cr.modifiers.new('s', 'SOLIDIFY').thickness = .02; gear['crest'] = cr
+    n = 10; V = [(.36 * math.sin((i / n - .5) * 1.5) * 1.1, .16 * (1 - math.cos((i / n - .5) * 2.2)), z) for z in (-.52, .52) for i in range(n + 1)]; s_ = mesh('shield', V, [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], sh, True); s_.modifiers.new('s', 'SOLIDIFY').thickness = .025; gear['shield'] = s_
+    gear['sword'] = mesh('sword', [(-.028, 0, 0), (.028, 0, 0), (.028, .50, 0), (0, .60, 0), (-.028, .50, 0), (0, 0, .008), (0, .55, .008), (0, 0, -.008), (0, .55, -.008)], [(0, 5, 6, 4), (5, 1, 2, 6), (4, 6, 3), (6, 2, 3), (0, 4, 8, 7), (7, 8, 2, 1)], st)
+    wd = flat('shaft', (.25, .15, .08), .7); V, F = cyl(.018, 2.0, 8); V = [(x, z + .1, y) for x, y, z in V]
+    def add(v, f): k = len(V); V.extend(v); F.extend([tuple(i + k for i in q) for q in f])
+    for x in (-.11, 0, .11): add([(x - .013, 1.1, -.01), (x + .013, 1.1, -.01), (x + .013, 1.1, .01), (x - .013, 1.1, .01), (x, 1.42 if x == 0 else 1.36, 0)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
+    add([(-.13, 1.08, -.014), (.13, 1.08, -.014), (.13, 1.12, -.014), (-.13, 1.12, -.014), (-.13, 1.08, .014), (.13, 1.08, .014), (.13, 1.12, .014), (-.13, 1.12, .014)], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7)])
+    gear['trident'] = mesh('trident', V, F, wd)
+    ga = mesh('galerus', [(.02 + .16 * math.cos(a), .0, .24 * math.sin(a)) for a in np.linspace(0, 6.28, 14)[:-1]], [tuple(range(13))], br); ga.modifiers.new('s', 'SOLIDIFY').thickness = .015; gear['galerus'] = ga
+    for ar in (A1, A2):                                         # subligaculum
+        v = []; f = []; k = 28
+        for z, rx, ry in ((1.02, .175, .13), (.92, .20, .155), (.80, .235, .175), (.70, .25, .185)):
+            for i in range(k): a = 6.2832 * i / k; w = 1 + (.06 * math.sin(a * 7) if z < .9 else 0); v.append((rx * math.cos(a) * w, .01 + ry * math.sin(a) * w, z))
+        for r in range(3): f += [(r * k + i, r * k + (i + 1) % k, (r + 1) * k + (i + 1) % k, (r + 1) * k + i) for i in range(k)]
+        l_ = mesh('loin', v, f, lc, True); g = l_.vertex_groups.new(name='pelvis'); g.add(list(range(len(v))), 1, 'REPLACE'); md = l_.modifiers.new('a', 'ARMATURE'); md.object = ar; l_.parent = ar
+    grip = {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')} | {'thumb': (20, 30, 20)}
+    for ar in (A1, A2): curl(ar, 'L', grip); curl(ar, 'R', grip)
+    def hold():
+        bpy.context.view_layer.update()
+        attach(gear['sword'], A1, 'hand.R', (0, .8, .0), (0, 0, 1), (0, .07, 0)); attach(gear['shield'], A1, 'farm.L', (0, 0, 1), (0, 1, 0), (.10, .14, 0))
+        M = A1.matrix_world @ A1.pose.bones['farm.L'].matrix; c = M @ Vector((0, .17, 0)); f = (A1.matrix_world.to_3x3() @ Vector((0, -1, 0))); f.z = 0; f.normalize(); z = Vector((0, 0, 1)); x = f.cross(z)
+        gear['shield'].matrix_world = Matrix((x, -f, z)).transposed().to_4x4(); gear['shield'].matrix_world.translation = c + f * .10
+        H = A1.matrix_world @ A1.pose.bones['head'].matrix; 
+        for k in ('helm', 'crest'): attach(gear[k], A1, 'head', (0, 0, 1) if k == 'helm' else (0, 0, -1), (0, 1, 0), (0, .085, -.005))
+        attach(gear['trident'], A2, 'hand.R', (0, 1, 0), (0, 0, 1), (0, .07, 0)); attach(gear['galerus'], A2, 'uarm.L', (1, 0, 0), (0, 0, 1), (.09, .02, 0))
+    return A1, A2, gear, hold
+
+GUARD1 = {'spine': (14, 0, -12), 'chest': (8, 0, -8), 'head': (4, 0, 18), 'uarm.L': (-62, 0, 14), 'farm.L': (-62, 0, 0), 'uarm.R': (18, -8, 0), 'farm.R': (-78, 0, 0), 'hand.R': (-10, 0, 0), 'thigh.L': (-42, 0, 0), 'shin.L': (42, 0, 0), 'thigh.R': (20, 0, 0), 'shin.R': (28, 0, 0), 'foot.R': (-20, 0, 0)}
+LUNGE1 = GUARD1 | {'spine': (28, 0, 18), 'chest': (16, 0, 14), 'uarm.R': (-88, 0, 0), 'farm.R': (-8, 0, 0), 'uarm.L': (-20, 0, 40), 'thigh.L': (-68, 0, 0), 'shin.L': (62, 0, 0), 'thigh.R': (42, 0, 0), 'shin.R': (8, 0, 0)}
+HIGH1 = GUARD1 | {'spine': (2, 0, -20), 'uarm.R': (-165, 0, 0), 'farm.R': (-62, 0, 0), 'uarm.L': (-72, 0, 0)}
+STAND1 = {'spine': (6, 0, 0), 'chest': (6, 0, 0), 'head': (24, 0, 0), 'uarm.L': (-8, 10, 0), 'farm.L': (-22, 0, 0), 'uarm.R': (4, -10, 0), 'farm.R': (-12, 0, 0), 'thigh.L': (-10, -5, 0), 'thigh.R': (8, 5, 0), 'shin.L': (6, 0, 0), 'shin.R': (6, 0, 0), 'hand.R': (-50, 0, 0), 'foot.R': (0, 0, 0)}
+GUARD2 = {'spine': (18, 0, 12), 'chest': (8, 0, 10), 'head': (2, 0, -16), 'uarm.R': (10, -10, 0), 'farm.R': (-82, 0, 0), 'uarm.L': (-66, 0, 0), 'farm.L': (-30, 0, 0), 'thigh.R': (24, 0, 0), 'shin.R': (22, 0, 0), 'thigh.L': (-46, 0, 0), 'shin.L': (44, 0, 0)}
+THRUST2 = GUARD2 | {'spine': (32, 0, 22), 'uarm.R': (-82, 0, 0), 'farm.R': (-12, 0, 0), 'uarm.L': (-90, 0, 0), 'farm.L': (-10, 0, 0), 'thigh.L': (-66, 0, 0), 'shin.L': (56, 0, 0), 'thigh.R': (40, 0, 0), 'shin.R': (6, 0, 0)}
+HIT2 = GUARD2 | {'spine': (-22, 0, 0), 'chest': (-14, 0, 0), 'head': (-26, 0, 0), 'uarm.R': (-30, -55, 0), 'uarm.L': (-30, 60, 0), 'farm.L': (-30, 0, 0), 'thigh.L': (-20, 0, 0), 'shin.L': (40, 0, 0), 'thigh.R': (-10, 0, 0), 'shin.R': (50, 0, 0)}
+KNEEL2 = {'spine': (26, 0, 0), 'chest': (22, 0, 0), 'head': (34, 0, 0), 'uarm.R': (-14, -8, 0), 'farm.R': (-14, 0, 0), 'uarm.L': (-20, 8, 0), 'farm.L': (-40, 0, 0), 'thigh.L': (-8, 0, 0), 'shin.L': (92, 0, 0), 'thigh.R': (-8, 0, 0), 'shin.R': (92, 0, 0)}
+REST = {k: (0, 0, 0) for k in set(GUARD1) | set(GUARD2)}
+
+def _act(ar, keys):
+    """keys: (t, pose, x, y, z, heading, pitch)"""
+    ar.rotation_mode = 'XYZ'
+    for t, P, x, y, z, h, p in keys:
+        f = 1 + t * FPS; pose(ar, REST | P, f); ar.location = (x, y, z); ar.rotation_euler = (math.radians(p), 0, math.radians(h)); ar.keyframe_insert('location', frame=f); ar.keyframe_insert('rotation_euler', frame=f)
+
+def s09():
+    """the bowl"""
+    frames(int(7 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('kloofendal_43d_clear_puresky', .55, .6); sn = sun(38, 0, 6.5, (1, .86, .66), .5); sn.rotation_euler = Vector((.70, .42, -.62)).to_track_quat('-Z', 'Y').to_euler()
+    a0, b0 = 41.5, 25.5; grid('sand', 90, 60, 2, 2, None, _sand())
+    st = travertine('steps', 2.2, .4, .1, kind='World', bump=.01, tint=(1.05, 1., .95)); n = 260; prof = [(0, 0), (0, 3.4), (.5, 3.6), (.5, 4.3), (.75, 4.3), (.75, 3.5), (3.2, 3.5)]; r, z = 3.2, 3.5
+    rows = []
+    for k in range(52):
+        if k in (14, 32): prof += [(r + .1, z), (r + .1, z + 1.9), (r + 2., z + 1.9)]; r += 2.; z += 1.9
+        rows.append((r + .45, z + .45)); prof += [(r, z + .45), (r + .78, z + .45)]; r += .78; z += .45
+    prof += [(r, z + 9.5), (r + 1.2, z + 9.5), (r + 1.2, 0)]; Rm, Zm = r, z + 9.5
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False); vs = [((a0 + d) * math.cos(t), (b0 + d) * math.sin(t), q) for t in th for d, q in prof]; k = len(prof)
+    mesh('cavea', vs, [(i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + j + 1, i * k + j + 1) for i in range(n) for j in range(k - 1)], st)
+    # the people: seated wedges of cloth with a head, each its own colour, each restless
+    def person():
+        v = []; f = []
+        for zz, rx, ry, yy in ((0, .20, .30, -.10), (.26, .21, .24, -.02), (.52, .20, .13, .05), (.62, .07, .07, .05)):
+            for i in range(6): a = i / 6 * 6.283; v.append((rx * math.cos(a), yy + ry * math.sin(a), zz))
+        for r_ in range(3): f += [(r_ * 6 + i, r_ * 6 + (i + 1) % 6, (r_ + 1) * 6 + (i + 1) % 6, (r_ + 1) * 6 + i) for i in range(6)]
+        b = len(v)
+        for zz, q in ((.62, .05), (.70, .095), (.80, .095), (.87, .04)):
+            for i in range(6): a = i / 6 * 6.283; v.append((q * math.cos(a), .04 + q * math.sin(a), zz))
+        for r_ in range(3): f += [(b + r_ * 6 + i, b + r_ * 6 + (i + 1) % 6, b + (r_ + 1) * 6 + (i + 1) % 6, b + (r_ + 1) * 6 + i) for i in range(6)]
+        return np.array(v), np.array(f), b
+    pv, pf, hb = person(); rng = np.random.default_rng(6); pos = []; hd = []
+    for d, q in rows:
+        per = 2 * math.pi * math.sqrt(((a0 + d) ** 2 + (b0 + d) ** 2) / 2); m = int(per / .62)
+        t = (np.arange(m) + rng.uniform(-.25, .25, m)) / m * 2 * np.pi; ok = (rng.random(m) < .93) & (np.abs(((t / (2 * np.pi) * 16) % 1) - .5) > .035)
+        t = t[ok]; pos.append(np.stack([(a0 + d) * np.cos(t), (b0 + d) * np.sin(t), np.full(len(t), q)], 1)); hd.append(np.arctan2(np.sin(t) * (a0 + d), np.cos(t) * (b0 + d)))
+    pos = np.concatenate(pos); hd = np.concatenate(hd); vis = pos[:, 1] > -b0 - 14; pos, hd = pos[vis], hd[vis]; M = len(pos); print('spectators', M)
+    m_, nt, b, out = material('people'); at = nt.add('ShaderNodeAttribute', attribute_name='tone').outputs['Fac']; hh = nt.add('ShaderNodeAttribute', attribute_name='head').outputs['Fac']
+    c = nt.ramp(at, [(0, (.62, .56, .46)), (.35, (.74, .70, .62)), (.55, (.45, .33, .20)), (.70, (.55, .47, .34)), (.80, (.42, .12, .07)), (.88, (.16, .20, .24)), (.94, (.50, .34, .10)), (1., (.25, .28, .16))]); nt.set(b, 'Base Color', nt.mix(hh, c, (.20, .11, .065, 1))); nt.set(b, 'Roughness', .9)
+    crowd = mesh('crowd', [(0, 0, 0)], [], m_); tn = np.repeat(rng.random(M), len(pv)); hf = np.tile((np.arange(len(pv)) >= hb).astype(float), M); FF = (pf[None] + (np.arange(M) * len(pv))[:, None, None]).reshape(-1, 4)
+    ph = rng.uniform(0, 6.28, M); ex = rng.random(M); hsc = rng.uniform(.9, 1.1, M)
+    ca, sa = np.cos(hd - np.pi / 2), np.sin(hd - np.pi / 2)
+    # velarium: canvas strips drawn in from the masts
+    cv, nt, b, out = material('canvas'); nt.set(b, 'Base Color', (.78, .66, .48, 1)); nt.set(b, 'Roughness', .9); tl = nt.add('ShaderNodeBsdfTranslucent', {'Color': (.85, .62, .38, 1)}); mx = nt.add('ShaderNodeMixShader', {0: .45, 1: b.outputs[0], 2: tl.outputs[0]}); nt.l.new(mx.outputs[0], out.inputs[0])
+    vv = []; ff = []; nS = 72
+    for i in range(nS):
+        for u in range(9):
+            q = u / 8; d = Rm - q * (Rm + 6); sag = -2.6 * math.sin(math.pi * q) - 6 * q
+            for s_ in (-.5, .5): t = 2 * math.pi * (i + .5 + s_ * .80) / nS; vv.append(((a0 + d) * math.cos(t), (b0 + d) * math.sin(t), Zm + sag))
+        o0 = i * 18; ff += [(o0 + 2 * u, o0 + 2 * u + 1, o0 + 2 * u + 3, o0 + 2 * u + 2) for u in range(8)]
+    mesh('velarium', vv, ff, cv, True)
+    A1, A2, gear, hold = _gladiators(); A1.location = (-2.1, -2, .02); A1.rotation_euler = (0, 0, math.radians(90)); A2.location = (1.6, -1.2, .02); A2.rotation_euler = (0, 0, math.radians(-80)); pose(A1, GUARD1); pose(A2, GUARD2)
+    def upd(f):
+        t = f / FPS; e = np.clip(np.sin(t * 2.2 + hd * 3 + ph * .25) * .5 + .3 + (ex - .5), 0, 1)
+        z = pos[:, 2] + .16 * e * np.abs(np.sin(t * 7 + ph)); lean = .06 * np.sin(t * 2.3 + ph)
+        L = pv[None] * np.array([1, 1, 1.]) ; x = L[..., 0] + (lean[:, None] * pv[None, :, 2]); y = np.broadcast_to(L[..., 1], x.shape); W = np.stack([pos[:, :1] + ca[:, None] * x - sa[:, None] * y, pos[:, 1:2] + sa[:, None] * x + ca[:, None] * y, z[:, None] + pv[None, :, 2] * hsc[:, None] * (1 + .35 * e[:, None])], -1).reshape(-1, 3)
+        set_mesh(crowd, W, FF, {'tone': tn, 'head': hf}, True) if len(crowd.data.vertices) != len(W) else (crowd.data.vertices.foreach_set('co', W.astype(np.float32).ravel()), crowd.data.update())
+        A1.location.x = -2.1 + .5 * math.sin(t * .8); A2.location.x = 1.6 + .4 * math.sin(t * .8 + .6); A1.location.y = -2 + .4 * math.sin(t * .5); hold()
+    camera([(-39, -34, 20), (-31, -28, 14.5)], [(9, 10, 2.5), (5, 6, 1.0)], [23, 26], shake=.0012)
+    return dict(update=upd, spp=12)
+
+CLASH10 = [1.55, 3.1, 3.6, 5.35, 6.5]
+def s10():
+    """two shadows"""
+    frames(int(8.5 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('kloofendal_43d_clear_puresky', .28, .6); sn = sun(15, 0, 7.5, (1, .80, .54), .35); sn.rotation_euler = Vector((.10, .91, -.42)).to_track_quat('-Z', 'Y').to_euler()
+    _arena_sand(); A1, A2, gear, hold = _gladiators()
+    g = 90
+    _act(A1, [(0, GUARD1, -2.3, 0, -.06, g, 0), (1.1, GUARD1, -1.75, 0, -.06, g + 6, 0), (1.55, GUARD1 | {'uarm.L': (-84, 0, 0), 'spine': (4, 0, -18)}, -1.85, 0, -.08, g, -3), (2.5, HIGH1, -1.55, .1, -.02, g - 6, 0), (3.1, LUNGE1, -1.05, .1, -.20, g, 6), (3.6, GUARD1, -1.4, 0, -.06, g, 0), (4.6, HIGH1, -1.35, 0, 0, g - 4, 0), (5.35, GUARD1 | {'uarm.L': (-88, 0, 10)}, -1.2, 0, -.10, g + 4, 0), (6.15, HIGH1 | {'thigh.L': (-50, 0, 0)}, -.95, 0, 0, g, 0), (6.5, LUNGE1, -.55, 0, -.22, g, 10), (7.4, LUNGE1 | {'uarm.R': (-60, 0, 0)}, -.62, 0, -.2, g, 6), (8.6, GUARD1, -.85, 0, -.05, g, 0)])
+    h = -90
+    _act(A2, [(0, GUARD2, 2.1, .1, -.05, h, 0), (1.15, GUARD2, 1.75, .1, -.05, h - 5, 0), (1.55, THRUST2, 1.25, .1, -.18, h, 8), (2.5, GUARD2, 1.75, .1, -.05, h + 6, 0), (3.1, GUARD2 | {'spine': (-10, 0, 20)}, 1.95, .1, -.05, h, -6), (4.4, GUARD2, 1.7, 0, -.05, h, 0), (5.35, THRUST2, 1.05, 0, -.18, h, 8), (6.15, GUARD2, 1.3, 0, -.05, h, 0), (6.5, HIT2, 1.4, 0, -.05, h, -10), (7.3, HIT2 | {'thigh.L': (-10, 0, 0), 'shin.L': (80, 0, 0), 'shin.R': (85, 0, 0)}, 1.6, 0, -.28, h, -8), (8.6, KNEEL2, 1.6, 0, -.42, h, 4)])
+    def upd(f): hold()
+    camera([(.1, 1.3, 11.3), (.2, 1.3, 10.0)], [(.1, 1.75, 0), (.2, 1.75, 0)], [32, 32], shake=.004, roll=[.05, -.03])
+    return dict(update=upd, spp=12)
+
+def _arena_sand():
+    m = _sand(); r = np.random.default_rng(12); x = np.linspace(-11, 11, 560); y = np.linspace(-7, 13, 520); X, Y = np.meshgrid(x, y, indexing='ij'); Z = np_fbm(X, Y, 41, 5, .5) * .05 + np_fbm(X, Y, 42, 3, 6.) * .006
+    for _ in range(420):                                       # scuffs and footprints
+        cx, cy = r.normal(0, 2.6), r.normal(0, 1.5); a = r.uniform(0, 3.14); L, Wd = r.uniform(.10, .30), r.uniform(.05, .09); u = (X - cx) * math.cos(a) + (Y - cy) * math.sin(a); v = -(X - cx) * math.sin(a) + (Y - cy) * math.cos(a); d = np.sqrt((u / L) ** 2 + (v / Wd) ** 2)
+        Z += np.where(d < 1.6, -.030 * np.clip(1 - d, 0, 1) ** .7 + .012 * np.exp(-((d - 1.15) / .2) ** 2), 0)
+    o = mesh('sand', [(0, 0, 0)], [], m); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(560, 520)); grid('far', 200, 200, 1, 1, None, m, loc=(0, 0, -.06))
+
+def s10b():
+    """one shadow"""
+    frames(int(7 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('kloofendal_43d_clear_puresky', .24, .6); sn = sun(11, 0, 7., (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .95, -.325)).to_track_quat('-Z', 'Y').to_euler()
+    _arena_sand(); A1, A2, gear, hold = _gladiators()
+    _act(A1, [(0, STAND1, -.75, 0, 0, 78, 0), (1.6, STAND1 | {'chest': (12, 0, 0)}, -.75, 0, 0, 78, 0), (3.2, STAND1 | {'chest': (3, 0, 0)}, -.75, 0, 0, 78, 0), (4.6, STAND1 | {'chest': (10, 0, 0), 'head': (30, 0, 0)}, -.75, 0, 0, 78, 0), (7, STAND1 | {'chest': (4, 0, 0), 'head': (-8, 0, 20)}, -.75, 0, 0, 80, 0)])
+    lie = {'spine': (6, 0, 0), 'head': (10, 0, 30), 'uarm.R': (-20, -70, 0), 'uarm.L': (-10, 40, 0), 'farm.L': (-40, 0, 0), 'thigh.L': (-24, 0, 0), 'shin.L': (44, 0, 0)}
+    _act(A2, [(0, lie, 1.1, -.15, .14, -96, -90), (7, lie, 1.1, -.15, .14, -96, -90)])
+    def upd(f):
+        hold(); gear['trident'].matrix_world = Matrix.Translation((2.0, .75, .05)) @ Euler((.02, 0, 1.2)).to_matrix().to_4x4()
+    camera([(.3, 1.9, 9.6), (.4, 2.5, 13.5)], [(.3, 2.2, 0), (.4, 2.8, 0)], [32, 32], shake=.003, roll=[-.03, .05])
+    return dict(update=upd, spp=12)
