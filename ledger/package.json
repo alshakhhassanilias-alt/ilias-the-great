@@ -1,0 +1,10 @@
+{
+  "name": "the-ledger",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\"",
+    "balance": "node tools/balance.mjs",
+    "build": "node tools/build.mjs"
+  }
+}
