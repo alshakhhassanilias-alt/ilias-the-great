@@ -8,6 +8,7 @@ import { LEAD, QUESTIONS, WAYS, countOf, leadOf, nickname, openClash, openClashe
 import type { Clash } from '../sim/clashes';
 import { factionMeta, hasLaw, lawById } from '../sim/domestic';
 import { Section } from './widgets';
+import { Around } from './TheirLaws';
 import type { Country, FactionId } from '../sim/types';
 
 const title = (id: string) => lawById(id)!.title;
@@ -93,6 +94,7 @@ export function Charter({ c, row, held }: { c: Country; row: (id: string) => Rea
           );
         })}
         <ClashList c={c} />
+        <Around />
       </div>
     </Section>
   );

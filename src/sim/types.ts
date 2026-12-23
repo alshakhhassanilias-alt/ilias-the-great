@@ -235,6 +235,8 @@ export interface Country {
   /** national doctrines (economy / military / foreign policy) and when they last changed. Optional: derived from the government type when unset */
   /** an AI country's head of government (fictional) and its long-term aim */
   leader?: Leader;
+  /** its laws, if it governs itself (homelaws.ts), and what they have made of it: now and at the start (charter.ts, `waysMask`) */
+  law?: HomeLaws; ways?: number;
   goal?: NatGoal;
   /** AI countries: how the public feels (shapes who wins the next election or seizes power) */
   mood?: Mood;
@@ -358,6 +360,17 @@ export interface Leader {
 export interface Mood { weary: number; burden: number; pain: number; threat: number; shame: number }
 /** What a country has done, as the world remembers it (fades over about a decade). */
 export interface Record_ { aggr: number; conquest: number; betray: number; loyal: number; sanction: number; repress: number; reform: number; aid: number; defaulted: number; nuke: number }
+/** The laws of a country that governs itself (homelaws.ts). */
+export interface HomeLaws {
+  /** in force now, and at the start of the game (what a country was then is already in its numbers) */
+  l: string[]; z: string[];
+  /** counts every change; the government it had when last looked at */
+  n: number; g: string;
+  /** the last changes, newest last */
+  h: { t: number; id: string; on: boolean; why: string }[];
+  /** a vote that has been announced */
+  v?: { id: string; on: boolean; go: number; /** odds without anybody's help, and how far you have moved them */ p: number; push: number; why: string; /** you have had the card: you will feel what comes of it */ told?: boolean; /** what you did about it: 1 helped, -1 worked against it */ did?: number };
+}
 export interface NatGoal {
   kind: string; target: number; text: string; since: number;
   /** long-term plans: how far along (0..1), the best it has been, patience left (0..1), an org or other detail, last news */

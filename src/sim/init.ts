@@ -5,6 +5,7 @@
  * baseline rate. Values derived here (capital stock, tech, infrastructure, tax-rate split ...) are
  * game-generated estimates, not real statistics.
  */
+import { ensureHomeLaws } from './homelaws';
 import { initFeuds } from './feuds';
 import { seedOngoingWars } from './ongoing';
 import { ensurePlan } from './plan';
@@ -322,6 +323,7 @@ export function createGame(geo: Geo, settings: Settings, player: number): GameSt
   if (settings.mode === 'legacy') initLegacy(state);
   ensureAlignment(state);
   if (settings.startYear === 2021) rewindTo2021(state);
+  ensureHomeLaws(state);
   // standing security guarantees in 2024: the US for Taiwan (the Taiwan Relations Act); the main NATO powers for
   // Kosovo (KFOR peacekeepers)
   for (const [from, to] of [['United States of America', 'Taiwan'], ['United States of America', 'Kosovo'], ['Germany', 'Kosovo'], ['United Kingdom', 'Kosovo'], ['France', 'Kosovo'], ['Italy', 'Kosovo']]) {

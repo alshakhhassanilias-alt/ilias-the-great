@@ -269,6 +269,6 @@ export function situationEvents(list: Situation[], silence: Fx): EventDef[] {
     ...(st.by ? { speaker: (s: GameState, c: Country, d: D) => ({ name: ctx(s, c, d).p(st.by!.salt), role: st.by!.role, cid: c.id, kind: st.by!.general ? 'general' as const : 'minister' as const, ...(st.by!.about ? { about: true } : {}) }) } : {}),
     ...(st.of > 1 ? { arc: { title: q.stages[i - st.n + 1]?.opens ? q.stages[i - st.n + 1].title : q.title, stage: st.n, of: st.of } } : {}),
     options: st.options.map((a) => ({ label: a.label, hint: tablePrice(a.hint), enabled: a.enabled, apply: a.apply })),
-    lapse: (s, c, d) => { doFx(s, c, d, silence); if (st.opens) remember(s, q.id, 0); return `${st.left} ${upperFirst(wordsOf(silence).join(', '))}.`; },
+    lapse: (s, c, d) => { doFx(s, c, d, silence); if (st.opens) remember(s, q.id, 0); const w = wordsOf(silence); return w.length ? `${st.left} ${upperFirst(w.join(', '))}.` : st.left; },
   })); });
 }

@@ -67,6 +67,20 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 66: laws in other countries
+
+* **Only you had laws.** Other countries changed leaders and regimes, but what they did at home was never decided, and your laws changed
+  nothing in how they saw you. Now all of them have laws from the same 26, and start in 2021 with ones that fit them.
+* **They vote, for a reason you can read:** they are afraid of Russia, prices are bad, the new leader promised it, or they watched what the
+  same law did in your country. Over ten years the countries around you hold about a hundred votes, and a dozen of them become something.
+* **A country that becomes something acts.** A fortress ends trade agreements, an open house signs with almost anybody, one that looks after its
+  people takes a tenth from its army, one strong hand goes to war more easily. Its numbers change, and so does what it thinks of you: a fortress
+  and an open house lose 8 points of relations, two open houses gain 6.
+* **You can take part.** A vote you would feel reaches your desk with its odds: help it quietly, work against it quietly (one time in four it
+  comes out), say in public what you think, or leave it. When a neighbour has changed for good, its story reaches you, with twelve tellings.
+* **On another country's page** (desktop): how it answers the three questions, its laws, why each came or went, and what it would mean for you
+  if one came or went. A friend can be asked for a law (8 capital). Your own page of laws ends with the countries around you.
+
 ## Round 65: laws that clash
 
 * **You could pass nearly every law, and it hardly mattered.** A bot that passed whatever it could get had 8 to 16 laws after ten

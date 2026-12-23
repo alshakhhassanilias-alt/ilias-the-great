@@ -1,3 +1,4 @@
+import { stepHomeLaws } from './homelaws';
 import { stepPlots } from './plots';
 import { stepLeague } from './league';
 import { stepCharter } from './charter';
@@ -170,6 +171,7 @@ export function* tickSlices(s: GameState, geo: Geo): Generator<void> {
   stepPlots(s, geo);
   stepLeague(s, geo);
   stepCharter(s);
+  stepHomeLaws(s, geo);
   stepPeople(s, geo);
   yield;
   mark('stepArcs');

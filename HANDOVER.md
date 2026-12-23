@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (414 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (422 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -100,6 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
+  - **66** Laws in other countries: every country has laws, votes on them for a reason, and becomes something; that changes its numbers, relations, treaties and wars. You can meddle, speak up, or ask a friend for a law.
   - **64** A pact against strong players: three to seven countries with a reason each, their sum, your friends worked on, closed markets or war; you take it apart one by one.
   - **63** Your people: five citizens with a face, a town and a life that follows from what you do; visits, promises with a number and a date.
   - **62** Others attack you: secret plans with signs and a test, their sum shown on your desk, attackers with a limited aim, sabotage by those who cannot win.
@@ -145,9 +146,14 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   do not go through the sum, and can still destroy a small neighbour of Russia.
 - **Laws that clash** (round 65): Germany, the USA and India for ten years. A bot that passes everything now ends with one to eight open clashes, negative
   productivity and furious liberals or business; four bots that chose a direction got what they chose (open market: productivity +1.5% to +1.8% a
-  year, unions and nationalists near zero; state, one hand, wall: stability +13 to +22, productivity −0.2% to −0.4%). Only the player has laws: other
-  countries have no such character. A case is told once per pair; the outcomes of rewriting and of living with it are three sentences each.
+  year, unions and nationalists near zero; state, one hand, wall: stability +13 to +22, productivity −0.2% to −0.4%). A case is told once per pair; the outcomes of rewriting and of living with it are three sentences each.
   Democracies can reach "one hand" only with all three of its open laws, and lose votes on the way. The phone has no panel for the three questions.
+- **Laws in other countries** (round 66): ten-year games as Germany, Turkey, Poland and Japan. 60 to 120 votes heard, about two in three pass (Japan's
+  neighbours hold fewest), 4 to 15 countries around the player become something, 59 to 74 of about 199 change character. The shift in productivity
+  is small (mean +0.1% a year, at most about 1.4%). 20 games of eight years against round 65: 3.4 wars instead of 2.8 (chance could do that), the
+  same world GDP, 0.6 more cards a year, saves 3% bigger. AI countries choose by reasons and not by a plan, do not have clashes on a desk, and
+  "one strong hand" stays the most common character (32 → 46). The page of another country's laws is on the desktop only; the phone has the cards
+  and the news. The first laws of 2021 are a rough likeness, not research.
 - **A pact against you** (round 64): 12 strong countries × 10 years. A player who does nothing: every one of them faced a pact, seven
   had their markets closed, three pacts ended in an attack (one on the player, who lost 12 of 32 regions, two on a friend). A bot that
   works on it: markets closed in six, two attacks, both on a friend, no land lost. Nuclear powers are still hardly ever attacked at

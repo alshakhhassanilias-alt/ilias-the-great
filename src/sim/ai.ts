@@ -4,6 +4,7 @@
  * scripted against the player. Decisions: fiscal & military posture, treaty proposals, sanctions,
  * war declaration (power ratio incl. logistics/terrain/allies/deterrence + desire), and peace.
  */
+import { warLean } from './homelaws';
 import { resting, startPlot } from './plots';
 import { carried } from './alliedwar';
 import { coalitionAgainst, inCoalitionAgainst } from './coalitions';
@@ -287,6 +288,7 @@ function considerWar(s: GameState, geo: Geo, c: Country) {
       + Math.min(0.2, (T.eco.gdp / Math.max(c.eco.gdp, 1)) * 0.1) + Math.min(0.2, (ratio - need) * 0.05)
       - c.ai.caution * 0.35 - (hasNap(s, c.id, t) ? 0.3 : 0) - (hasTrade(s, c.id, t) ? 0.12 : 0) - (c.eco.debt / c.eco.gdp > 2 ? 0.15 : 0);
     if (as.guarded) desire -= 0.3;
+    desire += warLean(c); // one hand decides quickly; many hands have to be asked (homelaws.ts)
     // each leader's temper differs from game to game, so the same crises do not erupt on schedule every time
     desire *= 0.7 + 0.6 * hash01('temper', s.settings.seed, c.id, t);
     if (desire > 0) desire *= charDeter(T);

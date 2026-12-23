@@ -45,6 +45,7 @@ const KNOWN = /^💼|let it lapse|you gave no answer|Game begins|War council:|la
 /** What a kind of line weighs, first match counts; a line nobody listed weighs by its flags. */
 const WEIGHTS: [RegExp, number][] = [
   [/^(At ten past four|They come at ten past four)/, 11],
+  [/^⚖ .+ has become a/, 6.6], [/^🗳 .+(You had a hand in it|finds out that you)/, 5.5], [/^🗳 .+For you:/, 4.6], [/^🗳 /, 2], [/^⚖ .+ is no longer/, 2.6],
   [/ has voted for war/, 11], [/sign a pact against you|does not dare to attack you\. It closes/, 8], [/ is no more\. .+ taken it apart|have met, counted, and gone home/, 7.4], [/(joins|is back in) the .+ Pact against you/, 6.2], [/leaves the .+ Pact\. |takes the chair of|It still does not dare/, 5.4],
   [/has what it came for|There will be no attack|^Your spies have the date|^You publish .+ plan to attack you/, 7.5],
   [/declares .+'s year:|sets a long-term aim|📖|is done\b|completes "|first nation to master|settles for the union|now feels secure|applauded|objected/, 0],

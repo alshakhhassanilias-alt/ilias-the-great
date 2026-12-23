@@ -11,6 +11,7 @@
  * happens is the opinion. A beat with `again` can come back after that many weeks, the others happen once in a life.
  */
 import type { Person, Role } from './people';
+import { upperFirst } from './log';
 
 /** What a beat can look at: the state of the country as this person meets it, and the words for him or her. */
 export interface L {
@@ -31,6 +32,8 @@ export interface L {
   pact: string; shut: boolean;
   /** what the laws have made of the country, and how many of them clash (charter.ts) */
   way: (id: 'market' | 'care' | 'hand' | 'free' | 'wall' | 'door') => boolean; clash: number;
+  /** the neighbour that has lately become this, by name (homelaws.ts) */
+  next: (id: 'market' | 'care' | 'hand' | 'free' | 'wall' | 'door') => string;
   /** weeks since a law came into force (0..78), or -1 */
   law: (id: string) => number;
   season: 'spring' | 'summer' | 'autumn' | 'winter'; has: (flag: string) => boolean;
@@ -67,6 +70,14 @@ export const BEATS: Beat[] = [
     (x) => `The holiday by the sea abroad needs four stamps now. ${x.n} gets three of them. The family goes to the lake, and it rains, and in the end it is rather nice.`] },
   { id: 'k_door', who: ['nurse', 'baker', 'worker', 'driver'], w: 5, when: (x) => home(x) && x.way('door'), why: () => 'Your laws keep the door open', up: 4, again: 170, text: [
     (x) => `The new colleague comes from very far away, and says little. On Friday there is a pot on the table with a note: “Hot.” ${x.n} takes a large spoonful. It was not about the temperature.`] },
+  { id: 'n_wall', who: ['driver', 'worker', 'baker'], w: 6, when: (x) => home(x) && !!x.next('wall') && !x.war, why: (x) => `${upperFirst(x.next('wall'))} has become a fortress`, up: -4, again: 260, text: [
+    (x) => `There is a queue at the border to ${x.next('wall')}, and ${x.n} has stood in it for six hours. In front stands a van full of ice cream. In the end everybody in the queue gets one.`] },
+  { id: 'n_door', who: ['student', 'nurse', 'teacher', 'farmer'], w: 6, when: (x) => home(x) && !!x.next('door') && !x.war, why: (x) => `${upperFirst(x.next('door'))} has opened its doors`, up: 5, again: 260, text: [
+    (x) => `${x.n} drives over to ${x.next('door')} on Saturday, because one can now. There is nothing special to do there. It is a very good Saturday.`] },
+  { id: 'n_hand', who: ['teacher', 'student', 'driver'], w: 6, when: (x) => home(x) && !!x.next('hand') && !x.war, why: (x) => `One hand decides in ${x.next('hand')} now`, up: -5, again: 260, text: [
+    (x) => `A cousin in ${x.next('hand')} still rings every Sunday. Since spring the cousin talks only about the weather. ${x.n} has learned to listen to how it is said.`] },
+  { id: 'n_care', who: ['worker', 'nurse', 'driver'], w: 5, when: (x) => home(x) && !!x.next('care') && !x.war, why: (x) => `${upperFirst(x.next('care'))} looks after its people now`, up: -3, again: 260, text: [
+    (x) => `${x.n} has met somebody from ${x.next('care')} who broke a leg, and paid nothing. They compared legs, and then bills. ${x.n} still thinks about it.`] },
   { id: 'k_clash', who: ['teacher', 'nurse', 'farmer', 'driver'], w: 4, when: (x) => home(x) && x.clash >= 2, why: (x) => `${x.clash} clashes between your laws`, up: -6, again: 120, text: [
     (x) => `${x.n} needs a certificate for the form, and the form for the certificate. The two offices are opposite each other. Through the windows the officials have begun to wave.`] },
   // ---------------------------------------------------------------- the baker

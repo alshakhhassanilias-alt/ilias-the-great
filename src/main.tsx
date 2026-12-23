@@ -30,5 +30,6 @@ import './warlines.css';
 import './warplan.css';
 import './news.css';
 import './home.css';
+import './homelaws.css';
 
 createRoot(document.getElementById('root')!).render(<CrashGuard><App /></CrashGuard>);

@@ -145,13 +145,27 @@ export function orgRelation(s: GameState, a: CountryId, b: CountryId): number {
 export const orgsOf = (s: GameState, id: CountryId) => (s.orgs ?? []).filter((o) => o.members.includes(id));
 export const touchOrgs = (s: GameState) => { s.orgVer = (s.orgVer ?? 0) + 1; };
 
+/**
+ * How two countries are run (homelaws.ts, charter.ts): those who have given the same answers understand each other, a
+ * fortress is liked by nobody, and one strong hand and many hands do not trust each other. Counted from the start of the
+ * game: `ways` holds what a country is now (six bits) and what it was then (the next six).
+ */
+const alike = (a: number, b: number) => {
+  const pair = (x: number, y: number, same: number, not: number) => (a & b & x ? same : 0) + (a & b & y ? same : 0) + ((a & x && b & y) || (a & y && b & x) ? not : 0);
+  return pair(1, 2, 3, -3) + pair(4, 8, 5, -8) + (a & b & 32 ? 6 : 0) + ((a & 16 && b & 32) || (a & 32 && b & 16) ? -8 : a & 16 || b & 16 ? -3 : 0);
+};
+export const waysRelation = (s: GameState, a: CountryId, b: CountryId): number => {
+  const x = s.countries[a]?.ways ?? 0, y = s.countries[b]?.ways ?? 0;
+  return x || y ? alike(x & 63, y & 63) - alike(x >> 6, y >> 6) : 0;
+};
+
 /** Everything except treaties, war and recent memory: what the relationship is "made of" today. */
 export function baseRelation(a: CountryId, b: CountryId, s?: GameState): number {
   if (a === b) return 100;
   const st = staticRelation(a, b);
   if (!s) return st;
   const k = pairKey(a, b);
-  return clamp(st + campRelation(s, a, b) + govRelation(s, a, b) + orgRelation(s, a, b) + (s.relHist?.[k] ?? 0), -100, 100);
+  return clamp(st + campRelation(s, a, b) + govRelation(s, a, b) + orgRelation(s, a, b) + waysRelation(s, a, b) + (s.relHist?.[k] ?? 0), -100, 100);
 }
 
 export function treatyBonus(t: Treaty | undefined): number {
@@ -169,7 +183,7 @@ export function treatyBonus(t: Treaty | undefined): number {
 export function getRelation(s: GameState, a: CountryId, b: CountryId): number {
   if (a === b) return 100;
   const k = pairKey(a, b);
-  return clamp(staticRelation(a, b) + campRelation(s, a, b) + govRelation(s, a, b) + orgRelation(s, a, b) + (s.relHist?.[k] ?? 0) + (s.relDelta[k] ?? 0) + treatyBonus(s.treaties[k]) - (areAtWar(s, a, b) ? 60 : 0), -100, 100);
+  return clamp(staticRelation(a, b) + campRelation(s, a, b) + govRelation(s, a, b) + orgRelation(s, a, b) + waysRelation(s, a, b) + (s.relHist?.[k] ?? 0) + (s.relDelta[k] ?? 0) + treatyBonus(s.treaties[k]) - (areAtWar(s, a, b) ? 60 : 0), -100, 100);
 }
 export function addRelation(s: GameState, a: CountryId, b: CountryId, d: number) {
   const k = pairKey(a, b);
@@ -262,6 +276,8 @@ export function relationBreakdown(s: GameState, a: CountryId, b: CountryId): { l
   const g = govRelation(s, a, b);
   add(g > 0 ? 'Both democracies' : 'Different political systems', g);
   for (const o of s.orgs ?? []) if (o.members.includes(a) && o.members.includes(b)) add(`Both in ${o.name}`, o.bonus);
+  const wy = waysRelation(s, a, b);
+  add(wy > 0 ? 'Laws that point the same way' : 'Laws that point different ways', wy);
   const hist = s.relHist?.[pairKey(a, b)] ?? 0;
   add(hist > 0 ? 'Years of friendship (lasting)' : 'Years of enmity (lasting)', hist);
   const pk = pairKey(a, b);

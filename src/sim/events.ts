@@ -16,6 +16,7 @@ import { EVENTS19 } from './plotcards';
 import { EVENTS20 } from './peoplecards';
 import { EVENTS21 } from './leaguecards';
 import { EVENTS22 } from './clashcards';
+import { EVENTS23 } from './homecards';
 import { EVENTS18, clearPassed, stepComebacks } from './comebacks';
 import { EVENTS15 } from './events15';
 import { EVENTS16 } from './events16';
@@ -220,7 +221,7 @@ import { EVENTS10 } from './events10';
 let all: EventDef[] | null = null;
 let byId: Map<string, EventDef> | null = null;
 export function allEvents(): EventDef[] {
-  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS18, ...EVENTS19, ...EVENTS20, ...EVENTS21, ...EVENTS22, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
+  return (all ??= withSilence([...EVENTS, ...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...EVENTS14, ...EVENTS18, ...EVENTS19, ...EVENTS20, ...EVENTS21, ...EVENTS22, ...EVENTS23, ...EVENTS15, ...EVENTS16, ...EVENTS17, ...OP_EVENTS, ...storyEvents()]));
 }
 /** (the list as an array-like for older callers and the tests) */
 export const ALL_EVENTS: EventDef[] = new Proxy([] as EventDef[], {
@@ -236,7 +237,7 @@ const URGENT_TTL = 14;
 const NORMAL_TTL = 40;
 
 /** Put a decision in the player's inbox. It never stops the clock; it lapses if ignored. */
-const GIVES_WAY = new Set(['brink_chance', 'standoff_side', 'path_trader']);
+const GIVES_WAY = new Set(['brink_chance', 'standoff_side', 'path_trader', 'their_vote']);
 export function pushInbox(s: GameState, id: string, data: D, ttl?: number): InboxItem | null {
   const def = eventById(id);
   if (!def) return null;

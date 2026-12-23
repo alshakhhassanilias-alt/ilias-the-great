@@ -1,4 +1,5 @@
 /** What the live AI is told about the world, and how its answers become moves (sim/will.ts checks every one of them). */
+import { waysOf } from '../sim/charter';
 import type { Story } from '../sim/newsroom';
 import { think } from './bridge';
 import { dateLabel } from '../sim/tick';
@@ -35,7 +36,7 @@ function line(s: GameState, id: CountryId): string {
   const c = s.countries[id], me = s.player, a = agendaOf(s, c), m = moodOf(c), op = opinionOf(s, id, me);
   const t = getTreaty(s, id, me), bonds = [t?.alliance && 'ALLIES', t?.trade && 'trade deal', t?.nap && 'non-aggression pact', t?.coop && 'military cooperation', sanctionLevel(s, me, id) && `player ${sanctionLevel(s, me, id) === 2 ? 'embargoes' : 'sanctions'} it`, sanctionLevel(s, id, me) && `it ${sanctionLevel(s, id, me) === 2 ? 'embargoes' : 'sanctions'} the player`].filter(Boolean).join(', ');
   const strain = strainOf(s, id, me), gr = grudgesOf(s, id, me).slice(-2).map((g) => g.why).join('; ');
-  return `- ${c.name} | ${c.leader ? `${c.leader.name} (${traitsText(c.leader)}; ${commitLabel(c.leader.commit ?? 0)})` : 'no named leader'} | gov ${c.gov} | GDP ${T(c.eco.gdp)} | army ${Math.round(c.mil.troops / 1000)}k${c.mil.nuclear ? ', nuclear' : ''} | wants: ${c.goal?.text ?? c.intent}; cares about ${topDrives(a).slice(0, 2).join(' and ')} | home: stability ${Math.round(c.eco.stability)}, war-weary ${pc(m.weary, 0)}, feels threatened ${pc(m.threat, 0)}`
+  return `- ${c.name} | ${c.leader ? `${c.leader.name} (${traitsText(c.leader)}; ${commitLabel(c.leader.commit ?? 0)})` : 'no named leader'} | gov ${c.gov}${waysOf(c).length ? `, ${waysOf(c).map((w) => w.title).join(' and ')}` : ''} | GDP ${T(c.eco.gdp)} | army ${Math.round(c.mil.troops / 1000)}k${c.mil.nuclear ? ', nuclear' : ''} | wants: ${c.goal?.text ?? c.intent}; cares about ${topDrives(a).slice(0, 2).join(' and ')} | home: stability ${Math.round(c.eco.stability)}, war-weary ${pc(m.weary, 0)}, feels threatened ${pc(m.threat, 0)}`
     + ` | with player: relations ${Math.round(getRelation(s, id, me))}${bonds ? ` (${bonds})` : ''}${Math.abs(op.v) > 6 && op.reasons[0] ? `, judges the player: ${op.reasons.slice(0, 2).map((r) => r.label).join('; ')}` : ''}${gr ? `, remembers that the player ${gr}` : ''}${strain > 1 ? `, patience with the player ${strain > 4 ? 'almost gone' : 'wearing thin'}` : ''}`;
 }
 export function worldBrief(s: GameState, extra: CountryId[] = []): string {

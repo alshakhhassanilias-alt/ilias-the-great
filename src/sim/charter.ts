@@ -63,8 +63,10 @@ const inForce = (P: Has, id: string) => P.laws.some((l) => l.id === id);
 export const clashOpen = (P: Has, x: Clash) => inForce(P, x.a) && inForce(P, x.b) && !P.settled?.includes(keyOf(x));
 /** The clashes between laws in force that nobody has settled. */
 export const openClashes = (c: Country): Clash[] => (c.politics ? CLASHES.filter((x) => clashOpen(c.politics!, x)) : []);
+/** The laws of a country: the player's own (Politics), or those of a country that governs itself (homelaws.ts). */
+export const lawIds = (c: Country): string[] => (c.politics && (c.isPlayer || !c.law) ? c.politics.laws.map((l) => l.id) : c.law?.l ?? []);
 /** What a law not yet in force would clash with. */
-export const wouldClash = (c: Country, law: string): Clash[] => (c.politics ? CLASHES.filter((x) => (x.a === law && inForce(c.politics!, x.b)) || (x.b === law && inForce(c.politics!, x.a))) : []);
+export const wouldClash = (c: Country, law: string): Clash[] => { const has = lawIds(c); return CLASHES.filter((x) => (x.a === law && has.includes(x.b)) || (x.b === law && has.includes(x.a))); };
 export const otherOf = (x: Clash, law: string) => (x.a === law ? x.b : x.a);
 /** How much of its good a law in force does: all of it, half with one clash, a third with two. */
 export function lawWorks(c: Country, law: string): number {
@@ -79,10 +81,12 @@ export const lawK = (c: Country, law: string): number => { const e = c.politics?
 export const HALF = ['all', 'half', 'a third', 'a quarter', 'a fifth', 'a sixth'];
 export const share = (w: number) => HALF[Math.min(5, Math.round(1 / w) - 1)];
 
-export const countOf = (c: Country, id: WayId) => wayById(id).laws.filter((l) => c.politics && inForce(c.politics, l)).length;
+export const countOf = (c: Country, id: WayId) => { const has = lawIds(c); return wayById(id).laws.filter((l) => has.includes(l)).length; };
 export const leadOf = (c: Country, id: WayId) => countOf(c, id) - countOf(c, wayById(id).vs);
 /** What the country has become: at most one answer to each question. */
-export const waysOf = (c: Country): Way[] => (!c.politics || c.politics.laws.length < LEAD ? [] : WAYS.filter((w) => leadOf(c, w.id) >= LEAD));
+export const waysOf = (c: Country): Way[] => (lawIds(c).length < LEAD ? [] : WAYS.filter((w) => leadOf(c, w.id) >= LEAD));
+/** The same for any list of laws, as a set of bits (relations.ts compares them): market 1, care 2, hand 4, free 8, wall 16, door 32. */
+export const waysMask = (laws: string[]): number => WAYS.reduce((m, w, i) => { const n = (x: Way) => x.laws.filter((l) => laws.includes(l)).length; return n(w) - n(wayById(w.vs)) >= LEAD ? m | (1 << i) : m; }, 0);
 export const nickname = (c: Country): string | undefined => { const w = waysOf(c); return w.length === 3 ? NAMES[w.map((x) => x.id).join(' ')] : undefined; };
 /** The answer the laws lean to, even before it is clear. */
 export const leaning = (c: Country, axis: Axis): Way | undefined => WAYS.find((w) => w.axis === axis && leadOf(c, w.id) > 0);

@@ -1,4 +1,5 @@
 /** Treaty proposals, sanctions and how other countries respond. */
+import { openness } from './homelaws';
 import { isMajor } from './drama';
 import { cable } from './cables';
 import { addGrudge } from './leaders';
@@ -59,6 +60,8 @@ export function evaluateProposal(s: GameState, geo: Geo, from: CountryId, to: Co
   // the other leader judges your record through their own agenda
   const op = T.isPlayer ? { v: 0, reasons: [] as { label: string }[] } : opinionOf(s, to, from);
   if (Math.abs(op.v) >= 6) { score += op.v / 120; if (op.reasons[0]) reasons.push(`${T.leader?.name ?? T.name} ${op.v < 0 ? 'holds it against you that' : 'likes that'} you ${asYou(op.reasons[0].label)}`); }
+  const op1 = openness(T, kind);
+  if (Math.abs(op1) > 0.02) { score += op1; reasons.push(op1 > 0 ? 'Its laws have opened it to the world' : 'Its laws have closed it to the world'); }
   let needed = 0.15;
   if (patronCached(s, to) === from) { score += 0.3; reasons.push(`${T.name} is in your sphere of influence`); }
   if (from === s.player) { const da = dipAccept(s); if (Math.abs(da) > 0.001) { score += da; reasons.push(`Your diplomacy (${da > 0 ? '+' : ''}${(da * 100).toFixed(0)})`); } }

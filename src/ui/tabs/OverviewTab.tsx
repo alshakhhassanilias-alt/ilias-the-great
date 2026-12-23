@@ -18,6 +18,7 @@ import { SituationSection } from './Situation';
 import { DoctrinesSection } from './Doctrines';
 import { ProvincePanel } from './ProvincePanel';
 import { CharacterSection } from './Character';
+import { TheirLaws } from '../TheirLaws';
 import { DeskSection } from './Desk';
 import { RivalsSection } from './Rivals';
 import { ScenarioPanel } from '../Scenario';
@@ -91,6 +92,8 @@ export function OverviewTab({ id }: { id: number }) {
           </div>
         </Section>
       )}
+
+      {!mine && isDesk() && <TheirLaws c={c} />}
 
       {pr !== null && !home && <ProvincePanel p={pr} />}
 

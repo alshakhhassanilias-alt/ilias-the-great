@@ -247,7 +247,7 @@ for (const id of ['trade_offer', 'ally_aid', 'summit', 'ally_attacked', 'ultimat
 for (const id of ['border_incident', 'arms_deal', 'arms_race', 'nuclear_scare', 'rival_buildup', 'airspace_incident', 'naval_standoff', 'generals_hawks', 'mutiny', 'mercenaries', 'allied_exercise', 'cyberattack', 'cyber_blackout', 'rival_sabotage', 'defector', 'incident']) PRESENTER[id] = 'defence';
 for (const id of ['law_clash']) PRESENTER[id] = 'interior';
 for (const id of ['league_shut', 'arc_bank_1', 'arc_bank_2a', 'arc_bank_2b']) PRESENTER[id] = 'finance';
-for (const id of ['feud_born', 'standoff_demand', 'standoff_side', 'league_born', 'league_friend', 'league_ask']) PRESENTER[id] = 'foreign';
+for (const id of ['feud_born', 'standoff_demand', 'standoff_side', 'league_born', 'league_friend', 'league_ask', 'their_vote', ...['wall', 'door', 'hand', 'free', 'market', 'care'].flatMap((w) => [`sit_t_${w}_0`, `sit_t_${w}_1`])]) PRESENTER[id] = 'foreign';
 for (const id of ['plot_sign', 'plot_test', 'plot_desk', 'league_desk', 'standoff_brink', 'arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
 for (const [role, ids] of Object.entries({
   finance: 'bread gas investor unicorn currency vendor greenbonds bankrun find games gold tycoon pipeline',

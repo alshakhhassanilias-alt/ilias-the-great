@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 410, a few minutes) | `npx vitest run` |
+| Unit tests (about 420, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -267,6 +267,17 @@ to `usual`. A new law or lever deserves a beat: one or two sentences about somet
 checked weekly by `stepPromise` and must hold for six weeks. `PERSON_CARDS` are told once in a life and move `s.dir.next` back, so
 they replace a card. Their hints are tested against the effects ("round 63"). The screen is `ui/People.tsx`, desktop only; the
 phone gets only the cards.
+
+### Laws in other countries (`homelaws.ts`, `homewords.ts`, `homecards.ts`)
+The player's laws are in `c.politics.laws`, everybody else's in `c.law` (`HomeLaws`: `l` now, `z` at the start, `h` the last six changes, `v` the vote
+announced). **Ask `lawIds(c)`** (`charter.ts`), which works for both. Everything counts from the start: a country's 2021 laws are already in its
+numbers, so only the difference between `l` and `z` has an effect (`homeEff` through `mods`, `openness` on treaties, `warLean` on wars,
+`waysRelation` on relations; `c.ways` holds both as bits). `stepHomeLaws` runs weekly after `stepCharter`: `wishes` gives every wanted change a
+sentence for why, `count` holds the vote, `become` and `firstDeed` are what follows when an answer leads by `LEAD`. Votes are news only for
+the countries in `circleOf`. What the player feels of a law (`ABROAD`) happens only if the player was told of the vote (`v.told`), because the
+card promises it. A new law needs `ABROAD` and `NAMED` in `homewords.ts`, at the end of the table: cards hold its number in `ORDER`. `homewords.ts` is
+data only, because the cards read it while the modules are still loading. Player: `meddle`, `speakOut` (card `their_vote`), `actAsk`. Screens:
+`ui/TheirLaws.tsx`.
 
 ### Rivalries (`feuds.ts`)
 `s.feuds` holds one rivalry per pair: `a` wants something, `b` holds it, with a cause, `heat` (0..1) and a history.

@@ -5714,3 +5714,98 @@ describe('round 65: laws that clash', () => {
     h.countries[h.player].politics!.laws = [{ id: 'autonomy', since: 0 }]; stepOccupation(g, geo); stepOccupation(h, geo); expect((h.integ[p] - 0.1) / (g.integ[p] - 0.1)).toBeCloseTo(1.4); void c;
   });
 });
+
+import { actAsk as actAsk66, askNo as askNo66, ensureHomeLaws as ens66, feltBy as feltBy66, homeEff as homeEff66, newWay as newWay66, openVote as openVote66, openness as openness66, stepHomeLaws as stepHome66, warLean as warLean66, wishes as wishes66 } from '../src/sim/homelaws';
+import { LAWS_2021 as LAWS2021_66, NAMED as NAMED66, ORDER as ORDER66 } from '../src/sim/homewords';
+import { waysRelation as waysRel66 } from '../src/sim/relations';
+import { hintOf as hintOf66 } from '../src/sim/sitkit';
+import { mods as mods66 } from '../src/sim/doctrines';
+import { changeGov as changeGov66 } from '../src/sim/alignment';
+import { pushInbox as pushInbox66 } from '../src/sim/events';
+import { waysMask as mask66, lawIds as lawIds66 } from '../src/sim/charter';
+const markAll66 = (g: GameState) => { ens66(g); for (const c of g.countries) c.ways = mask66(lawIds66(c)) | ((c.isPlayer ? 0 : mask66(c.law!.z)) << 6); };
+
+describe('round 66: laws in other countries', () => {
+  const game = (who = 'Germany', seed = 5) => createGame(geo, { ...DEFAULT_SETTINGS, seed, mode: 'sandbox' } as GameState['settings'], NAME_TO_ID[who]);
+  const of = (g: GameState, n: string) => g.countries[NAME_TO_ID[n]];
+  const put = (g: GameState, n: string, ...l: string[]) => { const c = of(g, n); c.law!.l = ORDER66.filter((x) => l.includes(x)); c.law!.n++; return c; };
+  const clean = (t: string) => { expect(t).not.toMatch(/undefined|NaN|\[object|\{\w+\}|\p{Extended_Pictographic}/u); expect(t.replace(/“[^”]*”/g, ''), t).not.toMatch(/\b(our|we|us)\b/i); };
+
+  it('every country starts with laws it may have, and nothing changes on the first day because of them', () => {
+    const g = game();
+    expect(ORDER66.slice().sort()).toEqual(LAWS65.map((l) => l.id).sort()); expect(Object.keys(NAMED66).sort()).toEqual(ORDER66.slice().sort());
+    for (const [n, l] of Object.entries(LAWS2021_66)) { expect(NAME_TO_ID[n], n).toBeDefined(); for (const id of l.split(' ')) expect(ORDER66, `${n} ${id}`).toContain(id); }
+    for (const c of g.countries) {
+      if (c.id === g.player) { expect(c.law).toBeUndefined(); continue; }
+      const L = c.law!; expect(L.l.length, c.name).toBeGreaterThanOrEqual(2); expect(L.z).toEqual(L.l);
+      for (const id of L.l) { const x = law65(id)!; expect(x.req?.(c) ?? null, `${c.name} ${id}`).toBeNull(); if (x.excl) expect(L.l, c.name).not.toContain(x.excl); }
+      expect(waysRel66(g, g.player, c.id)).toBe(0); expect(openness66(c, 'trade')).toBe(0); expect(warLean66(c)).toBe(0); expect(homeEff66(c).tfp).toBe(0); expect(homeEff66(c).def).toBe(1);
+    }
+    expect(waysOf(of(g, 'Russia')).map((w) => w.id)).toContain('hand'); expect(waysOf(of(g, 'China')).map((w) => w.id)).toContain('hand');
+  });
+  it('what a country becomes changes how strong it is, whom it likes, what it signs and whether it attacks', () => {
+    const g = game(), me = g.countries[g.player], c = put(g, 'Poland', 'conscription', 'border_wall', 'war_powers'); me.politics!.laws = ['free_trade', 'migration', 'tech_fund'].map((id) => ({ id, since: 0 }));
+    addRelation(g, g.player, c.id, -40); const before = getRelation(g, g.player, c.id), str = ['farm_aid', 'min_wage', 'border_wall', 'free_trade']; expect(c.law!.z.sort()).toEqual(str.sort());
+    c.law!.v = { id: 'crown', on: true, go: 0, p: 0, push: 0, why: '' }; delete c.law!.v; markAll66(g);
+    expect(waysOf(c).map((w) => w.id)).toEqual(['wall']); expect(waysRel66(g, g.player, c.id)).toBe(-8); expect(getRelation(g, g.player, c.id)).toBeCloseTo(before - 8);
+    expect(relationBreakdown(g, g.player, c.id).find((x) => x.label === 'Laws that point different ways')?.v).toBe(-8);
+    expect(openness66(c, 'trade')).toBeCloseTo(-0.24); expect(warLean66(c)).toBeCloseTo(0.04); expect(homeEff66(c).def).toBeCloseTo((1.12 * 1.06) / 1.03); expect(mods66(c).manpower).toBeCloseTo(1.25 * 1.1);
+    const f = of(g, 'France'); put(g, 'France', 'free_trade', 'migration', 'foreign_aid'); markAll66(g); expect(waysRel66(g, g.player, f.id)).toBe(6); expect(openness66(f, 'nap')).toBeCloseTo(0.08);
+  });
+  it('a country has a reason for every law it wants: fear of you, a war, prices, its leader, or what you did', () => {
+    const g = game(), c = of(g, 'Poland'); c.leader!.traits = ['pragmatist', 'pragmatist']; c.mood = { weary: 0, burden: 0, pain: 0, threat: 0, shame: 0 };
+    const w = (id: string) => wishes66(g, geo, c).find((x) => x.id === id);
+    c.mood.threat = 0.9; expect(w('conscription')?.why).toMatch(/^It is afraid of /); c.mood.threat = 0;
+    c.mood.pain = 0.9; expect(w('healthcare')?.why).toContain('Prices and jobs'); c.mood.pain = 0;
+    c.leader!.traits = ['reformer', 'reformer']; expect(w('anti_graft')?.why).toBe(`${c.leader!.name} has promised it.`);
+    c.leader!.traits = ['pragmatist', 'pragmatist']; const v0 = w('green_deal')?.v ?? 0; g.countries[g.player].politics!.laws = [{ id: 'green_deal', since: g.tick - 20 }]; expect(w('green_deal')!.v).toBeGreaterThan(v0 + 1.5); expect(w('green_deal')!.why).toContain('in your country');
+    for (const x of g.countries) if (x.law) for (const y of wishes66(g, geo, x)) { clean(y.why); expect(y.on).toBe(!x.law.l.includes(y.id)); expect(y.id === 'crown' && y.on).toBe(false); }
+  });
+  it('every vote reads well, says what you would feel, and the answers do what they say', () => {
+    const g = game('France'), me = g.countries[g.player], c = of(g, 'Italy'), e = eventById('their_vote');
+    addRelation(g, me.id, c.id, -40);
+    for (const [i, id] of ORDER66.entries()) for (const on of [true, false]) {
+      c.law!.l = on ? [] : [id]; c.law!.v = { id, on, go: g.tick + 6, p: 0.5, push: 0, why: 'Its streets are restless.' }; me.politics!.pc = 50; g.inbox = [];
+      const uid = openVote66(g, c)!, d = g.inbox.find((x) => x.uid === uid)!.data, t = e.text(g, me, d); clean(t); clean(title65(g, e, d)); expect(t.split(/\s+/).length, id).toBeLessThan(75); expect(c.law!.v.told).toBe(true);
+      const A = answers65(g, e, d); A.forEach((o) => { clean(o.label); clean(o.hint); }); expect(A[0].hint).toContain('from 50% to 70%'); expect(A[1].hint).toContain('from 50% to 30%');
+      expect(Object.keys(feltBy66(c.law!.v)).length, id).toBeGreaterThan(0); clean(hintOf66(feltBy66(c.law!.v)));
+      g.relDelta = {}; addRelation(g, me.id, c.id, -40); const k = i % 4, rel = getRelation(g, me.id, c.id), cash = me.eco.cash - me.eco.debt; clean(resolveEvent(g, geo, k, uid).message); const v = c.law!.v!;
+      if (k < 2) { const dir = k ? -1 : 1, caught = Math.sign(v.push) !== dir; expect(v.push).toBeCloseTo(caught ? -dir * 0.1 : dir * 0.2); expect(getRelation(g, me.id, c.id)).toBeCloseTo(rel - (caught ? 12 : 0)); expect(me.politics!.pc).toBe(45); expect(me.eco.cash - me.eco.debt).toBeCloseTo(cash - 0.0002 * me.eco.gdp, -3); }
+      if (k === 3) { expect(v.push).toBe(0); expect(getRelation(g, me.id, c.id)).toBeCloseTo(rel); }
+    }
+  });
+  it('a vote is counted on its day: you feel it only if you were told, and the news says what it does', () => {
+    for (const told of [true, false]) {
+      const g = game('France'), me = g.countries[g.player], c = of(g, 'Italy'); c.law!.l = []; c.law!.v = { id: 'free_trade', on: true, go: g.tick, p: 0.97, push: 1, why: 'Business is good there.', ...(told ? { told: true, did: 1 } : {}) };
+      const bus = me.politics!.factions.find((x) => x.id === 'business')!, m = bus.mood; for (let i = 0; i < 40 && c.law!.v; i++) { stepHome66(g, geo); }
+      expect(c.law!.l).toContain('free_trade'); expect(c.law!.h.at(-1)).toMatchObject({ id: 'free_trade', on: true }); if (told) expect(bus.mood).toBeGreaterThan(m + 1); else expect(bus.mood).toBeCloseTo(m);
+      const line = g.log.at(-1)!.text; expect(line).toContain('Italy passes free trade'); expect(line.includes('For you: business +3')).toBe(told); expect(line.includes('You had a hand in it')).toBe(told);
+    }
+  });
+  it('a third law of a kind makes it something: it acts, the news says so, and the story reaches your desk', () => {
+    for (const w of WAYS) for (const who of ['Italy', 'Japan']) {
+      const g = game('France'), c = of(g, who); g.inbox = []; if (w.id === 'hand') c.gov = 'F'; const l = w.laws.filter((x) => !law65(x)!.req?.(c) && x !== 'crown'); c.law!.g = c.gov; c.law!.z = []; c.law!.l = ORDER66.filter((x) => l.slice(0, 2).includes(x)); c.law!.n++;
+      c.law!.v = { id: l[2], on: true, go: g.tick, p: 0.97, push: 1, why: 'Somebody wants it.' }; stepHome66(g, geo);
+      if (!c.law!.l.includes(l[2])) continue; // (3 in 100 that it fails)
+      expect(waysOf(c).map((x) => x.id)).toEqual([w.id]); expect(newWay66(c, w.id)).toBe(1); const line = g.log.find((x) => x.text.startsWith('⚖')); if (who === 'Italy' || line) { expect(line!.text).toContain(`has become ${w.title}`); clean(line!.text.replace(/^⚖ /, '')); }
+      const it0 = g.inbox.find((x) => x.id.startsWith('sit_t_')); if (who === 'Japan' && !it0) continue; expect(it0!.id).toBe(`sit_t_${w.id}_${who === 'Italy' ? 0 : 1}`);
+    }
+    for (const w of WAYS) for (const n of [0, 1]) {
+      const g = game('France'), me = g.countries[g.player], d = { n: NAME_TO_ID.Italy, k: 3 }, e = eventById(`sit_t_${w.id}_${n}`), t = e.text(g, me, d); clean(t); clean(title65(g, e, d)); expect(title65(g, e, d)).toContain('Italy'); expect(t.split(/\s+/).length).toBeLessThan(80);
+      const A = answers65(g, e, d); expect(A.length).toBe(3); A.forEach((o, i) => { clean(o.label); clean(o.hint); const it0 = pushInbox66(g, e.id, d)!; g.relDelta = {}; addRelation(g, me.id, d.n, -40); const rel = getRelation(g, me.id, d.n), m = /[Rr]elations with Italy ([+−]\d+)/.exec(o.hint); clean(resolveEvent(g, geo, i, it0.uid).message); if (m && !/trade agreement/.test(o.hint)) expect(getRelation(g, me.id, d.n) - rel).toBeCloseTo(Number(m[1].replace('−', '-'))); });
+      clean(e.lapse!(g, me, d, geo));
+    }
+  });
+  it('you can ask a friend for a law, and nobody else', () => {
+    const g = game('France'), me = g.countries[g.player], c = of(g, 'Belgium'); me.politics!.pc = 50; c.law!.l = []; g.relDelta = {}; expect(getRelation(g, c.id, me.id)).toBeGreaterThan(35);
+    expect(askNo66(g, c, 'free_trade')).toBeUndefined(); const r = actAsk66(g, geo, c.id, 'free_trade'); expect(r.ok).toBe(true); clean(r.message); expect(me.politics!.pc).toBe(42); expect(c.law!.v).toMatchObject({ id: 'free_trade', on: true, told: true });
+    expect(actAsk66(g, geo, c.id, 'green_deal').ok).toBe(false); delete c.law!.v; expect(askNo66(g, c, 'green_deal')).toContain('lately');
+    expect(askNo66(g, of(g, 'Russia'), 'free_trade')).toContain('does not listen'); expect(askNo66(g, of(g, 'Netherlands'), 'clerics')).toBe('It cannot have this law');
+  });
+  it('a new regime writes its own laws, and two years of it are the same twice', () => {
+    const g = game('France'), c = of(g, 'Spain'); changeGov66(g, c, 'A', 'the army seizes power'); stepHome66(g, geo); for (const id of ['police', 'press_law', 'presidential']) expect(c.law!.l).toContain(id); expect(c.law!.l).not.toContain('anti_graft'); expect(waysOf(c).map((w) => w.id)).toContain('hand');
+    changeGov66(g, c, 'D', 'crowds topple the regime'); stepHome66(g, geo); expect(c.law!.l).not.toContain('press_law'); expect(c.law!.l).toContain('term_limits');
+    const run = () => { const h = game('Poland', 9); for (let i = 0; i < 60; i++) tick(h, geo); return h; }, a = run(), b = run(); expect(JSON.stringify(a.countries.map((x) => x.law))).toBe(JSON.stringify(b.countries.map((x) => x.law)));
+    expect(a.countries.filter((x) => x.law?.n).length).toBeGreaterThan(20); const s2 = deserialize(serialize(a), geo.provinces.length); expect(s2.countries[5].law).toEqual(a.countries[5].law);
+  });
+});
