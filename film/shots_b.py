@@ -3,6 +3,7 @@ from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat
 from colosseum import *
 from people import figure, pose, curl, ik
+from mathutils import Quaternion
 
 def attach(prop, ar, bone, axis=(0, 1, 0), up=(0, 0, 1), loc=(0, .05, 0)):
     """hold a prop in a hand: axis is the prop's long axis in bone space"""
@@ -47,6 +48,44 @@ WORK_POSES = [{'uarm.R': (-120, 0, 10), 'farm.R': (-60, 0, 0), 'uarm.L': (-50, 0
               {'uarm.L': (0, 18, 0), 'uarm.R': (0, -18, 0), 'thigh.L': (-22, 0, 0), 'thigh.R': (18, 0, 0), 'shin.R': (18, 0, 0)},
               {'uarm.R': (-150, 0, 0), 'uarm.L': (0, 20, 0), 'head': (-12, 0, 0)}]
 
+def cycle(name, sk, cloth, posefn, n=24, prop=None, level=0):
+    """one body's loop (walking, heaving, picking) baked to n plain meshes, feet always on the ground. swap them with o.data"""
+    ar, o, _ = figure(name, 'male', sk, level, tunic=cloth); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')]; T = {k: obj('tg' + k, None) for k in 'LR'}; hair = None; ik_ = [ik(ar, k, T[k]) for k in 'LR']; out = []
+    m0 = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); c0 = np.array([f.center for f in m0.polygons]); zt = c0[:, 2].max(); hair = (c0[:, 2] > zt - .24) & (np.abs(c0[:, 0]) < .13) & (c0[:, 2] - zt + .10 + 1.5 * (c0[:, 1] + .03) > 0); hm = bpy.data.materials.get('hair') or flat('hair', (.022, .015, .010), .8); bpy.data.meshes.remove(m0)
+    for i in range(n):
+        dz = 0.
+        for it in range(3):
+            hands = posefn(ar, i / n)
+            for c in ik_: c.influence = 1. if hands else 0.
+            if hands: T['L'].location, T['R'].location = [Vector(h) + Vector((0, 0, dz)) for h in hands[:2]]
+            bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); me = parts[0].evaluated_get(dg).to_mesh(); v = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); dz = float(v.reshape(-1, 3)[:, 2].min()); parts[0].evaluated_get(dg).to_mesh_clear()
+        bm = bmesh.new(); mats = []
+        for q in parts:
+            m_ = bpy.data.meshes.new_from_object(q.evaluated_get(dg)); k = len(bm.faces); bm.from_mesh(m_); bm.faces.ensure_lookup_table()
+            for f in bm.faces[k:]: f.material_index = len(mats); f.smooth = True
+            mats.append(q.data.materials[0]); bpy.data.meshes.remove(m_)
+        for f in bm.faces[:len(hair)]: f.material_index = len(mats) if hair[f.index] else f.material_index
+        mats.append(hm); bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0, 0, -dz))
+        if prop and hands: 
+            for v_, f_, mt in prop(*hands): 
+                vs = [bm.verts.new(p) for p in v_]; [setattr(bm.faces.new([vs[j] for j in fc]), 'material_index', len(mats)) for fc in f_]; mats.append(mt)
+        me = bpy.data.meshes.new(f'{name}{i}'); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in mats]; out.append(me)
+    for q in parts: bpy.data.objects.remove(q)
+    bpy.data.objects.remove(ar); return out
+
+STRIDE = 1.40
+def gait(ar, p, g=24., lean=3., back=0., arms=True):
+    leg = lambda q: (back - g * math.cos(6.2832 * q), 5 + 50 * math.exp(-(((q - .73 + .5) % 1 - .5) / .11) ** 2) + 9 * math.exp(-(((q - .14 + .5) % 1 - .5) / .08) ** 2)); P = {'spine': (lean, 0, 2.5 * math.sin(6.2832 * p)), 'chest': (lean * .4, 0, -5 * math.sin(6.2832 * p)), 'head': (-lean * .7, 0, 0)}
+    for s_, q in (('.L', p % 1), ('.R', (p + .5) % 1)): t, k = leg(q); P['thigh' + s_] = (t, 0, 0); P['shin' + s_] = (k, 0, 0); P['foot' + s_] = (-t * .35 - k * .25, 0, 0)
+    if arms:
+        for s_, q, sg in (('.L', p, 1), ('.R', p + .5, -1)): a = math.cos(6.2832 * q); P['uarm' + s_] = (g * .85 * a, 17 * sg, 0); P['farm' + s_] = (-20 - 12 * max(0, -a), 0, 0)
+    pose(ar, P)
+def heave(ar, p): gait(ar, p, 15., 30., 13., False); return (.13, -.74, 1.02), (-.13, -.74, .98), None
+def picking(ar, p):
+    """up slowly, down hard, a breath"""
+    k = smooth(p / .58) if p < .58 else 1 - min(1, (p - .58) / .10) ** 2 if p < .68 else 0.; pose(ar, {'spine': (30 - 26 * k, 0, 0), 'chest': (10 - 12 * k, 0, 0), 'head': (4 - 6 * k, 0, 0), 'thigh.L': (-26, 0, 0), 'shin.L': (26, 0, 0), 'thigh.R': (12, 0, 0), 'shin.R': (6, 0, 0)})
+    a = math.radians(lerp(-14, 118, k)); d = Vector((0, -math.cos(a), math.sin(a))); c = Vector((0, lerp(-.60, -.34, k), lerp(1.02, 1.62, k))); return c - d * .02 + Vector((.02, 0, 0)), c + d * lerp(.22, .34, k) + Vector((-.02, 0, 0)), d
+
 def put(me, loc, rz, s=1., name='p'):
     o = bpy.data.objects.new(name, me); o.location = loc; o.rotation_euler = (0, 0, rz); o.scale = (s,) * 3; bpy.context.scene.collection.objects.link(o); return o
 
@@ -65,13 +104,16 @@ def s06():
         z = (np.floor(lv) + j * (lv > .2)) * 2.7 + np_fbm(X, Y, 6, 4, .5) * .12; near = np.clip((14 - Y) / 6, 0, 1); return z * (1 - near) + near * np_fbm(X, Y, 6, 4, .4) * .15
     Z = H(X, Y); o = mesh('pit', [(0, 0, 0)], [], q); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(len(x), len(y))); o.data.shade_flat()
     f = mesh('fl', [(-75, -20, .16), (75, -20, .16), (75, 60, .16), (-75, 60, .16)], [(0, 1, 2, 3)], fl)
-    hero = load_stone('raw', stone_mat('raw', dust=.1)); hero.location = (1.55, 3.4, .16 + .40 + .24); hero.rotation_euler = (0, 0, -.42)
-    wd = pbr('wood', A.ph_tex('rough_wood'), .8, .02, tint=(.8, .7, .6)); rp = flat('rope', (.33, .25, .14), .95)
-    for k in range(3): r_ = mesh('roller', *cyl(.115, 1.5, 14), wd, True); r_.location = (1.55 + (k - 1) * .75 * math.cos(-.42), 3.4 + (k - 1) * .75 * math.sin(-.42), .28); r_.rotation_euler = (math.pi / 2, 0, -.42)
+    hero = load_stone('raw', stone_mat('raw', dust=.1)); HA = -.42; hd = Vector((math.cos(HA), math.sin(HA), 0)); H0 = Vector((1.25, 3.55, .80)); hero.rotation_euler = (0, 0, HA)
+    wd = pbr('wood', A.ph_tex('rough_wood'), .8, .02, tint=(.8, .7, .6)); rp = flat('rope', (.33, .25, .14), .95); rolls = []
+    for k in range(5): r_ = mesh('roller', *cyl(.115, 1.5, 14), wd, True); r_.rotation_mode = 'QUATERNION'; rolls.append((r_, H0 + hd * (-.36 + k * .64)))
+    WALK = [((-6.5, 21), (.64, -.77), 1.15), ((12, 24), (-.95, -.30), 1.25), ((-12, 16), (.99, .12), 1.05), ((-1, 33), (.95, .25), 1.2), ((.2, 16.5), (.62, -.78), 1.10), ((17, 19), (-.93, .1), 1.2)]; PICK = [(5, 17, 2.8), (9.5, 21, .4), (3, 27, 1.), (-9, 13, .3), (-4.4, 14.2, -.9), (16, 31, 1.), (6.8, 12.2, 2.3), (-20, 24, 1.)]
+    CLEAR = [(p[0] + d[0] * v * k * .75, p[1] + d[1] * v * k * .75) for p, d, v in WALK for k in range(-1, 14)] + [(x_ + math.sin(r_) * q, y_ - math.cos(r_) * q) for x_, y_, r_ in PICK for q in (0, 1.6)]
     rng = np.random.default_rng(8); srcs = [stone_block(f's{i}', (rng.uniform(1.6, 2.4), rng.uniform(.8, 1.2), rng.uniform(.7, 1.)), tr, 34, .03, .07, i) for i in range(5)]
     for i in range(70):
         px, py = rng.uniform(-26, 30), rng.uniform(9, 50); z = float(H(np.array(px), np.array(py)))
         if abs(px - 1) < 3 and py < 12: continue
+        if min([(Vector((px, py)) - Vector(q)).length for q in CLEAR]) < 1.9: continue
         o_ = bpy.data.objects.new('blk', srcs[i % 5].data); bpy.context.scene.collection.objects.link(o_); o_.location = (px, py, max(z, .16) + .42); o_.rotation_euler = (0, 0, rng.uniform(0, 3.1))
         if i % 4 == 0: o2 = o_.copy(); bpy.context.scene.collection.objects.link(o2); o2.location.z += .88; o2.rotation_euler.z += .1
     for s_ in srcs: s_.location = (0, 0, -50)
@@ -83,18 +125,24 @@ def s06():
     for k in range(20): a = k / 20 * 6.283; beam('slat', (cx + .9 + 1.95 * math.cos(a), cy - 2.1, 2.2 + 1.95 * math.sin(a)), (cx + .9 + 1.95 * math.cos(a), cy - 1.0, 2.2 + 1.95 * math.sin(a)), .05, wd)
     hb = bpy.data.objects.new('hang', srcs[2].data); bpy.context.scene.collection.objects.link(hb)
     beam('stay', top, (cx - 13, cy + 5, 6), .035, rp); beam('stay2', top, (cx - 12, cy - 8, 0), .035, rp); fall = beam('fall', top, top - Vector((0, 0, 6)), .03, rp)
-    sk = flat('sk', (.25, .14, .085), .6); ws = crowd_of(4, [sk, flat('c1', (.40, .33, .24), .9), flat('c2', (.25, .13, .08), .9), flat('c3', (.52, .46, .36), .9)], WORK_POSES, None)
-    spots = [(-6.5, 21, 2.2, 2), (-4.2, 19, .6, 1), (-3, 20.4, 1.2, 1), (5, 17, 2.8, 0), (9.5, 21, .4, 0), (12, 24, 3.6, 2), (-12, 16, -.5, 2), (-14, 28, 2, 3), (3, 27, 1., 0), (6.4, 12.5, 2.1, 1), (7.6, 12.9, 2.3, 1), (-9, 13, .3, 0), (16, 31, 1, 0), (-1, 33, 3, 2), (20, 26, 2, 3), (-20, 24, 1, 0), (0.5, 15.5, -2.6, 2)]
-    P = [put(ws[k], (a, b, max(.16, float(H(np.array(a), np.array(b))))), r) for a, b, r, k in spots]
-    walkers = [(P[0], Vector((.010, -.012, 0))), (P[5], Vector((-.013, -.004, 0))), (P[6], Vector((.014, .002, 0))), (P[-1], Vector((.008, -.013, 0)))]
-    base = [(o_, o_.location.copy(), v) for o_, v in walkers]
+    sk = flat('sk', (.25, .14, .085), .6); C = [flat('c1', (.40, .33, .24), .9), flat('c2', (.25, .13, .08), .9), flat('c3', (.52, .46, .36), .9)]; iron = flat('iron', (.05, .045, .04), .5); ws = crowd_of(4, [sk, *C], WORK_POSES[3:], None)
+    zg = lambda a, b: max(.16, float(H(np.array(a), np.array(b)))); [put(ws[0], (a, b, zg(a, b)), r) for a, b, r in ((-14, 28, 2), (20, 26, 2))]
+    def pickaxe(l, r, d):
+        c = Vector(l) - d * .06; e = c + d * .82; x = Vector((1, 0, 0)); y = d.cross(x); bar = lambda p, q, u, w: ([p + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [q + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1), (4, 5, 6, 7)])
+        return [(*bar(c, e, x * .016, y * .016), wd), (*bar(e - y * .17 - d * .04, e + y * .17 - d * .04, x * .022, d * .024), iron)]
+    cyW = [cycle(f'wk{i}', sk, C[i], lambda ar, p: gait(ar, p)) for i in (0, 2)]; cyH = [cycle(f'hv{i}', sk, C[1 - i], heave) for i in (0, 1)]; cyP = [cycle(f'pk{i}', sk, C[2 - i], picking, prop=pickaxe) for i in (0, 1)]
+    walk = [(put(cyW[i % 2][0], (*p, 0), 0), Vector((*p, 0)), Vector((*d, 0)).normalized(), v, i * .37) for i, (p, d, v) in enumerate(WALK)]; pick = []; side = Vector((-hd.y, hd.x, 0)); push = [(put(cyH[i][0], (0, 0, 0), HA + math.pi / 2), side * sg * .31) for i, sg in enumerate((-1, 1))]
+    for i, (a, b, r) in enumerate(PICK): pick.append((put(cyP[i % 2][0], (a, b, zg(a, b)), r), i * .31, 1.75 + .13 * (i % 4))); q = bpy.data.objects.new('wk', srcs[i % 5].data); bpy.context.scene.collection.objects.link(q); a += math.sin(r) * 1.62; b -= math.cos(r) * 1.62; q.location = (a, b, zg(a, b) + .42); q.rotation_euler = (0, 0, r)
     def upd(f):
         s_ = f / FPS; h = 5.2 + 1.3 * smooth(s_ / 9); sw = .10 * math.sin(s_ * .8)
         hb.location = (top.x + sw, top.y, h); hb.rotation_euler = (0, .03 * math.sin(s_), .5 + s_ * .05); fall.location = (top.x + sw / 2, top.y, (top.z + h + .5) / 2); fall.scale = (1, 1, (top.z - h - .5) / 6)
         for w in (w1, w2): w.rotation_euler = (0, s_ * .35, 0)
-        for i, (o_, b, v) in enumerate(base): o_.location = b + v * f; o_.location.z = b.z + .03 * abs(math.sin(s_ * 5 + i)); o_.rotation_euler.z = math.atan2(v.y, v.x) + math.pi / 2 + .06 * math.sin(s_ * 5 + i)
-        for i, k in enumerate((3, 4, 7, 8)): P[k].rotation_euler.x = .09 * max(0, math.sin(s_ * (4.2 + .3 * i) + i * 2)) 
-    camera([(-1.6, -3.4, .95), (-1.0, -2.4, 1.75), (-.2, -1.6, 3.0)], [(1.9, 9, 1.9), (1.6, 10, 2.1), (.6, 12, 2.5)], [27, 25], fstop=8, focus=(1.3, 3.4, .8), shake=.003)
+        for i, (o_, p, d, v, ph) in enumerate(walk): x_ = v * s_; q = p + d * x_; o_.data = cyW[i % 2][int(((x_ / STRIDE + ph) % 1) * 24)]; o_.location = (q.x, q.y, zg(q.x, q.y)); o_.rotation_euler = (0, 0, math.atan2(d.y, d.x) + math.pi / 2)
+        for i, (o_, ph, T_) in enumerate(pick): o_.data = cyP[i % 2][int(((s_ / T_ + ph) % 1) * 24)]
+        D = .16 * s_ + .022 * math.sin(s_ * 2 * math.pi / 1.7) + .05; hero.location = H0 + hd * D; ph = D / .52                  # it goes in heaves, on rollers that travel half as fast
+        for r_, p in rolls: c = p + hd * D / 2; r_.location = (c.x, c.y, .275); r_.rotation_quaternion = Quaternion(side, D / 2 / .115) @ Euler((math.pi / 2, 0, HA)).to_quaternion()
+        for i, (o_, off) in enumerate(push): o_.data = cyH[i][int(((ph + i * .43) % 1) * 24)]; c = hero.location - hd * (1.0 + .74) + off; o_.location = (c.x, c.y, .16)
+    camera([(-1.6, -3.4, .95), (-1.2, -3.1, 1.6), (-.7, -3.3, 2.6)], [(1.7, 9, 1.8), (1.5, 9.5, 1.8), (1.0, 9.5, 1.6)], [27, 26], fstop=8, focus=(1.3, 3.4, .8), shake=.003)
     return dict(update=upd, spp=14)
 
 # ------------------------------------------------------------------ 08a  set in the wall

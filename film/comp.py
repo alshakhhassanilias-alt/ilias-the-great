@@ -78,8 +78,8 @@ def haze(img, Z, cam, col, dens, h0=None, hfall=None, start=0., sun=None, suncol
     Z = ZA[0] if ZA[0] is not None and ZA[0].shape == Z.shape else Z
     Zc = np.minimum(Z, 4000); L = np.maximum(Zc - start, 0); W_, d = cam.world(Zc)
     if hfall:
-        z0 = cam.pos[2]; z1 = W_[..., 2]; dz = z1 - z0; dz = np.where(np.abs(dz) < 1e-3, 1e-3, dz)
-        k = 1 / hfall; I = (np.exp(-np.clip((z0 - h0) * k, -3, 30)) - np.exp(-np.clip((z1 - h0) * k, -3, 30))) / (dz * k); od = dens * L * np.clip(I, 0, 20)
+        z0 = float(cam.pos[2]); k = 1 / hfall; a0 = float(np.clip((z0 - h0) * k, -3, 30)); a1 = np.clip((W_[..., 2].astype(np.float64) - h0) * k, -3, 30); x = (W_[..., 2].astype(np.float64) - z0) * k; flat_ = np.abs(x) < 1e-3
+        I = np.exp(-a0) * np.where(flat_, 1 - x / 2, -np.expm1(-(a1 - a0)) / np.where(flat_, 1, x)); od = (dens * L * np.clip(I, 0, 20)).astype(np.float32)          # looking level, the haze is simply as thick as it is here
     else: od = dens * L
     if noise:
         q = noise2(512, 9, 1.6); od = od * (1 + noise * (cv2.remap(q, ((W_[..., 0] * 3 + t * 9) % 511).astype(np.float32), ((W_[..., 1] * 3 + W_[..., 2] * 5) % 511).astype(np.float32), cv2.INTER_LINEAR) - .5) * 2 * np.clip(1.5 - Zc / 160, 0, 1))
