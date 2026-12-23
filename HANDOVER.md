@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (400 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (407 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -99,6 +99,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The owner asked to go **one step at a time, every detail done well**, instead of big rounds (after round 51).
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
+  - **64** A pact against strong players: three to seven countries with a reason each, their sum, your friends worked on, closed markets or war; you take it apart one by one.
   - **63** Your people: five citizens with a face, a town and a life that follows from what you do; visits, promises with a number and a date.
   - **62** Others attack you: secret plans with signs and a test, their sum shown on your desk, attackers with a limited aim, sabotage by those who cannot win.
   - **61** Choices that come back: about fifty answers leave a mark on somebody, who returns when it matters and really does something.
@@ -138,9 +139,14 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - **Choices that come back** (round 61): 57 comebacks in 84 simulated years, only two of them during a war; somebody who loses
   office sees none until they return. Answers to the ordinary (non-situation) cards leave no marks yet.
 - **Others attack you** (round 62): 16 countries × 10 years: 14 attacks on a passive player (4 before), 5 of them from a plan, the rest from
-  stand-offs, ultimatums, border crises and a war of independence; 11 on one who prepares, 3 of them from a plan. Eight countries,
-  the strong or well-allied ones, are still never attacked: they get sabotage. Stand-offs and ultimatums (`standoff.ts`, `ai.ts`)
+  stand-offs, ultimatums, border crises and a war of independence; 11 on one who prepares, 3 of them from a plan. The strong or
+  well-allied ones get sabotage, and since round 64 a pact. Stand-offs and ultimatums (`standoff.ts`, `ai.ts`)
   do not go through the sum, and can still destroy a small neighbour of Russia.
+- **A pact against you** (round 64): 12 strong countries × 10 years. A player who does nothing: every one of them faced a pact, seven
+  had their markets closed, three pacts ended in an attack (one on the player, who lost 12 of 32 regions, two on a friend). A bot that
+  works on it: markets closed in six, two attacks, both on a friend, no land lost. Nuclear powers are still hardly ever attacked at
+  home: for them the danger is the markets and their friends. The pacts look alike (Beijing leads most of those against Europe), a pact
+  that loses a vote four times just goes home, and it asks for something only once a year. The phone has the whole folder, but not the map.
 - **Your people** (round 63): 8 to 10 lines in a calm year, about half with a cause from the state, 55-70 different moments in ten
   years. A second long game in the same country will repeat the private ones. A player who only promises and does nothing breaks
   nearly every promise (measured: 6 of 75 kept in 6 countries, played by a bot that never works for them). The phone has no place to see them. Somebody who loses office is released from

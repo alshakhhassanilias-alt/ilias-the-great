@@ -67,6 +67,23 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 64: strong countries are in danger too
+
+* **Nobody dares to attack you alone, so they do it together.** Before, a strong or well-allied country was never in danger: the
+  best sum any attacker could reach was 0 of the 50 it needs. Now countries that fear you, hate you or want something from you sign
+  **a pact against you**, in the open: the Beijing Pact, the Riyadh Pact. It starts with three members and grows to seven.
+* **Each of them has a reason, and you can read it**: your army, an old quarrel, your sanctions, the wars you have started. Take the
+  reason away (a promise in writing, a quarrel given up, sanctions lifted, money) and its chair is empty. Your diplomats can work on
+  one country at a time, and the button shows what will come of it. With fewer than three members the pact is over.
+* **They work on your friends.** A cheap pipeline, an underground railway, a candidate with a good tailor: make a better offer, go
+  there yourself, or let your friend decide. A friend they win over stays at home when you are attacked.
+* **They meet once a year, and the date is known.** If their sum is 50 or more, they attack: you, or a friend of yours, to see whether
+  you come. If it is less, they **close their markets to you**, which costs a big country about a tenth of its economy in a year,
+  and try again, a little surer each time.
+* **Attack one of them, and you have them all.**
+* The folder on your desk shows the sum, the table and your friends; while it is open, the map shows who stands with whom and who
+  would march where. Your own people notice too: a siren at the school, a customer who comes to say goodbye.
+
 ## Round 63: your people
 
 * **Five ordinary people live in your country**: a baker, a mechanic, a nurse, a farmer, a bus driver, a student or a retired

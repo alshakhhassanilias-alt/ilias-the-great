@@ -14,6 +14,7 @@ import { opAttackMult, opDefenceMult, opFocus, opTempo } from './operations';
 import { chronicle } from './chronicle';
 import { addRec } from './minds';
 import { addAggression, coalitionAgainst } from './coalitions';
+import { doubtOf, inLeague, leagueOf } from './league';
 import { settleGoal } from './wargoals';
 import { legacyWarEnded } from './legacy';
 import { cable } from './cables';
@@ -25,7 +26,7 @@ import { hash01, nextRand } from './rng';
 import { clamp } from './util';
 import { CLAIMS } from '../data/countryData';
 import {
-  addRelation, alliesOf, areAtWar, capitalLost as capitalLostOf, getRelation, guarantorsOf, hasAlliance, NAME_TO_ID, touchTreaties, pairKey, warBetween, warSideOf, warsOf,
+  addRelation, alliesOf, areAtWar, isAtWar, capitalLost as capitalLostOf, getRelation, guarantorsOf, hasAlliance, NAME_TO_ID, touchTreaties, pairKey, warBetween, warSideOf, warsOf,
 } from './relations';
 import { peopleW } from './economy';
 import { airPower, landPower, navalPower, strength } from './military';
@@ -286,6 +287,12 @@ export function declareWar(s: GameState, geo: Geo, a: CountryId, d: CountryId, w
       if (nextRand(s) < 0.7) { war.defenders.push(x); war.startProvs[x] = s.countries[x].provinces.length; onEnterWar(s, s.countries[x], 'ally'); logJoint(s, `coal:${war.id}`, x, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'keep their' : 'keeps its'} promise to the coalition and ${ids.length > 1 ? 'join' : 'joins'} the war against ${inText(s, a)}.`, 'war', [a, d], true); }
     }
   }
+  // whoever touches one member of the pact against you touches all of them
+  if (a === s.player && inLeague(s, d)) for (const { c: x } of leagueOf(s)!.members) {
+    if (x === d || war.defenders.includes(x) || !s.countries[x].alive || isAtWar(s, x) || nextRand(s) >= 0.85) continue;
+    war.defenders.push(x); war.startProvs[x] = s.countries[x].provinces.length; onEnterWar(s, s.countries[x], 'ally');
+    logJoint(s, `pact:${war.id}`, x, (ids) => `${upperFirst(namesOf(s, ids))} ${ids.length > 1 ? 'keep their word to the pact and declare' : 'keeps its word to the pact and declares'} war on you.`, 'war', [a, d], true);
+  }
   if (d === s.player) cable(s, a, 'war_on_you'); else if (a === s.player) cable(s, d, 'you_declared');
   if (a === s.player) voicesOn(s, 'declare', d); else if (d === s.player) voicesOn(s, 'attacked', a);
   noteWarStart(s, war);
@@ -307,6 +314,7 @@ function joinsDefense(s: GameState, x: CountryId, d: CountryId, a: CountryId, w:
   if (A.mil.nuclear && !X.mil.nuclear) p -= w.defenders.some((k) => s.countries[k].mil.nuclear) ? 0.05 : 0.15;
   if (X.eco.stability < 30) p -= 0.2;
   if (warsOf(s, x).length >= 2) p -= 0.3;
+  if (d === s.player || d === leagueOf(s)?.aim) p += doubtOf(s, x, a); // the pact has been to see your friends
   return nextRand(s) < clamp(p, 0.05, 0.97);
 }
 

@@ -244,9 +244,9 @@ const PRESENTER: Record<string, MinRole> = {};
 for (const id of ['oil_spike', 'investment', 'rates', 'tax_demand', 'deposit', 'boom', 'energy_deal', 'pipeline', 'pipeline_cutoff', 'pipeline_bonus', 'trade_war', 'bank_run', 'pension', 'housing', 'green_transition', 'tech_giant', 'free_zone', 'oil_province', 'treasury_plan', 'crisis_response', 'boom_response', 'harvest', 'famine', 'tech', 'brain_drain', 'skilled_migration', 'tech_licence', 'min_clash']) PRESENTER[id] = 'finance';
 for (const id of ['trade_offer', 'ally_aid', 'summit', 'ally_attacked', 'ultimatum', 'peace_conference', 'sanction_pressure', 'summit_invite', 'coup_in_ally', 'proxy_support', 'humanitarian', 'assembly', 'rival_courts_ally', 'rival_summit', 'neighbor_collapse', 'neighbor_hunger', 'hostage_crisis', 'rival_prestige']) PRESENTER[id] = 'foreign';
 for (const id of ['border_incident', 'arms_deal', 'arms_race', 'nuclear_scare', 'rival_buildup', 'airspace_incident', 'naval_standoff', 'generals_hawks', 'mutiny', 'mercenaries', 'allied_exercise', 'cyberattack', 'cyber_blackout', 'rival_sabotage', 'defector', 'incident']) PRESENTER[id] = 'defence';
-for (const id of ['arc_bank_1', 'arc_bank_2a', 'arc_bank_2b']) PRESENTER[id] = 'finance';
-for (const id of ['feud_born', 'standoff_demand', 'standoff_side']) PRESENTER[id] = 'foreign';
-for (const id of ['plot_sign', 'plot_test', 'plot_desk', 'standoff_brink', 'arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
+for (const id of ['league_shut', 'arc_bank_1', 'arc_bank_2a', 'arc_bank_2b']) PRESENTER[id] = 'finance';
+for (const id of ['feud_born', 'standoff_demand', 'standoff_side', 'league_born', 'league_friend', 'league_ask']) PRESENTER[id] = 'foreign';
+for (const id of ['plot_sign', 'plot_test', 'plot_desk', 'league_desk', 'standoff_brink', 'arc_standoff_1', 'arc_standoff_2', 'arc_standoff_3']) PRESENTER[id] = 'defence';
 for (const [role, ids] of Object.entries({
   finance: 'bread gas investor unicorn currency vendor greenbonds bankrun find games gold tycoon pipeline',
   foreign: 'refugees patron spillover hostages embassy talks defector ultimatum',

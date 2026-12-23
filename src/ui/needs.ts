@@ -44,7 +44,7 @@ export function needsOf(s: GameState, desk: DeskItem[], open: Openers): { now: D
   }
   for (const it of desk) {
     if (it.key.startsWith('war:')) continue; // the war has its own card at the top
-    const rank = it.key === 'plan' || it.key.startsWith('council:') ? 0 : it.key.startsWith('brink:') && it.tone === 'urgent' ? 1.2 : it.key === 'plot' ? 1.1 : it.key === 'scheme' ? 3.5 : it.key === 'focus' ? 5 : it.tone === 'urgent' ? 2 : it.tone === 'deadline' && it.badge ? 3.2 : -1;
+    const rank = it.key === 'plan' || it.key.startsWith('council:') ? 0 : it.key.startsWith('brink:') && it.tone === 'urgent' ? 1.2 : it.key === 'plot' || (it.key === 'pact' && it.tone === 'urgent') ? 1.1 : it.key === 'pact' ? 3.4 : it.key === 'scheme' ? 3.5 : it.key === 'focus' ? 5 : it.tone === 'urgent' ? 2 : it.tone === 'deadline' && it.badge ? 3.2 : -1;
     if (rank < 0) later.push(it); else now.push({ it, rank });
   }
   now.sort((a, b) => a.rank - b.rank);

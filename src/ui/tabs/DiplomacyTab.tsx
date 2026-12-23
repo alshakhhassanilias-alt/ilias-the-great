@@ -1,4 +1,5 @@
 import { extrasText } from '../../sim/peaceterms';
+import { pactIntent } from '../../sim/league';
 import { ReconcilePanel } from '../Reconcile';
 import { TradeWeapons } from './TradeWar';
 import { useState } from 'react';
@@ -31,6 +32,7 @@ import { grudgesOf } from '../../sim/leaders';
 import { assessAttack } from '../../sim/ai';
 import { whoComes } from '../../sim/spread';
 import { FeudSection } from '../Feuds';
+import { PactLine } from '../LeagueSum';
 import { claimNow } from '../../sim/feuds';
 
 /** attack-vs-defence ratio in words a player reads at a glance */
@@ -71,6 +73,7 @@ export function DiplomacyTab({ id }: { id: number }) {
   return (
     <>
       {!atWar && <LeaderCard id={id} />}
+      {isDesk() && <PactLine id={id} />}
       {isDesk() && <FeudSection id={id} />}
       <Section title="Relations" hint={rl.text}>
         <div className="card">
@@ -137,7 +140,7 @@ export function DiplomacyTab({ id }: { id: number }) {
       <InfluenceSection id={id} />
       <Section fold="outlook" closed title="Their outlook">
         <div className="card" style={{ fontSize: 13 }}>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>{c.intent || 'Going about its business'}</div>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>{pactIntent(s, c.id) || c.intent || 'Going about its business'}</div>
           <OrientBar o={c.orient ?? 0} />
           <div className="hint" style={{ margin: '4px 0 6px' }}>{orientLabel(c.orient ?? 0)} · {govName(c, GOV_LABEL)}{orgsOf(s, id).length ? ` · member of ${orgsOf(s, id).map((o) => o.name).join(', ')}` : ' · in no organisation'}{(c.hostile ?? 0) > 0.05 ? ` · treated as an adversary by the West (${((c.hostile ?? 0) * 100).toFixed(0)}%)` : ''}{c.course ? ` · 🧭 changing course: ${({ west: 'turning West', east: 'turning East', third: 'stepping out of the camps', region: 'building a regional bloc' } as Record<string, string>)[c.course.id]} (step ${c.course.stage + 1})` : ''}</div>
           {c.goal && <div className="hint" style={{ margin: '0 0 4px' }}>🎯 Aim: {c.goal.text}{c.goal.target === s.player ? ' (that is you)' : ''}{c.leader?.mandate ? ` · ${c.leader.name} came to power ${c.leader.mandate}` : ''}</div>}

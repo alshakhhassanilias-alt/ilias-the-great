@@ -124,7 +124,7 @@ export function sums(s: GameState, geo: Geo, p: Plot): Sums {
 
 // ------------------------------------------------------------------ who would, and why
 /** Partners who share a government table do not plan wars on each other. */
-const partners = (s: GameState, a: CountryId, b: CountryId) => hasAlliance(s, a, b) || orgsOf(s, a).some((o) => o.kind !== 'economic' && o.members.includes(b));
+export const partners = (s: GameState, a: CountryId, b: CountryId) => hasAlliance(s, a, b) || orgsOf(s, a).some((o) => o.kind !== 'economic' && o.members.includes(b));
 /** `loose`: nobody has had a reason for a long time, so smaller ones will do. */
 function motive(s: GameState, c: Country, loose: boolean): { why: PlotWhy; want: number } | null {
   const P = s.countries[s.player], rel = getRelation(s, c.id, P.id), f = feudBetween(s, c.id, P.id), claim = claimNow(s, c.id, P.id), g = grudgeScore(s, c.id, P.id), a = c.ai.aggression;
@@ -145,7 +145,7 @@ function motive(s: GameState, c: Country, loose: boolean): { why: PlotWhy; want:
 }
 const fit = (s: GameState, c: Country) => c.alive && !c.isPlayer && !isAtWar(s, c.id) && c.eco.stability > 28 && c.mil.troops > 3000 && c.mil.exhaustion < 0.35 && !areAtWar(s, c.id, s.player);
 /** The region it would come for: next to its border (or on the coast), one of the lesser ones, not the capital. */
-function goalOf(s: GameState, geo: Geo, by: CountryId): ProvId {
+export function goalOf(s: GameState, geo: Geo, by: CountryId): ProvId {
   const c = s.countries[s.player], near = c.provinces.filter((q) => geo.adj[q].some((r) => s.owner[r] === by));
   const pool = (near.length ? near : c.provinces.filter((q) => isCoastalProv(geo, q))).filter((q) => q !== c.capital);
   if (!pool.length) return near[0] ?? c.capital;
@@ -191,7 +191,7 @@ export function suspects(s: GameState, geo: Geo): { plot: Plot; w: number }[] {
 /** `by` begins to plan (chosen by the calendar below, or because it wants a war anyway: ai.ts). */
 export function startPlot(s: GameState, geo: Geo, by?: CountryId): Plot | null {
   const P = (s.plots ??= { next: s.tick, seq: 0, hist: [] });
-  if (P.cur || P.aim) return null;
+  if (P.cur || P.aim || s.leagues?.cur) return null; // (one danger at a time)
   const pool = suspects(s, geo).filter((x) => by === undefined || (x.plot.by === by && x.plot.kind === 'war'));
   if (!pool.length) return null;
   // the last one to try waits its turn
@@ -208,7 +208,7 @@ export function startPlot(s: GameState, geo: Geo, by?: CountryId): Plot | null {
 export const resting = (s: GameState) => s.plots?.war !== undefined && s.tick - s.plots.war < 110 * pace(s);
 
 // ------------------------------------------------------------------ how it ends
-const pace = (s: GameState) => (s.settings.difficulty === 'easy' ? 1.5 : s.settings.difficulty === 'hard' ? 0.7 : 1) / clamp(s.settings.aggression, 0.4, 2);
+export const pace = (s: GameState) => (s.settings.difficulty === 'easy' ? 1.5 : s.settings.difficulty === 'hard' ? 0.7 : 1) / clamp(s.settings.aggression, 0.4, 2);
 export function endPlot(s: GameState, end: PlotEnd) {
   const P = s.plots, p = P?.cur;
   if (!P || !p) return;

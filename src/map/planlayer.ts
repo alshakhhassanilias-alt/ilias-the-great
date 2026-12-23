@@ -3,6 +3,7 @@ import type { MapGeometry } from './geometry';
 import type { GameState, ProvId } from '../sim/types';
 import { threatsTo } from '../sim/offensives';
 import { plannedBlow } from '../sim/plots';
+import { fighters, leagueOf } from '../sim/league';
 import { warFor } from '../sim/warplan';
 import { feudsOf } from '../sim/feuds';
 import { areAtWar } from '../sim/relations';
@@ -173,6 +174,38 @@ export class PlanLayer {
       ctx.fillStyle = 'rgba(40,10,6,0.92)'; ctx.strokeStyle = 'rgba(255,154,134,0.8)'; ctx.lineWidth = 1 / k;
       ctx.beginPath(); ctx.roundRect(m[0] - wd, y - 10 / k, wd * 2, 20 / k, 5 / k); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#ffe1d9'; ctx.fillText(text, m[0], y);
+    }
+  }
+
+  /** The pact against the player: a thread from each member to its leader, and arrows from the armies that would march. */
+  pact(ctx: CanvasRenderingContext2D, state: GameState, k: number, now: number, moving: boolean, font: string) {
+    const L = leagueOf(state), geo = this.geom.geo;
+    if (!L) return;
+    const at = (id: number) => geo.provinces[state.countries[id].capital].seed, S = at(L.lead), T = at(L.aim), put: [number, number][] = [];
+    ctx.lineCap = 'round';
+    for (const { c } of L.members) {
+      if (c === L.lead) continue;
+      const M = at(c), line = new Path2D();
+      smooth([[M[0], M[1]], [S[0], S[1]]]).forEach(([a, b], i) => (i ? line.lineTo(a, b) : line.moveTo(a, b)));
+      ctx.strokeStyle = 'rgba(30,6,3,0.7)'; ctx.lineWidth = 4.4 / k; ctx.stroke(line);
+      ctx.strokeStyle = 'rgba(255,150,120,0.9)'; ctx.lineWidth = 2 / k; ctx.setLineDash([7 / k, 6 / k]); ctx.stroke(line); ctx.setLineDash([]);
+    }
+    for (const c of fighters(state, geo, L)) {
+      const M = at(c), d = Math.hypot(T[0] - M[0], T[1] - M[1]) || 1, l = Math.min(d, 220 / k);
+      if (d * k < 30) continue;
+      this.arrow(ctx, smooth([[T[0] - ((T[0] - M[0]) / d) * l, T[1] - ((T[1] - M[1]) / d) * l], [T[0], T[1]]]), c === L.lead, 'ready', k, now, moving, RED);
+    }
+    for (const { c } of L.members) {
+      const M = at(c), text = state.countries[c].name;
+      ctx.beginPath(); ctx.arc(M[0], M[1], (c === L.lead ? 6 : 4) / k, 0, 6.283); ctx.fillStyle = '#ffb09f'; ctx.fill(); ctx.strokeStyle = '#2e0804'; ctx.lineWidth = 1.4 / k; ctx.stroke();
+      let y = M[1] - 17 / k;
+      while (put.some((q) => Math.abs(q[0] - M[0]) < 120 / k && Math.abs(q[1] - y) < 23 / k)) y -= 24 / k;
+      put.push([M[0], y]);
+      ctx.font = `${c === L.lead ? 700 : 600} ${12 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const wd = ctx.measureText(text).width / 2 + 7 / k;
+      ctx.fillStyle = 'rgba(58,10,5,0.95)'; ctx.strokeStyle = '#ff9a86'; ctx.lineWidth = 1 / k;
+      ctx.beginPath(); ctx.roundRect(M[0] - wd, y - 10 / k, wd * 2, 20 / k, 5 / k); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe1d9'; ctx.fillText(text, M[0], y);
     }
   }
 

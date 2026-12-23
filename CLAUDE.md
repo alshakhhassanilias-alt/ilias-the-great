@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 400, a few minutes) | `npx vitest run` |
+| Unit tests (about 410, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -231,6 +231,19 @@ gave up. What the player did is in `deeds`, with its weight in `DEED`; the hints
 `considerWar` (`ai.ts`) goes through `startPlot` when the target is the player, and nobody starts a war with a player who has just
 had one (`resting`). An `EventDef` may have `advice` (the minister looks at more than the hints), and an answer `says`/`tells`
 (label and hint worked out for this game): always show them through `answersOf`.
+
+### A pact against a strong player (`league.ts`, `leaguecards.ts`)
+For players whom no neighbour could beat alone (`suspects` in `plots.ts` finds no war): `s.leagues.cur` is the one pact of three to
+seven countries. `willOf` is why a country is in it (`JOIN`, `LEAVE`; a new reason needs a sentence and usually a way out in `wooOf`),
+`leagueSums` is their whole calculation and the only thing that decides on the day they meet (`meet`): at `NEED` they attack `aim` (the
+player, or a friend of the player they can reach), below it they close their markets and meet again a year later (`LAST` times).
+`fighters` are those whose army can get there: once one member borders the target, great powers may march through it. `doubts` are the
+player's friends they have worked on: `doubtOf` changes the chance that such a friend keeps its word (`joinsDefense`, `war.ts`). A
+friend in a big alliance is a target only when one of the two strongest friends stays at home. `actWoo` (one country) and `actHold`
+(one friend) keep the diplomats `busy`; `wooOf().then` must be what really happens (tested in "round 64"). The effects of the answers
+are in `LEAGUE_DEED`; except `gave` and `refused` they count only until the next meeting. While a pact exists nobody else plots
+(`startPlot`). Touch a member and the others fight (`declareWar`, `whoComes`). The screen is `ui/LeagueSum.tsx`, inside the card
+`league_desk` (`openLeague`), and `PlanLayer.pact` on the map.
 
 ### Your people (`people.ts`, `lives.ts`, `peoplecards.ts`)
 `s.people` holds five citizens of the player's country (`ensurePeople`, a new five when the player changes country; `cast` says

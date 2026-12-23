@@ -27,6 +27,8 @@ export interface L {
   vat: number; tax: number; care: number; /** army share of GDP, per cent */ arms: number;
   /** a country next door that is at war with somebody else; an ally */
   near: string; ally: string;
+  /** a pact of other countries against yours (league.ts), and whether it has closed its markets */
+  pact: string; shut: boolean;
   /** weeks since a law came into force (0..78), or -1 */
   law: (id: string) => number;
   season: 'spring' | 'summer' | 'autumn' | 'winter'; has: (flag: string) => boolean;
@@ -44,6 +46,10 @@ const home = (x: L) => !out(x) && !x.lost;
 const GROWN: Role[] = ['baker', 'worker', 'nurse', 'farmer', 'driver', 'teacher'], PARENT: Role[] = ['baker', 'worker', 'nurse', 'farmer', 'driver'];
 
 export const BEATS: Beat[] = [
+  // ---------------------------------------------------------------- a pact against the country
+  { id: 'pact_w', who: 'worker', w: 6, when: (x) => home(x) && x.shut && !x.has('out'), why: (x) => `${x.pact} shut its markets`, up: -8, again: 90, text: [(x) => `A customer from one of the pact’s countries came to say goodbye. He has bought from ${x.n}’s hall for nineteen years. He shook hands with everybody, and then he went round again.`, (x) => `The late shift is gone. ${x.n} has swept the hall four times this week, and it was clean before the first.`] },
+  { id: 'pact_b', who: ['baker', 'farmer'], w: 5, when: (x) => home(x) && x.shut && !x.has('closed'), why: (x) => `${x.pact} shut its markets`, up: -5, again: 100, text: [(x) => `The spare part for ${x.n}’s machine is lying in a customs house, four hundred kilometres away, on the wrong side. ${x.He} has mended the old one with a spoon.`] },
+  { id: 'pact_t', who: ['teacher', 'student'], w: 4, when: (x) => home(x) && !!x.pact && !x.shut && !x.war, why: (x) => `${x.pact} is getting bigger`, up: -3, again: 130, text: [(x) => `At the school they have tried out the siren. ${x.n} counted: it took six minutes until everybody was in the cellar, and somebody had forgotten the key.`, (x) => `On the map in the school hall somebody has coloured the countries of the pact red, in pencil. ${x.n} was asked to rub it out, and has not got round to it.`] },
   // ---------------------------------------------------------------- the baker
   { id: 'b_dear', who: 'baker', w: 5, when: (x) => home(x) && x.infl >= 7 && !x.has('closed'), why: prices, up: -10, sets: 'dear', again: 130, text: [
     (x) => `${x.n} writes a new price on the board, for the third time this year. A customer of thirty years asks for half a loaf, and says that she was never a big eater.`,

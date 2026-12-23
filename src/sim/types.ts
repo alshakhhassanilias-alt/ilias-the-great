@@ -585,6 +585,8 @@ export interface GameState {
   past?: import('./marks').Past;
   /** plans of other countries against the player (plots.ts) */
   plots?: import('./plots').Plots;
+  /** the pact of several countries against a strong player (league.ts) */
+  leagues?: import('./league').Leagues;
   /** five ordinary citizens and their lives (people.ts) */
   people?: import('./people').People;
   /** the nation's great ambition: three stages over decades (great.ts) */

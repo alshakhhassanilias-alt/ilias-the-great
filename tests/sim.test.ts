@@ -1,3 +1,5 @@
+import { FEW, JOIN, LAST, LEAVE, actHold, actWoo, fighters, friendsOf, inLeague, leagueOf, leagueSums, openLeague, startLeague, stepLeague, willOf, wooOf, type League } from '../src/sim/league';
+import { EVENTS21, LEAGUE_DEED } from '../src/sim/leaguecards';
 import { WISHES, actVisit, beatsFor, justNow, live, lookAt, personById, promiseTo, sayWish, stepPeople } from '../src/sim/people';
 import { BEATS, jobOf } from '../src/sim/lives';
 import { PERSON_CARDS } from '../src/sim/peoplecards';
@@ -5450,7 +5452,7 @@ describe('round 63: your people', () => {
     const g = game('Poland'), c = g.countries[g.player]; c.eco.inflation = 0.13; c.eco.unemployment = 0.11;
     expect(new Set(BEATS.map((b) => b.id)).size).toBe(BEATS.length);
     for (const p of g.people!.list) for (const b of BEATS) for (const t of b.text) {
-      const x = { ...lookAt(g, geo, p), under: 'Russia', foe: 'Russia', near: 'Ukraine', ally: 'France' }, line = t(x);
+      const x = { ...lookAt(g, geo, p), under: 'Russia', foe: 'Russia', near: 'Ukraine', ally: 'France', pact: 'The Washington Pact' }, line = t(x);
       clean(line); expect(line, line).toMatch(/[.!?”]$/); expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(46);
       const why = b.why?.(x); if (why !== undefined) { clean(why); expect(why.length).toBeLessThan(42); }
     }
@@ -5524,4 +5526,104 @@ describe('round 63: your people', () => {
     for (const b of BEATS) if (!b.why && !b.ends) expect(told.filter((x) => x === b.id).length, b.id).toBeLessThanOrEqual(b.text.length);
     expect(JSON.parse(JSON.stringify(g.people))).toEqual(g.people);
   }, 120000);
+});
+
+describe('round 64: a pact against a strong country', () => {
+  const N = NAME_TO_ID;
+  const game = (who: string, seed = 7) => { const g = createGame(geo, { ...DEFAULT_SETTINGS, seed, mode: 'sandbox' } as GameState['settings'], N[who]); g.tick = 100; g.settings.difficulty = 'normal'; g.wars = []; return g; };
+  const copy = (g: GameState) => JSON.parse(JSON.stringify(g)) as GameState;
+  const pact = (who: string, names: string[], more: Partial<League> = {}) => {
+    const g = game(who), L: League = { id: 1, name: 'the Test Pact', lead: N[names[0]], set: 20, go: 130, met: 0, members: names.map((n) => ({ c: N[n], since: 20 })), doubts: [], aim: g.player, deeds: [], move: 9999, gone: [], ...more };
+    g.leagues = { next: 0, seq: 1, hist: [], cur: L };
+    return { g, L, me: g.countries[g.player] };
+  };
+  const clean = (t: string) => { expect(t).not.toMatch(/undefined|NaN|\[object|\{\w+\}|\p{Extended_Pictographic}/u); expect(t.replace(/“[^”]*”/g, ''), t).not.toMatch(/\b(our|we|us)\b/i); };
+  it('three countries that have a reason sign it, and a well-liked one is left alone', () => {
+    for (const who of ['United States of America', 'China', 'Russia', 'India']) {
+      const g = game(who), L = startLeague(g, geo)!;
+      expect(L.members.length).toBe(FEW); expect(leagueOf(g)).toBe(L);
+      for (const m of L.members) { expect(willOf(g, m.c).v).toBeGreaterThanOrEqual(LEAVE); clean(willOf(g, m.c).text); }
+      expect(g.inbox.at(-1)!.id).toBe('league_born'); expect(JSON.parse(JSON.stringify(g.leagues))).toEqual(g.leagues);
+      expect(startLeague(g, geo)).toBeNull();
+    }
+    expect(startLeague(game('Uruguay'), geo)).toBeNull();
+  });
+  it('their sum decides: war for the lot of them, or closed markets, and in the end they go home', () => {
+    const { g, L, me } = pact('Iran', ['United States of America', 'Turkey', 'Israel', 'Saudi Arabia'], { go: 100 });
+    me.mil.troops *= 0.5;
+    const t = leagueSums(g, geo, L).total, F = fighters(g, geo, L);
+    expect(t).toBeGreaterThanOrEqual(NEED); expect(F).toContain(N['United States of America']); // (through the land of its friends)
+    stepLeague(g, geo);
+    for (const x of F) expect(areAtWar(g, x, me.id)).toBe(true);
+    expect(leagueOf(g)).toBeUndefined(); expect(g.leagues!.hist.at(-1)!.end).toBe('war'); expect(g.plots!.aim!.by).toBe(N['United States of America']);
+    const b = pact('France', ['China', 'Russia', 'Serbia', 'North Korea'], { go: 100 });
+    for (let i = 0; i < LAST; i++) {
+      expect(leagueSums(b.g, geo, b.L).total).toBeLessThan(NEED);
+      b.g.tick = b.L.go; b.L.aim = b.g.player; b.L.move = 99999; stepLeague(b.g, geo);
+      expect(b.g.wars.length).toBe(0);
+      if (i < LAST - 1) { expect(leagueOf(b.g)).toBe(b.L); expect(sanctionLevel(b.g, N['China'], b.g.player)).toBe(2); }
+    }
+    expect(b.g.leagues!.hist.at(-1)!.end).toBe('home'); expect(sanctionLevel(b.g, N['China'], b.g.player)).toBe(0);
+  });
+  it('the number on the button is what happens, and with fewer than three it is over', () => {
+    const { g, L } = pact('Germany', ['Russia', 'Belarus', 'Serbia', 'Iran', 'China']);
+    g.countries[g.player].politics!.pc = 100;
+    const labels = new Set<string>();
+    for (const m of [...L.members]) {
+      const h = copy(g), o = wooOf(h, m.c)!; labels.add(o.label.split(' ')[0]);
+      expect(actWoo(h, m.c).ok).toBe(true);
+      if (inLeague(h, m.c)) expect(Math.abs(willOf(h, m.c).v - o.then), `${m.c} ${o.label}`).toBeLessThanOrEqual(2);
+      expect(inLeague(h, m.c), `${m.c} ${o.label}`).toBe(o.then >= LEAVE);
+      const other = L.members.find((x) => x.c !== m.c && inLeague(h, x.c))!; expect(actWoo(h, other.c).ok).toBe(false); // one at a time
+    }
+    expect(labels.size).toBeGreaterThanOrEqual(2);
+    const s0 = g.countries[g.player].eco.stability = 50;
+    for (let i = 0; i < 40 && leagueOf(g); i++) { g.countries[g.player].politics!.pc = 100; const m = L.members.map((x) => ({ c: x.c, o: wooOf(g, x.c)! })).sort((a, b) => a.o.then - b.o.then)[0]; actWoo(g, m.c); g.tick += 9; }
+    expect(leagueOf(g)).toBeUndefined(); expect(g.leagues!.hist.at(-1)!.end).toBe('apart'); expect(g.countries[g.player].eco.stability).toBe(s0 + 4);
+  });
+  it('friends who stay at home are missing from the sum, and from the war', () => {
+    const { g, L } = pact('Germany', ['Russia', 'Belarus', 'Serbia', 'Iran']), us = N['United States of America'];
+    g.countries[g.player].politics!.pc = 100;
+    const army = (is?: 'out' | 'firm') => { L.doubts = is ? [{ c: us, is }] : []; return (leagueSums(g, geo, L, N['Poland']).list.find((x) => x.k === 'army')?.v ?? 0); };
+    expect(army('out')).toBeGreaterThan(army() + 10); expect(army('firm')).toBeLessThan(army());
+    L.doubts = [{ c: us, is: 'out' }]; expect(friendsOf(g, L)[0]).toEqual({ c: us, is: 'out' });
+    let came = 0, firm = 0;
+    for (let i = 0; i < 12; i++) for (const is of ['out', 'firm'] as const) { const h = copy(g); h.rng = (h.rng + i * 7919) >>> 0; leagueOf(h)!.doubts[0].is = is; declareWar(h, geo, N['Russia'], h.player); if (areAtWar(h, us, N['Russia'])) { if (is === 'out') came++; else firm++; } }
+    expect(came).toBeLessThanOrEqual(5); expect(firm).toBeGreaterThanOrEqual(10);
+    expect(actHold(g, us).ok).toBe(true); expect(L.doubts[0].is).toBe('firm');
+    // a friend in a big alliance is a target only when the strongest of them stays at home
+    for (const out of [false, true]) { L.doubts = out ? [{ c: us, is: 'out' }] : []; g.tick = 104; L.go = 200; stepLeague(g, geo); if (!out) expect(L.aim).toBe(g.player); }
+  });
+  it('touch one of them, and you have them all', () => {
+    const { g, L } = pact('Russia', ['Poland', 'Ukraine', 'Finland']);
+    expect(whoComes(g, geo, g.player, N['Finland']).sworn).toContain(N['Ukraine']);
+    g.treaties = {}; declareWar(g, geo, g.player, N['Finland']);
+    expect(L.members.filter((m) => areAtWar(g, m.c, g.player)).length).toBeGreaterThanOrEqual(2);
+  });
+  it('the cards: plain words, and every button does what it says', () => {
+    const { g } = pact('Germany', ['Russia', 'Belarus', 'Serbia', 'Iran']), c = g.countries[g.player]; c.politics!.pc = 60;
+    const D = { n: N['Russia'], m: N['Belarus'], o: N['Serbia'], f: N['Poland'], q: 1 };
+    expect(openLeague(g)).toBe(openLeague(g));
+    for (const e of EVENTS21) for (let v = 0; v < 5; v++) {
+      const d = { ...D, v }, h0 = copy(g), hl = leagueOf(h0)!; hl.id = 1 + v; d.q = 1 + v; if (e.id === 'league_friend') hl.doubts = [{ c: d.f, is: 'asked' }];
+      const t = e.text(h0, h0.countries[h0.player], d); clean(t); expect(t.split(/\s+/).length, t).toBeLessThanOrEqual(76); clean(e.titled?.(h0, h0.countries[h0.player], d) ?? e.title);
+      e.options.forEach((_o, i) => {
+        const h = copy(h0), me = h.countries[h.player], o = e.options[i], hint = o.tells?.(h, me, d) ?? o.hint, L = leagueOf(h)!;
+        if (o.enabled && !o.enabled(h, me)) return;
+        const was = { pc: me.politics!.pc, rep: me.reputation, st: me.eco.stability, net: me.eco.cash - me.eco.debt, boost: h.stats.apprBoost ?? 0, tr: me.mil.troops, deeds: L.deeds.length };
+        clean(o.apply(h, me, d, geo));
+        const num = (re: RegExp) => { const m = re.exec(hint); return m ? Number(m[1].replace('−', '-')) : 0; };
+        expect(Math.round(me.politics!.pc - was.pc), hint).toBe(num(/Political capital ([−+]\d+)/)); expect(Math.round(me.reputation - was.rep), hint).toBe(num(/reputation ([−+]\d+)/));
+        expect(Math.round(me.eco.stability - was.st), hint).toBe(num(/stability ([−+]\d+)/)); expect(Math.round((h.stats.apprBoost ?? 0) - was.boost), hint).toBe(num(/[Aa]pproval ([−+]\d+)/));
+        expect(Math.round(100 * (me.mil.troops / was.tr - 1)), hint).toBe(num(/Troops ([−+]\d+)%/)); const cost = Number(/Costs ([\d.]+)% of GDP/.exec(hint)?.[1] ?? 0); expect((was.net - me.eco.cash + me.eco.debt) / me.eco.gdp, hint).toBeCloseTo(cost / 200, 4);
+        const s = /(less|more) sure: ([−+]\d+)/.exec(hint); expect(L.deeds.length - was.deeds, hint).toBe(s ? 1 : 0); if (s) expect(LEAGUE_DEED[L.deeds.at(-1)!]).toBe(Number(s[2].replace('−', '-')));
+      });
+      clean(e.lapse!(h0, h0.countries[h0.player], d, geo));
+    }
+  });
+  it('for years on end: they grow, they meet, and nothing breaks', () => {
+    const g = game('Russia', 3); let most = 0, met = 0; g.leagues = { next: 0, seq: 0, hist: [] };
+    for (let i = 0; i < 230; i++) { g.tick++; g.inbox = []; stepLeague(g, geo); const L = leagueOf(g); if (L) { most = Math.max(most, L.members.length); met = Math.max(met, L.met); expect(L.members.every((m) => g.countries[m.c].alive)).toBe(true); expect(L.members.some((m) => m.c === L.lead)).toBe(true); } }
+    expect(most).toBeGreaterThan(FEW); expect(most).toBeLessThanOrEqual(7); expect(met + g.leagues!.hist.length).toBeGreaterThan(0); expect(JOIN).toBeGreaterThan(LEAVE);
+  });
 });

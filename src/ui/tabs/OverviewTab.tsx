@@ -8,6 +8,7 @@ import { alertsFor, sectorsOf, stabilityParts, tradeProfile } from '../explain';
 import { CabinetSection } from './Cabinet';
 import { Portrait, faceFor } from '../art/Portrait';
 import { getRelation, isAtWar, warsOf } from '../../sim/relations';
+import { pactIntent } from '../../sim/league';
 import { strengthIndex } from '../../sim/military';
 import { warScore } from '../../sim/war';
 import { popGrowthRate } from '../../sim/economy';
@@ -81,7 +82,7 @@ export function OverviewTab({ id }: { id: number }) {
       {!mine && (
         <Section title="What they are up to" hint={isAtWar(s, id) ? 'AT WAR' : undefined}>
           <div className="card">
-            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{c.intent || 'Going about its business'}</div>
+            <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8 }}>{pactIntent(s, c.id) || c.intent || 'Going about its business'}</div>
             <div className="row" style={{ border: 'none', paddingBottom: 8 }}>
               <div className="grow"><b>{rl.text}</b> <span className="faint num">toward you ({rel >= 0 ? '+' : ''}{rel.toFixed(0)})</span></div>
               <button className="btn" onClick={() => store.setTab('diplomacy')}>Diplomacy →</button>

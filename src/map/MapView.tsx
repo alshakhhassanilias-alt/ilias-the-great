@@ -101,6 +101,7 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
     r.plain = store.preview;
     r.selected = store.selected;
     r.showRivalries = isDesk();
+    r.showPact = isDesk() && !!s && store.inboxOpen !== null && s.inbox.some((x) => x.uid === store.inboxOpen && x.id.startsWith('league_'));
     r.selectedProv = store.selectedProv;
     r.running = store.speed > 0 && !store.preview;
     r.selectedArmy = store.selectedArmy;

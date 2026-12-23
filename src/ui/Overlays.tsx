@@ -1,4 +1,5 @@
 import { PlotSum } from './PlotSum';
+import { LeagueSum } from './LeagueSum';
 import { plainNews } from '../sim/newsroom';
 import { extrasText } from '../sim/peaceterms';
 import { previewLapse } from '../sim/events';
@@ -335,6 +336,7 @@ export function InboxTray() {
                 )}
                 <EventText text={def.text(s, c, it.data)} />
                 {it.id === 'plot_desk' && <PlotSum />}
+                {it.id === 'league_desk' && <LeagueSum />}
                 {adv && <div className="advice-line">💬 <b>{who!.name.split(' ')[0]}</b> recommends <i>{ans[adv.idx].label}</i>: {adv.why}.</div>}
                 <div className="event-options">
                   {def.options.map((o, i) => {

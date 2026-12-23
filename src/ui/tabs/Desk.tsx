@@ -27,6 +27,8 @@ import { areAtWar, warSideOf } from '../../sim/relations';
 import { FEUD_PC, actFeud, feudCost, feudOdds, feudWait, feudsOf } from '../../sim/feuds';
 import { inText, upperFirst } from '../../sim/log';
 import { NEED, openPlot, plotOf, sums } from '../../sim/plots';
+import { WOO_PC, leagueOf, leagueSums } from '../../sim/league';
+import { openPact } from '../LeagueSum';
 import { SCHEMES, actAnswerScheme } from '../../sim/rivals';
 import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
 
@@ -73,6 +75,12 @@ export function deskItems(s: GameState, c: Country, geo: Geo, opts: { missionSho
   if (pl && pl.kind === 'war' && pl.know >= 2 && !s.inbox.some((x) => x.id === 'plot_desk')) {
     const t = sums(s, geo, pl).total, w = Math.max(1, pl.go - s.tick);
     out.push({ key: 'plot', tone: 'urgent', icon: 'eye', title: `${upperFirst(inText(s, pl.by))} is ${t} in 100 sure that it can beat you`, sub: `${pl.know === 3 ? `The day is ${w === 1 ? 'next week' : `in ${w} weeks`}. ` : ''}${t >= NEED ? `From ${NEED} up it attacks: change its mind.` : `It attacks from ${NEED} up, so today you are safe.`}`, act: { label: 'Open the plan', open: () => { const u = store.state && openPlot(store.state); if (u) store.openInbox(u); } } });
+  }
+  // the pact against you (league.ts): when it is dangerous, or when your diplomats are free to work on it
+  const lg = leagueOf(s);
+  if (lg && !s.inbox.some((x) => x.id.startsWith('league_'))) {
+    const t = leagueSums(s, geo, lg).total, w = Math.max(1, lg.go - s.tick), hot = t >= NEED - 8 || w <= 8, idle = (lg.busy ?? 0) <= s.tick && (c.politics?.pc ?? 99) >= WOO_PC;
+    if (hot || idle) out.push({ key: 'pact', tone: hot ? 'urgent' : 'deadline', icon: 'eye', title: `${upperFirst(lg.name)} is ${t} in 100 sure that it can beat ${lg.aim === s.player ? 'you' : inText(s, lg.aim)}`, sub: `${lg.members.length} countries meet in ${w === 1 ? 'a week' : `${w} weeks`}. ${t >= NEED ? `From ${NEED} up they attack.` : `From ${NEED} up they attack, and below that they close their markets.`}${idle ? ' Your diplomats are free.' : ''}`, act: { label: 'Open the folder', open: openPact } });
   }
   // the nemesis's latest scheme (rivals.ts)
   const sch = s.rivals?.scheme;
@@ -133,7 +141,7 @@ let deskCache: { key: string; s: GameState; items: DeskItem[] } | null = null;
 export function deskNow(): DeskItem[] {
   const s = store.state!, c = s.countries[s.player];
   // the desk is costly to build (the advisor, law forecasts): once a week, and again after anything you do
-  const key = `${s.tick}|${store.actSeq}|${s.player}|${c.focus ?? ''}|${s.plan?.pending ? 1 : 0}|${s.plots?.cur?.know ?? 0}|${s.inbox.some((x) => x.id === 'plot_desk') ? 1 : 0}`;
+  const key = `${s.tick}|${store.actSeq}|${s.player}|${c.focus ?? ''}|${s.plan?.pending ? 1 : 0}|${s.plots?.cur?.know ?? 0}|${s.inbox.some((x) => x.id === 'plot_desk') ? 1 : 0}|${s.leagues?.cur ? `${s.leagues.cur.members.length}/${s.leagues.cur.busy ?? 0}/${s.inbox.some((x) => x.id.startsWith('league_')) ? 1 : 0}` : ''}`;
   if (deskCache?.key !== key || deskCache.s !== s) deskCache = { key, s, items: deskItems(s, c, store.geo, { missionShown: true }) };
   return deskCache.items;
 }

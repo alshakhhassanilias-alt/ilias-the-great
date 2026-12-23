@@ -150,3 +150,26 @@
 .plot-cols li { display: flex; gap: 8px; padding: 2px 0; font-size: 13.5px; line-height: 1.35; }
 .plot-cols li b { flex: 0 0 34px; text-align: right; font-variant-numeric: tabular-nums; }
 .plot-cols .up b { color: #ff9a86; } .plot-cols .down b { color: #a9dba0; } .plot-cols .none { color: #b9ab8d; font-style: italic; }
+
+/* the pact against you: who sits at the table, and which friends are left (LeagueSum.tsx) */
+.pact { margin: 4px 0 12px; color: #e6dcc6; }
+.pact h4 { margin: 12px 0 2px; font: 600 15px var(--cond); color: #d9c79b; }
+.pact-note { margin: 0 0 4px; font-size: 13px; color: #b9ab8d; }
+.pact-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .07); font-size: 13.5px; }
+.pact-txt p { margin: 1px 0 5px; line-height: 1.4; }
+.pact-txt .faint { font-size: 12.5px; }
+.pact-will { position: relative; display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .1); }
+.pact-will i { display: block; height: 100%; border-radius: 3px; background: #d9604a; }
+.pact-will u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #fff; }
+.pact-row .btn { width: 168px; white-space: normal; line-height: 1.3; }
+.pact-row .btn small { display: block; font-size: 12px; }
+.pact-said { margin: 0 0 4px; font-size: 14px; }
+@media (min-width: 1240px) {
+  .inbox:has(.pact-folder), .inbox:has(.pact-folder) .inbox-item.open { width: 800px; max-width: calc(100vw - 500px); }
+  .pact-folder { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 18px; align-items: start; }
+  .pact-folder .plot-cols { display: block; } .pact-folder .plot-cols ul + ul { margin-top: 6px; }
+  .pact { margin-top: 0; } .pact h4:first-child { margin-top: 8px; }
+  .inbox-body:has(.pact-folder) .event-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+}
+.pact .good { color: #a9dba0; } .pact .bad { color: #ff9a86; }
+.pact-line { display: block; width: 100%; text-align: left; } .pact-line .faint { display: block; margin-top: 3px; font-size: 13px; }

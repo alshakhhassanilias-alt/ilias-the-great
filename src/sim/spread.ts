@@ -19,7 +19,8 @@ import type { CountryId, GameState, War } from './types';
 import { hash01, nextRand } from './rng';
 import { clamp, fmtMoney } from './util';
 import { inText, logEvent, logJoint, namesOf, upperFirst } from './log';
-import { addRelation, alliesOf, areAtWar, getRelation, guarantorsOf, hasAlliance, hasNap, warSideOf, warsOf } from './relations';
+import { addRelation, alliesOf, areAtWar, getRelation, guarantorsOf, hasAlliance, hasNap, isAtWar, warSideOf, warsOf } from './relations';
+import { inLeague, leagueOf } from './league';
 import { strength } from './military';
 import { claimStrength, makePeace } from './war';
 import { areNeighbors, neighborsOf } from './diplomacy';
@@ -410,5 +411,7 @@ export function whoComes(s: GameState, geo: Geo, a: CountryId, d: CountryId): Wh
   const sworn = s.settings.defensiveAlliances ? [...new Set([...alliesOf(s, d), ...guarantorsOf(s, d)])].filter((x) => x !== a && s.countries[x].alive && !hasAlliance(s, x, a)).sort(byPower) : [];
   const powers = protectorsOf(s, w, d).map((p) => p.f).filter((x) => x !== a && isMajor(s, x) && !sworn.includes(x));
   const near = outsiders(s, geo, w).filter((x) => x !== s.player && !sworn.includes(x)).map((x) => ({ x, p: pullOf(s, geo, w, x) })).filter((q) => q.p && q.p.heat >= WATCH).sort((q, r) => r.p!.heat - q.p!.heat || q.x - r.x);
+  // the members of a pact against the player stand by each other (league.ts)
+  if (a === s.player && inLeague(s, d)) for (const m of leagueOf(s)!.members) if (m.c !== d && !sworn.includes(m.c) && !isAtWar(s, m.c)) sworn.push(m.c);
   return { sworn, powers, against: near.filter((q) => q.p!.side === 1).map((q) => q.x), beside: near.filter((q) => q.p!.side === 0).map((q) => q.x) };
 }
