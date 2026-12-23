@@ -173,3 +173,26 @@
 }
 .pact .good { color: #a9dba0; } .pact .bad { color: #ff9a86; }
 .pact-line { display: block; width: 100%; text-align: left; } .pact-line .faint { display: block; margin-top: 3px; font-size: 13px; }
+
+/* what kind of country this is: three questions, two answers each (Charter.tsx) */
+.charter { display: grid; gap: 14px; }
+.ch-row h4, .clashes h4 { margin: 0 0 5px; font: 600 15px var(--cond); color: #d9c79b; }
+.ch-row > p { margin: 5px 0 0; font-size: 13.5px; color: #cdbf9f; }
+.ch-tug { display: grid; grid-template-columns: minmax(0, 1fr) 2px minmax(0, 1fr); align-items: stretch; }
+.ch-tug u { background: #c9a24a; margin: 3px 0; }
+.ch-side { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 42px; padding: 8px 12px; border: 1px solid #4a3c26; background: #1c160ecc; color: #e6dcc6; font: 600 15px var(--cond); cursor: pointer; text-align: left; }
+.ch-side.left { flex-direction: row-reverse; text-align: right; border-right: 0; } .ch-side:not(.left) { border-left: 0; flex-direction: row-reverse; }
+.ch-side.left { flex-direction: row; }
+.ch-side:hover, .ch-side.sel { background: #2c2214; border-color: #8a6d38; }
+.ch-side.on { background: linear-gradient(180deg, #5a4420, #3a2b14); border-color: #c9a24a; color: #fff3d2; }
+.ch-pips { display: inline-flex; gap: 5px; } .ch-side.left .ch-pips { flex-direction: row-reverse; }
+.ch-pips i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #8a7850; background: #0d0a06; }
+.ch-pips i.on { background: #e7c25c; border-color: #ffe9a8; }
+.ch-open { margin: 8px 0 4px; padding: 10px 12px; border-left: 2px solid #8a6d38; background: rgba(0, 0, 0, .18); display: grid; gap: 9px; }
+.ch-open > p { margin: 0; font-size: 13.5px; } .ch-open .law-eff { font-size: 13.5px; }
+.clashes { margin: 2px 0 10px; } .clashes > p { margin: 0 0 4px; font-size: 13px; }
+.clash { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+.clash b, .clash span { display: block; } .clash b { font-size: 14px; } .clash span { font-size: 13px; line-height: 1.4; color: #cdbf9f; }
+.law-fit { display: grid; gap: 4px; font-size: 13px; line-height: 1.4; }
+.law-half { font-size: 12px; } .law-head em.bad { font-style: normal; }
+.ch-how { margin: 0; font-size: 13.5px; line-height: 1.45; color: #cdbf9f; }

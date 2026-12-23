@@ -1,4 +1,5 @@
 import { clamp } from './util';
+import { lawK } from './charter';
 import { focusById } from './focus';
 import type { Country, GameState } from './types';
 
@@ -35,7 +36,7 @@ export function approvalParts(s: GameState, c: Country): ApprovalPart[] {
     // (in opposition this is the rival government's approval: its wear counts from the day it took office)
     let wear = L && L.status === 'office' ? Math.min(8, 1.5 * (L.term - 1) + 0.6 * ((s.tick - L.termStart) / 52))
       : outOfPower && L?.opposition ? Math.min(6, 0.6 * ((s.tick - L.opposition.since) / 52)) : Math.min(6, 0.6 * (s.tick / 52));
-    if (c.politics?.laws.some((l) => l.id === 'term_limits')) wear *= 0.67;
+    wear *= 1 - 0.33 * lawK(c, 'term_limits');
     parts.push({ key: 'wear', label: 'Years in power', v: -wear });
     const F = focusById(c.focus);
     if (F?.appr && !outOfPower) parts.push({ key: 'focus', label: `National focus: ${F.name}`, v: F.appr });

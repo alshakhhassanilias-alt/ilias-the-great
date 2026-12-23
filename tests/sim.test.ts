@@ -5627,3 +5627,90 @@ describe('round 64: a pact against a strong country', () => {
     expect(most).toBeGreaterThan(FEW); expect(most).toBeLessThanOrEqual(7); expect(met + g.leagues!.hist.length).toBeGreaterThan(0); expect(JOIN).toBeGreaterThan(LEAVE);
   });
 });
+
+import { LEAD as LEAD65, REWRITE as REWRITE65, WAYS, WEAKER as WEAKER65, countOf as countOf65, fits as fits65, lawK, lawWorks, leadOf as leadOf65, nickname, openClash, openClashes, settle as settle65, stepCharter, wayOfLaw, waysOf, wouldClash } from '../src/sim/charter';
+import { CLASHES, SPOKEN_LAW } from '../src/sim/clashes';
+import { LAWS as LAWS65, dropLaw as drop65, enactLaw as enact65, ensurePolitics as ensurePol65, factionTarget as target65, forecast as forecast65, lawById as law65, lawCost as cost65, politicsEff as eff65 } from '../src/sim/domestic';
+import { answersOf as answers65, titleOf as title65 } from '../src/sim/cards';
+import { resistanceParts } from '../src/sim/occupation';
+const effOf65 = (c: Parameters<typeof eff65>[0]) => eff65(c) as Required<ReturnType<typeof eff65>>;
+describe('round 65: laws that clash', () => {
+  const game = (who = 'France', ...laws: string[]) => {
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, seed: 5, mode: 'sandbox' } as GameState['settings'], NAME_TO_ID[who]); ensurePol65(g);
+    const c = g.countries[g.player]; for (const l of laws) enact65(g, c, l);
+    return { g, c, P: c.politics! };
+  };
+  const clean = (t: string) => { expect(t).not.toMatch(/undefined|NaN|\[object|\{\w+\}|\p{Extended_Pictographic}/u); expect(t.replace(/“[^”]*”/g, ''), t).not.toMatch(/\b(our|we|us)\b/i); };
+  const X = (a: string, b: string) => CLASHES.find((x) => x.a === a && x.b === b)!;
+
+  it('every law answers one question, meets another law somewhere, and never one that says the same', () => {
+    expect(WAYS.flatMap((w) => w.laws).sort()).toEqual(LAWS65.map((l) => l.id).sort());
+    for (const w of WAYS) { const o = WAYS.find((x) => x.id === w.vs)!; expect(o.vs).toBe(w.id); expect(o.axis).toBe(w.axis); }
+    for (const l of LAWS65) { expect(CLASHES.some((x) => x.a === l.id || x.b === l.id), l.id).toBe(true); expect(SPOKEN_LAW[l.id], l.id).toBeDefined(); }
+    expect(new Set(CLASHES.map((x) => [x.a, x.b].sort().join())).size).toBe(CLASHES.length);
+    expect(new Set(CLASHES.map((x) => x.title)).size).toBe(CLASHES.length);
+    for (const x of CLASHES) { expect(wayOfLaw(x.a).id, x.title).not.toBe(wayOfLaw(x.b).id); expect(LAWS65.find((l) => l.id === x.a)!.excl).not.toBe(x.b); }
+  });
+  it('two laws that clash do half of their good and all of their harm, and it costs stability', () => {
+    const { g, c } = game('France', 'border_wall'), one = effOf65(c), mood = (f: string) => target65(g, c, c.politics!.factions.find((x) => x.id === f)!).parts.find((p) => p.label.includes('Border'))!.v;
+    const nat = mood('nationalists'), lib = mood('liberals');
+    expect(one.def).toBeCloseTo(1.06); enact65(g, c, 'migration');
+    expect(openClashes(c)).toEqual([X('border_wall', 'migration')]); expect(lawWorks(c, 'migration')).toBe(0.5); expect(lawK(c, 'migration')).toBe(0.5); expect(lawK(c, 'police')).toBe(0);
+    const two = effOf65(c); expect(two.def).toBeCloseTo(1.03); expect(two.tfp).toBeCloseTo(0.0005); expect(two.stab).toBeCloseTo(-1);
+    expect(mood('nationalists')).toBeCloseTo(nat / 2); expect(mood('liberals')).toBeCloseTo(lib);
+    enact65(g, c, 'free_trade'); expect(lawWorks(c, 'border_wall')).toBeCloseTo(1 / 3); expect(effOf65(c).stab).toBeCloseTo(-2);
+    // the harm of a law is not halved
+    const h = game('France', 'min_wage', 'conscription'); expect(effOf65(h.c).tfp).toBeCloseTo(-0.001); expect(effOf65(h.c).stab).toBeCloseTo(1 - 1 - 1);
+  });
+  it('a clash can be settled: one law gives way, or both are rewritten; a repeal makes it forget', () => {
+    for (const how of ['a', 'b', 'both'] as const) {
+      const { g, c, P } = game('France', 'healthcare', 'flat_tax'), x = X('flat_tax', 'healthcare'), social = c.budget.social, tax = c.budget.taxIncome;
+      expect(settle65(c, g, x, how)).toBe(true); expect(settle65(c, g, x, how)).toBe(false); expect(openClashes(c)).toEqual([]); expect(effOf65(c).stab).toBeCloseTo(how === 'b' ? 3 * WEAKER65 : 3);
+      expect(P.laws.map((l) => l.em ?? 1)).toEqual(how === 'a' ? [1, WEAKER65] : how === 'b' ? [WEAKER65, 1] : [1, 1]);
+      // its budget goes down with it, and comes back exactly when it is repealed
+      expect(c.budget.social).toBeCloseTo(social - (how === 'b' ? 0.004 : 0)); drop65(g, c, 'healthcare'); expect(c.budget.social).toBeCloseTo(social - 0.01); drop65(g, c, 'flat_tax'); expect(c.budget.taxIncome).toBeCloseTo(tax + 0.02);
+      stepCharter(g); expect(P.settled ?? []).toEqual([]); enact65(g, c, 'healthcare'); enact65(g, c, 'flat_tax'); expect(openClashes(c).length).toBe(1);
+    }
+  });
+  it('three laws of a kind make a country, its strength and its price are what the screen says', () => {
+    for (const w of WAYS) {
+      const { g, c, P } = game('Russia', ...w.laws.filter((l) => l !== 'term_limits').slice(0, LEAD65 - 1)); expect(waysOf(c)).toEqual([]);
+      const before = effOf65(c), dear = cost65(c, law65('green_deal')!, false); const third = w.laws.filter((l) => l !== 'term_limits')[LEAD65 - 1]; P.laws.push({ id: third, since: g.tick });
+      expect(waysOf(c).map((x) => x.id)).toEqual([w.id]); expect(leadOf65(c, w.id)).toBe(LEAD65); expect(countOf65(c, w.id)).toBe(LEAD65);
+      const after = effOf65(c), e = law65(third)!.eff, all = [...w.gives, ...w.takes].join(' · '), num = (re: RegExp) => { const m = re.exec(all); return m ? Number(m[1].replace('−', '-').replace('+', '')) : 0; };
+      expect(after.stab - before.stab - (e.stab ?? 0), w.id).toBeCloseTo(num(/Stability ([+−][\d.]+)/)); expect((after.tfp - before.tfp - (e.tfp ?? 0)) * 100, w.id).toBeCloseTo(num(/Productivity ([+−][\d.]+)/)); expect(after.rep - before.rep - (e.rep ?? 0), w.id).toBeCloseTo(num(/Reputation ([+−][\d.]+)/));
+      expect((after.accept - before.accept - (e.accept ?? 0)) * 100, w.id).toBeCloseTo(num(/Treaties \w+ \(([+−]\d+)/)); expect(w.pc ?? 0).toBeCloseTo(num(/Political capital ([+−][\d.]+)/)); if (w.price) expect(all).toContain(`Laws cost ${Math.round(Math.abs(w.price - 1) * 100)}% ${w.price < 1 ? 'less' : 'more'}`);
+      if (w.price) { const now = cost65(c, law65('green_deal')!, false); if (w.id === 'hand') expect(now).toBeLessThan(dear); else expect(now).toBeGreaterThan(dear); }
+      for (const [f, v] of Object.entries(w.mood)) { expect(target65(g, c, P.factions.find((x) => x.id === f)!).parts.find((p) => p.label === `You are ${w.title}`)?.v).toBe(v); expect(all).toContain(`${({ labour: 'Unions', business: 'Business', military: 'Military', nationalists: 'Nationalists', liberals: 'Liberals', regions: 'Regions' } as Record<string, string>)[f]} ${v > 0 ? '+' : '−'}${Math.abs(v)}`); }
+      // it is told once, and once more when it ends
+      const n = g.log.length; stepCharter(g); stepCharter(g); expect(g.log.length).toBe(n + 1); expect(g.log.at(-1)!.text).toContain('HAS BECOME'); expect(P.ways).toEqual({ [w.axis]: w.id }); clean(w.news); clean(w.lost);
+      P.laws.pop(); stepCharter(g); stepCharter(g); expect(g.log.length).toBe(n + 2); expect(P.ways).toBeUndefined();
+      // laws of the other kind undo it
+      P.laws.push({ id: third, since: g.tick }, { id: WAYS.find((x) => x.id === w.vs)!.laws[0], since: g.tick }); expect(waysOf(c)).toEqual([]);
+    }
+    const { c } = game('France', 'flat_tax', 'pension_age', 'central_bank', 'anti_graft', 'term_limits', 'autonomy', 'migration', 'tech_fund', 'foreign_aid'); expect(nickname(c)).toBe('the harbour'); expect(openClashes(c)).toEqual([]);
+  });
+  it('every clash comes to your desk once, as a case that reads well, and the buttons do what they say', () => {
+    CLASHES.forEach((x, i) => {
+      const { g, c, P } = game(x.a === 'clerics' || x.b === 'clerics' ? 'Iran' : 'France', x.a, x.b); g.inbox = []; stepCharter(g); expect(g.inbox).toEqual([]);
+      g.tick += 5; stepCharter(g); const it0 = g.inbox[0]; expect(it0?.id, x.title).toBe('law_clash'); expect(it0.data).toMatchObject({ i });
+      const e = eventById('law_clash'), t = e.text(g, c, it0.data!); clean(t); clean(x.line); clean(title65(g, e, it0.data)); x.gives.forEach((y) => clean(y.replace('{t}', 'Lyon'))); expect(t.split(/\s+/).length, x.title).toBeLessThanOrEqual(66); expect(t.split(/\s+/).length, x.title).toBeGreaterThanOrEqual(34);
+      const A = answers65(g, e, it0.data); expect(new Set(A.map((o) => o.label)).size).toBe(4); A.forEach((o) => { clean(o.label); clean(o.hint); });
+      expect(openClash(g, x)).toBe(it0.uid);
+      const k = i % 4; P.pc = 50; clean(resolveEvent(g, geo, k, it0.uid).message); expect(openClashes(c).length).toBe(k === 3 ? 1 : 0); expect(P.pc).toBe(k === 2 ? 50 - REWRITE65 : 50);
+      if (k < 2) expect(P.laws[k].em).toBe(WEAKER65);
+      g.inbox = []; g.tick += 40; stepCharter(g); expect(g.inbox).toEqual([]); // not a second time by itself, but whenever you ask for it
+      if (k === 3) { expect(openClash(g, x)).not.toBeNull(); expect(g.inbox.length).toBe(1); }
+    });
+  });
+  it('the friends of a law vote against one that gets in its way, and the advice knows it', () => {
+    const { c } = game(), plain = forecast65(c, law65('migration')!, 0).by.find((b) => b.id === 'nationalists')!.p; const w = game('France', 'border_wall'); w.c.politics!.factions = JSON.parse(JSON.stringify(c.politics!.factions));
+    expect(forecast65(w.c, law65('migration')!, 0).by.find((b) => b.id === 'nationalists')!.p).toBeLessThan(plain); expect(wouldClash(w.c, 'migration').length).toBe(1); expect(fits65(w.c, 'migration')).toBeLessThan(fits65(w.c, 'conscription'));
+  });
+  it('what a law promises on the screen happens: regions, rebels and scandals', () => {
+    const { g, c } = game('Poland'), p = geo.provinces.findIndex((_, i) => g.owner[i] !== g.player && g.core[i] === g.owner[i] && geo.adj[i].some((q) => g.owner[q] === g.player));
+    transferProvince(g, geo, p, g.player); const h = JSON.parse(JSON.stringify(g)) as GameState; g.integ[p] = h.integ[p] = 0.1; g.resist = { [p]: 0.3 }; h.resist = { [p]: 0.3 };
+    const f = resistanceParts(g, p).reduce((t, x) => t + x.v, 0); h.countries[h.player].politics!.laws.push({ id: 'federal', since: 0 }); expect(resistanceParts(h, p).reduce((t, x) => t + x.v, 0)).toBeCloseTo(f - 0.08);
+    h.countries[h.player].politics!.laws = [{ id: 'autonomy', since: 0 }]; stepOccupation(g, geo); stepOccupation(h, geo); expect((h.integ[p] - 0.1) / (g.integ[p] - 0.1)).toBeCloseTo(1.4); void c;
+  });
+});

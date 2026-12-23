@@ -93,3 +93,5 @@
 .bill-card .faint { font-size: 12px; }
 .iou-card { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; font-size: 12px; border-left: 3px solid #ffd86b; }
 .bills-past { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+
+.bill-clash { margin: 8px 0 0; font-size: 13.5px; line-height: 1.4; color: #ffb09c; }

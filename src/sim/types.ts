@@ -294,6 +294,9 @@ export interface Politics {
   bills?: import('./bill').BillRec[];
   /** favours owed: a back-room deal to be repaid with a law that faction wants (bill.ts) */
   ious?: import('./bill').Iou[];
+  /** clashes between laws that have been settled, those that have come to your desk, when the next may come, and what the
+   *  country has become (charter.ts) */
+  settled?: string[]; told?: string[]; clashAt?: number; ways?: Partial<Record<import('./charter').Axis, import('./charter').WayId>>;
   factions: Faction[];
   /** the budget and position when politics began: factions judge changes against it */
   base: { social: number; infra: number; military: number; taxVat: number; taxIncome: number; taxCorporate: number; education: number; provinces: number };

@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (407 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (414 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -99,6 +99,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The owner asked to go **one step at a time, every detail done well**, instead of big rounds (after round 51).
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
+  - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
   - **64** A pact against strong players: three to seven countries with a reason each, their sum, your friends worked on, closed markets or war; you take it apart one by one.
   - **63** Your people: five citizens with a face, a town and a life that follows from what you do; visits, promises with a number and a date.
   - **62** Others attack you: secret plans with signs and a test, their sum shown on your desk, attackers with a limited aim, sabotage by those who cannot win.
@@ -142,6 +143,11 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   stand-offs, ultimatums, border crises and a war of independence; 11 on one who prepares, 3 of them from a plan. The strong or
   well-allied ones get sabotage, and since round 64 a pact. Stand-offs and ultimatums (`standoff.ts`, `ai.ts`)
   do not go through the sum, and can still destroy a small neighbour of Russia.
+- **Laws that clash** (round 65): Germany, the USA and India for ten years. A bot that passes everything now ends with one to eight open clashes, negative
+  productivity and furious liberals or business; four bots that chose a direction got what they chose (open market: productivity +1.5% to +1.8% a
+  year, unions and nationalists near zero; state, one hand, wall: stability +13 to +22, productivity −0.2% to −0.4%). Only the player has laws: other
+  countries have no such character. A case is told once per pair; the outcomes of rewriting and of living with it are three sentences each.
+  Democracies can reach "one hand" only with all three of its open laws, and lose votes on the way. The phone has no panel for the three questions.
 - **A pact against you** (round 64): 12 strong countries × 10 years. A player who does nothing: every one of them faced a pact, seven
   had their markets closed, three pacts ended in an attack (one on the player, who lost 12 of 32 regions, two on a friend). A bot that
   works on it: markets closed in six, two attacks, both on a friend, no land lost. Nuclear powers are still hardly ever attacked at

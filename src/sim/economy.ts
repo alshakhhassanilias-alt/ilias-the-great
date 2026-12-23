@@ -8,6 +8,7 @@
  * policy; A grows with a country trend plus education/R&D spending; L follows population and
  * mobilisation. Unemployment, inflation, stability, debt, interest and trade are all derived from this.
  */
+import { lawK } from './charter';
 import { COUNTRY_BASE } from '../data/countryData';
 import { mobOf } from './mobdata';
 import { charFragile, charInfl, charLabour, charLocked, charRate, charRevenue, charShock, charStab, charTfp } from './character';
@@ -315,8 +316,8 @@ export function stepCountryEconomy(c: Country, s: GameState, geo: Geo, w: WorldA
   e.growth += (g - e.growth) * 0.04;
 
   // ---- inflation & prices ----
-  const cb = !!c.politics?.laws.some((l) => l.id === 'central_bank'); // an independent central bank (player law)
-  e.monetary = Math.max(0, e.monetary * (1 - (cb ? 0.6 : 0.3) * DT));
+  const cb = lawK(c, 'central_bank'); // an independent central bank (player law), and how freely it can work
+  e.monetary = Math.max(0, e.monetary * (1 - (0.3 + 0.3 * cb) * DT));
   const balance = e.exports - e.imports;
   const fxStress = clamp((-(balance / e.gdp - e.prev.bal0) - 0.03) * 4 + Math.max(0, -e.reserves / e.gdp - 0.1) * 1.5, 0, 1);
   const overheating = Math.max(0, e.uNat - e.unemployment) * 0.6;
@@ -377,7 +378,7 @@ export function stepCountryEconomy(c: Country, s: GameState, geo: Geo, w: WorldA
   // taxes, plus mining and arms export earnings (industry.ts) and the dividends of a sphere of influence (influence.ts)
   const revenue = e.gdp * e.collection * diffTax * taxBurden(b) * (e.prev.revMult ?? 1) + (e.prev.exportInc ?? 0) + (e.prev.sphereInc ?? 0);
   // after a default the restructured debt is carried by an IMF-style programme at a capped rate for five years
-  const mkt0 = marketRate(e) - (cb ? 0.005 : 0) + charRate(c) - (e.prev.chR0 ?? 0);
+  const mkt0 = marketRate(e) - 0.005 * cb + charRate(c) - (e.prev.chR0 ?? 0);
   const mkt = s.tick - e.lastDefault < 260 ? Math.min(mkt0, 0.055) : mkt0;
   e.avgRate += (mkt - e.avgRate) * 0.2 * DT * 5;
   e.interest = e.debt * e.avgRate;

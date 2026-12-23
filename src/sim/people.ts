@@ -19,6 +19,7 @@ import { hasTown, placeName } from './places';
 import { inText, logEvent, upperFirst } from './log';
 import { alliesOf, enemiesOf, isAtWar, warsOf } from './relations';
 import { leagueOf } from './league';
+import { openClashes, waysOf } from './charter';
 import { geoRefGet } from './geoRef';
 import { BEATS, type Beat, type L } from './lives';
 import { hasLaw } from './domestic';
@@ -104,7 +105,7 @@ export function lookAt(s: GameState, geo: Geo | null, p: Person): L {
     war: isAtWar(s, c.id), warYears: w ? (s.tick - w.start) / 52 : 0, foe: foe === undefined ? '' : inText(s, foe), mob: c.mob ?? 0,
     hurt: was ? 100 * (c.mil.casualties - was.hurt) / Math.max(1000, c.mil.troops) : 0, plague: s.crisis?.id === 'pandemic',
     vat: old ? 100 * (c.budget.taxVat - old.vat) : 0, tax: old ? 100 * (c.budget.taxIncome - old.tax) : 0, care: old ? 100 * (c.budget.social - old.care) : 0, arms: +(100 * c.budget.military).toFixed(1),
-    pact: upperFirst(leagueOf(s)?.name ?? ''), shut: leagueOf(s)?.shut !== undefined,
+    pact: upperFirst(leagueOf(s)?.name ?? ''), shut: leagueOf(s)?.shut !== undefined, way: (id) => waysOf(c).some((w) => w.id === id), clash: openClashes(c).length,
     near: near(s, geo, c), ally: (() => { const l = alliesOf(s, c.id); return l.length ? inText(s, l[Math.floor(hash01('ally', p.id, s.settings.seed) * l.length)]) : ''; })(),
     lost, under: lost ? inText(s, o) : '', front: !!geo && !!w && geo.adj[p.home].some((q) => s.owner[q] === foe),
     law: (id) => { const l = c.politics?.laws.find((y) => y.id === id); return l ? s.tick - l.since : -1; },

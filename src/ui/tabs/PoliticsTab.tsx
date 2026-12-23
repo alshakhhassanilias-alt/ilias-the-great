@@ -8,6 +8,8 @@ import { FACTIONS, GOODWILL_MAX, LAWS, PC_CAP, PERK, REVOLT, actPassLaw, actRepe
 import { arcById } from '../../sim/arcs';
 import { actIntroduceBill, activeBill, billCost, chamberName, headcount } from '../../sim/bill';
 import { approval } from '../../sim/approval';
+import { Charter, ClashList, LawFit, LawWorks } from '../Charter';
+import { wouldClash } from '../../sim/charter';
 import { CoalitionSection } from './Coalition';
 import { LeverList } from './Levers';
 import { RegimeSection } from './Regime';
@@ -57,8 +59,53 @@ export function PoliticsTab() {
   const arc = P.arc ? arcById(P.arc.id) : undefined;
   const cats = ['all', ...new Set(LAWS.map((l) => l.cat))];
   const open = (l: Law) => { setSel(sel === l.id ? null : l.id); };
+  /** a law that is not in force: what it does, who likes it, and the way to parliament */
+  const row = (l: Law) => {
+    const blocked = l.excl && hasLaw(c, l.excl) ? `Repeal the ${lawById(l.excl)!.title} first` : l.req?.(c) ?? null;
+    const isSel = sel === l.id;
+    const f = isSel ? fc! : forecast(c, l, 0);
+    const total = f.mode === 'decree' ? f.cost : billCost(c, l);
+    return (
+      <div className={`law ${isSel ? 'open' : ''}`} key={l.id}>
+        <button className="law-head" onClick={() => open(l)} aria-expanded={isSel}>
+          <span className="law-ic">{l.icon}</span>
+          <span className="grow"><b>{l.title}</b><small>{l.desc}{isDesk() && !isSel && wouldClash(c, l.id).length > 0 && <em className="bad"> Clashes with {wouldClash(c, l.id).length} of your laws.</em>}</small></span>
+          <span className="law-cost">{total} PC<small>{f.mode === 'decree' ? 'decree' : `${Math.round(f.yes * 100)}% yes`}</small></span>
+        </button>
+        {isSel && (
+          <div className="law-body">
+            <div className="law-eff">{l.pros.map((p, i) => <span key={i} className="good">✓ {p}</span>)}{l.cons.map((p, i) => <span key={i} className="bad">✗ {p}</span>)}</div>
+            <div className="law-lean">{FACTIONS.filter((x) => l.lean[x.id]).map((x) => <span key={x.id} className={`chip-mini ${(l.lean[x.id] ?? 0) > 0 ? 'good' : 'bad'}`}><Glyph name={FACTION_GLYPH[x.id]} size={12} /> {x.short} {(l.lean[x.id] ?? 0) > 0 ? '+' : ''}{l.lean[x.id]}</span>)}</div>
+              <LawFit c={c} id={l.id} />
+            {f.mode !== 'decree' && (
+              <>
+                <div className="vote-bar"><i style={{ width: `${f.yes * 100}%` }} /><span style={{ left: '50%' }} /></div>
+                <div className="faint" style={{ fontSize: 12 }}>First count: <b className={f.yes >= 0.55 ? 'good' : f.yes >= 0.5 ? '' : 'bad'}>{Math.round(f.yes * 100)}% for</b>. Factions: {f.by.map((b) => `${factionMeta(b.id).short} ${Math.round(b.p * 100)}%`).join(' · ')}. Then it is a fight: {c.gov === 'D' ? 'four' : 'three'} weeks of whipping, deals and pressure while the opposition works against you.</div>
+              </>
+            )}
+            {f.mode === 'decree' && <div className="faint" style={{ fontSize: 12 }}>Decree it now (no vote, {f.cost} capital, the liberals hate it), or win over the inner circle first: cheaper, no backlash, but they can say no.</div>}
+            <div className="btnrow">
+              {blocked || bill ? (
+                <button className="btn" disabled>{blocked ?? `The ${lawById(bill!.law)!.title} is before ${chamberName(bill!)}: one bill at a time`}</button>
+              ) : (
+                <>
+                  <button className="btn primary" disabled={P.pc < billCost(c, l)} onClick={() => introduce(l.id)}>{P.pc < billCost(c, l) ? `Needs ${billCost(c, l)} PC (you have ${Math.floor(P.pc)})` : f.mode === 'decree' ? `Put it to the inner circle (${billCost(c, l)} PC)` : `Introduce the bill (${billCost(c, l)} PC)`}</button>
+                  {f.mode === 'decree' && <button className="btn" disabled={P.pc < f.cost} onClick={() => { store.act((g) => actPassLaw(g, l.id)); setSel(null); }}>Sign the decree ({f.cost} PC)</button>}
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+  /** a law in force */
+  const held = (id: string) => { const l = P.laws.find((x) => x.id === id)!, L = lawById(id)!; return (
+    <div className="law-in" key={id}><span>{L.icon} <b>{L.title}</b> <span className="faint">since {dateLabel(l.since)}</span> <LawWorks c={c} id={id} /></span><button className="btn" onClick={() => store.act((g) => actRepealLaw(g, id))}>Repeal ({Math.round(L.pc / 2)} PC)</button></div>
+  ); };
   return (
     <>
+      {isDesk() && <Charter c={c} row={(id) => row(lawById(id)!)} held={held} />}
       <CoalitionSection />
       <Section title="Political capital" hint={mode}>
         <div className="pc-card">
@@ -124,53 +171,15 @@ export function PoliticsTab() {
           </button>); })()}
         {(P.ious?.length ?? 0) > 0 && <div className="card iou-card"><b>🤝 Favours owed</b>{P.ious!.map((i) => <div key={i.f} className="faint">{factionMeta(i.f).name}: for their votes on the {lawById(i.law)?.title}. Pass a law they want by {dateLabel(i.due)}{i.want ? ` (the ${lawById(i.want)?.title}, say)` : ''}, or they will call it a betrayal.</div>)}</div>}
         {(P.bills?.length ?? 0) > 0 && <div className="bills-past">{[...P.bills!].reverse().slice(0, 5).map((r, i) => <span key={i} className={`chip-mini ${r.passed ? 'good' : 'bad'}`} title={dateLabel(r.tick)}>{r.passed ? '✓' : '✗'} {lawById(r.law)?.title} {r.yes}–{r.no}{r.passed && r.odds0 < 0.5 ? ' ★' : ''}</span>)}</div>}
+        {!isDesk() && <ClashList c={c} />}
         {P.laws.length > 0 && (
           <div className="laws-in">
-            {P.laws.map((l) => { const L = lawById(l.id)!; return (
-              <div className="law-in" key={l.id}><span>{L.icon} <b>{L.title}</b> <span className="faint">since {dateLabel(l.since)}</span></span><button className="btn" onClick={() => store.act((g) => actRepealLaw(g, l.id))}>Repeal ({Math.round(L.pc / 2)} PC)</button></div>
-            ); })}
+            {P.laws.map((l) => held(l.id))}
           </div>
         )}
         <div className="chips law-cats">{cats.map((k) => <button key={k} className={`pill ${cat === k ? 'gold' : ''}`} onClick={() => setCat(k)}>{k === 'all' ? 'All' : k}</button>)}</div>
         <div className="laws">
-          {LAWS.filter((l) => !hasLaw(c, l.id) && (cat === 'all' || l.cat === cat)).map((l) => {
-            const blocked = l.excl && hasLaw(c, l.excl) ? `Repeal the ${lawById(l.excl)!.title} first` : l.req?.(c) ?? null;
-            const isSel = sel === l.id;
-            const f = isSel ? fc! : forecast(c, l, 0);
-            const total = f.mode === 'decree' ? f.cost : billCost(c, l);
-            return (
-              <div className={`law ${isSel ? 'open' : ''}`} key={l.id}>
-                <button className="law-head" onClick={() => open(l)} aria-expanded={isSel}>
-                  <span className="law-ic">{l.icon}</span>
-                  <span className="grow"><b>{l.title}</b><small>{l.desc}</small></span>
-                  <span className="law-cost">{total} PC<small>{f.mode === 'decree' ? 'decree' : `${Math.round(f.yes * 100)}% yes`}</small></span>
-                </button>
-                {isSel && (
-                  <div className="law-body">
-                    <div className="law-eff">{l.pros.map((p, i) => <span key={i} className="good">✓ {p}</span>)}{l.cons.map((p, i) => <span key={i} className="bad">✗ {p}</span>)}</div>
-                    <div className="law-lean">{FACTIONS.filter((x) => l.lean[x.id]).map((x) => <span key={x.id} className={`chip-mini ${(l.lean[x.id] ?? 0) > 0 ? 'good' : 'bad'}`}><Glyph name={FACTION_GLYPH[x.id]} size={12} /> {x.short} {(l.lean[x.id] ?? 0) > 0 ? '+' : ''}{l.lean[x.id]}</span>)}</div>
-                    {f.mode !== 'decree' && (
-                      <>
-                        <div className="vote-bar"><i style={{ width: `${f.yes * 100}%` }} /><span style={{ left: '50%' }} /></div>
-                        <div className="faint" style={{ fontSize: 12 }}>First count: <b className={f.yes >= 0.55 ? 'good' : f.yes >= 0.5 ? '' : 'bad'}>{Math.round(f.yes * 100)}% for</b>. Factions: {f.by.map((b) => `${factionMeta(b.id).short} ${Math.round(b.p * 100)}%`).join(' · ')}. Then it is a fight: {c.gov === 'D' ? 'four' : 'three'} weeks of whipping, deals and pressure while the opposition works against you.</div>
-                      </>
-                    )}
-                    {f.mode === 'decree' && <div className="faint" style={{ fontSize: 12 }}>Decree it now (no vote, {f.cost} capital, the liberals hate it), or win over the inner circle first: cheaper, no backlash, but they can say no.</div>}
-                    <div className="btnrow">
-                      {blocked || bill ? (
-                        <button className="btn" disabled>{blocked ?? `The ${lawById(bill!.law)!.title} is before ${chamberName(bill!)}: one bill at a time`}</button>
-                      ) : (
-                        <>
-                          <button className="btn primary" disabled={P.pc < billCost(c, l)} onClick={() => introduce(l.id)}>{P.pc < billCost(c, l) ? `Needs ${billCost(c, l)} PC (you have ${Math.floor(P.pc)})` : f.mode === 'decree' ? `Put it to the inner circle (${billCost(c, l)} PC)` : `Introduce the bill (${billCost(c, l)} PC)`}</button>
-                          {f.mode === 'decree' && <button className="btn" disabled={P.pc < f.cost} onClick={() => { store.act((g) => actPassLaw(g, l.id)); setSel(null); }}>Sign the decree ({f.cost} PC)</button>}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          {LAWS.filter((l) => !hasLaw(c, l.id) && (cat === 'all' || l.cat === cat)).map((l) => row(l))}
         </div>
       </Section>
       <RegimeSection />

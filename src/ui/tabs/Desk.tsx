@@ -17,6 +17,7 @@ import { goalHelp, guideLevel } from '../guides';
 import { activeGoals } from '../../sim/goals';
 import { demandDef, demandProgress, ensureCoalition, isDemocracy } from '../../sim/coalition';
 import { factionMeta, LAWS, forecast, hasLaw } from '../../sim/domestic';
+import { fits, wouldClash } from '../../sim/charter';
 import { challengeFix, demandFix, expandFix, lawFix } from '../../sim/fixes';
 import { CHOICE_TIERS, ensureResearch, pickKey } from '../../sim/research';
 import { ensureIndustry } from '../../sim/industry';
@@ -127,7 +128,7 @@ export function deskItems(s: GameState, c: Country, geo: Geo, opts: { missionSho
   // political capital piling up: the law most likely to pass
   const pc = c.politics?.pc ?? 0;
   if (pc >= 60) {
-    const best = LAWS.filter((l) => !hasLaw(c, l.id) && !(l.excl && hasLaw(c, l.excl)) && !l.req?.(c)).map((l) => ({ l, f: forecast(c, l, 0) })).filter((x) => x.f.cost <= pc && x.f.yes >= 0.6).sort((a, b) => b.f.yes - a.f.yes)[0];
+    const best = LAWS.filter((l) => !hasLaw(c, l.id) && !(l.excl && hasLaw(c, l.excl)) && !l.req?.(c)).map((l) => ({ l, f: forecast(c, l, 0) })).filter((x) => x.f.cost <= pc && x.f.yes >= 0.6 && !wouldClash(c, x.l.id).length).sort((a, b) => b.f.yes + fits(c, b.l.id) - a.f.yes - fits(c, a.l.id))[0];
     const fx = best ? lawFix(c, best.l.id) : null;
     if (fx) out.push({ key: 'law', tone: 'chance', icon: 'law', title: `${Math.floor(pc)} political capital to spend`, sub: 'Capital stops growing at 100: use it.', act: { label: fx.label, price: fx.price, run: (g) => fx.run!(g) } });
   }

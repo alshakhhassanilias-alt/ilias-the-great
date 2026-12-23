@@ -67,6 +67,22 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 65: laws that clash
+
+* **You could pass nearly every law, and it hardly mattered.** A bot that passed whatever it could get had 8 to 16 laws after ten
+  years, and its country was no better or worse off than one with hardly any. Now laws get in each other's way, and add up.
+* **Three questions.** Who looks after people: the market or the state? Who decides: one hand or many? How do you meet the world:
+  behind a wall or with the door open? Every law is an answer to one of them. Lead by three laws on one side, and your country
+  *becomes* something: a real strength, with a real price. Answer all three, and a foreign newspaper finds a name for you
+  ("the harbour", "the strict father"): there are eight.
+* **36 pairs of laws clash.** You invite engineers, and they stand for nine hours at the wall you built. You pay for a chip laboratory,
+  and call up the designers to peel potatoes. While two laws clash, each does half of its good and all of its harm, and it costs
+  stability. A few weeks later the clash is on your desk as a case: one law gives way for good, you rewrite both (12 capital), or you
+  live with it. The Politics tab lists what is open, and "Settle it" brings the case back.
+* **Before you pass a law** you read what it would clash with, and whose friends will vote against it for that.
+* **Three laws kept a promise only on paper.** Regional Autonomy (conquered regions integrate faster), the Federal Constitution
+  (rebels and conquered regions) and Media Control (cabinet scandals) now do what they say.
+
 ## Round 64: strong countries are in danger too
 
 * **Nobody dares to attack you alone, so they do it together.** Before, a strong or well-allied country was never in danger: the

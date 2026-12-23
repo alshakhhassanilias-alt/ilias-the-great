@@ -13,6 +13,7 @@
  *              back later, costs reputation, kills civilians and is never forgotten by the homeland.
  * AI countries choose by their system: democracies lenient, autocracies and one-party states harsh.
  */
+import { lawK } from './charter';
 import type { Geo } from './geo';
 import type { Country, CountryId, GameState, ProvId } from './types';
 import { areAtWar, getRelation, warBetween } from './relations';
@@ -80,6 +81,7 @@ export function resistanceParts(s: GameState, p: ProvId): { label: string; v: nu
   const pol = occPolicy(s, O);
   if (pol === 'lenient') out.push({ label: 'Hearts and minds', v: -0.12 });
   if (pol === 'harsh') out.push({ label: 'Iron fist (fear)', v: -0.2 });
+  if (lawK(O, 'federal')) out.push({ label: 'A federal constitution', v: -0.08 * lawK(O, 'federal') });
   const r = s.resent?.[p] ?? 0;
   if (r > 0.01) out.push({ label: 'Resentment of past reprisals', v: r });
   return out;
@@ -114,7 +116,7 @@ export function stepOccupation(s: GameState, geo: Geo) {
     R[p] = Math.round(clamp(r, 0, 1) * 1000) / 1000;
     // integration: the region comes round as fast as its resistance lets it
     const mult = pol === 'lenient' ? 1.5 : pol === 'harsh' ? 0.6 : 1;
-    s.integ[p] = clamp(s.integ[p] + 0.004 * mult * clamp(1 - 1.4 * r, 0, 1), 0, 1);
+    s.integ[p] = clamp(s.integ[p] + 0.004 * mult * (1 + 0.4 * lawK(O, 'autonomy')) * clamp(1 - 1.4 * r, 0, 1), 0, 1);
     // garrison losses and the cost of the policy
     const w = geo.provinces[p].w;
     losses.set(o, (losses.get(o) ?? 0) + r * r * (60 + 40 * w));

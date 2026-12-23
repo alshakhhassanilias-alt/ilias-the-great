@@ -18,6 +18,7 @@ import { actStartProject } from '../sim/actions';
 import { stanceOf, type Goal as NegoGoal } from '../sim/negotiate';
 import { backChannelOdds, trackOf } from '../sim/detente';
 import { LAWS, forecast, hasLaw } from '../sim/domestic';
+import { fits } from '../sim/charter';
 import { budgetReport } from '../sim/treasury';
 import { store } from '../state/store';
 
@@ -62,7 +63,7 @@ export function goalHelp(id: string, s: GameState, c: Country, geo: Geo): { how:
     balance: () => { const B = budgetReport(s, c); return { how: `The deficit is ${(B.balancePct * -100).toFixed(1)}% of GDP. Switch on the fiscal rule, run a spending review or a tax enforcement drive (Economy tab, "Raise money").`, fix: { label: 'Open Economy', tab: 'economy' } }; },
     winback: () => { const f = [...(c.politics?.factions ?? [])].sort((a, b) => a.mood - b.mood)[0]; return { how: f ? `The angriest faction is at ${Math.round(f.mood)}/100. The Politics tab shows exactly what they want; a law they like, or "call in a favour" elsewhere, buys you room.` : '', fix: { label: 'Open Politics', tab: 'politics' } }; },
     reconcile: () => { const nb = new Set(neighborsOf(s, geo, c.id)); const foes = s.countries.filter((y) => y.alive && y.id !== c.id && getRelation(s, c.id, y.id) < -40); const near = foes.filter((y) => nb.has(y.id) || y.id === s.rival || y.eco.gdp > c.eco.gdp); const x = (near.length ? near : foes).sort((a, b) => backChannelOdds(s, b.id).p - backChannelOdds(s, a.id).p)[0]; return { how: x ? `${x.name} is the most likely to answer a back channel (${Math.round(backChannelOdds(s, x.id).p * 100)}%). Then gestures, then a summit.` : 'You have no bitter enemies left.', fix: x ? { label: `Open ${x.name}`, open: () => { store.select(x.id, null, true); store.setTab('diplomacy'); } } : undefined }; },
-    lawmaker: () => { const best = LAWS.filter((l) => !hasLaw(c, l.id) && !(l.excl && hasLaw(c, l.excl))).map((l) => ({ l, f: forecast(c, l, 0) })).sort((a, b) => b.f.yes - a.f.yes)[0]; return { how: best ? `Most likely to pass: the ${best.l.title} (${Math.round(best.f.yes * 100)}% yes, ${best.f.cost} capital).` : 'Every law is already in force.', fix: { label: 'Open Politics', tab: 'politics' } }; },
+    lawmaker: () => { const best = LAWS.filter((l) => !hasLaw(c, l.id) && !(l.excl && hasLaw(c, l.excl))).map((l) => ({ l, f: forecast(c, l, 0) })).sort((a, b) => b.f.yes + fits(c, b.l.id) - a.f.yes - fits(c, a.l.id))[0]; return { how: best ? `Most likely to pass: the ${best.l.title} (${Math.round(best.f.yes * 100)}% yes, ${best.f.cost} capital).` : 'Every law is already in force.', fix: { label: 'Open Politics', tab: 'politics' } }; },
     assembly: () => ({ how: 'When a World Assembly vote arrives in your inbox, vote with the side that is winning.' }),
     respect: () => ({ how: 'Keep your word: honour alliances, send aid, mediate wars. Aggression and broken treaties cost reputation.' }),
     contain: () => { const r = s.rival >= 0 ? s.countries[s.rival] : null; const foes = r ? s.countries.filter((x) => x.alive && x.id !== r.id && x.id !== c.id && getRelation(s, x.id, r.id) < -30).slice(0, 4).map((x) => x.name) : []; return { how: r ? `Sanction ${r.name} first. ${foes.length ? `Most likely to follow: ${foes.join(', ')}.` : 'Few countries dislike them enough yet.'}` : 'Sanction a rival and win friends to join you.' }; },

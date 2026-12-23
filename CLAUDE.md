@@ -245,6 +245,17 @@ are in `LEAGUE_DEED`; except `gave` and `refused` they count only until the next
 (`startPlot`). Touch a member and the others fight (`declareWar`, `whoComes`). The screen is `ui/LeagueSum.tsx`, inside the card
 `league_desk` (`openLeague`), and `PlanLayer.pact` on the map.
 
+### Laws that clash (`charter.ts`, `clashes.ts`, `clashcards.ts`)
+Every law belongs to one of six `WAYS`, two answers to each of three questions (`QUESTIONS`). A lead of `LEAD` laws over the other answer
+makes the country that way (`waysOf`): `eff`, `mood`, `price` (what other laws cost) and `pc` are its effects, and `gives`/`takes` the words
+for them (tested in "round 65"). `CLASHES` are pairs that get in each other's way: `lawWorks` is how much of its good a law then does.
+**Ask `lawK(c, id)`** (0 = not in force, 1 = all of its good) and not `hasLaw` when a law helps with something outside `politicsEff`.
+A new law needs a way, at least one clash, an entry in `SPOKEN_LAW`, and code behind every promise in `pros`. A clash is settled with
+`settle` (one gives way through `weakenLaw`, which also corrects the budget), or by a repeal; `P.settled` and `P.told` hold the pairs as
+`a/b`. `clashes.ts` holds only data and constants, because the cards read it while the modules are still loading. `defenders` are the friends of a
+law in force who vote against one that would clash with it. The panel is `ui/Charter.tsx` (desktop); the phone has the list of
+clashes and the warnings in the law itself.
+
 ### Your people (`people.ts`, `lives.ts`, `peoplecards.ts`)
 `s.people` holds five citizens of the player's country (`ensurePeople`, a new five when the player changes country; `cast` says
 who). `stepPeople` (weekly, after `stepPlots`) lets one thing happen to one of them every 4-7 weeks. The words are `BEATS` in

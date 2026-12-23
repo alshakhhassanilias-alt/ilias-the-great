@@ -29,6 +29,7 @@ import { logEvent } from './log';
 import { personName } from './leaders';
 import { minority } from './coalition';
 import { approval } from './approval';
+import { defenders, wouldClash } from './charter';
 import { FACTIONS, LAWS, enactLaw, dropLaw, factionMeta, free, clout, hasLaw, lawById, lawCost, leanOf, spendPC, sway, type Law } from './domestic';
 import type { Country, FactionId, GameState } from './types';
 
@@ -78,7 +79,7 @@ export const chamberName = (b: Pick<Bill, 'chamber'>) => (b.chamber === 'circle'
 /** How a faction's members lean before any move: their mood, and what the law (as amended) does to them. */
 function baseStance(s: GameState, c: Country, b: Pick<Bill, 'law' | 'pm' | 'nm' | 'chamber'>, f: FactionId): number {
   const F = c.politics!.factions.find((x) => x.id === f)!;
-  const lean = leanOf(lawOf(b as Bill), f, b);
+  const lean = leanOf(lawOf(b as Bill), f, b) + defenders(c, b.law, f);
   let p = 1 / (1 + Math.exp(-((F.mood - 50) / 13 + lean / 7)));
   if (isPartner(c, f)) p += 0.06;
   if (b.chamber === 'parliament') { if (c.gov === 'F') p += 0.1; if (minority(c)) p -= 0.08; }
@@ -109,7 +110,7 @@ const lastUsed = (b: Bill, k: string) => b.used.filter((u) => u.k === k).reduce(
 export const sweetCost = (c: Country) => 0.001 * c.eco.gdp;
 /** The law a faction most wants that is not yet in force (what a deal will have to be repaid with). */
 export function wantOf(c: Country, f: FactionId, not?: string): Law | undefined {
-  return LAWS.filter((l) => l.id !== not && !hasLaw(c, l.id) && (l.lean[f] ?? 0) >= 6 && !(l.excl && hasLaw(c, l.excl)) && !l.req?.(c)).sort((a, z) => (z.lean[f] ?? 0) - (a.lean[f] ?? 0))[0];
+  return LAWS.filter((l) => l.id !== not && !hasLaw(c, l.id) && (l.lean[f] ?? 0) >= 6 && !(l.excl && hasLaw(c, l.excl)) && !l.req?.(c)).sort((a, z) => (z.lean[f] ?? 0) - 8 * wouldClash(c, z.id).length - (a.lean[f] ?? 0) + 8 * wouldClash(c, a.id).length)[0];
 }
 
 export interface MoveCheck { ok: boolean; why?: string; pc: number; cash: number; risk?: number }

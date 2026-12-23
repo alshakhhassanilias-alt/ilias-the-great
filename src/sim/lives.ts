@@ -29,6 +29,8 @@ export interface L {
   near: string; ally: string;
   /** a pact of other countries against yours (league.ts), and whether it has closed its markets */
   pact: string; shut: boolean;
+  /** what the laws have made of the country, and how many of them clash (charter.ts) */
+  way: (id: 'market' | 'care' | 'hand' | 'free' | 'wall' | 'door') => boolean; clash: number;
   /** weeks since a law came into force (0..78), or -1 */
   law: (id: string) => number;
   season: 'spring' | 'summer' | 'autumn' | 'winter'; has: (flag: string) => boolean;
@@ -50,6 +52,23 @@ export const BEATS: Beat[] = [
   { id: 'pact_w', who: 'worker', w: 6, when: (x) => home(x) && x.shut && !x.has('out'), why: (x) => `${x.pact} shut its markets`, up: -8, again: 90, text: [(x) => `A customer from one of the pact’s countries came to say goodbye. He has bought from ${x.n}’s hall for nineteen years. He shook hands with everybody, and then he went round again.`, (x) => `The late shift is gone. ${x.n} has swept the hall four times this week, and it was clean before the first.`] },
   { id: 'pact_b', who: ['baker', 'farmer'], w: 5, when: (x) => home(x) && x.shut && !x.has('closed'), why: (x) => `${x.pact} shut its markets`, up: -5, again: 100, text: [(x) => `The spare part for ${x.n}’s machine is lying in a customs house, four hundred kilometres away, on the wrong side. ${x.He} has mended the old one with a spoon.`] },
   { id: 'pact_t', who: ['teacher', 'student'], w: 4, when: (x) => home(x) && !!x.pact && !x.shut && !x.war, why: (x) => `${x.pact} is getting bigger`, up: -3, again: 130, text: [(x) => `At the school they have tried out the siren. ${x.n} counted: it took six minutes until everybody was in the cellar, and somebody had forgotten the key.`, (x) => `On the map in the school hall somebody has coloured the countries of the pact red, in pencil. ${x.n} was asked to rub it out, and has not got round to it.`] },
+  // ---------------------------------------------------------------- what the laws have made of the country
+  { id: 'k_market', who: ['worker', 'driver', 'nurse'], w: 4, when: (x) => home(x) && x.way('market'), why: () => 'Your laws leave it to the market', up: -4, again: 170, text: [
+    (x) => `${x.n} has a second job now, on Saturdays, and meets the neighbour there. They have lived next to each other for ten years, and this is where they get to talk.`] },
+  { id: 'k_baker', who: 'baker', w: 5, when: (x) => home(x) && x.way('market') && !x.has('closed'), why: () => 'Your laws leave it to the market', up: 7, again: 170, text: [
+    (x) => `${x.n} keeps the shop open until midnight. At eleven the best customers come: people who have just closed a shop.`] },
+  { id: 'k_care', who: ['worker', 'driver', 'baker', 'farmer'], w: 5, when: (x) => home(x) && x.way('care'), why: () => 'Your laws look after people', up: 9, again: 170, text: [
+    (x) => `A letter from the state has come for ${x.n}, and stands behind the clock for three days. Then ${x.he} opens it. They have paid out too little, it says, and they are sorry.`] },
+  { id: 'k_hand', who: ['teacher', 'student', 'driver'], w: 5, when: (x) => home(x) && x.way('hand'), why: () => 'One hand decides in your country', up: -6, again: 170, text: [
+    (x) => `${x.n} tells the joke about the minister and the parrot, and leaves out the minister. Everybody laughs. Then they all look at the door.`] },
+  { id: 'k_free', who: ['teacher', 'student', 'farmer', 'baker'], w: 5, when: (x) => home(x) && x.way('free'), why: () => 'Many hands decide in your country', up: 7, again: 170, text: [
+    (x) => `The town hall in ${x.at} has asked everybody whether the fountain should stay. ${x.n} has never thought about the fountain before, and now cannot stop.`] },
+  { id: 'k_wall', who: ['farmer', 'driver', 'teacher', 'worker'], w: 5, when: (x) => home(x) && x.way('wall') && !x.war, why: () => 'Your country has become a fortress', up: -2, again: 170, text: [
+    (x) => `The holiday by the sea abroad needs four stamps now. ${x.n} gets three of them. The family goes to the lake, and it rains, and in the end it is rather nice.`] },
+  { id: 'k_door', who: ['nurse', 'baker', 'worker', 'driver'], w: 5, when: (x) => home(x) && x.way('door'), why: () => 'Your laws keep the door open', up: 4, again: 170, text: [
+    (x) => `The new colleague comes from very far away, and says little. On Friday there is a pot on the table with a note: “Hot.” ${x.n} takes a large spoonful. It was not about the temperature.`] },
+  { id: 'k_clash', who: ['teacher', 'nurse', 'farmer', 'driver'], w: 4, when: (x) => home(x) && x.clash >= 2, why: (x) => `${x.clash} clashes between your laws`, up: -6, again: 120, text: [
+    (x) => `${x.n} needs a certificate for the form, and the form for the certificate. The two offices are opposite each other. Through the windows the officials have begun to wave.`] },
   // ---------------------------------------------------------------- the baker
   { id: 'b_dear', who: 'baker', w: 5, when: (x) => home(x) && x.infl >= 7 && !x.has('closed'), why: prices, up: -10, sets: 'dear', again: 130, text: [
     (x) => `${x.n} writes a new price on the board, for the third time this year. A customer of thirty years asks for half a loaf, and says that she was never a big eater.`,

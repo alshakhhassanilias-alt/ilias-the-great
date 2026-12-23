@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { store, useStoreSelect } from '../state/store';
 import { factionMeta, lawById, leanOf, moodLabel, moodColor } from '../sim/domestic';
 import { MOVE_META, actBillMove, actCallVote, actWithdrawBill, activeBill, chamberName, headcount, moveCheck, passOdds, previewMove, wantOf, type Bill, type BillMove } from '../sim/bill';
+import { defenders, otherOf, wouldClash } from '../sim/charter';
 import { dateLabel } from '../sim/tick';
 import { fmtMoney } from './format';
 import { Portrait, faceFor } from './art/Portrait';
@@ -104,6 +105,7 @@ export function BillRoom({ onClose }: { onClose: () => void }) {
             </div>
             <div className="bt-foe"><Portrait f={faceFor(c, b.foe, 'leader')} size={48} title={b.foe} /><div><small>Against it</small><b>{b.foe}</b><span className="faint">leads {opp}</span></div></div>
           </div>
+          {wouldClash(c, b.law).map((x) => <p key={x.a + x.b} className="bill-clash">⚖ It will clash with the {lawById(otherOf(x, b.law))!.title}. {x.line}</p>)}
           <Chamber b={b} yesBy={Object.fromEntries(h.by.map((x) => [x.f, x.yes]))} />
           <div className="bill-moves-left">Moves this week {Array.from({ length: 2 }, (_, i) => <i key={i} className={`pip ${i < b.moves ? 'on' : ''}`} />)}<span className="faint">{b.moves ? 'one more comes each week' : 'next week brings another'}</span></div>
 
@@ -111,14 +113,14 @@ export function BillRoom({ onClose }: { onClose: () => void }) {
           <div className="bill-facs">
             {h.by.map((x) => {
               const F = P.factions.find((y) => y.id === x.f)!;
-              const lean = leanOf(law, x.f, b);
+              const guard = defenders(c, b.law, x.f), lean = leanOf(law, x.f, b) + guard;
               const iou = P.ious?.find((i) => i.f === x.f);
               const partner = P.gov?.partners.includes(x.f);
               return (
                 <button key={x.f} className={`bill-fac ${S === x.f ? 'on' : ''}`} style={{ ['--fc' as string]: factionMeta(x.f).color }} onClick={() => { setSel(x.f); sfx('select'); }}>
                   <Portrait f={faceFor(c, F.leader, x.f === 'military' ? 'general' : 'minister')} size={36} title={F.leader} />
                   <span className="bf-main"><b>{factionMeta(x.f).short}</b><small>{F.leader} · {x.seats} seats{partner ? ' · in government' : ''}{iou ? ' · owed a favour' : ''}</small></span>
-                  <span className="bf-lean"><em className={lean > 0 ? 'up' : lean < 0 ? 'down' : ''}>{lean > 0 ? 'likes it' : lean < 0 ? 'hates it' : 'indifferent'}</em><small style={{ color: moodColor(F.mood) }}>{moodLabel(F.mood)}</small></span>
+                  <span className="bf-lean"><em className={lean > 0 ? 'up' : lean < 0 ? 'down' : ''}>{guard < 0 && lean < 0 ? 'defends another law' : lean > 0 ? 'likes it' : lean < 0 ? 'hates it' : 'indifferent'}</em><small style={{ color: moodColor(F.mood) }}>{moodLabel(F.mood)}</small></span>
                   <span className="bf-bar"><i style={{ width: pct(x.p) }} /><u /></span>
                   <span className={`bf-num ${x.p >= 0.5 ? 'up' : 'down'}`}>{Math.round(x.yes)}<small>/{x.seats}</small></span>
                 </button>
