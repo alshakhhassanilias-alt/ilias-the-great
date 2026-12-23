@@ -144,6 +144,11 @@ def fist(ar, side, r=.010, frame=None):
         t0 = (b.tail_local - b.head_local).normalized(); pt, pw = t0, w
     return .030, .017 + r * .4
 
+def in_fist(ar, side, fd):
+    """where a held bar runs, in the world: a point on it and its direction (towards the thumb). fd is what fist() returned"""
+    B = ar.data.bones; g = lambda n: B[n + '.' + side]; d = (g('hand').tail_local - g('hand').head_local).normalized(); ip = g('index0').head_local - g('pinky0').head_local; ip = (ip - d * ip.dot(d)).normalized(); n = d.cross(ip) * (1 if side == 'L' else -1)
+    pb = ar.pose.bones['hand.' + side]; M = ar.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted(); R = M.to_3x3(); return ar.matrix_world @ pb.head + (R @ d) * fd[0] + (R @ n) * fd[1], (R @ ip).normalized()
+
 def ik(ar, side, target, limb='arm', pole=None):
     pb = ar.pose.bones[('farm.' if limb == 'arm' else 'shin.') + side]
     c = pb.constraints.new('IK'); c.target = target; c.chain_count = 2

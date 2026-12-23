@@ -5,7 +5,7 @@ from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _ree
 from shots_b import beam, wheel, attach, put
 from shots_c import blades, leafmat, DRYG, GREEN
 from colosseum import set_mesh
-from people import figure, pose, curl, ik, orient_hand
+from people import figure, pose, curl, ik, orient_hand, fist, in_fist
 import stone as ST
 
 # ------------------------------------------------------------------ water
@@ -172,9 +172,9 @@ def s17():
     q = append_model('wooden_crate_01', '1k')[0]; q.location = (-2.4, 1.8, -.95); q.rotation_euler = (0, 0, .3); q = append_model('wooden_ladder', '1k')[0]; q.location = (1.0, 2.35, -.95); q.rotation_euler = (-.12, 0, 0)
     sk = flat('sk', (.2, .12, .08)); men = []
     for i, (x, y, h) in enumerate(((.95, -1.15, 180), (-1.25, -.75, 215))):
-        ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=flat('c', (.2, .16, .12))); FC.face(ar, o, 'male', 51 + i, ((.03, .018, .010), (.09, .055, .028), (.012, .009, .007))[i % 3], (.5, 0., .8)[i % 3], 'long', .6, FC.skin(f'ms{i}', ((.42, .26, .17), (.46, .29, .20), (.33, .19, .12))[i % 3], dust=.25)); ar.location = (x, y, -.95); curl(ar, 'R', {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}); curl(ar, 'L', {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}); men.append((ar, h, x, y))
-        ml = mesh('mal', *cyl(.055, .16, 12), wd); hh = mesh('hh', *cyl(.014, .30, 6), wd); ml.parent = hh; ml.location = (0, 0, .17); ml.rotation_euler = (math.pi / 2, 0, 0); ar['i'] = i; men[-1] += (hh, )
-        for z in [o, ml, hh] + list(ar.children): z.visible_camera = False
+        ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=flat('c', (.2, .16, .12))); FC.face(ar, o, 'male', 51 + i, ((.03, .018, .010), (.09, .055, .028), (.012, .009, .007))[i % 3], (.5, 0., .8)[i % 3], 'long', .6, FC.skin(f'ms{i}', ((.42, .26, .17), (.46, .29, .20), (.33, .19, .12))[i % 3], dust=.25)); ar.location = (x, y, -.95); fd = (fist(ar, 'R', .013), fist(ar, 'L', .010)); men.append((ar, h, x, y))
+        ml = mesh('mal', *cyl(.055, .16, 12), wd); hh = mesh('hh', *cyl(.014, .30, 6), wd); ml.parent = hh; ml.location = (0, 0, .17); ml.rotation_euler = (math.pi / 2, 0, 0); ar['i'] = i; cz = mesh('cz', *cyl(.010, .24, 8), wd); men[-1] += (hh, cz, fd)
+        for z in [o, ml, hh, cz] + list(ar.children): z.visible_camera = False
     cur = [None]
     def upd(f):
         t = f / FPS; p = smooth((t - .9) / 8.6); k = min(64, int(p * 64.999))
@@ -182,9 +182,11 @@ def s17():
             z = Z[k]; update_mesh(hero, z['v'], z['f']); [setattr_(hero, a, z[a]) for a in ('cav', 'pit')]; hero.data.shade_smooth(); cur[0] = k
         for o, b in chips: o.hide_render = b > p * 1.02
         cyc = (.18 + t / 11 * 2.6); d = cyc % 1; el = 13 + 15 * math.sin(math.pi * d); az = lerp(14, 58, d); sn.rotation_euler = Vector((math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))).to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = 9.5 * min(1, 5 * math.sin(math.pi * d)); sn.data.color = (1, lerp(.62, .88, math.sin(math.pi * d)), lerp(.34, .70, math.sin(math.pi * d)))
-        for i, (ar, h, x, y, hh) in enumerate(men):
-            q = np.random.default_rng(int(t * 2.2 + i * .5) + i * 50); dx, dy = q.uniform(-.55, .55), q.uniform(-.12, .12); ar.location = (x + dx, y + dy, -.95); ar.rotation_euler = (0, 0, math.radians(h + q.uniform(-25, 25))); up = abs(math.sin(t * 11 + i * 1.3)); done = p >= .995
-            pose(ar, {'spine': (22 + 8 * q.random(), 0, 0), 'chest': (10, 0, 0), 'uarm.L': (-58, 0, 0), 'farm.L': (-38, 0, 0), 'uarm.R': (-45 - 55 * up, 0, 0), 'farm.R': (-55 - 30 * up, 0, 0)}); bpy.context.view_layer.update(); attach(hh, ar, 'hand.R', (0, .3, .95), (0, 1, 0), (0, .07, .10))
+        for i, (ar, h, x, y, hh, cz, fd) in enumerate(men):                       # they shift from place to place along the stone, hammering; when it is done they step away
+            u = t * 1.25 + i * .5; q0, q1 = [np.random.default_rng(int(u) + k_ + i * 50).uniform(-1, 1, 4) for k_ in (0, 1)]; w = smooth(((u % 1) - .45) / .55); q = q0 + (q1 - q0) * w; away = smooth((t - 9.55) / 1.1); up = abs(math.sin(t * 11 + i * 1.3)) * (1 - away)
+            ar.location = (x + .50 * q[0] + (.9 if i == 0 else -.9) * away, y + .12 * q[1] - 1.0 * away, -.95); ar.rotation_euler = (0, 0, math.radians(h + 22 * q[2])); st = math.sin(u * 6.283) * w * (1 - w) * 4
+            pose(ar, {'spine': (24 + 5 * q[3] - 18 * away, 0, 0), 'chest': (10, 0, 0), 'uarm.L': (-58 + 30 * away, 0, 0), 'farm.L': (-38, 0, 0), 'uarm.R': (-45 - 55 * up, 0, 0), 'farm.R': (-55 - 30 * up, 0, 0), 'thigh.L': (-18 * st - 8, 0, 0), 'thigh.R': (18 * st + 4, 0, 0), 'shin.L': (12, 0, 0), 'shin.R': (8, 0, 0)}); bpy.context.view_layer.update()
+            c, ip = in_fist(ar, 'R', fd[0]); hh.location = c + ip * .09; hh.rotation_euler = ip.to_track_quat('Z', 'Y').to_euler(); c, ip = in_fist(ar, 'L', fd[1]); cz.location = c - ip * .03; cz.rotation_euler = ip.to_track_quat('Z', 'Y').to_euler()
     camera([(-1.55, -3.05, .72), (.15, -2.95, .66), (.95, -2.55, .50)], [(.0, 0, -.06), (0, 0, -.02), (0, 0, .02)], [33, 36], fstop=5.6, focus=(0, -.4, 0), shake=.003)
     return dict(update=upd, spp=15)
 
@@ -215,19 +217,27 @@ def s20():
     film.T = film.T * .0 + np.where(np_fbm(film.X * 5, film.Z * .8, 7, 4, 1.) > .62, 99, -5)       # it has been running for centuries; a few places stay dry
     a0 = film.step(5.); from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(np.clip((film.T < 0).astype(float), 0, 1), 7); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
     ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=flat('shirt', (.62, .50, .20), .9), scale=.83); FC.face(ch, body, 'male', 61, (.035, .020, .011), 0., 'long', 1.); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
-    curl(ch, 'L', {'index': (-2, 9, 7), 'middle': (42, 58, 34), 'ring': (50, 66, 38), 'pinky': (52, 66, 38), 'thumb': (12, 26, 22)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
+    curl(ch, 'L', {'index': (-2, 12, 10), 'middle': (7, 14, 10), 'ring': (13, 19, 12), 'pinky': (16, 24, 14), 'thumb': (6, 14, 12)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
     M = [Vector((p[0] + ST.MC[0], -.452, p[1] + ST.MC[1])) for st_ in ST.MARK[:3] for p in st_]                 # its strokes: stem, left arm, right arm
+    for q in M: q.y = -.4465                                 # the fingertip goes just into the cut
     def path(t):
         out = Vector((.42, -.78, -.18)); K_ = [(0., out), (1.7, out), (2.8, M[1] + Vector((0, -.03, .0))), (3.1, M[1]), (5.0, M[1].lerp(M[0], .55)), (5.35, M[1].lerp(M[0], .5) + Vector((.02, -.03, .03))), (5.8, M[4]), (6.9, M[5]), (7.3, M[5] + Vector((.02, -.05, 0))), (8.6, out), (12, out)]
         for (a, p), (b_, q) in zip(K_, K_[1:]):
             if t < b_: return p.lerp(q, smooth((t - a) / (b_ - a)))
         return out
+    bpy.context.view_layer.update(); PADS = {}
+    def pad(n_):                                             # skin round the last joint of a finger, as posed
+        ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.data; v = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); pb = ch.pose.bones[n_ + '2.L']; M_ = np.array(body.matrix_world)
+        if n_ not in PADS or len(v) != PADS['n']: tl_ = np.array(ch.matrix_world @ pb.tail); w_ = v @ M_[:3, :3].T + M_[:3, 3]; PADS[n_] = np.argsort(np.linalg.norm(w_ - tl_, axis=1))[:60]; PADS['n'] = len(v)
+        return v[PADS[n_]] @ M_[:3, :3].T + M_[:3, 3]
+    mb = b.matrix_world.inverted()
+    def face_y(x, z): h, loc, *_ = b.ray_cast(mb @ Vector((x, -1.2, z)), mb.to_3x3() @ Vector((0, 1, 0))); return (b.matrix_world @ loc).y if h else -.45
     def upd(f):
         t = (f - 1) / FPS; p = path(t); lean = smooth((t - 1.4) / 1.4) * (1 - smooth((t - 7.3) / 1.2)); ch.location = (.58 - .05 * lean, -.76 + .04 * lean, GZ - .13); pose(ch, {'spine': (8 + 6 * lean, 4 * lean, 0), 'chest': (4 * lean, 0, -10 * lean)})
-        tg.location = p + Vector((.05, -.09, .01)); tip = None
-        for _ in range(4):                                                                     # walk the wrist until the fingertip is where it should be
-            bpy.context.view_layer.update(); orient_hand(ch, 'L', (-.82, .38, .02 if t < 5.4 else .34), (.30, .86, -.30)); bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; tg.location = tg.location + (p - tip) * .9; 
-        bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; near = tip.y > -.475; print('reach', f, round((p - tip).length, 3)) if f % 20 == 1 else None
+        tg.location = p + Vector((.05, -.09, .01)); aim = p.copy(); on = 3.0 <= t <= 5.05 or 5.75 <= t <= 6.95
+        for k_ in range(6):                                                                    # walk the wrist until the skin of the fingertip, not just its bone, is where it should be
+            bpy.context.view_layer.update(); orient_hand(ch, 'L', (-.74, .52, .02 if t < 5.4 else .30), (.42, .82, -.24)); bpy.context.view_layer.update(); q_ = pad('index'); tip = Vector(q_[q_[:, 1].argmax()]); tg.location = tg.location + (aim - tip) * .9
+        near = on or tip.y > -.462; print('reach', f, round((aim - tip).length, 4), 'gap', round(face_y(tip.x, tip.z) - tip.y, 4)) if f % 20 == 1 or f < 0 else None
         jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9, touch=[(tip.x, tip.z, .011)] if near else None)
     camera([(-.46, -1.62, .14), (-.34, -1.46, .09)], [(-.06, -.45, .04), (-.07, -.45, .035)], [44, 46], fstop=3.2, focus=(0, -.46, 0), shake=.004)
     return dict(update=upd, spp=15)
