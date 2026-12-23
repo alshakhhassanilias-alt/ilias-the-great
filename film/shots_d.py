@@ -28,7 +28,8 @@ class Film:
                 for j, z in enumerate(s.z):
                     h = b.ray_cast(M @ Vector((x, -2, z)), d)[0]
                     if h is not None: y = (o.matrix_world @ h).y; Y[i, j] = np.nanmin([Y[i, j], y])
-        s.hit = np.isfinite(Y); Y = np.where(s.hit, Y, np.nanmax(Y)); s.Y = Y; s.S = np.minimum(Y, ndi.gaussian_filter(Y, smoothpx) + .0004); groove = np.clip((Y - ndi.gaussian_filter(Y, 12)) / .008, 0, 1)
+        yf = np.nanpercentile(Y, 20) + .045; Y = np.where(Y > yf, np.nan, Y); s.hit = np.isfinite(Y); Y = np.where(s.hit, Y, yf);          # rays that slip over the lip or through a hole do not count
+        s.Y = Y; s.S = np.minimum(Y, ndi.gaussian_filter(Y, smoothpx) + .0004); groove = np.clip((Y - ndi.gaussian_filter(Y, 12)) / .008, 0, 1)
         X, Z = np.meshgrid(s.x, s.z, indexing='ij'); s.X, s.Z = X, Z; dz = s.z[1] - s.z[0]; dx = s.x[1] - s.x[0]
         n = np_fbm(X * 9, Z * 1.6, 81 + seed, 4, 1.); cost = np.exp(2.1 * n) * (1 - .80 * groove) / v0; T = np.zeros((nx, nz)); T[:, -1] = .5 * np.abs(np_fbm(s.x * 5, s.x * 0, 83 + seed, 4, 1.)) * 2 if top is None else top
         for j in range(nz - 2, -1, -1):
@@ -39,7 +40,7 @@ class Film:
             T[:, j] = best
         s.T = T; s.groove = groove; s.o = mesh('film', [(0, 0, 0)], [], mat); s.F = gridfaces(nx, nz, True)
     def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1.):
-        a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2)
+        s.o.hide_render = bool((s.T > t).all()); a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2)
         w = np_fbm(s.X * 14, s.Z * 5 + t * speed * 5, 91, 3, 1.) * .5 + .30 * np_fbm(s.X * 46, s.Z * 20 + t * speed * 20 * 1.2, 92, 3, 1.) * fine + .16 * np_fbm(s.X * 120 + 3 * np.sin(s.Z * 30), s.Z * 70 + t * speed * 80, 93, 2, 1.) * fine
         h = a * h0 * flow * (1 + .95 * w) + front * h0 * .9
         if touch is not None:
@@ -58,9 +59,9 @@ def verts(o): v = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertice
 class Pool:
     """the surface in the basin: rings from the falling water plus a restless chop"""
     def __init__(s, mat, x=.865, y=.315, n=(240, 100)):
-        s.x = np.linspace(-x, x, n[0]); s.y = np.linspace(-y, y, n[1]); s.X, s.Y = np.meshgrid(s.x, s.y, indexing='ij'); s.o = mesh('pool', [(0, 0, 0)], [], mat); s.F = gridfaces(*n); r = np.random.default_rng(4); s.k = [(r.normal(0, 26), r.normal(0, 26), r.uniform(0, 6.28)) for _ in range(22)]
+        s.x = np.linspace(-x, x, n[0]); s.y = np.linspace(-y, y, n[1]); s.X, s.Y = np.meshgrid(s.x, s.y, indexing='ij'); s.o = mesh('pool', [(0, 0, 0)], [], mat); s.F = gridfaces(*n); r = np.random.default_rng(4); s.k = [(r.normal(0, 26), r.normal(0, 26), r.uniform(0, 6.28)) for _ in range(44)]
     def step(s, t, z, amp=1., src=(0, .02), spill=False):
-        d = np.hypot(s.X - src[0], s.Y - src[1]); h = .0085 * np.sin(d * 62 - t * 21) / (1 + d * 7) + .005 * np.sin(d * 37 - t * 15 + 2 * s.X) / (1 + d * 4)
+        d = np.hypot(s.X - src[0], s.Y - src[1]); th = np.arctan2(s.Y - src[1], s.X - src[0]); e = d + .010 * np.sin(3 * th + t * 1.3) + .014 * np.sin(11 * s.X + 7 * s.Y + t * 2.1) + .009 * np.sin(23 * s.X - 31 * s.Y - t * 3.3); h = .0075 * np.sin(e * 62 - t * 21) / (1 + d * 13) + .0045 * np.sin(e * 37 - t * 15 + 2 * s.X) / (1 + d * 9)
         for a, b, p in s.k: m = math.hypot(a, b) + 1; h = h + .0145 / m * np.sin(a * s.X + b * s.Y + p + t * math.sqrt(9.8 * m))
         h = h + .012 * np.exp(-(d / .05) ** 2) * np.sin(t * 31); update_mesh(s.o, np.stack([s.X, s.Y, z + h * amp], -1).reshape(-1, 3), s.F)
 
@@ -110,6 +111,12 @@ def _fountain(plaster=(1.0, .72, .42), age=.35, wall='plastered_wall_04', wetatt
     return b, wl, st, e, g
 
 # ------------------------------------------------------------------ 01  before
+def catkin(i, n=12):
+    '''a bulrush head: a soft brown sausage, a bare gap, a thin spike above it, all of it slightly bent'''
+    r = np.random.default_rng(40 + i); L = r.uniform(.11, .20); R = r.uniform(.0095, .0135); pr = [(0, .003)] + [(L * (.5 - .5 * math.cos(math.pi * u)), R * (math.sin(math.pi * min(1, max(0, .04 + .92 * u))) ** .32) * (1 + .05 * math.sin(u * 19 + i)) * (1.04 - .12 * u)) for u in np.linspace(.0, 1, 18)] + [(L + .004, .0022), (L + .02, .0020), (L + .028, .0036), (L + .07, .0030), (L + .10, .0006)]
+    bx, by = r.normal(0, .35, 2); V = [(rr * math.cos(6.2832 * k / n) + bx * z * z, rr * math.sin(6.2832 * k / n) + by * z * z, z - L * .4) for z, rr in pr for k in range(n)]; m = len(pr)
+    return V, [(j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k) for j in range(m - 1) for k in range(n)]
+
 def s01():
     frames(int(10.5 * FPS)); N = bpy.context.scene.frame_end
     w = world_hdri('qwantani_dawn_puresky', .85, math.radians(-90 + 25), sat=1.05); sn = sun(3.2, 0, 1.6, (1, .55, .32), 1.2); sn.rotation_euler = Vector((-.30, -.95, -.07)).to_track_quat('-Z', 'Y').to_euler()
@@ -129,7 +136,7 @@ def s01():
     P = [bed(90, -1.9, 2.3, .45, .9, 1.5, 1), bed(70, 2.35, 3.4, .5, 1.2, 1.7, 2), bed(420, -7, 12, 2.2, 4, 1.9, 3, .010), bed(420, 8, 16, 2.4, 5, 2.0, 4, .010), bed(1500, 0, 62, 34, 6, 2.6, 5, .03), bed(7, -.75, 1.75, .12, .15, .85, 7, .006, 3)]
     ct = flat('cattail', (.10, .05, .025), .95); cat = []
     for i in range(26):
-        q = P[i % 4][r.integers(0, len(P[i % 4]))]; h = r.uniform(1.2, 1.9); v, f = cyl(.013, .17, 10); c_ = mesh('ct', v, f, ct, True); s_ = mesh('st', *cyl(.004, h, 6), rm, True); setattr_(s_, 'tone', np.full(12, .5)); c_.location = (q[0], q[1], h); s_.location = (q[0], q[1], h / 2); cat.append((c_, s_, q, h, r.uniform(0, 6)))
+        q = P[i % 4][r.integers(0, len(P[i % 4]))]; h = r.uniform(1.2, 1.9); v, f = catkin(i); c_ = mesh('ct', v, f, ct, True); s_ = mesh('st', *cyl(.004, h, 6), rm, True); setattr_(s_, 'tone', np.full(12, .5)); c_.location = (q[0], q[1], h); s_.location = (q[0], q[1], h / 2); cat.append((c_, s_, q, h, r.uniform(0, 6)))
     def upd(f):
         t = f / FPS; tv.outputs[0].default_value = t
         for g, V, U, R, ph in G: k = .06 * np.sin(t * 1.1 + V[:, 0] * .5 + ph * 2) + .02 * np.sin(t * 3 + ph * 9); W = V.copy(); W[:, 0] += k * U ** 1.7 * 1.5; g.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); g.data.update()
@@ -206,19 +213,19 @@ def s20():
     b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
     film.T = film.T * .0 + np.where(np_fbm(film.X * 5, film.Z * .8, 7, 4, 1.) > .62, 99, -5)       # it has been running for centuries; a few places stay dry
     a0 = film.step(5.); from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(np.clip((film.T < 0).astype(float), 0, 1), 7); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
-    ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=flat('shirt', (.62, .50, .20), .9), scale=.74); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
-    curl(ch, 'L', {'index': (-2, 9, 7), 'middle': (20, 30, 18), 'ring': (28, 38, 22), 'pinky': (28, 40, 24), 'thumb': (6, 12, 10)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
+    ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=flat('shirt', (.62, .50, .20), .9), scale=.83); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
+    curl(ch, 'L', {'index': (-2, 9, 7), 'middle': (42, 58, 34), 'ring': (50, 66, 38), 'pinky': (52, 66, 38), 'thumb': (12, 26, 22)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
     M = [Vector((p[0] + ST.MC[0], -.452, p[1] + ST.MC[1])) for st_ in ST.MARK[:3] for p in st_]                 # its strokes: stem, left arm, right arm
     def path(t):
-        out = Vector((.42, -.78, -.18)); K_ = [(0., out), (1.7, out), (2.8, M[1] + Vector((0, -.03, .0))), (3.1, M[1]), (5.0, M[0]), (5.35, M[0] + Vector((0, -.03, .05))), (5.8, M[4]), (6.9, M[5]), (7.3, M[5] + Vector((.02, -.05, 0))), (8.6, out), (12, out)]
+        out = Vector((.42, -.78, -.18)); K_ = [(0., out), (1.7, out), (2.8, M[1] + Vector((0, -.03, .0))), (3.1, M[1]), (5.0, M[1].lerp(M[0], .55)), (5.35, M[1].lerp(M[0], .5) + Vector((.02, -.03, .03))), (5.8, M[4]), (6.9, M[5]), (7.3, M[5] + Vector((.02, -.05, 0))), (8.6, out), (12, out)]
         for (a, p), (b_, q) in zip(K_, K_[1:]):
             if t < b_: return p.lerp(q, smooth((t - a) / (b_ - a)))
         return out
     def upd(f):
-        t = (f - 1) / FPS; p = path(t); lean = smooth((t - 1.4) / 1.4) * (1 - smooth((t - 7.3) / 1.2)); ch.location = (.66 - .04 * lean, -.76 + .05 * lean, GZ - .11); pose(ch, {'spine': (8 + 6 * lean, 4 * lean, 0), 'chest': (4 * lean, 0, -10 * lean)})
+        t = (f - 1) / FPS; p = path(t); lean = smooth((t - 1.4) / 1.4) * (1 - smooth((t - 7.3) / 1.2)); ch.location = (.58 - .05 * lean, -.76 + .04 * lean, GZ - .13); pose(ch, {'spine': (8 + 6 * lean, 4 * lean, 0), 'chest': (4 * lean, 0, -10 * lean)})
         tg.location = p + Vector((.05, -.09, .01)); tip = None
         for _ in range(4):                                                                     # walk the wrist until the fingertip is where it should be
-            bpy.context.view_layer.update(); orient_hand(ch, 'L', (-.66, .50, .10 if t < 5.4 else .30), (.34, .72, -.40)); bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; tg.location = tg.location + (p - tip) * .9; 
+            bpy.context.view_layer.update(); orient_hand(ch, 'L', (-.82, .38, .02 if t < 5.4 else .34), (.30, .86, -.30)); bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; tg.location = tg.location + (p - tip) * .9; 
         bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; near = tip.y > -.475; print('reach', f, round((p - tip).length, 3)) if f % 20 == 1 else None
         jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9, touch=[(tip.x, tip.z, .011)] if near else None)
     camera([(-.46, -1.62, .14), (-.34, -1.46, .09)], [(-.06, -.45, .04), (-.07, -.45, .035)], [44, 46], fstop=3.2, focus=(0, -.46, 0), shake=.004)

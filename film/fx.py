@@ -163,7 +163,7 @@ def s16(img, Z, cam, f, t, N):
 def s17(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.16, .13, .10), .05); r = np.random.default_rng(3); p = np.clip((t - .9) / 8.6, 0, 1); act = np.sin(np.pi * np.clip(p, 0, 1)) ** .4 if 0 < p < 1 else 0
     if act > 0:
-        n = 60; q = np.random.default_rng(int(t * 8)); P = np.stack([r.uniform(-1.1, 1.1, n) , r.uniform(-.7, .5, n), r.uniform(-.4, .55, n)], 1) + np.array([.1, 0, .05]) * (t % 3); img = splat(img, Z, cam, P, r.uniform(.12, .34, n), (.60, .50, .38), r.uniform(.02, .07, n) * act, np.arange(n), rot=r.uniform(0, 6, n) + t)
+        n = 60; q = np.random.default_rng(int(t * 8)); P = np.stack([r.uniform(-1.1, 1.1, n) , r.uniform(-.7, .5, n), r.uniform(-.4, .55, n)], 1) ; g = np.mod(t / 3 + r.random(n), 1); P = P + np.array([.1, 0, .05]) * (3 * g[:, None]); img = splat(img, Z, cam, P, r.uniform(.12, .34, n), (.60, .50, .38), 1.5 * r.uniform(.02, .07, n) * np.sin(np.pi * g) * act, np.arange(n), rot=r.uniform(0, 6, n) + t)
     img = dots(img, Z, cam, t * 2, 420, (-3, -2.6, -.9), (2.4, 2, 2.4), (.05, .02, -.05), .0022, (2.2, 1.7, 1.1), .55, 3)
     return img, dict(exp=1.12, contrast=1.05, vig=.35)
 

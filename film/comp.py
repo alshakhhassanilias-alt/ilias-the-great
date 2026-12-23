@@ -114,7 +114,7 @@ def grain(o, f, amt=.022):
     c = cv2.resize(r.standard_normal((H // 2, W // 2, 3)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR) * .35
     return np.clip(o + ((g[..., None] * .85 + c) * (amt * (.35 + 1.3 * np.sqrt(np.clip(L, 0, 1)) * (1 - .75 * L)))[..., None]), 0, 1)
 
-def finish(img, Z, cam, shot, f, N, fx=True, m=None, D=60):
+def finish(img, Z, cam, shot, f, N, fx=True, m=None, D=60, post=None, gf=None):
     """linear plate -> display image. f counts 24 fps frames from 1."""
     import fx as FX
     fn = getattr(FX, shot, None); g = {}; ZA[0] = soft_depth(Z, m, D)
@@ -122,7 +122,8 @@ def finish(img, Z, cam, shot, f, N, fx=True, m=None, D=60):
     if fn and fx: 
         r = fn(img.copy(), Z, cam, f, (f - 1) / 24., N); img, g = r if isinstance(r, tuple) else (r, {})
     b = dict(thr=1.1, amt=.10, hal=.08); b.update(g.pop('bloom', {})); img = bloom(img, **b)
-    return grain(grade(img, **g), f)
+    o = grade(img, **g); o = post(o) if post else o
+    return grain(o, int(gf if gf is not None else f))
 
 if __name__ == '__main__':      # contact sheet of preview stills:  comp.py s07 [--w 960]
     from PIL import Image
