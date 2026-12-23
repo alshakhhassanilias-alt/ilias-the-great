@@ -53,7 +53,7 @@ def joints(me):
 BONES = [('pelvis', None, (0, .01, .90), (0, .01, 1.02)), ('spine', 'pelvis', (0, .01, 1.02), (0, .02, 1.20)), ('chest', 'spine', (0, .02, 1.20), (0, .01, 1.40)),
          ('neck', 'chest', (0, .01, 1.40), (0, -.01, 1.49)), ('head', 'neck', (0, -.01, 1.49), (0, -.03, 1.68))]
 
-def figure(name='man', sex='male', mat=None, level=1, col=None, tunic=None, hood=False, scale=1.):
+def figure(name='man', sex='male', mat=None, level=1, col=None, tunic=None, hood=False, scale=1., hem=.50, flare=.27):
     with bpy.data.libraries.load(SRC) as (a, b): b.objects = [f'GEO-body_{sex}_realistic']
     o = b.objects[0]; o.name = name; o.location = (0, 0, 0); (col or bpy.context.scene.collection).objects.link(o)
     o.data.materials.clear(); o.data.shade_smooth()
@@ -81,14 +81,14 @@ def figure(name='man', sex='male', mat=None, level=1, col=None, tunic=None, hood
     # armature first, then multires detail on top
     i = [m.type for m in o.modifiers].index('ARMATURE'); o.modifiers.move(i, 0)
     ar.scale = (scale,) * 3
-    if tunic: _tunic(o, ar, tunic, col)
+    if tunic: _tunic(o, ar, tunic, col, hem, flare)
     for pb in ar.pose.bones: pb.rotation_mode = 'QUATERNION'
     return ar, o, J
 
 def _tunic(body, ar, mat, col, hem=.50, flare=.27):
     """a belted wool tunic: torso shell plus a folded skirt, skinned with the same rig"""
     vs = []; fs = []; n = 56; rings = []
-    prof = [(1.43, .115, .085), (1.40, .185, .11), (1.33, .225, .135), (1.2, .205, .145), (1.05, .185, .135), (1.01, .175, .128), (.98, .20, .15), (.85, .225, .175), (.70, .245, .195), (hem, flare, .215)]
+    prof = [(1.43, .115, .085), (1.40, .185, .11), (1.33, .225, .135), (1.2, .205, .145), (1.05, .185, .135), (1.01, .175, .128), (.98, .20, .15), (.85, .225, .175), (.70, .245, .195)] + ([(.50, .27, .225), (.30, lerp(.27, flare, .5), .26)] if hem < .3 else []) + [(hem, flare, .215 if hem >= .3 else flare * .85)]
     for k, (z, rx, ry) in enumerate(prof):
         for i in range(n):
             a = 2 * math.pi * i / n; fold = (.0 if z > 1.02 else .035 * (1.02 - z) / .5) * (math.sin(a * 9 + 1.3 * math.sin(a * 2)) + .5 * math.sin(a * 17 + z * 3))
@@ -138,3 +138,10 @@ def ik(ar, side, target, limb='arm', pole=None):
     c = pb.constraints.new('IK'); c.target = target; c.chain_count = 2
     if pole: c.pole_target = pole; c.pole_angle = 0
     return c
+
+def orient_hand(ar, side, D, n):
+    """world-space: D = where the fingers point, n = what the palm faces"""
+    B = ar.data.bones; pb = ar.pose.bones['hand.' + side]; s = 1 if side == 'L' else -1
+    def frame(d, p): d = Vector(d).normalized(); p = Vector(p); p = (p - d * p.dot(d)).normalized(); return Matrix((d, p, d.cross(p))).transposed()
+    d0 = B['hand.' + side].tail_local - B['hand.' + side].head_local; ip = B['index0.' + side].head_local - B['pinky0.' + side].head_local; n0 = d0.cross(ip) * s
+    W = ar.matrix_world.to_3x3().normalized(); R = (W.inverted() @ frame(D, n)) @ frame(d0, n0).inverted(); M = R.to_4x4() @ pb.bone.matrix_local.to_3x3().to_4x4(); M.translation = pb.matrix.translation; pb.matrix = M

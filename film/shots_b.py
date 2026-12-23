@@ -139,7 +139,7 @@ def s08a():
         rs += bm
     rs.append(beam('r', (0, 0, 2.2), (0, 0, 9), .022, rope)); par = obj('H', None); hero.parent = par
     for r in rs: r.parent = par
-    sk = skin_mat(); cloth = flat('cl', (.36, .27, .18), .9); man, body, J = figure('setter', 'male', sk, 2, tunic=cloth); man.location = (1.95, -.30, -.42 + .0); man.rotation_euler = (0, 0, math.radians(-90))
+    sk = skin_mat(); cloth = flat('cl', (.36, .27, .18), .9); man, body, J = figure('setter', 'male', sk, 2, tunic=cloth); man.location = (2.08, -.30, -.42 + .0); man.rotation_euler = (0, 0, math.radians(-90))
     pose(man, {'spine': (24, 0, 0), 'chest': (12, 0, 0), 'head': (-5, 0, 0), 'thigh.L': (-35, 0, 0), 'shin.L': (30, 0, 0), 'thigh.R': (22, 0, 0)}); tl, tr = obj('a', None), obj('b', None); ik(man, 'L', tl); ik(man, 'R', tr); pose(man, {'hand': (-45, 0, 0)})
     sl = stone_block('ledge', (2.0, .9, .8), m, 30, .010, .014, 77, bevel=.012); sl.location = (2.012, 0, -.812)
     def upd(f):
@@ -148,7 +148,7 @@ def s08a():
         sw = .035 * math.sin(t * 1.5) * min(1, h / .25)
         par.location = (sw, 0, h); par.rotation_euler = (0, 0, .025 * math.sin(t * 1.1) * min(1, h / .3))
         tl.location = (1.13 + sw, -.18, h + .22); tr.location = (1.13 + sw, .18, h + .24)
-    camera([(-1.35, -2.75, -.10), (-.95, -2.55, .02)], [(-.16, 0, .24), (-.14, 0, .08)], [36, 38], fstop=5.6, focus=(0, -.45, .1), shake=.004)
+    camera([(-1.35, -2.75, -.10), (-.95, -2.55, .02)], [(-.34, 0, .24), (-.24, 0, .08)], [36, 38], fstop=5.6, focus=(0, -.45, .1), shake=.004)
     return dict(update=upd, spp=14)
 
 # ------------------------------------------------------------------ 08  a building rises
@@ -199,8 +199,8 @@ def s08():
         a = smooth(t / 10.5); el = 13 + 42 * math.sin(math.pi * (.08 + .74 * a)); az = lerp(-95, 62, a); base = math.atan2(-N0.y, -N0.x)
         d = Vector((math.cos(base + math.radians(az)) * math.cos(math.radians(el)), math.sin(base + math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = 5.5; sn.data.color = (1, lerp(.70, .88, math.sin(math.pi * a)), lerp(.45, .72, math.sin(math.pi * a)))
         if N < 0: pass
-    c0 = P0 + N0 * 60 - T0 * 30; c1 = P0 + N0 * 74 + T0 * 4; c0.z = 2.2; c1.z = 3.2
-    l0 = P0 + Vector((0, 0, 13)); l1 = P0 - N0 * 20 - T0 * 2 + Vector((0, 0, 21.5))
+    c0 = P0 + N0 * 60 - T0 * 30; c1 = P0 + N0 * 82 + T0 * 4; c0.z = 2.2; c1.z = 3.2
+    l0 = P0 + Vector((0, 0, 13)); l1 = P0 - N0 * 20 - T0 * 2 + Vector((0, 0, 24.5))
     camera([c0, c1], [l0, l1], [24, 24], fstop=None)
     return dict(update=upd, spp=12)
 
@@ -317,14 +317,14 @@ CLASH10 = [1.55, 3.1, 3.6, 5.35, 6.5]
 def s10():
     """two shadows"""
     frames(int(8.5 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('kloofendal_43d_clear_puresky', .28, .6); sn = sun(15, 0, 7.5, (1, .80, .54), .35); sn.rotation_euler = Vector((.10, .91, -.42)).to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('kloofendal_43d_clear_puresky', .28, .6); sn = sun(15, 0, 7.5, (1, .80, .54), .35); sn.rotation_euler = Vector((.10, .87, -.485)).to_track_quat('-Z', 'Y').to_euler()
     _arena_sand(); A1, A2, gear, hold = _gladiators()
     g = 90
     _act(A1, [(0, GUARD1, -2.3, 0, -.06, g, 0), (1.1, GUARD1, -1.75, 0, -.06, g + 6, 0), (1.55, GUARD1 | {'uarm.L': (-84, 0, 0), 'spine': (4, 0, -18)}, -1.85, 0, -.08, g, -3), (2.5, HIGH1, -1.55, .1, -.02, g - 6, 0), (3.1, LUNGE1, -1.05, .1, -.20, g, 6), (3.6, GUARD1, -1.4, 0, -.06, g, 0), (4.6, HIGH1, -1.35, 0, 0, g - 4, 0), (5.35, GUARD1 | {'uarm.L': (-88, 0, 10)}, -1.2, 0, -.10, g + 4, 0), (6.15, HIGH1 | {'thigh.L': (-50, 0, 0)}, -.95, 0, 0, g, 0), (6.5, LUNGE1, -.55, 0, -.22, g, 10), (7.4, LUNGE1 | {'uarm.R': (-60, 0, 0)}, -.62, 0, -.2, g, 6), (8.6, GUARD1, -.85, 0, -.05, g, 0)])
     h = -90
     _act(A2, [(0, GUARD2, 2.1, .1, -.05, h, 0), (1.15, GUARD2, 1.75, .1, -.05, h - 5, 0), (1.55, THRUST2, 1.25, .1, -.18, h, 8), (2.5, GUARD2, 1.75, .1, -.05, h + 6, 0), (3.1, GUARD2 | {'spine': (-10, 0, 20)}, 1.95, .1, -.05, h, -6), (4.4, GUARD2, 1.7, 0, -.05, h, 0), (5.35, THRUST2, 1.05, 0, -.18, h, 8), (6.15, GUARD2, 1.3, 0, -.05, h, 0), (6.5, HIT2, 1.4, 0, -.05, h, -10), (7.3, HIT2 | {'thigh.L': (-10, 0, 0), 'shin.L': (80, 0, 0), 'shin.R': (85, 0, 0)}, 1.6, 0, -.28, h, -8), (8.6, KNEEL2, 1.6, 0, -.42, h, 4)])
     def upd(f): hold()
-    camera([(.1, 1.3, 11.3), (.2, 1.3, 10.0)], [(.1, 1.75, 0), (.2, 1.75, 0)], [32, 32], shake=.004, roll=[.05, -.03])
+    camera([(.05, 1.15, 11.3), (.15, 1.15, 10.2)], [(.05, 1.50, 0), (.15, 1.45, 0)], [38, 38], shake=.004, roll=[.05, -.03])
     return dict(update=upd, spp=12)
 
 def _arena_sand():
@@ -337,12 +337,12 @@ def _arena_sand():
 def s10b():
     """one shadow"""
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('kloofendal_43d_clear_puresky', .24, .6); sn = sun(11, 0, 7., (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .95, -.325)).to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('kloofendal_43d_clear_puresky', .24, .6); sn = sun(11, 0, 7., (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .93, -.38)).to_track_quat('-Z', 'Y').to_euler()
     _arena_sand(); A1, A2, gear, hold = _gladiators()
     _act(A1, [(0, STAND1, -.75, 0, 0, 78, 0), (1.6, STAND1 | {'chest': (12, 0, 0)}, -.75, 0, 0, 78, 0), (3.2, STAND1 | {'chest': (3, 0, 0)}, -.75, 0, 0, 78, 0), (4.6, STAND1 | {'chest': (10, 0, 0), 'head': (30, 0, 0)}, -.75, 0, 0, 78, 0), (7, STAND1 | {'chest': (4, 0, 0), 'head': (-8, 0, 20)}, -.75, 0, 0, 80, 0)])
     lie = {'spine': (6, 0, 0), 'head': (10, 0, 30), 'uarm.R': (-20, -70, 0), 'uarm.L': (-10, 40, 0), 'farm.L': (-40, 0, 0), 'thigh.L': (-24, 0, 0), 'shin.L': (44, 0, 0)}
     _act(A2, [(0, lie, 1.1, -.15, .14, -96, -90), (7, lie, 1.1, -.15, .14, -96, -90)])
     def upd(f):
         hold(); gear['trident'].matrix_world = Matrix.Translation((2.0, .75, .05)) @ Euler((.02, 0, 1.2)).to_matrix().to_4x4()
-    camera([(.3, 1.9, 9.6), (.4, 2.5, 13.5)], [(.3, 2.2, 0), (.4, 2.8, 0)], [32, 32], shake=.003, roll=[-.03, .05])
+    camera([(.2, 1.35, 9.6), (.35, 1.9, 14.0)], [(.2, 1.70, 0), (.35, 2.25, 0)], [32, 32], shake=.003, roll=[-.03, .05])
     return dict(update=upd, spp=12)

@@ -9,7 +9,8 @@ def read_exr(p):
     c = {}
     for q in OpenEXR.File(p).parts: c.update({(q.name() + '.' if k in 'RGBAZV' or k == 'RGBA' else '') + k: v for k, v in q.channels.items()})
     z = next(v for k, v in c.items() if 'Depth' in k).pixels; z = z[..., 0] if z.ndim == 3 else z
-    return next(v for k, v in c.items() if 'Combined' in k).pixels[..., :3].astype(np.float32), z.astype(np.float32)
+    m = next((v for k, v in c.items() if 'Mist' in k), None); m = None if m is None else m.pixels if m.pixels.ndim == 2 else m.pixels[..., 0]
+    return np.clip(np.nan_to_num(next(v for k, v in c.items() if 'Combined' in k).pixels[..., :3].astype(np.float32), nan=0, posinf=40), 0, 40), z.astype(np.float32), None if m is None else np.clip(m.astype(np.float32), 0, 1)
 
 class Cam:
     def __init__(s, d, w, h):
@@ -23,7 +24,7 @@ class Cam:
         # Cycles Z is planar depth
         return (d * Z[..., None]) @ s.m[:3, :3].T.astype(np.float32) + s.pos.astype(np.float32), d
 
-_n = {}
+_n = {}; ZA = [None]
 def noise2(n=512, seed=0, beta=1.8):
     k = (n, seed, beta)
     if k not in _n:
@@ -42,6 +43,7 @@ def puff_sprite(i, n=128):
 
 def splat(img, Z, cam, P, R, col, dens, seed=None, soft=.8, sprite='puff', add=False, rot=None, minpx=.6):
     """soft-edged camera-facing particles, depth-faded against the plate"""
+    if sprite == 'puff' and ZA[0] is not None and ZA[0].shape == Z.shape: Z = ZA[0]
     x, y, z = cam.project(P); H, W = Z.shape; order = np.argsort(-z)
     col = np.broadcast_to(np.asarray(col, np.float32), (len(P), 3)); dens = np.broadcast_to(dens, len(P)); R = np.broadcast_to(R, len(P))
     for i in order:
@@ -67,14 +69,20 @@ def splat(img, Z, cam, P, R, col, dens, seed=None, soft=.8, sprite='puff', add=F
         else: img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - a[..., None]) + a[..., None] * col[i]
     return img
 
+def soft_depth(Z, m, D):
+    '''distance that is anti-aliased along thin things: reeds, ropes, leaves'''
+    if m is None: return None
+    d = D * m * m; return np.where((m > .985) & (Z > D * .95), Z, d).astype(np.float32)
+
 def haze(img, Z, cam, col, dens, h0=None, hfall=None, start=0., sun=None, suncol=(1, .7, .4), sunp=8, sunamt=0., maxa=1., noise=0., t=0.):
+    Z = ZA[0] if ZA[0] is not None and ZA[0].shape == Z.shape else Z
     Zc = np.minimum(Z, 4000); L = np.maximum(Zc - start, 0); W_, d = cam.world(Zc)
     if hfall:
         z0 = cam.pos[2]; z1 = W_[..., 2]; dz = z1 - z0; dz = np.where(np.abs(dz) < 1e-3, 1e-3, dz)
         k = 1 / hfall; I = (np.exp(-np.clip((z0 - h0) * k, -3, 30)) - np.exp(-np.clip((z1 - h0) * k, -3, 30))) / (dz * k); od = dens * L * np.clip(I, 0, 20)
     else: od = dens * L
     if noise:
-        q = noise2(512, 9, 1.6); od = od * (1 + noise * (cv2.remap(q, ((W_[..., 0] * 3 + t * 9) % 511).astype(np.float32), ((W_[..., 1] * 3 + W_[..., 2] * 5) % 511).astype(np.float32), cv2.INTER_LINEAR) - .5) * 2)
+        q = noise2(512, 9, 1.6); od = od * (1 + noise * (cv2.remap(q, ((W_[..., 0] * 3 + t * 9) % 511).astype(np.float32), ((W_[..., 1] * 3 + W_[..., 2] * 5) % 511).astype(np.float32), cv2.INTER_LINEAR) - .5) * 2 * np.clip(1.5 - Zc / 160, 0, 1))
     a = np.minimum(1 - np.exp(-od), maxa)[..., None]; c = np.asarray(col, np.float32) * np.ones(3, np.float32)
     if sun is not None and sunamt:
         dd = d @ cam.m[:3, :3].T; dd = dd / np.linalg.norm(dd, axis=-1, keepdims=True); s = np.asarray(sun, np.float32); s = s / np.linalg.norm(s)
@@ -106,10 +114,10 @@ def grain(o, f, amt=.022):
     c = cv2.resize(r.standard_normal((H // 2, W // 2, 3)).astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR) * .35
     return np.clip(o + ((g[..., None] * .85 + c) * (amt * (.35 + 1.3 * np.sqrt(np.clip(L, 0, 1)) * (1 - .75 * L)))[..., None]), 0, 1)
 
-def finish(img, Z, cam, shot, f, N, fx=True):
+def finish(img, Z, cam, shot, f, N, fx=True, m=None, D=60):
     """linear plate -> display image. f counts 24 fps frames from 1."""
     import fx as FX
-    fn = getattr(FX, shot, None); g = {}
+    fn = getattr(FX, shot, None); g = {}; ZA[0] = soft_depth(Z, m, D)
     img = np.nan_to_num(img, nan=0, posinf=50, neginf=0)
     if fn and fx: 
         r = fn(img.copy(), Z, cam, f, (f - 1) / 24., N); img, g = r if isinstance(r, tuple) else (r, {})
@@ -120,10 +128,10 @@ if __name__ == '__main__':      # contact sheet of preview stills:  comp.py s07 
     from PIL import Image
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); W = 960; rows = []
     for shot in sys.argv[1:]:
-        d = f'{WORK}/frames/{shot}_prev'; N = json.load(open(d + '/meta.json'))['frames']
+        d = f'{WORK}/frames/{shot}_prev'; MT = json.load(open(d + '/meta.json')); N = MT['frames']
         fs = sorted(glob.glob(d + '/*.exr'), key=os.path.getmtime)[-3:]
         for p in sorted(fs):
-            f = int(os.path.basename(p)[:4]); img, Z = read_exr(p); img = cv2.resize(img, (W, int(W * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_CUBIC); Z = cv2.resize(Z, img.shape[1::-1], interpolation=cv2.INTER_NEAREST)
-            rows.append(finish(img, Z, Cam(json.load(open(p[:-4] + '.json')), *img.shape[1::-1]), shot, f, N))
+            f = int(os.path.basename(p)[:4]); img, Z, m = read_exr(p); img = np.maximum(cv2.resize(img, (W, int(W * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_CUBIC), 0); m = m if m is None else cv2.resize(m, img.shape[1::-1], interpolation=cv2.INTER_LINEAR); Z = cv2.resize(Z, img.shape[1::-1], interpolation=cv2.INTER_NEAREST)
+            rows.append(finish(img, Z, Cam(json.load(open(p[:-4] + '.json')), *img.shape[1::-1]), shot, f, N, m=m, D=MT.get('mist', 60)))
     if len(rows) > 3: rows = [np.hstack(rows[i:i + 2] + ([np.zeros_like(rows[0])] if len(rows[i:i + 2]) < 2 else [])) for i in range(0, len(rows), 2)]
     Image.fromarray((np.vstack(rows) * 255).astype('uint8')).save(f'{WORK}/test/sheet.png')

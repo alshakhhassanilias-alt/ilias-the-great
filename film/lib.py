@@ -29,7 +29,7 @@ def reset():
     sc.render.resolution_x, sc.render.resolution_y = W, H
     sc.view_settings.view_transform = 'Standard'
     vl = sc.view_layers[0]
-    vl.use_pass_z = True; vl.use_pass_mist = False
+    vl.use_pass_z = True; vl.use_pass_mist = True
     im = sc.render.image_settings
     im.media_type = 'MULTI_LAYER_IMAGE' if hasattr(im, 'media_type') else None
     im.file_format = 'OPEN_EXR_MULTILAYER'; im.color_depth = '16'; im.exr_codec = 'DWAA'
@@ -392,7 +392,7 @@ def load_stone(which, mat=None, col=None, name=None):
     if mat: me.materials.append(mat)
     return obj(name or which, me, col)
 
-def stone_mat(name='hero', age=0., wet=0., dust=0., fresh=True, bump=.0022, val=1., line=0.):
+def stone_mat(name='hero', age=0., wet=0., dust=0., fresh=True, bump=.0022, val=1., line=0., wetattr=False):
     """Cheap to shade: detail lives in the geometry, only colour lives here."""
     m, nt, b, out = material(name)
     v = coords(nt, 'Object', 1 / 1.35, loc=(.13, .4, .21))
@@ -412,8 +412,9 @@ def stone_mat(name='hero', age=0., wet=0., dust=0., fresh=True, bump=.0022, val=
     rough = .74
     if dust: c = nt.mix(dust, c, (.72, .64, .52, 1))
     wv = nt.add('ShaderNodeValue'); wv.name = 'WET'; wv.outputs[0].default_value = wet
-    c = nt.mix(nt.math('MULTIPLY', wv.outputs[0], .62), c, nt.mix(1., c, (.42, .34, .25, 1), 'MULTIPLY'))
-    r = nt.add('ShaderNodeMix', {0: wv.outputs[0], 2: rough, 3: .14}, data_type='FLOAT').outputs[0]
+    wo = nt.math('MAXIMUM', wv.outputs[0], nt.add('ShaderNodeAttribute', attribute_name='wetm').outputs['Fac']) if wetattr else wv.outputs[0]
+    c = nt.mix(nt.math('MULTIPLY', wo, .62), c, nt.mix(1., c, (.42, .34, .25, 1), 'MULTIPLY'))
+    r = nt.add('ShaderNodeMix', {0: wo, 2: rough, 3: .14}, data_type='FLOAT').outputs[0]
     nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', r); nt.set(b, 'Specular IOR Level', .42)
     if bump:
         h = nt.noise(coords(nt, 'Object'), 140., 2, .7)

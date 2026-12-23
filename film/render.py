@@ -11,7 +11,8 @@ fn = getattr(shots, a.shot); sc = reset()
 sc.render.threads_mode = 'FIXED'; sc.render.threads = a.threads
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1600, 670, 100
 info = fn() or {}
-N = sc.frame_end; upd = info.get('update'); step = a.step or info.get('step', 2)
+import shots_const as K_; MD = K_.MIST.get(a.shot, 60); ms = sc.world.mist_settings; ms.start = 0; ms.depth = MD; ms.falloff = 'INVERSE_QUADRATIC'
+N = sc.frame_end; upd = info.get('update'); step = a.step or K_.STEP.get(a.shot, 2)
 if a.pct: sc.render.resolution_percentage = a.pct
 sc.cycles.samples = a.spp or info.get('spp', 14)
 out = a.out or f'{A.WORK}/frames/{a.shot}' + ('_prev' if a.still else ''); os.makedirs(out, exist_ok=True)
@@ -20,7 +21,7 @@ if a.still:
 else:
     fr = list(range(1, N + 2, step))                 # one past the end so the last in-between has a partner
     i, n = map(int, a.part.split('/')); fr = fr[i::n]
-json.dump(dict(frames=N, step=step), open(f'{out}/meta.json', 'w'))
+json.dump(dict(frames=N, step=step, mist=MD), open(f'{out}/meta.json', 'w'))
 for f in fr:
     path = f'{out}/{f:04d}.exr'
     if not a.still and os.path.exists(path): continue

@@ -236,7 +236,7 @@ def s07():
         hm.rotation_euler = hx.to_track_quat('Z', 'X').to_euler(); tr.location = sw + hd * .27
         bpy.context.view_layer.update(); g = man.matrix_world @ ((man.pose.bones['hand.R'].tail + man.pose.bones['hand.R'].head) / 2)
         hd = (g - sw).normalized(); hh.location = sw + hd * .15; hh.scale = (1, 1, 1.25); hh.rotation_euler = hd.to_track_quat('Z', 'X').to_euler()
-    camera([(-.42, -1.02, -.06), (-.40, -1.30, .02), (-.34, -1.62, .06)], [(.02, -.45, -.06), (.03, -.45, .0), (.03, -.45, .02)], [46, 46], fstop=4., focus=(0, -.45, 0), shake=.004)
+    camera([(-.42, -1.02, -.06), (-.40, -1.32, .02), (-.34, -1.86, .06)], [(.02, -.45, -.06), (.03, -.45, .0), (.03, -.45, .02)], [46, 46], fstop=4., focus=(0, -.45, 0), shake=.004)
     return dict(update=upd, spp=14)
 
 def skin_mat(col=(.30, .165, .10), dust=.25):

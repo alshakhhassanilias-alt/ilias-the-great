@@ -1,0 +1,255 @@
+"""Act I opening, and Act IV: the basin, the water, the square, the hand, the grain."""
+from lib import *
+from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _reed
+from shots_b import beam, wheel, attach, put
+from shots_c import blades, leafmat, DRYG, GREEN
+from colosseum import set_mesh
+from people import figure, pose, curl, ik, orient_hand
+import stone as ST
+
+# ------------------------------------------------------------------ water
+def water_mat(name='water', tint=(1, 1, 1), rough=.02, refr=False, depth=None):
+    m = bpy.data.materials.new(name)
+    if not m.node_tree: m.use_nodes = True
+    nt = NT(m.node_tree); nt.n.clear(); out = nt.add('ShaderNodeOutputMaterial'); fr = nt.add('ShaderNodeFresnel', {'IOR': 1.33})
+    g = nt.add('ShaderNodeBsdfGlossy', {'Color': (1, 1, 1, 1), 'Roughness': rough}); t = nt.add('ShaderNodeBsdfRefraction', {'Color': (*tint, 1), 'IOR': 1.33, 'Roughness': 0.}) if refr else nt.add('ShaderNodeBsdfTransparent', {'Color': (*tint, 1)})
+    mx = nt.add('ShaderNodeMixShader', {0: nt.math('MULTIPLY', fr.outputs[0], 1.25, clamp=True), 1: t.outputs[0], 2: g.outputs[0]})
+    lp = nt.add('ShaderNodeLightPath'); tr = nt.add('ShaderNodeBsdfTransparent', {'Color': (*[.5 + .5 * c for c in tint], 1)}); m2 = nt.add('ShaderNodeMixShader', {0: lp.outputs['Is Shadow Ray'], 1: mx.outputs[0], 2: tr.outputs[0]}); nt.l.new(m2.outputs[0], out.inputs[0]); return m
+
+class Film:
+    """a sheet of water coming down a stone face (seen from -y)"""
+    def __init__(s, objs, x0, x1, z0, z1, nx, nz, mat, seed=1, top=None, smoothpx=2.2, v0=.42):
+        from mathutils.bvhtree import BVHTree
+        from scipy import ndimage as ndi
+        dg = bpy.context.evaluated_depsgraph_get(); s.x = np.linspace(x0, x1, nx); s.z = np.linspace(z0, z1, nz); s.nx, s.nz = nx, nz; Y = np.full((nx, nz), np.nan, np.float64)
+        for o in objs:
+            b = BVHTree.FromObject(o, dg); M = o.matrix_world.inverted(); d = (M.to_3x3() @ Vector((0, 1, 0))).normalized()
+            for i, x in enumerate(s.x):
+                for j, z in enumerate(s.z):
+                    h = b.ray_cast(M @ Vector((x, -2, z)), d)[0]
+                    if h is not None: y = (o.matrix_world @ h).y; Y[i, j] = np.nanmin([Y[i, j], y])
+        s.hit = np.isfinite(Y); Y = np.where(s.hit, Y, np.nanmax(Y)); s.Y = Y; s.S = np.minimum(Y, ndi.gaussian_filter(Y, smoothpx) + .0004); groove = np.clip((Y - ndi.gaussian_filter(Y, 12)) / .008, 0, 1)
+        X, Z = np.meshgrid(s.x, s.z, indexing='ij'); s.X, s.Z = X, Z; dz = s.z[1] - s.z[0]; dx = s.x[1] - s.x[0]
+        n = np_fbm(X * 9, Z * 1.6, 81 + seed, 4, 1.); cost = np.exp(2.1 * n) * (1 - .80 * groove) / v0; T = np.zeros((nx, nz)); T[:, -1] = .5 * np.abs(np_fbm(s.x * 5, s.x * 0, 83 + seed, 4, 1.)) * 2 if top is None else top
+        for j in range(nz - 2, -1, -1):
+            best = np.full(nx, 1e9)
+            for k in range(-3, 4):
+                q = np.roll(T[:, j + 1], k); q[:max(k, 0)] = 1e9; q[nx + min(k, 0):] = 1e9; best = np.minimum(best, q + cost[:, j] * math.hypot(dz, k * dx))
+            for _ in range(2): best = np.minimum(best, np.minimum(np.roll(best, 1), np.roll(best, -1)) + 1.6 * cost[:, j] * dx)
+            T[:, j] = best
+        s.T = T; s.groove = groove; s.o = mesh('film', [(0, 0, 0)], [], mat); s.F = gridfaces(nx, nz, True)
+    def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1.):
+        a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2)
+        w = np_fbm(s.X * 14, s.Z * 5 + t * speed * 5, 91, 3, 1.) * .5 + .30 * np_fbm(s.X * 46, s.Z * 20 + t * speed * 20 * 1.2, 92, 3, 1.) * fine + .16 * np_fbm(s.X * 120 + 3 * np.sin(s.Z * 30), s.Z * 70 + t * speed * 80, 93, 2, 1.) * fine
+        h = a * h0 * flow * (1 + .95 * w) + front * h0 * .9
+        if touch is not None:
+            for (px, pz, r) in touch: d = np.hypot(s.X - px, (s.Z - pz) * np.where(s.Z < pz, .45, 1.)) / r; h = h * np.clip((d - .8) / .5, 0, 1) + a * h0 * 1.6 * np.exp(-((d - 1.35) / .28) ** 2)
+        Y = np.where((a > .02) & s.hit, s.S - h, s.Y + .006); V = np.stack([s.X, Y, s.Z], -1).reshape(-1, 3); update_mesh(s.o, V, s.F); s.o.data.shade_smooth() if not s.o.data.polygons[0].use_smooth else None
+        return a
+    def wet(s, a, V):
+        """wetness at arbitrary points of the stone, from the state of the sheet"""
+        i = np.clip(((V[:, 0] - s.x[0]) / (s.x[1] - s.x[0])), 0, s.nx - 1).astype(int); j = np.clip(((V[:, 2] - s.z[0]) / (s.z[1] - s.z[0])), 0, s.nz - 1).astype(int); return a[i, j]
+
+def setattr_(o, k, v):
+    at = o.data.attributes.get(k) or o.data.attributes.new(k, 'FLOAT', 'POINT'); at.data.foreach_set('value', np.asarray(v, np.float32))
+
+def verts(o): v = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v); return v.reshape(-1, 3)
+
+class Pool:
+    """the surface in the basin: rings from the falling water plus a restless chop"""
+    def __init__(s, mat, x=.865, y=.315, n=(240, 100)):
+        s.x = np.linspace(-x, x, n[0]); s.y = np.linspace(-y, y, n[1]); s.X, s.Y = np.meshgrid(s.x, s.y, indexing='ij'); s.o = mesh('pool', [(0, 0, 0)], [], mat); s.F = gridfaces(*n); r = np.random.default_rng(4); s.k = [(r.normal(0, 26), r.normal(0, 26), r.uniform(0, 6.28)) for _ in range(22)]
+    def step(s, t, z, amp=1., src=(0, .02), spill=False):
+        d = np.hypot(s.X - src[0], s.Y - src[1]); h = .0085 * np.sin(d * 62 - t * 21) / (1 + d * 7) + .005 * np.sin(d * 37 - t * 15 + 2 * s.X) / (1 + d * 4)
+        for a, b, p in s.k: m = math.hypot(a, b) + 1; h = h + .0145 / m * np.sin(a * s.X + b * s.Y + p + t * math.sqrt(9.8 * m))
+        h = h + .012 * np.exp(-(d / .05) ** 2) * np.sin(t * 31); update_mesh(s.o, np.stack([s.X, s.Y, z + h * amp], -1).reshape(-1, 3), s.F)
+
+class Jet:
+    """water leaving the lion's mouth"""
+    def __init__(s, mat, p, v=.55, r=.017): s.p = Vector(p); s.v = v; s.r = r; s.o = mesh('jet', [(0, 0, 0)], [], mat); s.n = 90; s.k = 20
+    def step(s, t, t0, zend, power=1.):
+        T = t - t0
+        if T <= 0: s.o.hide_render = True; return None
+        s.o.hide_render = False; pw = power * (.55 + .45 * smooth(T / 1.2)) * (1 + .05 * mnoise.noise((t * 6, 0, 0))); drop = max(.02, s.p.z - zend); tf = math.sqrt(2 * drop / 9.8); te = min(tf, T); u = np.linspace(0, 1, s.n) * te; V = []
+        a = np.arange(s.k) / s.k * 2 * np.pi
+        y = s.p.y - s.v * pw * u; z = s.p.z - 4.9 * u ** 2; rr = s.r * math.sqrt(pw) * (1 / np.sqrt(1 + u * 5.5)) * np.where(u >= te * .995, .1, 1.)
+        ph = (t - u)[:, None]; R = rr[:, None] * (1 + .20 * np.sin(3 * a[None] + 5 * ph) + (.10 + .9 * u[:, None]) * np_fbm(ph * 34 + 0 * a[None], np.cos(a)[None] * 1.6 + np.sin(a)[None] * .9 + ph * 9, 95, 3, 1.))
+        vx = 0 * u; ty = -s.v * pw * np.ones_like(u); tz = -9.8 * u; L = np.hypot(ty, tz) + 1e-6; ny, nz = -tz / L, ty / L
+        X = R * np.cos(a)[None] * 1.25; Q = R * np.sin(a)[None]; V = np.stack([X + s.p.x + .006 * np.sin(ph * 9) * u[:, None] * 4, y[:, None] + Q * ny[:, None], z[:, None] + Q * nz[:, None]], -1).reshape(-1, 3)
+        i, j = np.meshgrid(np.arange(s.n - 1), np.arange(s.k), indexing='ij'); i = i.ravel(); j = j.ravel(); F = np.stack([i * s.k + j, i * s.k + (j + 1) % s.k, (i + 1) * s.k + (j + 1) % s.k, (i + 1) * s.k + j], 1); update_mesh(s.o, V, F); return (s.p.x, float(y[-1]), T >= tf)
+
+# ------------------------------------------------------------------ the fountain, in its little square
+GZ = -.75
+def _fountain(plaster=(1.0, .72, .42), age=.35, wall='plastered_wall_04', wetattr=True, res='2k', wide=16., hero='basin', stone_age=.12):
+    wl = pbr('plaster', A.ph_tex(wall), 3.2, .012, 'World', tint=plaster, var=.30, dirt=.35 * age); sm = stone_mat('b', age=stone_age, wetattr=wetattr); b = load_stone(hero, sm); st = travertine('st', 1.4, .7, age, jitter=True)
+    w = mesh('wall', [(-wide, .47, GZ - 1), (wide, .47, GZ - 1), (wide, .47, 9), (-wide, .47, 9)], [(0, 1, 2, 3)], wl)
+    pl = stone_block('step', (2.7, 1.45, .36), st, 40, .008, .03, 5, bevel=.02); pl.location = (0, -.16, GZ + .165)
+    for sg in (-1, 1):
+        k = 0
+        for z0, z1, wd in ((GZ, GZ + .32, .50), (GZ + .32, .55, .38), (.55, 1.72, .38), (1.72, 1.90, .48)): q = stone_block(f'pil{sg}{k}', (wd, .30, z1 - z0 - .006), st, 26, .006, .02, 20 + k + sg * 7, bevel=.010); q.location = (sg * 1.33, .36, (z0 + z1) / 2); k += 1
+    for z0, z1, L, d in ((1.90, 2.12, 3.30, .36), (2.12, 2.20, 3.44, .46), (2.20, 2.28, 3.56, .56)): q = stone_block('ent', (L, d, z1 - z0 - .004), st, 60, .003, .012, int(z0 * 10), bevel=.008); q.location = (0, .47 - d / 2 + .06, (z0 + z1) / 2)
+    v = [(-1.72, .12, 2.28), (1.72, .12, 2.28), (0, .12, 2.95), (-1.72, .5, 2.28), (1.72, .5, 2.28), (0, .5, 2.95)]; pd = mesh('ped', v, [(0, 1, 2), (0, 2, 5, 3), (1, 4, 5, 2)], st)
+    back = stone_block('slab', (2.24, .10, 2.30), travertine('sl', 1.8, .6, age * 1.1, jitter=True), 40, .004, .01, 9, bevel=.006); back.location = (0, .44, .74)
+    e, ob = append_model('lion_head', res); me = [o for o in ob if o.type == 'MESH']; bpy.context.view_layer.update(); c = np.array([o.matrix_world @ Vector(q) for o in me for q in o.bound_box]); sz = c.max(0) - c.min(0); mid = (c.max(0) + c.min(0)) / 2; e['_s'] = [float(q) for q in sz]
+    k = .50 / sz[2]; e.scale = (k,) * 3; e.location = Vector((0, .36, 1.02)) - Vector(mid) * k
+    lm = travertine('lionst', .9, .45, age * .9, bump=.006)
+    for o in me:
+        o.data.materials.clear(); o.data.materials.append(lm); bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); seen = set(); parts = []     # keep the lion, not its museum shelf
+        for v in bm.verts:
+            if v.index in seen: continue
+            st_ = [v]; seen.add(v.index); isl = []
+            while st_:
+                q = st_.pop(); isl.append(q)
+                for ed in q.link_edges:
+                    r_ = ed.other_vert(q)
+                    if r_.index not in seen: seen.add(r_.index); st_.append(r_)
+            parts.append(isl)
+        parts.sort(key=len); print('lion parts', [len(p) for p in parts]); bmesh.ops.delete(bm, geom=[v for p in parts[:-1] for v in p], context='VERTS'); bm.to_mesh(o.data); bm.free()
+    sp = mesh('cannella', *cyl(.021, .24, 16, .024), flat('bronze', (.16, .12, .06), .42, Metallic=.85), True); sp.location = (0, .235, .952); sp.rotation_euler = (math.pi / 2, 0, 0)
+    cb = pbr('cob', A.ph_tex('cobblestone_floor_08'), 1.9, .035, 'World', var=.25, val=.8, sat=.7); g = mesh('ground', [(-30, -40, GZ), (30, -40, GZ), (30, .5, GZ), (-30, .5, GZ)], [(0, 1, 2, 3)], cb)
+    return b, wl, st, e, g
+
+# ------------------------------------------------------------------ 01  before
+def s01():
+    frames(int(10.5 * FPS)); N = bpy.context.scene.frame_end
+    w = world_hdri('qwantani_dawn_puresky', .85, math.radians(-90 + 25), sat=1.05); sn = sun(3.2, 0, 1.6, (1, .55, .32), 1.2); sn.rotation_euler = Vector((-.30, -.95, -.07)).to_track_quat('-Z', 'Y').to_euler()
+    m, nt, b, out = material('lake'); tv = nt.add('ShaderNodeValue'); co = coords(nt, 'World'); nt.set(b, 'Base Color', (.010, .030, .032, 1)); nt.set(b, 'Roughness', .035); nt.set(b, 'IOR', 1.33)
+    n1 = nt.add('ShaderNodeTexNoise', {'Vector': nt.add('ShaderNodeMapping', {'Vector': co, 'Scale': (.9, 1.6, 1)}).outputs[0], 'W': nt.math('MULTIPLY', tv.outputs[0], .22), 'Scale': 1.1, 'Detail': 3}, noise_dimensions='4D').outputs[0]; n2 = nt.add('ShaderNodeTexNoise', {'Vector': co, 'W': nt.math('MULTIPLY', tv.outputs[0], .5), 'Scale': 7., 'Detail': 2}, noise_dimensions='4D').outputs[0]
+    nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', n1, nt.math('MULTIPLY', n2, .10)), 'Strength': .5, 'Distance': .055}).outputs[0]); grid('lake', 1200, 1200, 1, 1, None, m)
+    # hills: three folds of the Tiburtine ridge
+    for k, (y, h, sd, c, ox) in enumerate(((95, 7, 1, (.035, .045, .032), 0), (230, 26, 2, (.05, .065, .065), 40), (520, 74, 3, (.07, .085, .10), -60))):
+        x = np.linspace(-1.3 * y - 60, 1.3 * y + 60, 700); z = h * (.40 + .55 * np_fbm(x / y * 2.2 + ox, 0 * x, sd, 6, 1.) + .35 * np.exp(-((x / y - .55) / .35) ** 2)) + (.9 * np.abs(np_fbm(x / y * 60, 0 * x, sd + 9, 3, 1.)) * y / 95 if k < 2 else 0); z = np.maximum(z, -.5)
+        V = np.concatenate([np.stack([x, 0 * x + y, z], 1), np.stack([x, 0 * x + y - .3 * y, 0 * x - .5], 1)]); n = len(x); F = [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)]; mesh('hill', V.tolist(), F, flat(f'h{k}', c, .95), True)
+    # shelves of new travertine just breaking the surface
+    tr = pbr('shelf', A.acg('Travertine009'), 1.6, .02, 'World', tint=(.95, .88, .75)); x = np.linspace(-9, 9, 420); y = np.linspace(1.5, 26, 420); X, Y = np.meshgrid(x, y, indexing='ij'); a = np_fbm(X, Y, 111, 5, .22); Z = np.floor(a * 7) / 7 * .22 - .04 + np_fbm(X, Y, 112, 4, 2.) * .012 - .22 * np.exp(-(X / 2.6) ** 2); o = mesh('shelf', [(0, 0, 0)], [], tr); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420))
+    # reeds
+    rm = leafmat('reeds', [(0, (.05, .055, .022)), (.5, (.12, .105, .042)), (1, (.24, .18, .075))], .4); r = np.random.default_rng(5); G = []
+    def bed(n, cx, cy, sx, sy, h, sd, w=.007, per=5):
+        q = np.random.default_rng(sd); R0 = np.stack([q.normal(cx, sx, n), q.normal(cy, sy, n), np.full(n, -.08)], 1); V, F, U, R, ph = blades(R0, per, h, sd, w, .28, .07); g = mesh('reeds', [(0, 0, 0)], [], rm); set_mesh(g, V, F, {'tone': ph}, True); G.append((g, V, U, R, ph)); return R0
+    P = [bed(90, -1.9, 2.3, .45, .9, 1.5, 1), bed(70, 2.35, 3.4, .5, 1.2, 1.7, 2), bed(420, -7, 12, 2.2, 4, 1.9, 3, .010), bed(420, 8, 16, 2.4, 5, 2.0, 4, .010), bed(1500, 0, 62, 34, 6, 2.6, 5, .03), bed(7, -.75, 1.75, .12, .15, .85, 7, .006, 3)]
+    ct = flat('cattail', (.10, .05, .025), .95); cat = []
+    for i in range(26):
+        q = P[i % 4][r.integers(0, len(P[i % 4]))]; h = r.uniform(1.2, 1.9); v, f = cyl(.013, .17, 10); c_ = mesh('ct', v, f, ct, True); s_ = mesh('st', *cyl(.004, h, 6), rm, True); setattr_(s_, 'tone', np.full(12, .5)); c_.location = (q[0], q[1], h); s_.location = (q[0], q[1], h / 2); cat.append((c_, s_, q, h, r.uniform(0, 6)))
+    def upd(f):
+        t = f / FPS; tv.outputs[0].default_value = t
+        for g, V, U, R, ph in G: k = .06 * np.sin(t * 1.1 + V[:, 0] * .5 + ph * 2) + .02 * np.sin(t * 3 + ph * 9); W = V.copy(); W[:, 0] += k * U ** 1.7 * 1.5; g.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); g.data.update()
+        for c_, s_, q, h, p in cat: a = .03 * math.sin(t * 1.1 + q[0] * .5 + p * .3); c_.location.x = q[0] + a * h; c_.rotation_euler.y = a * 1.6; s_.rotation_euler.y = a; s_.location.x = q[0] + a * h / 2
+    camera([(-.25, -2.4, 1.05), (-.10, -.4, .72), (.0, .75, .22)], [(.2, 20, 1.9), (.15, 20, 1.5), (.1, 12, -.45)], [27, 27], ease=lambda t: t ** 1.25, fstop=5.6, focus=[9., 8., 3.], shake=.0015)
+    return dict(update=upd, spp=16)
+
+# ------------------------------------------------------------------ 17  they cut away a third of me
+def s17():
+    frames(int(11 * FPS)); N = bpy.context.scene.frame_end
+    world_flat((.34, .40, .52), .95); sn = sun(30, 0, 9, (1, .82, .58), .5)
+    fl = pbr('floor', A.ph_tex('stone_floor'), 2.4, .03, 'World', sat=.6, val=.8); wl = pbr('wall', A.ph_tex('plastered_wall_04'), 2.6, .02, 'World', tint=(.92, .80, .62), val=.8, dirt=.5)
+    g = mesh('fl', [(-6, -6, -.95), (6, -6, -.95), (6, 2.6, -.95), (-6, 2.6, -.95)], [(0, 1, 2, 3)], fl); mesh('w', [(-6, 2.6, -1), (6, 2.6, -1), (6, 2.6, 5), (-6, 2.6, 5)], [(0, 1, 2, 3)], wl)
+    # left wall with a tall window: the sun comes through it and goes round
+    def quad(a, b, c, d): mesh('lw', [a, b, c, d], [(0, 1, 2, 3)], wl)
+    X = -3.6
+    for y0, y1, z0, z1 in ((-6.4, -5.9, -1, 5), (-.5, 2.6, -1, 5), (-5.9, -.5, -1, .1), (-5.9, -.5, 3.7, 5)): b_ = mesh('lw', *_box((X - .5, y0, z0), (X, y1, z1)), wl)
+    ceil = mesh('ceil', *_box((-6, -6, 4.2), (6, 2.6, 4.4)), wl); wd = pbr('wood', A.ph_tex('rough_wood'), .9, .02, tint=(.62, .52, .42))
+    for y in (-5.1, -4.3, -3.5, -2.7, -1.9, -1.1): beam('mullion', (X - .1, y, .1), (X - .1, y, 3.7), .05, wd, True)
+    for z in (1.0, 1.9, 2.8): beam('mullion', (X - .1, -5.9, z), (X - .1, -.5, z), .04, wd, True)
+    for y in (-3, -.6, 1.8): beam('rafter', (-6, y, 3.95), (6, y, 3.95), .14, wd, True)
+    for x in (-.62, .62):                                                                  # trestle
+        beam('bk', (x, -.62, -.485), (x, .62, -.485), .085, wd, True); [beam('lg', (x + sx * .06, sy * .5, -.5), (x + sx * .22, sy * .62, -.95), .05, wd, True) for sx in (-1, 1) for sy in (-1, 1)]
+    sm = stone_mat('m', age=.15, dust=.10); hero = load_stone('old', sm); Z = [np.load(f'{A.WORK}/stone/carve_{k:02d}.npz') for k in range(65)]
+    # what falls stays where it falls
+    r = np.random.default_rng(8); tr = travertine('chip', .8, .5, 0, jitter=True, tint=(1.05, 1., .92)); src = [stone_block(f'c{i}', (r.uniform(.06, .16), r.uniform(.05, .10), r.uniform(.03, .07)), tr, 7, .06, .25, i) for i in range(7)]; chips = []
+    for i in range(520):
+        a = r.uniform(0, 6.283); d = 1 + abs(r.normal(0, .42)); x, y = math.cos(a) * 1.02 * d, math.sin(a) * .62 * d; o = bpy.data.objects.new('c', src[i % 7].data); bpy.context.scene.collection.objects.link(o); s_ = r.uniform(.25, 1.15) ** 1.4; o.scale = (s_,) * 3; o.location = (x, y, -.95 + .03 * s_ + r.uniform(0, .10) * max(0, 1.6 - d)); o.rotation_euler = tuple(r.uniform(0, 6, 3)); chips.append((o, r.uniform(0, 1) ** .9))
+    for s_ in src: s_.location = (0, 0, -30)
+    # drawings, tools, a half-made face in the corner
+    e, ob = append_model('marble_bust_01', '1k'); me = [o for o in ob if o.type == 'MESH']; bpy.context.view_layer.update(); c = np.array([o.matrix_world @ Vector(q) for o in me for q in o.bound_box]); k = .62 / (c.max(0) - c.min(0))[2]; e.scale = (k,) * 3; e.location = (2.05, 1.7, -.05); e.rotation_euler = (0, 0, 2.7); pd = stone_block('pd', (.5, .5, .9), tr, 16, .01, .03, 4); pd.location = (2.05, 1.7, -.5)
+    q = append_model('wooden_crate_01', '1k')[0]; q.location = (-2.4, 1.8, -.95); q.rotation_euler = (0, 0, .3); q = append_model('wooden_ladder', '1k')[0]; q.location = (1.0, 2.35, -.95); q.rotation_euler = (-.12, 0, 0)
+    sk = flat('sk', (.2, .12, .08)); men = []
+    for i, (x, y, h) in enumerate(((.95, -1.15, 180), (-1.25, -.75, 215))):
+        ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=flat('c', (.2, .16, .12))); ar.location = (x, y, -.95); curl(ar, 'R', {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}); curl(ar, 'L', {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}); men.append((ar, h, x, y))
+        ml = mesh('mal', *cyl(.055, .16, 12), wd); hh = mesh('hh', *cyl(.014, .30, 6), wd); ml.parent = hh; ml.location = (0, 0, .17); ml.rotation_euler = (math.pi / 2, 0, 0); ar['i'] = i; men[-1] += (hh, )
+        for z in [o, ml, hh] + list(ar.children): z.visible_camera = False
+    cur = [None]
+    def upd(f):
+        t = f / FPS; p = smooth((t - .9) / 8.6); k = min(64, int(p * 64.999))
+        if cur[0] != k:
+            z = Z[k]; update_mesh(hero, z['v'], z['f']); [setattr_(hero, a, z[a]) for a in ('cav', 'pit')]; hero.data.shade_smooth(); cur[0] = k
+        for o, b in chips: o.hide_render = b > p * 1.02
+        cyc = (.18 + t / 11 * 2.6); d = cyc % 1; el = 13 + 15 * math.sin(math.pi * d); az = lerp(14, 58, d); sn.rotation_euler = Vector((math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))).to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = 9.5 * min(1, 5 * math.sin(math.pi * d)); sn.data.color = (1, lerp(.62, .88, math.sin(math.pi * d)), lerp(.34, .70, math.sin(math.pi * d)))
+        for i, (ar, h, x, y, hh) in enumerate(men):
+            q = np.random.default_rng(int(t * 2.2 + i * .5) + i * 50); dx, dy = q.uniform(-.55, .55), q.uniform(-.12, .12); ar.location = (x + dx, y + dy, -.95); ar.rotation_euler = (0, 0, math.radians(h + q.uniform(-25, 25))); up = abs(math.sin(t * 11 + i * 1.3)); done = p >= .995
+            pose(ar, {'spine': (22 + 8 * q.random(), 0, 0), 'chest': (10, 0, 0), 'uarm.L': (-58, 0, 0), 'farm.L': (-38, 0, 0), 'uarm.R': (-45 - 55 * up, 0, 0), 'farm.R': (-55 - 30 * up, 0, 0)}); bpy.context.view_layer.update(); attach(hh, ar, 'hand.R', (0, .3, .95), (0, 1, 0), (0, .07, .10))
+    camera([(-1.55, -3.05, .72), (.15, -2.95, .66), (.95, -2.55, .50)], [(.0, 0, -.06), (0, 0, -.02), (0, 0, .02)], [33, 36], fstop=5.6, focus=(0, -.4, 0), shake=.003)
+    return dict(update=upd, spp=18)
+
+def _box(a, b):
+    v = [(x, y, z) for z in (a[2], b[2]) for y in (a[1], b[1]) for x in (a[0], b[0])]; return v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
+
+# ------------------------------------------------------------------ 18  and then they let the water in
+MOUTH = (0, .115, .945)
+def s18():
+    import shots_const as K
+    frames(int(13 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('kloofendal_43d_clear_puresky', .34, .4); sn = sun(38, 0, 5.8, (1, .85, .64), .5); sn.rotation_euler = Vector((.66, .52, -.56)).to_track_quat('-Z', 'Y').to_euler()
+    b, wl, st, lion, g = _fountain((1.02, .74, .44), .18, stone_age=.06); wm = water_mat(); wr = water_mat('jet', refr=True); jet = Jet(wr, MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); film = Film([b], -.98, .98, -.40, .392, 560, 300, wm, 1); V = verts(b); front = V[:, 1] < -.30; ins = (np.abs(V[:, 0]) < .90) & (np.abs(V[:, 1]) < .345)
+    T0, LIP = K.WATER18, K.SPILL18
+    def upd(f):
+        t = (f - 1) / FPS; lv = -.19 + (.392 + .19) * smoother(min(1, max(0, (t - T0 - .5) / (LIP - T0 - .5)))) ** .8; pw = 1. if t < T0 + 1 else 1.12
+        r = jet.step(t, T0, lv, pw); pool.o.hide_render = t < T0 + .55; pool.step(t, lv, min(1, max(0, t - T0) * 1.2), (0, r[1] if r else 0)); 
+        if t > LIP: pool.o.scale = (1.085, 1.33, 1); pool.o.location.z = -.0 
+        a = film.step(max(0, t - LIP), 1.); w = np.zeros(len(V), np.float32); w[front] = film.wet(a, V[front]); w[ins & (V[:, 2] < lv + .015)] = 1; w[(V[:, 2] > .33) & (t > LIP)] = min(1, max(0, t - LIP) * 3); setattr_(b, 'wetm', w); b.data.update()
+    camera([(-.62, -1.30, .95), (-.52, -1.55, .72), (-.36, -1.90, .26), (-.26, -1.78, .08)], [(0, .1, .98), (0, 0, .70), (0, -.4, .20), (.0, -.45, .03)], [40, 38, 38, 42], ease=lambda t: smoother(max(0, (t - .22) / .62)), fstop=4., focus=[(0, .1, 1.), (0, -.2, .6), (0, -.45, .15), (0, -.45, .02)], shake=.004)
+    return dict(update=upd, spp=20)
+
+# ------------------------------------------------------------------ 20  children put their fingers in my name
+def s20():
+    frames(int(9 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('kloofendal_43d_clear_puresky', .36, .4); sn = sun(38, 0, 6., (1, .84, .62), .5); sn.rotation_euler = Vector((.72, .55, -.50)).to_track_quat('-Z', 'Y').to_euler()
+    b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
+    film.T = film.T * .0 + np.where(np_fbm(film.X * 5, film.Z * .8, 7, 4, 1.) > .62, 99, -5)       # it has been running for centuries; a few places stay dry
+    a0 = film.step(5.); from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(np.clip((film.T < 0).astype(float), 0, 1), 7); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
+    ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=flat('shirt', (.62, .50, .20), .9), scale=.74); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
+    curl(ch, 'L', {'index': (-2, 9, 7), 'middle': (20, 30, 18), 'ring': (28, 38, 22), 'pinky': (28, 40, 24), 'thumb': (6, 12, 10)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
+    M = [Vector((p[0] + ST.MC[0], -.452, p[1] + ST.MC[1])) for st_ in ST.MARK[:3] for p in st_]                 # its strokes: stem, left arm, right arm
+    def path(t):
+        out = Vector((.42, -.78, -.18)); K_ = [(0., out), (1.7, out), (2.8, M[1] + Vector((0, -.03, .0))), (3.1, M[1]), (5.0, M[0]), (5.35, M[0] + Vector((0, -.03, .05))), (5.8, M[4]), (6.9, M[5]), (7.3, M[5] + Vector((.02, -.05, 0))), (8.6, out), (12, out)]
+        for (a, p), (b_, q) in zip(K_, K_[1:]):
+            if t < b_: return p.lerp(q, smooth((t - a) / (b_ - a)))
+        return out
+    def upd(f):
+        t = (f - 1) / FPS; p = path(t); lean = smooth((t - 1.4) / 1.4) * (1 - smooth((t - 7.3) / 1.2)); ch.location = (.66 - .04 * lean, -.76 + .05 * lean, GZ - .11); pose(ch, {'spine': (8 + 6 * lean, 4 * lean, 0), 'chest': (4 * lean, 0, -10 * lean)})
+        tg.location = p + Vector((.05, -.09, .01)); tip = None
+        for _ in range(4):                                                                     # walk the wrist until the fingertip is where it should be
+            bpy.context.view_layer.update(); orient_hand(ch, 'L', (-.66, .50, .10 if t < 5.4 else .30), (.34, .72, -.40)); bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; tg.location = tg.location + (p - tip) * .9; 
+        bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; near = tip.y > -.475; print('reach', f, round((p - tip).length, 3)) if f % 20 == 1 else None
+        jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9, touch=[(tip.x, tip.z, .011)] if near else None)
+    camera([(-.46, -1.62, .14), (-.34, -1.46, .09)], [(-.06, -.45, .04), (-.07, -.45, .035)], [44, 46], fstop=3.2, focus=(0, -.46, 0), shake=.004)
+    return dict(update=upd, spp=18)
+
+# ------------------------------------------------------------------ 22  a grain at a time
+def macro():
+    """the foot of the mark, thirteen centimetres across, half a millimetre deep in detail"""
+    p = f'{ST.OUT}/macro.npz'
+    if not os.path.exists(p): 
+        s = ST.Stone(.00085, (-.13, -.475, -.235), (.13, -.415, -.095)); s.box(); s.d += .0016 * ST.fnoise(s.n, [3.4] * 3, 77) * np.clip(ST.fnoise(s.n, [14] * 3, 78) * .5 + .7, 0, 1) + .0009 * ST.fnoise(s.n, [7] * 3, 79); s.vugs(.9).mark(4); s.weather(.0009, .35); s.save('macro')
+def s22():
+    macro(); frames(int(11 * FPS)); N = bpy.context.scene.frame_end
+    world_hdri('kloofendal_43d_clear_puresky', .40, .4); sn = sun(38, 0, 7., (1, .82, .58), .5); sn.rotation_euler = Vector((.66, .50, -.62)).to_track_quat('-Z', 'Y').to_euler()
+    sm = stone_mat('mac', age=.25, wet=.85, bump=.0009); nt = NT(sm.node_tree); im = bpy.data.images.new('caustic', 512, 512, float_buffer=True); im.colorspace_settings.name = 'Non-Color'                       # light bent by the skin of the water
+    cn = nt.add('ShaderNodeTexImage', {'Vector': nt.add('ShaderNodeMapping', {'Vector': nt.add('ShaderNodeCombineXYZ', {0: nt.add('ShaderNodeSeparateXYZ', {0: coords(nt, 'World')}).outputs[0], 1: nt.add('ShaderNodeSeparateXYZ', {0: coords(nt, 'World')}).outputs[2]}).outputs[0], 'Scale': (13, 9, 1)}).outputs[0]}, extension='REPEAT'); cn.image = im
+    bs = next(n for n in sm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); src = bs.inputs['Base Color'].links[0].from_socket; lit = nt.math('ADD', .62, nt.math('MULTIPLY', cn.outputs[0], .95)); nt.set(bs, 'Base Color', nt.mix(1., src, nt.add('ShaderNodeCombineColor', {0: lit, 1: lit, 2: lit}).outputs[0], 'MULTIPLY'))
+    b = load_stone('macro', sm); film = Film([b], -.122, .122, -.228, -.102, 620, 330, water_mat(refr=False), 1, smoothpx=4); film.T[:] = -5; film.S = film.S - .0004
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.0021)
+    for v in bm.verts: v.co *= 1 + .5 * fbm(v.co * 700, 1, 3)
+    me = bpy.data.meshes.new('grain'); bm.to_mesh(me); bm.free(); me.shade_smooth(); me.materials.append(flat('gr', (.92, .80, .60), .35)); go = obj('grain', me); gx, gz = -.030, -.150
+    def Yat(x, z): i = int(np.clip((x - film.x[0]) / (film.x[1] - film.x[0]), 0, film.nx - 1)); j = int(np.clip((z - film.z[0]) / (film.z[1] - film.z[0]), 0, film.nz - 1)); return float(film.S[i, j])
+    LOOSE = 5.6
+    def upd(f):
+        t = (f - 1) / FPS; caustic(im, t * 2.6); film.step(t + 5, 1., h0=.00095, speed=.16, fine=1.); 
+        # the stone's own texture scale differs, so the sheet is slower and finer here
+        wob = min(1, max(0, (t - 2.5) / 3)) * .00022 * math.sin(t * 19) if t < LOOSE else 0; u = max(0, t - LOOSE); z = gz - .0045 * u - .0022 * u ** 2; x = gx + .004 * math.sin(u * 3.1) * min(1, u) + .006 * u * .3
+        go.location = (x + wob, Yat(x, max(z, -.227)) - .0010 - .0005 * min(1, u * 3), z); go.rotation_euler = (-u * 7, wob * 90 + u * 2, u * 1.3); film_touch = None
+    PL, LL, FL = [], [], []
+    for k in range(23):
+        t = k / 22 * 11; u = max(0, t - LOOSE); q = smooth(min(1, t / 5.6)); zl = max(-.207, gz - .0045 * u - .0022 * u * u + .0036 * u) + .004 * (1 - q); x = -.024 - .003 * q + .0015 * u
+        PL.append((x - .031 + .016 * q + .002 * u, -.600 + .030 * q, zl + .018 - .010 * q)); LL.append((x, -.45, zl)); FL.append((-.03, -.449, zl))
+    camera(PL, LL, [58, 62], ease=lambda t: t, fstop=26., focus=FL, shake=.0015)
+    return dict(update=upd, spp=18)

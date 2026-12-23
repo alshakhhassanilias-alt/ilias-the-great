@@ -51,7 +51,7 @@ def s11():
     frames(int(13 * FPS)); N = bpy.context.scene.frame_end
     w = world_hdri('kloofendal_43d_clear_puresky', .4, 1.2); bg = w.node_tree.nodes['BG']; sn = sun(40, 0, 6., (1, .85, .66), .6)
     m, nb = _wall_set(.55); hero = load_stone('marked', stone_mat('m', age=.55))
-    gm = leafmat('grass', GREEN); im = leafmat('ivy', GREEN, .25); fm = leafmat('fig', [(0, (.05, .12, .03)), (1, (.12, .22, .05))], .35)
+    gm = leafmat('grass', GREEN); im = leafmat('ivy', [(0, (.022, .042, .012)), (.5, (.05, .08, .022)), (1, (.12, .125, .04))], .22); fm = leafmat('fig', [(0, (.03, .065, .018)), (1, (.085, .13, .032))], .35)
     r = np.random.default_rng(4); J = .012; roots = []; st = []
     for i in range(64):                                         # weeds take the joints first
         row = r.integers(0, 3); x = r.uniform(-2.6, 2.6); roots.append((x, -.455, -.40 + row * .812 + .005)); st.append(r.uniform(0, .6))
@@ -99,7 +99,7 @@ def s11():
         # the sun goes round and round, faster than it should; then one long night
         cyc = (T / 2.05) % 1; day = math.sin(math.pi * min(1, cyc / .72)) if cyc < .72 else 0
         night = smooth((T - 10.3) / 1.0); az = lerp(-72, 72, min(1, cyc / .72)); el = 14 + 44 * day
-        if T < 1.9: day, az, el = .55 + .1 * T, lerp(-58, -10, T / 1.9), 28 + 10 * T
+        if T < 1.9: day, az, el = .55 + .1 * T, lerp(-70, -48, T / 1.9), 24 + 7 * T
         L = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), math.cos(math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = L.to_track_quat('-Z', 'Y').to_euler()
         k_ = min(1, day * 2.2); over = 1 - .75 * snow; sn.data.energy = 6. * k_ * over * (1 - night) + night * .55; sn.data.color = (1, lerp(.62, .87, day), lerp(.36, .72, day)) if night < .5 else (.55, .68, 1.)
         if night > .5: sn.rotation_euler = Vector((.55, .55, -.62)).to_track_quat('-Z', 'Y').to_euler()
@@ -118,7 +118,7 @@ def s12():
         def add(c, h): v = CS * np.array(h) - CS * CM * .004 + np.array(c); k = len(V); V.extend(map(tuple, v)); F.extend([tuple(i + k for i in dict.fromkeys(q)) for q in CF])
         add((0, 0, 0), (.13, .016, .02)); add((-.115, .05, 0), (.016, .05, .02)); add((.115, .05, 0), (.016, .05, .02)); return mesh('cramp', V, F, iron)
     cr = cramp(); cr.location = (.86, -.455, .24)
-    lt = lamp('POINT', (-.6, -1.7, .1), 46, (1, .46, .14), .045); 
+    lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045); 
     ps = []
     for i, (x, y, s_) in enumerate(((.52, -1.12, 1.), (-.72, -1.05, 1.))):
         ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=flat(f'c{i}', (.15, .12, .09))); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
@@ -129,7 +129,7 @@ def s12():
     for ar in ps: curl(ar, 'L', grip); curl(ar, 'R', grip)
     HIT = K.HIT12; OUT = K.OUT12
     def upd(f):
-        t = f / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 46 * fl; lt.location = (-.55 + .22 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.95, .02 + .10 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
+        t = f / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 120 * fl; lt.location = (-.55 + .22 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.95, .02 + .10 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
         a_.hide_render = t >= OUT; b_.hide_render = t < OUT
         nx = [h for h in HIT if h > t]; ph = 1 - min(1, (nx[0] - t) / .62) if nx else 0; up = math.sin(math.pi * ph ** 1.5) if nx else 0
         pose(ps[0], {'spine': (16 - 18 * up, 0, 8), 'chest': (8 - 8 * up, 0, 0), 'uarm': (-75 - 75 * up, 0, 0), 'farm': (-30 - 45 * up, 0, 0), 'head': (4, 0, 0), 'thigh.L': (-22, 0, 0), 'shin.L': (20, 0, 0)}); pose(ps[1], {'spine': (10 + 3 * math.sin(t), 0, -14), 'uarm.L': (-95, 0, 0), 'farm.L': (-35, 0, 0), 'uarm.R': (-20, 0, 0), 'farm.R': (-60, 0, 0), 'head': (-4, 0, -25 + 10 * math.sin(t * 1.3))})
@@ -187,7 +187,7 @@ def s13():
     def kp(i, t, c, cw): return ~((t == 3) & (np_fbm(cw[:, 0] * .13, cw[:, 1] * .13 + cw[:, 2] * .05, 9, 3, 1.) > .25)) & (rng.random(len(c)) > .008)
     V2, F2, I2, C2, T2 = ring(rest, keep=kp); o2 = mesh('stand', [(0, 0, 0)], [], tr); set_mesh(o2, V2, F2, {'tone': T2}); inner_mass(27, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.6, sat=.8))
     V3, F3, I3, C3, T3 = ring(range(56, 82), (0, 1), keep=lambda i, t, c, cw: rng.random(len(c)) > .03); Nn = np.array([bay_frame(i)[2] for i in range(80)]); cc = V3[:, :2]; dn = np.stack([cc[:, 0] / A_ ** 2, cc[:, 1] / B_ ** 2], 1); dn /= np.linalg.norm(dn, axis=1, keepdims=True); V3[:, :2] -= dn * 6.5; o3 = mesh('second', [(0, 0, 0)], [], tr); set_mesh(o3, V3, F3, {'tone': T3})
-    grid('g', 700, 700, 2, 2, None, pbr('gr', A.ph_tex('rocky_terrain_02'), 8, .1, 'World', sat=.7, val=.9))
+    grid('g', 700, 700, 2, 2, None, pbr('gr', A.ph_tex('rocky_terrain_02'), 8, .1, 'World', sat=.45, val=1.25, tint=(1.2, 1., .74)))
     L = V - C[I]
     def upd(f):
         s = 1 + max(0, (f / FPS - 1.5)) * FPS * .92; i = min(int(s) - 1, 258); u = s - 1 - i; i = min(i, 258); M = S['M'][i] * (1 - u) + S['M'][i + 1] * u; q0, q1 = S['Q'][i], S['Q'][i + 1]; q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 * (1 - u) + q1 * u; q /= np.linalg.norm(q, axis=1, keepdims=True)
@@ -199,10 +199,10 @@ def s13():
 # ------------------------------------------------------------------ 14  part of a hill
 def s14():
     frames(int(9.5 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('qwantani_sunset_puresky', .75, math.radians(35)); sn = sun(7, 0, 5.2, (1, .56, .28), .9); sd = Vector((.80, .50, -.16)); sn.rotation_euler = sd.to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('qwantani_sunset_puresky', .75, math.radians(35)); sn = sun(7, 0, 6.4, (1, .60, .32), .9); sd = Vector((.96, .03, -.19)); sn.rotation_euler = sd.to_track_quat('-Z', 'Y').to_euler()
     H = lambda x, y: 2.4 * np.exp(-((x + 1) / 11) ** 2 - ((y - 9) / 8) ** 2) + np_fbm(x, y, 51, 5, .16) * .7 + np_fbm(x, y, 52, 3, 1.1) * .05
-    x = np.linspace(-34, 34, 420); y = np.linspace(-6, 62, 420); X, Y = np.meshgrid(x, y, indexing='ij'); Z = H(X, Y); gm = pbr('turf', A.ph_tex('sparse_grass'), 3.2, .05, 'World', val=.8); o = mesh('hill', [(0, 0, 0)], [], gm); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420)); grid('far', 900, 900, 1, 1, None, gm, loc=(0, 300, -.4))
-    hero = load_stone('old', stone_mat('m', age=.6)); hz = float(H(np.array(.55), np.array(1.9))); hero.location = (.55, 1.9, hz + .20); hero.rotation_euler = (.10, -.13, -.30)
+    x = np.linspace(-34, 34, 420); y = np.linspace(-6, 62, 420); X, Y = np.meshgrid(x, y, indexing='ij'); Z = H(X, Y); gm = pbr('turf', A.ph_tex('sparse_grass'), 3.2, .05, 'World', val=.75, sat=.35, tint=(.92, 1., .62)); o = mesh('hill', [(0, 0, 0)], [], gm); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420)); grid('far', 900, 900, 1, 1, None, gm, loc=(0, 300, -.4))
+    hero = load_stone('old', stone_mat('m', age=.6)); hz = float(H(np.array(.55), np.array(1.9))); hero.location = (.55, 1.9, hz + .30); hero.rotation_euler = (.10, -.13, -.30)
     tr = travertine('rub', 1.5, .8, .8, jitter=True); r = np.random.default_rng(6); src = [stone_block(f's{i}', (r.uniform(1., 2.2), r.uniform(.7, 1.1), r.uniform(.6, .9)), tr, 36, .025, .11, i) for i in range(8)]
     for i in range(120):
         px, py = r.normal(-1, 8), r.normal(9.5, 5.5)
@@ -214,7 +214,7 @@ def s14():
         a = math.cos(-.30); b = math.sin(-.30); lx = (px - .55) * a + (py - 1.9) * b; ly = -(px - .55) * b + (py - 1.9) * a; ok = ~((np.abs(lx) < .98) & (np.abs(ly) < .44)); px, py = px[ok], py[ok]
         V, F, U, R, ph = blades(np.stack([px, py, H(px, py) - .01], 1), per, h, sd_, w, .7, .05); g = mesh('gr', [(0, 0, 0)], [], m); set_mesh(g, V, F, {'tone': ph}, True); return g, V, U, R, ph
     mg = leafmat('dry', [(0, (.12, .14, .04)), (.5, (.24, .22, .08)), (1, (.42, .34, .16))], .45)
-    G = [tuft(2300, -3.4, 4.2, -.6, 4.5, .24, 1, .0035, mg), tuft(5200, -14, 14, 4, 18, .34, 2, .008, mg, 7), tuft(150, -1.6, 2.8, .2, 1.5, .48, 4, .0032, mg, 7)]
+    G = [tuft(2300, -3.4, 4.2, -.6, 4.5, .24, 1, .0035, mg), tuft(5200, -14, 14, 4, 18, .34, 2, .008, mg, 7), tuft(70, -1.8, 2.8, -.4, .9, .40, 4, .0032, mg, 7)]
     rng = np.random.default_rng(9); P0, T0, N0 = [Vector(q) for q in bay_frame(20)]
     def kp(i, t, c, cw): e = 8.5 + 3.2 * math.sin(i * 1.3); hi = np.interp(i, [10, 15, 17, 19, 22, 26, 34], [0, 0, 11, 23, 36, 50, 50]) + 3 * np_fbm(cw[:, 0] * .3, cw[:, 2] * .2, 4, 3, 1.); return cw[:, 2] < hi
     V2, F2, I2, C2, T2 = ring(range(10, 36), keep=kp); th = math.pi; o2 = mesh('ruin', [(0, 0, 0)], [], travertine('tr', 1.8, .7, .8, blocks='tone', bump=.02, kind='World'))
@@ -242,16 +242,18 @@ def s15():
     mesh('kiln', V, F, wl)
     ah = pbr('arch', bk, 1.2, .04, 'World', val=.6, dirt=.7)
     for k in range(9): a = math.pi * (k + .5) / 9; b = stone_block('vs', (.30, .55, .19), ah, 10, .02, .05, k); b.location = (.70 * math.cos(a), cy - 2.62, 1.05 + .48 * math.sin(a) + .05); b.rotation_euler = (0, -a, 0)
+    for sg in (-1, 1):
+        for k in range(4): q = stone_block('jamb', (.26, .60, .26), ah, 10, .02, .05, 40 + k + 5 * sg); q.location = (sg * .74, cy - 2.60, .13 + k * .27)
     fire = mesh('fire', [(-1.2, cy - 1.9, 0), (1.2, cy - 1.9, 0), (1.2, cy - 1.9, 1.9), (-1.2, cy - 1.9, 1.9)], [(0, 1, 2, 3)]); fm = bpy.data.materials.new('fire'); 
     if not fm.node_tree: fm.use_nodes = True
     nt = NT(fm.node_tree); nt.n.clear(); w = coords(nt, 'World'); tv = nt.add('ShaderNodeValue'); fl = nt.add('ShaderNodeTexNoise', {'Vector': nt.add('ShaderNodeVectorMath', {0: nt.add('ShaderNodeMapping', {'Vector': w, 'Scale': (3.2, 1, 1.5)}).outputs[0], 1: nt.add('ShaderNodeCombineXYZ', {2: nt.math('MULTIPLY', tv.outputs[0], -2.6)}).outputs[0]}, operation='ADD').outputs[0], 'Scale': 1.3, 'Detail': 5, 'Distortion': .9}).outputs[0]
-    e = nt.add('ShaderNodeEmission', {'Color': nt.ramp(fl, [(.30, (.35, .02, 0)), (.45, (1, .16, .015)), (.58, (1, .42, .07)), (.72, (1, .80, .35))]), 'Strength': nt.maprange(fl, .3, .75, 2.5, 30)}); nt.l.new(e.outputs[0], nt.add('ShaderNodeOutputMaterial').inputs[0]); fire.data.materials.append(fm)
+    e = nt.add('ShaderNodeEmission', {'Color': nt.ramp(fl, [(.30, (.35, .02, 0)), (.45, (1, .16, .015)), (.58, (1, .42, .07)), (.72, (1, .80, .35))]), 'Strength': nt.math('MULTIPLY', nt.maprange(fl, .32, .72, .15, 7.5), nt.maprange(nt.add('ShaderNodeSeparateXYZ', {0: w}).outputs[2], .75, 1.6, 1, .12))}); nt.l.new(e.outputs[0], nt.add('ShaderNodeOutputMaterial').inputs[0]); fire.data.materials.append(fm)
     L1 = lamp('POINT', (0, cy - 2.45, .75), 420, (1, .42, .11), .28); L2 = lamp('POINT', (0, cy, 4.3), 300, (1, .36, .09), .8)
     gr = pbr('g', A.ph_tex('burned_ground_01'), 3., .05, 'World', val=.9); xs = np.linspace(-12, 12, 220); X, Y = np.meshgrid(xs, xs + 4, indexing='ij'); g = mesh('g', [(0, 0, 0)], [], gr); update_mesh(g, np.stack([X, Y, np_fbm(X, Y, 61, 5, .6) * .10 - .05], -1).reshape(-1, 3), gridfaces(220, 220))
     # what is waiting to be burned
     white = [None]
     e_, obs = append_model('marble_bust_01', '2k'); bb = [o for o in obs if o.type == 'MESH']; zmin = min((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box); ht = max((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box) - zmin; s_ = .74 / ht; e_.scale = (s_,) * 3
-    pl = stone_block('pl', (.95, .75, .52), tr, 26, .03, .09, 3); pl.location = (-.72, .55, .20); pl.rotation_euler = (.04, .03, .3); e_.location = (-.72, .52, .45); e_.rotation_euler = (math.radians(4), math.radians(-7), math.radians(-38))
+    pl = stone_block('pl', (.95, .75, .52), tr, 26, .03, .09, 3); pl.location = (-.72, .55, .20); pl.rotation_euler = (.04, .03, .3); e_.location = (-.72, .52, .45); e_.rotation_euler = (math.radians(3), math.radians(-6), math.radians(38)); L3 = lamp('POINT', (.05, -.45, .98), 30, (1, .46, .15), .16); L4 = lamp('AREA', (-2.6, -1.6, 2.4), 9, (.55, .68, 1.), 1.6, (-.7, .5, .8))
     mb = pbr('mb', A.ph_tex('marble_01'), 1.1, .01, val=1.15, sat=.3); r = np.random.default_rng(5)
     for i in range(34):
         q = stone_block(f'c{i}', (r.uniform(.25, .8), r.uniform(.2, .5), r.uniform(.15, .4)), mb if i % 3 else tr, 12, .05, .14, 60 + i); a = r.uniform(-1.9, 2.8); q.location = (a + (1.4 if a > -.1 else -1.35), r.uniform(.3, 2.4), r.uniform(.0, .32)); q.rotation_euler = tuple(r.normal(0, .5, 2)) + (r.uniform(0, 6),)
@@ -263,7 +265,7 @@ def s15():
         t = f / FPS; tv.outputs[0].default_value = t; n1 = 1 + .22 * mnoise.noise((t * 5, 0, 1)) + .16 * mnoise.noise((t * 13, 4, 1)); L1.data.energy = 420 * n1; L1.location.x = .08 * mnoise.noise((t * 6, 8, 1)); L2.data.energy = 300 * (1 + .2 * mnoise.noise((t * 4, 3, 1)))
         th = math.sin(t * 1.15); g_ = smooth(th * .5 + .5); pose(ar, {'spine': (22 + 12 * g_, 0, 10), 'chest': (12, 0, 6), 'uarm.R': (-40 - 34 * g_, 0, 0), 'farm.R': (-58 + 40 * g_, 0, 0), 'uarm.L': (-62 - 18 * g_, 0, 0), 'farm.L': (-34 + 14 * g_, 0, 0), 'thigh.L': (-34 - 10 * g_, 0, 0), 'shin.L': (34, 0, 0), 'thigh.R': (16 + 6 * g_, 0, 0), 'head': (6, 0, 0)}); bpy.context.view_layer.update()
         a_, b_ = [ar.matrix_world @ ar.pose.bones['hand.' + s].tail for s in 'RL']; d = (b_ - a_).normalized(); pk.location = a_ + d * .55; pk.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-    camera([(-1.75, -1.75, .98), (-1.35, -1.25, .92)], [(-.35, 1.2, .92), (-.45, 1.0, .88)], [33, 38], fstop=3.2, focus=(-.72, .45, .85), shake=.004)
+    camera([(-1.05, -1.95, .92), (-.80, -1.35, .90)], [(-.12, 1.2, .92), (-.22, 1.0, .88)], [33, 38], fstop=3.2, focus=(-.72, .45, .85), shake=.004)
     return dict(update=upd, spp=22)
 
 # ------------------------------------------------------------------ 16  a useful size
@@ -276,21 +278,21 @@ def s16():
     px, py = r.uniform(-5, 45, 500), r.uniform(-1.1, -.4, 500); V, F, U, R, ph = blades(np.stack([px, py, 0 * px], 1), 6, .10, 5, .004, .9, .04); go = mesh('gr2', [(0, 0, 0)], [], mg); set_mesh(go, V, F, {'tone': ph}, True)
     tw = flat('trunk', (.10, .07, .05), .9)                                         # cypresses, only as passing shade
     for i in range(16): tx = -8 + i * 3.4 + r.uniform(-.5, .5); c_ = mesh('cy', *cyl(.55, 7, 14, .05), tw, True); c_.location = (tx - 2.2, -5.4, 4.2); q = mesh('ct', *cyl(.12, 1.5, 8), tw); q.location = (tx - 2.2, -5.4, .4)
-    wd = pbr('wood', A.ph_tex('weathered_planks') if False else A.ph_tex('rough_wood'), .9, .02, tint=(.75, .66, .56)); par = obj('cart', None); hero = load_stone('old', stone_mat('m', age=.35)); hero.location = (0, -.67, 1.42); hero.rotation_euler = (0, 0, .02); kids = [hero]
+    wd = pbr('wood', A.ph_tex('weathered_planks') if False else A.ph_tex('rough_wood'), .9, .02, tint=(.75, .66, .56)); par = obj('cart', None); hero = load_stone('old', stone_mat('m', age=.35)); hero.location = (.48, -.67, 1.42); hero.rotation_euler = (0, 0, .02); kids = [hero]
     for k in range(6): kids.append(beam('bed', (-1.5, -1.12 + k * .18, .96), (1.7, -1.12 + k * .18, .96), .10, wd, True)); kids[-1].scale = (1, .35, 1)
     for y_ in (-1.18, -.16): kids.append(beam('rail', (-1.7, y_, .88), (3.9, y_, .88), .085, wd, True))
-    kids.append(beam('axle', (0, -1.55, .72), (0, .2, .72), .07, wd)); W = []
-    for y_ in (-1.42, .08): q = wheel('wh', .72, wd, 10, .10); q.location = (0, y_, .72); W.append(q); kids.append(q)
+    kids.append(beam('axle', (-.38, -1.55, .72), (-.38, .2, .72), .07, wd)); W = []
+    for y_ in (-1.42, .08): q = wheel('wh', .72, wd, 10, .10); q.location = (-.38, y_, .72); W.append(q); kids.append(q)
     rp = flat('rope', (.38, .29, .16), .95)
-    for x_ in (-.62, .58):
+    for x_ in (-.12, 1.08):
         kids += [beam('rp', (x_, -1.135, .9), (x_, -1.135, 1.83), .013, rp), beam('rp', (x_, -1.135, 1.83), (x_, -.2, 1.83), .013, rp)]
     for k in kids: k.parent = par
     # the ox that pulls: seen as shadow and flank only
-    ar, o, J = figure('carter', 'male', flat('k', (.2, .12, .08)), 1, tunic=flat('c', (.28, .2, .13), .9)); 
+    ar, o, J = figure('carter', 'male', flat('k', (.2, .12, .08)), 1, tunic=flat('c', (.28, .2, .13), .9)); [setattr(q, 'visible_camera', False) for q in ar.children]
     def upd(f):
         t = f / FPS; d = 1.15 * t; b = .012 * mnoise.noise((d * 3, 0, 0)) + .007 * mnoise.noise((d * 9, 2, 0)); par.location = (d, 0, b - .03); par.rotation_euler = (.012 * mnoise.noise((d * 2.2, 5, 0)), .010 * mnoise.noise((d * 2.7, 7, 0)), 0)
         for q in W: q.rotation_euler = (0, d / .72, 0)
-        ar.location = (d - .25, -3.05, 0); ar.rotation_euler = (0, 0, math.radians(90)); s = math.sin(t * 4.6); pose(ar, {'thigh.L': (-26 * s - 4, 0, 0), 'thigh.R': (26 * s - 4, 0, 0), 'shin.L': (22 * max(0, math.cos(t * 4.6)) + 6, 0, 0), 'shin.R': (22 * max(0, -math.cos(t * 4.6)) + 6, 0, 0), 'uarm.L': (24 * s, 0, 0), 'uarm.R': (-24 * s, 0, 0), 'farm': (-22, 0, 0), 'spine': (7, 0, 0)})
+        ar.location = (d - .55, -2.45, 0); ar.rotation_euler = (0, 0, math.radians(90)); s = math.sin(t * 4.6); pose(ar, {'thigh.L': (-26 * s - 4, 0, 0), 'thigh.R': (26 * s - 4, 0, 0), 'shin.L': (22 * max(0, math.cos(t * 4.6)) + 6, 0, 0), 'shin.R': (22 * max(0, -math.cos(t * 4.6)) + 6, 0, 0), 'uarm.L': (24 * s, 0, 0), 'uarm.R': (-24 * s, 0, 0), 'farm': (-22, 0, 0), 'spine': (7, 0, 0)})
         c = bpy.context.scene.camera
-    camera([(-.55, -3.35, 1.02), (1.15 * 7 - .15, -3.05, 1.12)], [(.10, -.9, 1.17), (1.15 * 7 + .12, -.9, 1.22)], [31, 33], ease=lambda t: t, fstop=4., focus=[(0, -1.12, 1.4), (1.15 * 7, -1.12, 1.4)], shake=.008)
+    camera([(-.75, -3.95, .92), (1.15 * 7 - .25, -3.55, 1.08)], [(.12, -.9, 1.22), (1.15 * 7 + .22, -.9, 1.27)], [31, 33], ease=lambda t: t, fstop=4., focus=[(0, -1.12, 1.4), (1.15 * 7, -1.12, 1.4)], shake=.008)
     return dict(update=upd, spp=14)

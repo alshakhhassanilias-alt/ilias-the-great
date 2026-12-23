@@ -99,3 +99,110 @@ def s10b(img, Z, cam, f, t, N):
     img = _sanddust(img, Z, cam, t + 1.2, [(0, 1.2, 0, 2.), (.4, 1.6, .3, 1.4)])
     r = np.random.default_rng(8); n = 24; P = np.stack([np.mod(r.uniform(-9, 9, n) + t * .55 + 9, 18) - 9, r.uniform(-2, 9, n), r.uniform(.1, .5, n)], 1); img = splat(img, Z, cam, P, r.uniform(.7, 1.8, n), (1.1, .76, .44), r.uniform(.03, .08, n), np.arange(n))
     return img, dict(exp=.90, contrast=1.12, vig=.42, fade=max(0, (t - (N / 24 - 1.0)) / 1.0))
+
+def dots(img, Z, cam, t, n, lo, hi, vel, r, col, a, seed=3, wob=.0):
+    P = wrap(field(n, lo, hi, seed) + np.array(vel) * t, lo, hi); P = P + wob * np.sin(t * 1.3 + np.arange(n) * 1.7)[:, None] if wob else P
+    return splat(img, Z, cam, P, r, col, a, sprite='dot', soft=4)
+
+def s01(img, Z, cam, f, t, N):
+    img = haze(img, Z, cam, (.42, .36, .36), .0034, h0=0, hfall=14, sun=(.30, .95, .10), suncol=(1.5, .62, .30), sunp=10, sunamt=.75, noise=.4, t=t)
+    r = np.random.default_rng(3); n = 210; y = r.uniform(0, 1, n) ** 1.6 * 55 + 2.6; P = np.stack([r.uniform(-1, 1, n) * (4 + y * .9), y, r.uniform(.0, 1, n) ** 2 * (.3 + y * .030)], 1); P[:, 0] += t * .16 + .2 * np.sin(t * .3 + np.arange(n)); P[:, 2] += .05 * np.mod(t + np.arange(n) * .37, 7) / 7 * 5
+    sun = np.exp(-((P[:, 0] / P[:, 1] - .30) / .42) ** 2)[:, None]; col = np.array([.50, .45, .48]) + sun * np.array([1.0, .52, .24]); life = np.sin(np.pi * np.mod(t + np.arange(n) * .37, 7) / 7)
+    img = splat(img, Z, cam, P, .5 + y * .075, col, r.uniform(.14, .44, n) * (.35 + .65 * life), np.arange(n), rot=r.uniform(0, 6, n) + t * .06 * r.choice([-1, 1], n), soft=1.2)
+    return img, dict(exp=.66, contrast=1.10, sat=1.02, bloom=dict(thr=.9, amt=.16, hal=.12), fade=max(0, 1 - t / 2.2))
+
+def s11(img, Z, cam, f, t, N):
+    img = haze(img, Z, cam, (.60, .62, .64), .006); sn = np.clip((t - 8.5) / .6, 0, 1) * np.clip((11.6 - t) / 1.2, 0, 1)
+    if sn > 0:
+        img = dots(img, Z, cam, t * 3.0, int(1500 * sn), (-2.6, -3.1, -1.6), (2.6, -.47, 2.2), (.35, .05, -1.1), .0068, (1.5, 1.6, 1.8), .95, 5, .05)
+    lf = np.clip((t - 7.4) / .3, 0, 1) * np.clip((9.4 - t) / .6, 0, 1)
+    if lf > 0: img = dots(img, Z, cam, t * 2, int(90 * lf), (-2.4, -2.2, -1.6), (2.4, -.5, 2.2), (1.2, .1, -.8), .020, (.55, .26, .05), .95, 7, .12)
+    return img, dict(exp=1.02, contrast=1.08, sat=1.04, fade=max(0, (t - (N / 24 - .9)) / .9))
+
+def _embers(img, Z, cam, t, lo, hi, n, v=(.15, 0, .9), seed=4, r=.0045, col=(14, 4.2, .7)):
+    q = np.random.default_rng(seed).random(n); P = wrap(field(n, lo, hi, seed) + np.array(v) * t * (.6 + q[:, None]), lo, hi); P += np.stack([np.sin(t * 2.3 + q * 40), np.cos(t * 1.7 + q * 60), 0 * q], 1) * .09; h = (P[:, 2] - lo[2]) / (hi[2] - lo[2]); a = np.clip(1.25 - h * (1 + q), 0, 1) * (.55 + .45 * np.sin(t * 13 + q * 90)) * np.clip(h * 8, 0, 1)
+    return splat(img, Z, cam, P, r * (.5 + q), np.array(col), a, sprite='dot', soft=6, add=True)
+
+def s12(img, Z, cam, f, t, N):
+    from shots_const import OUT12, HIT12
+    img = haze(img, Z, cam, (.10, .055, .025), .10); img = _embers(img, Z, cam, t, (-1.2, -1.6, -.4), (.6, -.7, 1.1), 26, r=.0022, col=(9, 2.8, .5))
+    for i, b in enumerate(HIT12 + [OUT12]):
+        a = t - b
+        if 0 <= a < 1.6:
+            r = np.random.default_rng(i); n = 14 if i < 4 else 30; p = np.stack([.80 + r.normal(0, .05, n), np.full(n, -.48), .24 + r.normal(0, .05, n)], 1); v = np.stack([r.normal(0, .16, n), r.uniform(-.35, -.05, n), r.uniform(-.2, .12, n)], 1)
+            img = splat(img, Z, cam, p + v * (1 - np.exp(-a * 3)) * .7 + np.array([0, 0, -.08]) * a, r.uniform(.03, .08, n) * (1 + a), (1.0, .50, .20), .12 * np.exp(-a * 2), np.arange(n)); m = 26; v = np.stack([r.normal(-.1, .5, m), r.uniform(-1.4, -.2, m), r.uniform(-.2, 1., m)], 1)
+            img = splat(img, Z, cam, np.array([.80, -.48, .24]) + v * a * .8 + np.array([0, 0, -4.9]) * a * a, r.uniform(.001, .004, m), (1.4, .7, .3), 1., sprite='dot', soft=4)
+    return img, dict(exp=1.15, contrast=1.05, sat=.95, vig=.45, bloom=dict(thr=.7, amt=.16, hal=.16))
+
+def s13(img, Z, cam, f, t, N):
+    import colosseum_lite as CL
+    img = haze(img, Z, cam, (.62, .57, .50), .0022, h0=0, hfall=25); P0, T0, N0 = CL.P0, CL.T0, CL.N0; a = t - 1.5
+    if a > 0:
+        r = np.random.default_rng(3); n = 620; b = r.uniform(.5, 6.2, n); g = a - b; ok = g > 0; u = r.normal(0, 12, n) * (.5 + .08 * b); sp = np.clip(1 - np.exp(-np.maximum(g, 0) * .55), 0, 1); d = 2 + r.uniform(0, 1, n) ** .8 * 48 * sp; z = r.uniform(0, 1, n) ** 1.6 * (3 + 24 * sp) + .6 * np.maximum(g, 0)
+        P = P0 + np.array([T0[0], T0[1], 0]) * (u * (1 + .9 * sp))[:, None] + np.array([N0[0], N0[1], 0]) * d[:, None] + np.array([0, 0, 1.]) * z[:, None]; R = r.uniform(3.2, 7, n) * (.45 + 1.5 * sp); D = r.uniform(.16, .40, n) * np.clip(g / .4, 0, 1) * np.exp(-np.maximum(g, 0) * .10)
+        shade = np.clip(.45 + z / 26, 0, 1)[:, None] * (.85 + .3 * r.random((n, 1))); img = splat(img, Z, cam, P[ok], R[ok], (np.array([.92, .80, .64]) * shade)[ok], D[ok], np.arange(n)[ok], rot=(r.uniform(0, 6, n) + g * .12 * r.choice([-1, 1], n))[ok])
+    return img, dict(exp=1.02, contrast=1.08, sat=.92, fade=np.clip((t - (N / 24 - .35)) / .35, 0, 1) * .0)
+
+def s14(img, Z, cam, f, t, N):
+    img = haze(img, Z, cam, (.62, .44, .38), .0050, h0=0, hfall=16, sun=(-.80, -.50, .16), suncol=(1.4, .62, .30), sunp=4, sunamt=.35)
+    r = np.random.default_rng(3); n = 28; P = np.stack([r.uniform(-30, 34, n), r.uniform(26, 62, n), r.uniform(-1, 3.0, n)], 1) + np.array([.3, 0, 0]) * t; img = splat(img, Z, cam, P, r.uniform(4, 9, n), (.95, .62, .48), r.uniform(.05, .16, n), np.arange(n))
+    img = dots(img, Z, cam, t, 90, (-3, -1.6, 2.2), (4, 5, 4.6), (.12, .02, .015), .0055, (2.6, 1.5, .7), .75, 9, .12)      # insects in the last light
+    return img, dict(exp=1.05, contrast=1.06, bloom=dict(thr=1., amt=.14, hal=.14))
+
+def s15(img, Z, cam, f, t, N):
+    img = haze(img, Z, cam, (.13, .055, .022), .055); r = np.random.default_rng(3); n = 60; g = np.mod(t * .42 + r.random(n), 1) ; P = np.stack([r.normal(0, .5, n) + g * 1.4 * r.uniform(.2, 1, n), 4.6 + r.normal(0, .5, n), 3.6 + g * 6], 1); img = splat(img, Z, cam, P, .5 + 1.5 * g, np.array([1.1, .42, .14]) * (1.15 - g)[:, None] + .02, .22 * np.sin(np.pi * g), np.arange(n), rot=r.uniform(0, 6, n) + t * .3)
+    img = _embers(img, Z, cam, t, (-1.8, .2, .0), (2.0, 3.6, 3.4), 170, (.22, -.12, .8), r=.0050); img = _embers(img, Z, cam, t, (-1.6, -.6, .3), (.8, .6, 1.8), 26, (.2, -.1, .5), 8, .0026)
+    return img, dict(exp=1.10, contrast=1.06, sat=.94, vig=.42, bloom=dict(thr=.8, amt=.20, hal=.20), fade=max(0, (t - (N / 24 - .6)) / .6))
+
+def s16(img, Z, cam, f, t, N):
+    d = 1.15 * t; img = haze(img, Z, cam, (1.15, .78, .48), .010, maxa=.55); r = np.random.default_rng(3); n = 90; b = r.uniform(-1.5, 7, n); g = t - b; ok = (g > 0) & (g < 3.0)
+    P = np.stack([1.15 * b + r.normal(0, .25, n), np.where(r.random(n) < .5, -1.42, .08) + r.normal(0, .08, n), .05 + .16 * g], 1); img = splat(img, Z, cam, P[ok], (.10 + .22 * g)[ok], (1.15, .88, .60), (.26 * np.exp(-np.maximum(g, 0) * 1.1))[ok], np.arange(n)[ok])
+    img = dots(img, Z, cam, t, 120, (cam.pos[0] - 2, -2.6, 0), (cam.pos[0] + 2, .5, 2.4), (.10, 0, .02), .0016, (1.8, 1.3, .8), .6, 3)
+    return img, dict(exp=1.0, contrast=1.06)
+
+def s17(img, Z, cam, f, t, N):
+    img = haze(img, Z, cam, (.16, .13, .10), .05); r = np.random.default_rng(3); p = np.clip((t - .9) / 8.6, 0, 1); act = np.sin(np.pi * np.clip(p, 0, 1)) ** .4 if 0 < p < 1 else 0
+    if act > 0:
+        n = 60; q = np.random.default_rng(int(t * 8)); P = np.stack([r.uniform(-1.1, 1.1, n) , r.uniform(-.7, .5, n), r.uniform(-.4, .55, n)], 1) + np.array([.1, 0, .05]) * (t % 3); img = splat(img, Z, cam, P, r.uniform(.12, .34, n), (.60, .50, .38), r.uniform(.02, .07, n) * act, np.arange(n), rot=r.uniform(0, 6, n) + t)
+    img = dots(img, Z, cam, t * 2, 420, (-3, -2.6, -.9), (2.4, 2, 2.4), (.05, .02, -.05), .0022, (2.2, 1.7, 1.1), .55, 3)
+    return img, dict(exp=1.12, contrast=1.05, vig=.35)
+
+def _spray(img, Z, cam, t, src, n=60, seed=3, col=(1.6, 1.6, 1.55), v=.8):
+    r = np.random.default_rng(seed); T = .34; g = np.mod(t / T + r.random(n), 1) * T; q = np.random.default_rng(seed + 1).random((n, 3)); a = q[:, 0] * 6.283; s = v * q[:, 1]
+    P = np.stack([src[0] + np.cos(a) * s * g, src[1] + np.sin(a) * s * g, src[2] + (.5 + 1.1 * q[:, 2]) * g - 4.9 * g * g], 1); return splat(img, Z, cam, P, .0012 + .0016 * q[:, 0], col, .85, sprite='dot', soft=6)
+
+def s18(img, Z, cam, f, t, N):
+    from shots_const import WATER18, SPILL18
+    a = t - WATER18
+    if a > .45: lv = -.19 + .58 * np.clip((a - .5) / (SPILL18 - WATER18 - .5), 0, 1); img = _spray(img, Z, cam, t, (0, -.12, lv), 70)
+    img = dots(img, Z, cam, t, 90, (-1, -1.4, -.4), (1, -.4, 1.4), (.03, 0, -.012), .0010, (1.5, 1.25, .9), .5, 3)
+    return img, dict(exp=.80, contrast=1.12, bloom=dict(thr=1.2, amt=.14, hal=.08))
+
+def s20(img, Z, cam, f, t, N): return dots(img, Z, cam, t, 60, (-.7, -1.2, -.5), (.7, -.5, .5), (.02, 0, -.01), .0007, (1.5, 1.2, .8), .5, 3), dict(exp=.95, contrast=1.06, bloom=dict(thr=1.2, amt=.12, hal=.08))
+def s22(img, Z, cam, f, t, N): return img, dict(exp=.95, contrast=1.08, vig=.35, bloom=dict(thr=1.1, amt=.16, hal=.08), fade=0)
+
+def s05(img, Z, cam, f, t, N):
+    img = dots(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6, 1.2, .8), .6, 3)
+    return img, dict(exp=.86, contrast=1.10, vig=.55, fade=max(0, (t - (N / 24 - .6)) / .6))
+def s19(img, Z, cam, f, t, N): return dots(img, Z, cam, t, 90, (-3, -3, -.7), (3, .3, 2.2), (.05, 0, -.02), .0022, (1.4, 1.1, .7), .5, 3), dict(exp=1.0, contrast=1.08, vig=.35)
+
+_flock = {}
+def flock(t):
+    """a murmuration: birds as tracers in a folding, breathing flow, all of them on one long leash"""
+    n = 5200
+    if 'P' not in _flock:
+        r = np.random.default_rng(21); q = r.normal(0, 1, (n, 3)); q /= np.linalg.norm(q, axis=1, keepdims=True); _flock['P'] = q * r.random(n)[:, None] ** (1 / 2.4); _flock['w'] = r.random(n)
+    P = _flock['P'].copy(); w = _flock['w']; T = t * .55
+    for k, (a, b, s, v) in enumerate(((0, 1, 1.6, .9), (1, 2, 2.1, 1.3), (2, 0, 1.3, .7), (0, 2, 2.7, 1.1), (1, 0, 3.3, 1.6))): P[:, a] += .42 / (1 + .35 * k) * np.sin(P[:, b] * s + T * v * 2 + k * 1.9)
+    a = .9 * np.sin(T * .8) + 1.1 * P[:, 0]; c, s = np.cos(a), np.sin(a); y, z = P[:, 1].copy(), P[:, 2].copy(); P[:, 1] = c * y - s * z; P[:, 2] = (s * y + c * z)
+    S = np.array([44 + 12 * np.sin(T * 1.3), 22, 13 + 6 * np.sin(T * 1.7 + 1)]); C = np.array([14 + 26 * np.sin(T * .55 - .6), 150 + 14 * np.cos(T * .5), 47 + 6 * np.sin(T * .9)]); return P * S + C, w
+def s21(img, Z, cam, f, t, N):
+    img = haze(img, Z, cam, (.66, .47, .38), .0021, h0=0, hfall=34, sun=(.62, .78, .135), suncol=(1.5, .74, .34), sunp=7, sunamt=.55, noise=.0)
+    r = np.random.default_rng(3); n = 34; P = np.stack([r.uniform(-260, 300, n), r.uniform(150, 560, n), r.uniform(-2, 12, n)], 1) + np.array([1.2, 0, 0]) * t; img = splat(img, Z, cam, P, r.uniform(22, 60, n), (1.05, .72, .52), r.uniform(.05, .18, n), np.arange(n), soft=1.5)
+    if t > 5.0:
+        P, w = flock(t); P2, _ = flock(t + 1 / 24); flap = .55 + .45 * np.sin(t * 60 + w * 90); x, y, z = cam.project(P); H, W = Z.shape; a = np.clip((t - 5.0) / 1.5, 0, 1); size = cam.f * .30 / np.maximum(z, 1); ok = (z > 1) & (x > 2) & (x < W - 3) & (y > 2) & (y < H - 3); dens = np.zeros((H, W), np.float32); X, Y, S_, F_ = x[ok], y[ok], size[ok], flap[ok]; zi = Z[Y.astype(int), X.astype(int)]; vis = zi > z[ok]; X, Y, S_, F_ = X[vis], Y[vis], S_[vis], F_[vis]
+        area = np.clip(S_ * S_ * 1.5 * F_, .10, 3.0)
+        for dx in (0, 1):
+            for dy in (0, 1): np.add.at(dens, (Y.astype(int) + dy, X.astype(int) + dx), area * np.abs(1 - dx - (X % 1)) * np.abs(1 - dy - (Y % 1)))
+        k = 1 - np.exp(-cv2.GaussianBlur(dens, (0, 0), .55) * 1.5); img = img * (1 - (k * a * .86)[..., None]) + (k * a * .86)[..., None] * np.array([.10, .075, .07], np.float32)
+    q = np.clip((t - 5.6) / 3.2, 0, 1); q = q * q * (3 - 2 * q); return img, dict(exp=2.0 * (1 - q) + .95 * q, contrast=1.08, sat=1.02, bloom=dict(thr=1., amt=.16, hal=.14), fade=0)
