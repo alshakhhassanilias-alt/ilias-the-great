@@ -159,6 +159,25 @@ def s21():
     BX = {}                                              # batches: material -> verts, faces
     def bx(mat, a, b_, M=None):
         v, f = _box(a, b_); d = BX.setdefault(mat.name, [mat, [], []]); k = len(d[1]); d[1] += [tuple(M @ Vector(q)) for q in v] if M else v; d[2] += [tuple(i + k for i in q) for q in f]
+    r5 = np.random.default_rng(77); sash = pbr('sash', A.ph_tex('rough_wood'), .5, .004, tint=(.85, .72, .55), val=.8); cur_ = flat('curtain', (.50, .47, .40), .95); terra = flat('terra', (.40, .17, .09), .85); FLW = [[], [], []]
+    def window(M, cx, cz, s, li, op, rich):
+        """a window one can look at: stone surround, casement, curtains behind the glass, louvred shutters on their hinges"""
+        w, h = .46, .80
+        bx(lit if li else gl, (cx - w, -.012, cz - h), (cx + w, .1, cz + h), M)
+        if not li and r5.random() < .65: k = r5.uniform(.18, .42); [bx(cur_, (cx + sg * w - (k if sg > 0 else 0), -.016, cz - h), (cx + sg * w + (0 if sg > 0 else k), -.004, cz + h), M) for sg in (-1, 1)]
+        for sg in (-1, 1): bx(fr, (cx + sg * (w + .055) - .055, -.085, cz - h), (cx + sg * (w + .055) + .055, .1, cz + h), M); bx(sash, (cx + sg * (w - .025) - .025, -.045, cz - h), (cx + sg * (w - .025) + .025, 0, cz + h), M)
+        bx(fr, (cx - w - .15, -.12, cz + h), (cx + w + .15, .1, cz + h + .13), M); bx(fr, (cx - w - .20, -.16, cz + h + .13), (cx + w + .20, .1, cz + h + .18), M); bx(fr, (cx - w - .17, -.17, cz - h - .10), (cx + w + .17, .1, cz - h), M)
+        bx(sash, (cx - .035, -.05, cz - h), (cx + .035, 0, cz + h), M); [bx(sash, (cx - w, -.045, z_ - .022), (cx + w, 0, z_ + .022), M) for z_ in (cz - h + .02, cz - .26, cz + .27, cz + h - .02)]
+        for sg in (-1, 1):                                       # shutters, hung a little differently every time
+            an = r5.uniform(.10, .42) if op else math.pi - r5.uniform(.0, .10); Ms = M @ Matrix.Translation((cx + sg * (w + .02 if not op else w + .10), -.10, cz)) @ Matrix.Rotation(-sg * an if op else -sg * an, 4, 'Z') @ Matrix.Diagonal((sg, 1, 1, 1)); wd = .47
+            for a_, b_ in (((0, -.018, -h), (.06, .018, h)), ((wd - .06, -.018, -h), (wd, .018, h)), ((.06, -.018, -h), (wd - .06, .018, -h + .09)), ((.06, -.018, h - .08), (wd - .06, .018, h)), ((.06, -.018, -.05), (wd - .06, .018, .04))): bx(s, a_, b_, Ms)
+            for k in range(26):
+                z_ = -h + .11 + k * (2 * h - .22) / 25.5
+                if abs(z_) < .06: continue
+                bx(s, (.06, -.022, -.004), (wd - .06, .022, .004), Ms @ Matrix.Translation((0, 0, z_)) @ Matrix.Rotation(.75, 4, 'X'))
+        if rich and op and r5.random() < .55:                   # a box of geraniums on the sill
+            bx(terra, (cx - .42, -.34, cz - h), (cx + .42, -.17, cz - h + .16), M); c0 = M @ Vector((cx, -.26, cz - h + .16)); n_ = 420; p = np.stack([r5.uniform(-.44, .44, n_), r5.normal(-.02, .075, n_), np.abs(r5.normal(.05, .08, n_)) - .06 * r5.random(n_)], 1); p[:, 2] = np.minimum(p[:, 2], .17 + .03 * r5.random(n_)); p[:, 1] -= np.clip(-p[:, 2], 0, 1); red = p[:, 2] > np.quantile(p[:, 2], .72)
+            for q, rd in zip(p, red): FLW[0].append(np.array(c0) + q); FLW[1].append(1. if rd else 0.); FLW[2].append(r5.uniform(.018, .036) * (.8 if rd else 1.1))
     def house(x, y, wx, wy, h, rz, near, mi, skip=False):
         M = Matrix.Translation((x, y, GZ)) @ Matrix.Rotation(rz, 4, 'Z'); m = wm[mi % 6]; bx(m, (-wx / 2, -wy / 2, 0), (wx / 2, wy / 2, h), M); al = wx >= wy; L, D = (wx, wy) if al else (wy, wx); rise = D / 2 * rng.uniform(.30, .40); flat_ = rng.random() < .16 and not near
         bx(fr, (-wx / 2 - .28, -wy / 2 - .28, h - .30), (wx / 2 + .28, wy / 2 + .28, h - .02), M)
@@ -179,13 +198,28 @@ def s21():
                 for j in range(fl): 
                     cx = (i + .5) / n * Wd - Wd / 2; cz = 1.6 + j * 3.2; 
                     if cz + 1.3 > h or (skip and face == 0 and j < 2 and abs(cx) < 3.0): continue
-                    bx(lit if rng.random() < .05 else gl, (cx - .45, -.02, cz - .75), (cx + .45, .1, cz + .75), Mf)
-                    if near or rng.random() < .8: bx(fr, (cx - .58, -.07, cz + .75), (cx + .58, .1, cz + .90), Mf); bx(fr, (cx - .58, -.10, cz - .88), (cx + .58, .1, cz - .75), Mf); op = rng.random() < .7; [bx(s, (cx + sg * (.93 if op else .24) - .23, -.09, cz - .75), (cx + sg * (.93 if op else .24) + .23, -.03, cz + .75), Mf) for sg in (-1, 1)]
+                    li = rng.random() < .05; op = rng.random() < .7; dr = near or rng.random() < .8
+                    if near and face in ((0,) if y > 0 else (2,)) or skip: window(Mf, cx, cz, s, li, op, skip and face == 0)
+                    else:
+                        bx(lit if li else gl, (cx - .45, -.02, cz - .75), (cx + .45, .1, cz + .75), Mf)
+                        if dr: bx(fr, (cx - .58, -.07, cz + .75), (cx + .58, .1, cz + .90), Mf); bx(fr, (cx - .58, -.10, cz - .88), (cx + .58, .1, cz - .75), Mf); [bx(s, (cx + sg * (.70 if op else .24) - .23, -.09, cz - .75), (cx + sg * (.70 if op else .24) + .23, -.03, cz + .75), Mf) for sg in (-1, 1)]
     SR = [_tileroof(f'sr{i}', 12, 9, 1.6, tm) for i in range(5)]
     for o in SR: o.location.z = -200
     house(0, .47 + 5.2, 11.5, 10.4, 13.4, 0, True, 0, True)                         # the house behind the fountain
     near = [(-11.5, 5.0, 9.5, 11, 15.5, .04, 1), (11.8, 5.5, 10, 12, 14, -.03, 3), (-13.5, -9, 9, 13, 14.5, .08, 2), (14, -8.5, 9.5, 13, 16, -.06, 5), (-6, 19.5, 13, 9, 14.5, .10, 3), (8, 20, 12, 10, 16.5, -.05, 1), (-19.5, 18, 11, 12, 15, .16, 4), (21, 19, 11, 12, 14, .05, 0), (0, 33, 13, 10, 16, .02, 2), (-24, 4, 11, 14, 15, .1, 5), (25, 4, 12, 13, 16, -.08, 4)]
     for x, y, a_, c_, h, rz, mi in near: house(x, y, a_, c_, h, rz, True, mi)
+    for z_, d_, t_ in ((6.05, .09, .16), (6.21, .13, .06), (12.45, .07, .12)): bx(fr, (-5.75, .47 - d_, GZ + z_), (5.75, .6, GZ + z_ + t_))                              # string courses
+    for i in range(27):
+        for sg in (-1, 1): bx(fr, (sg * 5.76 - (.0 if sg < 0 else .34 + .16 * (i % 2)), .47 - .035, GZ + .02 + i * .46), (sg * 5.76 + (.34 + .16 * (i % 2) if sg < 0 else .0), .5, GZ + .44 + i * .46)) # quoins
+    dp_ = mesh('downpipe', *cyl(.055, 13.0, 14), flat('zinc', (.20, .16, .12), .5, Metallic=.5)); dp_.location = (5.26, .38, GZ + 6.5); [bx(dk, (5.18, .32, GZ + z_), (5.34, .48, GZ + z_ + .035)) for z_ in (1.5, 4.1, 6.9, 9.4, 11.8)]
+    for z_, x0_, x1_ in ((6.42, -5.7, 5.7), (9.02, -5.7, 1.1)): [beam('cable', (lerp(x0_, x1_, u), .455 - .012, GZ + z_ + .02 * math.sin(u * 40)), (lerp(x0_, x1_, u + 1 / 24), .455 - .012, GZ + z_ + .02 * math.sin((u + 1 / 24) * 40)), .010, dk) for u in np.arange(24) / 24]
+    bkm = pbr('bare', A.ph_tex('medieval_red_brick'), 1.6, .02, 'World', val=.8, dirt=.4)                                    # where the plaster has let go
+    for cx_, cz_, rx_, rz_, sd_ in ((-3.9, 7.35, .62, .34, 1), (2.55, 5.55, .50, .26, 2), (3.3, 12.0, .75, .22, 3), (-1.3, 11.95, .42, .2, 4)):
+        q_ = np.linspace(0, 2 * np.pi, 72, endpoint=False); rr = 1 + .42 * np_fbm(np.cos(q_) * 1.3 + 9 * sd_, np.sin(q_) * 1.3, 140 + sd_, 4, 1.); vv = [(cx_ + rx_ * a * math.cos(b), .47 - .004, GZ + cz_ + rz_ * a * math.sin(b)) for a, b in zip(rr, q_)]; mesh('bare', vv + [(cx_, .466, GZ + cz_)], [(i, (i + 1) % 72, 72) for i in range(72)], bkm)
+    if FLW[0]:
+        P_, C_, S_ = [np.array(q) for q in FLW]; n_ = len(P_); r6 = np.random.default_rng(5); u_ = r6.normal(size=(n_, 3)); u_ /= np.linalg.norm(u_, axis=1)[:, None]; v_ = np.cross(u_, r6.normal(size=(n_, 3))); v_ /= np.linalg.norm(v_, axis=1)[:, None]; k_ = 6; an_ = np.arange(k_) * 2 * np.pi / k_
+        VV = (P_[:, None] + S_[:, None, None] * (np.cos(an_)[None, :, None] * u_[:, None] + np.sin(an_)[None, :, None] * v_[:, None])).reshape(-1, 3)
+        for nm, sel, c_ in (('gleaf', C_ < .5, (.055, .13, .035)), ('gflower', C_ > .5, (.62, .035, .03))): ix = np.where(sel)[0]; mesh(nm, VV.reshape(n_, k_, 3)[ix].reshape(-1, 3).tolist(), [tuple(range(i * k_, i * k_ + k_)) for i in range(len(ix))], flat(nm, c_, .6))
     used = [(n[0], n[1]) for n in near] + [(0, 6)]; HL = lambda x, y: 9 * math.exp(-((x + 120) / 90) ** 2 - ((y - 330) / 110) ** 2) + 7 * math.exp(-((x - 190) / 80) ** 2 - ((y - 380) / 120) ** 2) - 5 * smooth((y - 40) / 150)
     keepout = [(62, 128, 26), (-88, 205, 34), (128, 330, 118), (-26, 96, 15), (-190, 420, 62)]
     for gy in range(3, 46):
@@ -196,15 +230,49 @@ def s21():
             z0 = HL(x, y); h = rng.uniform(11, 18) + z0; house(x, y, rng.uniform(8.5, 11.6), rng.uniform(8.5, 11.8), h, rng.uniform(-.15, .15), False, int(rng.integers(0, 6)))
     for m, v, f in BX.values(): mesh('batch', v, f, m)
     cobg = pbr('street', A.ph_tex('cobblestone_floor_08'), 3, .03, 'World', val=.5); mesh('streets', [(-900, .45, GZ - .02), (900, .45, GZ - .02), (900, 1500, -8), (-900, 1500, -8)], [(0, 1, 2, 3)], cobg)
-    rp = flat('line', (.5, .48, .42), .9); r3 = np.random.default_rng(6); cl = []                              # somebody's washing
+    rp = flat('line', (.5, .48, .42), .9); r3 = np.random.default_rng(6); clm = flat('clothes', (.5, .5, .5), .92); nt_ = NT(clm.node_tree); nt_.set(nt_.n['Principled BSDF'], 'Base Color', nt_.add('ShaderNodeAttribute', attribute_name='cc').outputs['Color']); cl = []                              # somebody's washing
     for z0, y0, x0, x1 in ((6.6, -.35, -3.6, 1.2), (9.9, -.40, -.4, 4.2)):
         pts = [(lerp(x0, x1, u), y0, GZ + z0 - .22 * math.sin(math.pi * u)) for u in np.linspace(0, 1, 13)]; [beam('ln', p, q, .008, rp) for p, q in zip(pts, pts[1:])]; [beam('hk', (x, y0, GZ + z0), (x, .5, GZ + z0 + .1), .014, rp) for x in (x0, x1)]; x = x0 + .3
-        while x < x1 - .5:
-            wd_, hh_ = r3.uniform(.42, .85), r3.uniform(.55, 1.15); c = [(.80, .78, .72), (.72, .70, .66), (.52, .16, .12), (.24, .36, .50), (.78, .62, .28), (.80, .76, .70)][int(r3.integers(0, 6))]; zt = GZ + z0 - .22 * math.sin(math.pi * (x + wd_ / 2 - x0) / (x1 - x0)); gx = np.linspace(0, wd_, 14); gz = np.linspace(0, hh_, 14); XX, ZZ = np.meshgrid(gx, gz, indexing='ij'); P_ = np.stack([x + XX, y0 + 0 * XX, zt - ZZ], -1).reshape(-1, 3); q = mesh('cloth', [(0, 0, 0)], [], flat('cloth', c, .9)); update_mesh(q, P_, gridfaces(14, 14)); cl.append((q, P_, ZZ.ravel() / hh_, r3.uniform(0, 6))); x += wd_ + r3.uniform(.04, .22)
+        KIND = ('shirt', 'towel', 'trousers', 'shirt', 'sheet', 'shirt', 'towel', 'small') if z0 < 8 else ('sheet', 'shirt', 'small', 'trousers', 'shirt', 'towel'); ki = 0
+        while ki < len(KIND) and x < x1 - .35:
+            kd = KIND[ki]; ki += 1; wd_, hh_ = dict(shirt=(.74, .80), towel=(.48, .82), trousers=(.46, 1.02), sheet=(1.05, 1.15), small=(.30, .38))[kd]; wd_ *= r3.uniform(.92, 1.08)
+            if x + wd_ > x1 - .1: break
+            c, st_ = [((.80, .78, .72), None), ((.62, .60, .56), (.20, .26, .36)), ((.40, .14, .10), None), ((.17, .23, .32), None), ((.70, .60, .40), (.80, .76, .68)), ((.74, .74, .73), None), ((.33, .36, .27), None)][{'trousers': 3, 'sheet': 0}.get(kd, int(r3.integers(0, 7)))]
+            nx_, nz_ = 130, 150; U_, W_ = np.meshgrid(np.linspace(-.5, .5, nx_), np.linspace(0, 1, nz_), indexing='ij'); au = np.abs(U_)
+            if kd == 'shirt':                                  # pegged by the hem, sleeves hanging
+                t_ = np.clip(((au - .24) * .15 + (W_ - .62) * .34) / (.15 ** 2 + .34 ** 2), 0, 1); ins_ = ((au < .285 - .03 * np.clip((W_ - .7) / .2, 0, 1)) & (W_ < .855 - .11 * np.clip((au - .09) / .20, 0, 1))) | (np.hypot(au - .24 - .15 * t_, W_ - .62 - .34 * t_) < .092); ins_ &= ~(np.hypot(au / .095, (W_ - .865) / .055) < 1)
+            elif kd == 'trousers': ins_ = np.where(W_ < .30, au < .46 - .05 * (1 - W_ / .3), (au > .015 + .05 * (W_ - .30)) & (au < .46 - .07 * (W_ - .3)))
+            else: ins_ = np.ones_like(U_, bool)
+            p1, p2, p3 = r3.uniform(0, 6.28, 3); pg = 2 if kd != 'sheet' else 4; hang = .035 * np.abs(np.sin(np.pi * (U_ + .5) * (pg - 1))) * np.exp(-W_ * 1.) * (.55 if kd in ('small', 'trousers') else 1)          # it dips between the pegs
+            fold = (.018 + .030 * W_) * (np.sin(U_ * 17 + p1 + 2.2 * W_) + .6 * np.sin(U_ * 31 + p2 - 3 * W_)) + .012 * np.sin(W_ * 9 + p3 + U_ * 8); sq = 1 - .07 * np.sin(np.pi * W_) - .03
+            ln_ = lambda q: GZ + z0 - .22 * np.sin(np.pi * (q - x0) / (x1 - x0)); XX = x + wd_ / 2 + U_ * wd_ * sq; P_ = np.stack([XX, y0 + fold - .012, ln_(XX) + .015 - hang - W_ * hh_], -1).reshape(-1, 3)
+            F_ = np.array(gridfaces(nx_, nz_)); ok_ = ins_.ravel()[F_].all(1); q = mesh('cloth', [(0, 0, 0)], [], clm); update_mesh(q, P_, F_[ok_]); col_ = np.tile(np.array([*c, 1.]), (len(P_), 1))
+            if st_: col_[(np.sin((U_ if kd != 'towel' else W_).ravel() * (95 if kd != 'towel' else 60)) > .2)] = (*st_, 1)
+            cl.append((q, P_, W_.ravel(), r3.uniform(0, 6), F_[ok_], col_.astype(np.float32)))
+            for u in np.linspace(.03, .97, pg): xp = x + wd_ / 2 + (u - .5) * wd_ * .97; mesh('peg', *_box((xp - .008, y0 - .02, float(ln_(xp)) - .055), (xp + .008, y0 + .012, float(ln_(xp)) + .03)), sash)
+            x += wd_ + r3.uniform(.05, .16)
     # domes, a campanile, pines, and the thing it once belonged to
     dst = pbr('dst', A.ph_tex('plastered_wall_04'), 6, .02, 'World', tint=(1.05, .92, .74), var=.25, dirt=.3); lead = pbr('lead', A.ph_tex('plastered_wall_04'), 5, .02, 'World', tint=(.42, .47, .50), var=.3, dirt=.4); tv = travertine('ch', 3., .3, .5, kind='World', bump=.02)
     _dome(62, 128, 20, 11.5, dst, lead, tv); _dome(-26, 96, 15, 6.2, dst, lead, tv); _dome(-190, 420, 34, 27, dst, lead, tv); _dome(-88, 205, 18, 8.5, dst, lead, tv); BX.clear()
-    for x, y, a_, h in ((62, 128, 27, 22), (-26, 96, 15, 16.5), (-190, 420, 70, 38), (-88, 205, 20, 19)): bx(dst, (x - a_ / 2, y - a_ / 2, GZ - 6), (x + a_ / 2, y + a_ / 2, h - 1.)); bx(fr, (x - a_ / 2 - .5, y - a_ / 2 - .5, h - 1.6), (x + a_ / 2 + .5, y + a_ / 2 + .5, h - .8)); bx(dst, (x - a_ * .3, y - a_ / 2 - .8, h - 2), (x + a_ * .3, y - a_ / 2 + .5, h + 3.4))
+    def church(x, y, a_, h):
+        """a front in two orders: pilasters, cornices, a door, a round-headed window, a pediment"""
+        y1 = y - a_ / 2; k = a_ / 27; zb = GZ - 2; P = dst
+        for sx in np.linspace(-.5, .5, 9): [bx(fr, (x + sx * a_ - .5 * k, y1 - .35 * k, zb), (x + sx * a_ + .5 * k, y1 + .2, h - 1.6)), bx(fr, (x - a_ / 2 - .3 * k, y + sx * a_ - .5 * k, zb), (x - a_ / 2 + .2, y + sx * a_ + .5 * k, h - 1.6))]
+        for sx in (-.375, -.125, .125, .375):
+            for f_ in (0, 1): 
+                c_ = [(-.9, 0), (.9, 0), (.9, 3.)] + [(.9 * math.cos(q), 3. + .9 * math.sin(q)) for q in np.linspace(0, math.pi, 9)][1:-1] + [(-.9, 3.)]; zz = h - 8.6 * k; d = BX.setdefault(gl.name, [gl, [], []]); m = len(d[1])
+                d[1] += [((x + sx * a_ + p * k, y1 - .02, zz + q * k) if f_ == 0 else (x - a_ / 2 - .02, y + sx * a_ + p * k, zz + q * k)) for p, q in c_]; d[2].append(tuple(range(m, m + len(c_))))
+        W2 = a_ * .27; z2 = h + 5.2 * k; bx(P, (x - W2, y1 - .1, h - 1.), (x + W2, y1 + 1.2 * k, z2)); [bx(fr, (x + sx * W2 - .45 * k, y1 - .45 * k, h - .8), (x + sx * W2 + .45 * k, y1, z2)) for sx in (-.94, -.42, .42, .94)]; bx(fr, (x - W2 - .5 * k, y1 - .7 * k, z2), (x + W2 + .5 * k, y1 + 1.4 * k, z2 + .55 * k))
+        for m_, y_, g_ in ((P, y1 - .15, 1.), (fr, y1 - .5 * k, None)):
+            tr = [(-W2 - .5 * k, z2 + .55 * k), (W2 + .5 * k, z2 + .55 * k), (0, z2 + 3.4 * k)]
+            if g_: d = BX.setdefault(m_.name, [m_, [], []]); m = len(d[1]); d[1] += [(x + p, y_, q) for p, q in tr] + [(x + p, y1 + 1.2 * k, q) for p, q in tr]; d[2] += [(m, m + 1, m + 2), (m + 3, m + 5, m + 4), (m + 1, m + 4, m + 5, m + 2), (m, m + 2, m + 5, m + 3)]
+            else:
+                for sg in (-1, 1): L_ = math.hypot(W2 + .5 * k, 2.85 * k); an = math.atan2(2.85 * k, W2 + .5 * k); bx(m_, (0, 0, 0), (L_, 1.6 * k, .45 * k), Matrix.Translation((x + sg * (W2 + .5 * k), y1 - .6 * k, z2 + .5 * k)) @ Matrix.Rotation(-an if sg < 0 else math.pi + an, 4, 'Y'))
+        q = np.linspace(0, 2 * math.pi, 28, endpoint=False); d = BX.setdefault(gl.name, [gl, [], []]); m = len(d[1]); d[1] += [(x + 1.25 * k * math.cos(p), y1 - .16, (h + z2) / 2 + 1.25 * k * math.sin(p)) for p in q]; d[2].append(tuple(range(m, m + 28)))
+        for sg in (-1, 1):                                    # the scrolls that join the wide storey to the narrow one
+            n = 14; pr = [(W2 + (a_ * .42 - W2) * u, h - 1. + 4.4 * k * (1 - u) ** 2.2) for u in np.linspace(0, 1, n)]; d = BX.setdefault(P.name, [P, [], []]); m = len(d[1]); pts = [(p, z) for p, z in pr] + [(p, h - 1.1) for p, _ in pr]; d[1] += [(x + sg * p, y1 - .05, z) for p, z in pts] + [(x + sg * p, y1 + .6 * k, z) for p, z in pts]; N_ = 2 * n
+            for i in range(n - 1): d[2] += [(m + i, m + i + 1, m + n + i + 1, m + n + i), (m + i, m + N_ + i, m + N_ + i + 1, m + i + 1)]
+    for x, y, a_, h in ((62, 128, 27, 22), (-26, 96, 15, 16.5), (-190, 420, 70, 38), (-88, 205, 20, 19)): bx(dst, (x - a_ / 2, y - a_ / 2, GZ - 6), (x + a_ / 2, y + a_ / 2, h - 1.)); bx(fr, (x - a_ / 2 - .5, y - a_ / 2 - .5, h - 1.6), (x + a_ / 2 + .5, y + a_ / 2 + .5, h - .8)); church(x, y, a_, h)
     for x, y, s_, h in ((-46, 118, 5.2, 34), (24, 74, 4.2, 26), (102, 190, 6, 38)):                      # brick bell towers
         bx(wm[4], (x - s_ / 2, y - s_ / 2, GZ - 4), (x + s_ / 2, y + s_ / 2, h)); 
         for j in range(int(h / 6), int(h / 4.2) + 1):
@@ -228,7 +296,9 @@ def s21():
     def upd(f):
         t = f / FPS
         if t < 9:
-            for q, P_, u, ph in cl: V_ = P_.copy(); V_[:, 1] -= u * (.05 + .05 * np.sin(t * 1.9 + ph + P_[:, 0] * 3)) + .02 * np.sin(P_[:, 0] * 17 + ph) * u; update_mesh(q, V_)
+            for q, P_, u, ph, F_, cc in cl:
+                g_ = .5 + .5 * math.sin(t * .9 + P_[0, 0] * .5); V_ = P_.copy(); V_[:, 1] -= u ** 1.4 * (.03 + .07 * g_ + .035 * np.sin(t * 2.1 + ph + P_[:, 0] * 3 - u * 1.5)) + .012 * np.sin(P_[:, 0] * 17 + ph - t * 3) * u; V_[:, 0] += .012 * np.sin(t * 1.6 + ph) * u; update_mesh(q, V_, F_)
+                me_ = q.data; at_ = me_.attributes.get('cc') or me_.attributes.new('cc', 'FLOAT_COLOR', 'POINT'); at_.data.foreach_set('color', cc.ravel())
         jet.step(t + 9, 0, .392, 1.05) if t < 6 else setattr(jet.o, 'hide_render', True); pool.step(t + 20, .392, 1., (0, 0)) if t < 6 else None
     camera([(-.25, -2.3, .15), (-.5, -4.8, 1.9), (-1.0, -8.5, 9.5), (-1.2, -9.5, 20.5), (-.4, -8.0, 28.5), (.6, -5.0, 33.0)], [(0, -.2, .15), (0, .4, 1.4), (.2, 9, 10.2), (1.5, 40, 16.5), (4, 80, 21.), (8, 100, 25.0)], [34, 30, 28, 28, 30, 32], ease=lambda t: t * .55 + .45 * smooth(t), shake=.0015)
     return dict(update=upd, spp=14)
