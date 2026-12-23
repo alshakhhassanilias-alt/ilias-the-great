@@ -364,6 +364,29 @@ def append_model(aid, res='1k', col=None):
         if o.parent is None: o.parent = e
     return e, objs
 
+def real_model(name, src, M=None, col=None, only=None, mat=None, res='2k'):
+    """A real CC0 mesh (Poly Haven id, or a .blend/.obj on disk) as ONE object with its transforms baked in; M re-seats it in the prop's own axes."""
+    from mathutils import Matrix as Mx
+    p = src if os.path.exists(src) else A.ph_model(src, res)
+    if p.endswith('.obj'):
+        bpy.ops.object.select_all(action='DESELECT'); bpy.ops.wm.obj_import(filepath=p); obs = list(bpy.context.selected_objects)
+    else:
+        with bpy.data.libraries.load(p, link=False) as (a, b): b.objects = list(a.objects)
+        obs = [o for o in b.objects if o]; [bpy.context.scene.collection.objects.link(o) for o in obs]
+    bpy.context.view_layer.update(); keep = [o for o in obs if o.type == 'MESH' and not o.hide_render and (only is None or only(o))]; bm = bmesh.new(); mats = []; dg = bpy.context.evaluated_depsgraph_get()
+    for o in keep:
+        ev = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg); me.transform((M or Mx()) @ o.matrix_world); idx = []
+        for m in (list(me.materials) or [None]):
+            if m not in mats: mats.append(m)
+            idx.append(mats.index(m))
+        n0 = len(bm.faces); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+        for f in bm.faces[n0:]: f.material_index = idx[min(f.material_index, len(idx) - 1)]
+        bpy.data.meshes.remove(me)
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); [me.materials.append(mat or m) for m in ([mats[0]] if mat else mats)]
+    for o in obs: bpy.data.objects.remove(o)
+    if mat: me.polygons.foreach_set('material_index', [0] * len(me.polygons))
+    q = bpy.data.objects.new(name, me); (col or bpy.context.scene.collection).objects.link(q); return q
+
 def instance_collection(name, col, loc, rot=(0, 0, 0), scale=1., to=None):
     e = bpy.data.objects.new(name, None); e.instance_type = 'COLLECTION'; e.instance_collection = col
     e.location = loc; e.rotation_euler = rot; e.scale = (scale,) * 3 if isinstance(scale, (int, float)) else scale

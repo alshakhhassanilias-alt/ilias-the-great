@@ -163,8 +163,8 @@ def s12():
     for i, (x, y, s_) in enumerate(((.52, -1.12, 1.), (-.72, -1.05, 1.))):
         ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=flat(f'c{i}', (.15, .12, .09))); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
         for q in [o] + list(ar.children): q.visible_camera = False
-    wd = flat('wd', (.2, .12, .06)); bar = mesh('bar', *cyl(.014, .95, 8), flat('ib', (.06, .055, .05), .4, Metallic=.8)); pk = mesh('haft', *cyl(.015, .66, 10), wd); hd_ = mesh('sledge', *cyl(.040, .17, 14), iron); hd_.rotation_mode = pk.rotation_mode = 'QUATERNION'
-    for q in (pk, hd_): q.visible_camera = False
+    wd = flat('wd', (.2, .12, .06)); bar = real_model('bar', 'crowbar_01', Matrix.Translation((0, 0, -.47)) @ Matrix.Scale(1.71, 4) @ Matrix.Translation((.0, .0, .296))); pk = real_model('sledge', 'sledgehammer_01', Matrix.Translation((0, 0, .33)) @ Matrix.Scale(.80, 4)); hd_ = obj('sledge_head', None); hd_.rotation_mode = pk.rotation_mode = 'QUATERNION'
+    pk.visible_camera = False
     fd = fist(ps[0], 'R', .015); fist(ps[0], 'L', .015); fist(ps[1], 'L', .015); fist(ps[1], 'R', .015); tg = {k: obj('tg' + k, None) for k in 'LR'}; [ik(ps[0], k, tg[k]) for k in 'LR']
     HIT = K.HIT12; OUT = K.OUT12
     def upd(f):
@@ -178,7 +178,7 @@ def s12():
         # a sledge in both hands: up over the left shoulder, round, and down on the butt of the bar
         d0 = Vector((.62, -.70, -.34)).normalized(); butt = Vector((.86, -.45, .20)) + d0 * .945; rest = Vector((.98, -1.34, -.02)); q0 = rest; q1 = Vector((.24, -1.00, .00)); h0 = (butt + d0 * .085 - q0).normalized(); h1 = Vector((-.80, .02, .52)).normalized()
         hands = q0.lerp(q1, up) + Vector((0, -.10, .10)) * math.sin(math.pi * up); hv = h0.slerp(h1, up); hl = (butt + d0 * .085 - q0).length; hp = hands + hv * hl; sax = (-d0 - hv * (-d0).dot(hv)).normalized()
-        pk.location = hands + hv * (hl - .33); pk.rotation_quaternion = hv.to_track_quat('Z', 'Y'); hd_.location = hp; hd_.rotation_quaternion = sax.to_track_quat('Z', 'Y')
+        pk.location = hands + hv * (hl - .33); yv = hv.cross(sax); pk.rotation_quaternion = Matrix((sax, yv, hv)).transposed().to_quaternion(); hd_.location = hp; hd_.rotation_quaternion = sax.to_track_quat('Z', 'Y')
         ps[0].rotation_euler = (0, 0, math.radians(150 + 34 * up)); pose(ps[0], {'spine': (14 - 12 * up, 0, -8 + 14 * up), 'chest': (6 - 6 * up, 0, -6 + 10 * up), 'head': (4, 0, 8 - 16 * up), 'thigh.L': (-22, 0, 0), 'shin.L': (20, 0, 0)}); pose(ps[1], {'spine': (10 + 3 * math.sin(t), 0, -14), 'uarm.L': (-95, 0, 0), 'farm.L': (-35, 0, 0), 'uarm.R': (-20, 0, 0), 'farm.R': (-60, 0, 0), 'head': (-4, 0, -25 + 10 * math.sin(t * 1.3))})
         sh = ps[0].location + Vector((0, 0, 1.40)); grasp(ps[0], 'R', tg['R'], hands + hv * .10, hv, sh - hands, fd); grasp(ps[0], 'L', tg['L'], hands - hv * .03, hv, sh - hands, fd)
         if t < OUT: cr.location = (.86, -.455 - .035 * L ** 2, .24); cr.rotation_euler = (.10 * L * (1 + w), .05 * w * L, .03 * w)

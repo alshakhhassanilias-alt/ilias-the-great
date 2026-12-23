@@ -54,9 +54,10 @@ def s19():
     for r_, r2, z, h in ((.29, .29, .0, .018), (.118, .105, .075, .17)): m = mesh('hat', *cyl(r_, h, 24, r2), k); m.location = ht + hq @ Vector((0, -.01, z)); m.rotation_mode = 'QUATERNION'; m.rotation_quaternion = hq; m.parent = a       # pulled down on the head, and it nods with it
     q = mesh('cane', *cyl(.013, 1.25, 8), k); q.location = (-.16, -.56, .66); q.rotation_euler = (.14, 0, 0); q.parent = a; add(1, a, -2.4, .95, 0, .8, y=-2.6)
     # III. a republic arrives, in step
+    gun0 = real_model('gun0', A.oga('musket-anquite-rifle', 'mosquete.blend'), Matrix(((.316, 0, 0, 0), (0, 0, .316, 0), (0, -.316, 0, 0), (0, 0, 0, 1))), mat=k); gun0.hide_render = True
     for i in range(7):
         ar, o, J = figure(f's{i}', 'male', k, 0, tunic=k, hem=.62, flare=.22); pose(ar, {'uarm.R': (-32, 0, 0), 'farm.R': (-100, 0, 0), 'uarm.L': (14, 0, 0)}); m = mesh('shako', *cyl(.105, .22, 14, .135), k); m.location = (0, -.02, 1.80); m.parent = ar; m = mesh('plume', *cyl(.022, .20, 8, .034), k); m.location = (0, -.12, 1.98); m.parent = ar
-        m = mesh('gun', *cyl(.021, 1.35, 6, .012), k); m.location = (-.20, -.33, 1.36); m.rotation_euler = (-.07, 0, 0); m.parent = ar; m = mesh('bay', *cyl(.010, .46, 4, .002), k); m.location = (-.20, -.27, 2.26); m.rotation_euler = (-.07, 0, 0); m.parent = ar; m = mesh('pack', *_box((-.17, .13, 1.08), (.17, .32, 1.42)), k); m.parent = ar; add(2, ar, 2.4 + i * .84, -1.55, i % 1 * 0., 1.25)
+        gun = gun0.copy(); bpy.context.scene.collection.objects.link(gun); gun.location = (-.20, -.33, 1.43); gun.rotation_euler = (-.07, 0, 0); gun.parent = ar; m = mesh('bay', *cyl(.010, .46, 4, .002), k); m.location = (0, -.03, .95); m.parent = gun; m = mesh('pack', *_box((-.17, .13, 1.08), (.17, .32, 1.42)), k); m.parent = ar; add(2, ar, 2.4 + i * .84, -1.55, i % 1 * 0., 1.25)
     # IV. a wasp, and another
     def scooter(i):
         e = obj(f'sc{i}', None); L = []
@@ -140,13 +141,21 @@ def _dome(x, y, z, R, mat, lead, st, big=False):
     for o in L: o.parent = e
     e.location = (x, y, z); return e
 
-def _pine(h, sd, mt, ml):
-    """umbrella pine"""
-    r = np.random.default_rng(sd); e = obj('pine', None); L = [mesh('tk', *cyl(.38, h * .8, 9, .22), mt, True)]; L[0].location = (0, 0, h * .4); C = []; 
-    for i in range(9): a = i * 2.4; d = r.uniform(1.6, 3.6); p = (d * math.cos(a), d * math.sin(a), h * (.90 + r.uniform(-.02, .04))); L.append(beam('br', (0, 0, h * .72), p, .09, mt)); C.append(p)
-    n = 5200; k = r.integers(0, 9, n); c = np.array(C)[k]; q = r.normal(0, 1, (n, 3)); q /= np.linalg.norm(q, axis=1, keepdims=True); q *= r.uniform(.6, 1.05, n)[:, None]; P = c + q * np.array([1.9, 1.9, .75]); P[:, 2] = np.maximum(P[:, 2], h * .86 + .25 * q[:, 2]); d = r.normal(0, 1, (n, 3)); d /= np.linalg.norm(d, axis=1, keepdims=True); s = np.cross(d, r.normal(0, 1, (n, 3))); s /= np.linalg.norm(s, axis=1, keepdims=True); a = .30; V = np.stack([P - d * a - s * a * .5, P + d * a - s * a * .5, P + d * a + s * a * .5, P - d * a + s * a * .5], 1).reshape(-1, 3); lv = mesh('lv', [(0, 0, 0)], [], ml); set_mesh(lv, V, np.arange(4 * n).reshape(-1, 4), {'tone': np.repeat(np.clip(.5 + .5 * q[:, 2] / 1.05 + r.normal(0, .15, n), 0, 1), 4)}); L.append(lv)
-    for o in L: o.parent = e
-    return e
+def _pines():
+    """Rome's umbrella pines from one real scanned tree (Poly Haven): the bole drawn up, the crown pressed flat and darkened to pine."""
+    o = real_model('pine0', 'jacaranda_tree', only=lambda q: q.name.startswith('jacaranda_tree_LOD1'), res='1k'); me = o.data; n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); z = co[:, 2]
+    for m in me.materials:
+        if 'trunk' in m.name: continue
+        nt = m.node_tree
+        for im in [q for q in nt.nodes if q.type == 'TEX_IMAGE' and q.image and 'diff' in q.image.name.lower()]:
+            to = [l.to_socket for l in im.outputs['Color'].links]; h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Hue'].default_value = .525; h.inputs['Saturation'].default_value = .75; h.inputs['Value'].default_value = .42 if 'leaves' in m.name else .6; nt.links.new(im.outputs['Color'], h.inputs['Color']); [nt.links.new(h.outputs[0], t) for t in to]; print('pine tint', m.name, im.image.name, len(to))
+    out = []
+    for i, (bole, flat_, wide) in enumerate(((1.75, .42, .62), (1.95, .36, .56), (1.6, .46, .58))):
+        q = o if i == 0 else o.copy(); me_ = me.copy(); q.data = me_
+        if i: bpy.context.scene.collection.objects.link(q)
+        z0 = 6.; r = np.clip(z / z0, 0, 1); c = co.copy(); zc = np.maximum(z - z0, 0); c[:, :2] *= (.55 + (wide - .55) * r)[:, None]; c[:, 2] = np.minimum(z, z0) * bole + zc * flat_
+        a = i * 2.1; c[:, :2] = c[:, :2] @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]], np.float32); me_.vertices.foreach_set('co', c.ravel()); me_.update(); e = obj('pine', None); q.parent = e; out.append(e)
+    return out
 
 def s21():
     frames(int(15.5 * FPS)); N = bpy.context.scene.frame_end
@@ -279,7 +288,7 @@ def s21():
             z = j * 4.2; bx(fr, (x - s_ / 2 - .25, y - s_ / 2 - .25, z), (x + s_ / 2 + .25, y + s_ / 2 + .25, z + .3)); [bx(gl, (x + u - .42, y - s_ / 2 - .04, z + 1.1), (x + u + .42, y - s_ / 2 + .3, z + 3.2)) for u in (-1.1, 1.1)]; [bx(gl, (x - s_ / 2 - .04, y + u - .42, z + 1.1), (x - s_ / 2 + .3, y + u + .42, z + 3.2)) for u in (-1.1, 1.1)]
         p = mesh('cap', *cyl(s_ * .78, 3.2, 4, .05), tm); p.location = (x, y, h + 1.6); p.rotation_euler = (0, 0, math.pi / 4)
     for m, v, f in BX.values(): mesh('batch2', v, f, m)
-    mt = flat('trunk', (.16, .095, .06), .9); ml = leafmat('pine', [(0, (.018, .032, .014)), (.6, (.045, .075, .026)), (1, (.10, .13, .045))], .2); PS = [_pine(15 + i, i, mt, ml) for i in range(3)]; hold = []
+    PS = _pines(); hold = []
     def clone(e, loc, s_, rz):
         E_ = bpy.data.objects.new('pn', None); bpy.context.scene.collection.objects.link(E_)
         for c in e.children: q = bpy.data.objects.new('p', c.data); q.matrix_local = c.matrix_local.copy(); bpy.context.scene.collection.objects.link(q); q.parent = E_

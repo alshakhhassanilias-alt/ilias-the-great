@@ -48,3 +48,7 @@ def acg(aid, res='2K'):
         zipfile.ZipFile(z).extractall(d)
     g = lambda s: (glob.glob(f'{d}/*_{s}.*') or [None])[0]
     return {k: v for k, v in dict(diff=g('Color'), rough=g('Roughness'), nor=g('NormalGL'), disp=g('Displacement'), ao=g('AmbientOcclusion')).items() if v}
+
+def oga(page, fn):
+    """A CC0 model from opengameart.org/content/<page>."""
+    return _get('https://opengameart.org/sites/default/files/' + fn, f'{CACHE}/oga/{fn}')
