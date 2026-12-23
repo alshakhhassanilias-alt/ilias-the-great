@@ -77,7 +77,7 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Every word is new**: 170 cards, with named people, a real town and a result you can see.
 * **A hint cannot lie any more**: it is made from the effects themselves (`sitkit.ts`). A test presses every answer.
 * **Silence has 170 different endings** instead of one.
-* **In 14-year games** (Egypt, Poland, Brazil), 20% of the situation cards were ones already read in that game; it was 52%.
+* **In 14-year games** (Egypt, Poland, Brazil), 23% of the situation cards were ones already read in that game; it was 52%.
 * Fixed: landlocked countries found gas "off the coast"; space powers launched their "first satellite"; the place on a card
   about a border is now a town on that border; a stage label could show "{N}" instead of a country.
 

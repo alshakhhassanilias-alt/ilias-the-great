@@ -130,7 +130,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   at the start (6 of 38 before). Russia and China are still in most stand-offs, and the strong still pick weak neighbours.
 - **Still long on the desktop:** Research (about 1,900 pixels) and the Military tab during a war (about 2,600).
 - **Situations** (round 60): every theme has two stories, so the third time a theme comes up (after about seven years) you read
-  the first one again, with other names and places (20% of the situation cards in a 14-year game). What you did last time is
+  the first one again, with other names and places (23% of the situation cards in a 14-year game). What you did last time is
   mentioned but does not change the odds or the answers. The phone still shows the emoji icons.
 - **Some wars between equals still have long quiet spells** (9 of 60 measured wars had 20+ quiet weeks; the worst, a
   Germany–France game, 40).
