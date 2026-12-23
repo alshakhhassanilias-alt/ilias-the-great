@@ -50,7 +50,8 @@ def s19():
     # II. plague
     a = _robe('doc', k, 0, {'spine': (10, 0, 0), 'uarm.R': (-52, 0, 0), 'farm.R': (-40, 0, 0), 'uarm.L': (-40, 0, 0), 'farm.L': (-70, 0, 0), 'head': (4, 0, 0)}, hem=.10, flare=.34); bk = [(0, -.10, 1.66), (0, -.22, 1.60), (0, -.34, 1.52), (0, -.43, 1.42)]
     for (p, q), (r0, r1) in zip(zip(bk, bk[1:]), ((.055, .04), (.04, .026), (.026, .006))): v, f = cyl(r0, (Vector(q) - Vector(p)).length * 1.08, 12, r1); m = mesh('beak', v, f, k); m.location = (Vector(p) + Vector(q)) / 2; m.rotation_euler = (Vector(q) - Vector(p)).to_track_quat('Z', 'Y').to_euler(); m.parent = a
-    for r_, r2, z, h in ((.30, .30, 1.76, .02), (.135, .12, 1.84, .17)): m = mesh('hat', *cyl(r_, h, 24, r2), k); m.location = (0, -.05, z); m.parent = a
+    bpy.context.view_layer.update(); hb = a.pose.bones['head']; hq = hb.matrix.to_quaternion() @ hb.bone.matrix_local.to_quaternion().inverted(); ht = hb.head + (hb.tail - hb.head) * .80; print('hat', tuple(round(q, 3) for q in ht), 'head', tuple(round(q, 3) for q in hb.head))
+    for r_, r2, z, h in ((.29, .29, .0, .018), (.118, .105, .075, .17)): m = mesh('hat', *cyl(r_, h, 24, r2), k); m.location = ht + hq @ Vector((0, -.01, z)); m.rotation_mode = 'QUATERNION'; m.rotation_quaternion = hq; m.parent = a       # pulled down on the head, and it nods with it
     q = mesh('cane', *cyl(.013, 1.25, 8), k); q.location = (-.16, -.56, .66); q.rotation_euler = (.14, 0, 0); q.parent = a; add(1, a, -2.4, .95, 0, .8, y=-2.6)
     # III. a republic arrives, in step
     for i in range(7):

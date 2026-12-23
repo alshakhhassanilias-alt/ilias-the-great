@@ -147,7 +147,11 @@ def s11():
 def s12():
     frames(int(8 * FPS)); N = bpy.context.scene.frame_end; t = 0
     world_flat((.10, .16, .30), .06); sn = sun(35, 0, .22, (.5, .65, 1.), 1.); sn.rotation_euler = Vector((.5, .6, -.6)).to_track_quat('-Z', 'Y').to_euler()
-    m, nb = _wall_set(.6); sm = stone_mat('m', age=.55); a_ = load_stone('marked', sm); b_ = load_stone('old', sm, name='robbed')
+    m, nb = _wall_set(.6); sm = stone_mat('m', age=.55); a_ = load_stone('marked', sm); b_ = load_stone('marked', sm, name='robbed')
+    # the same stone, every pore of it, with only the socket torn open where the iron was
+    from shots_a import verts_; V_ = verts_(b_); q_ = np.stack([V_[:, 0] - .80, (V_[:, 2] - .24) * 1.15], 1); d_ = np.hypot(q_[:, 0], q_[:, 1]) + .016 * np_fbm(V_[:, 0], V_[:, 2], 171, 4, 14.); fr = V_[:, 1] < -.40; sm_ = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1))
+    dep = .105 * sm_((.056 - d_) / .016) + .013 * sm_((.105 - d_) / .012) * (d_ > .03) + .005 * sm_((.150 - d_) / .006) * (np_fbm(V_[:, 0], V_[:, 2], 172, 3, 9.) > .05); dep = np.where(fr, dep, 0); V_[:, 1] += dep.astype(V_.dtype)
+    b_.data.vertices.foreach_set('co', V_.ravel()); c_ = np.zeros(len(V_), np.float32); b_.data.attributes['cav'].data.foreach_get('value', c_); b_.data.attributes['cav'].data.foreach_set('value', c_ - np.clip(dep, 0, .05).astype(np.float32) * .6); b_.data.update(); b_.data.shade_smooth()
     iron = pbr('iron', A.ph_tex('rust_coarse_01'), .12, .003, val=.55); 
     def cramp():
         V, F = [], []
@@ -299,11 +303,16 @@ def s15():
     fv, ff = cyl(.24, 1.9, 40)                                                    # a fluted drum
     fv = [(x * (1 - .06 * (i % 40 % 2)), y * (1 - .06 * (i % 40 % 2)), z) for i, (x, y, z) in enumerate(fv)]; dr = mesh('drum', fv, ff, mb); dr.location = (1.35, 1.0, .17); dr.rotation_euler = (math.pi / 2, .1, 1.15)
     hd, ho = append_model('horse_head', '1k'); hm = [o for o in ho if o.type == 'MESH']; hz = [(o.matrix_world @ Vector(c)) for o in hm for c in o.bound_box]; k = .62 / (max(v.z for v in hz) - min(v.z for v in hz)); hd.scale = (k,) * 3; hd.location = (2.35, 1.9, .05); hd.rotation_euler = (.5, .9, .8)
-    ar, o, J = figure('burner', 'male', flat('k', (.12, .07, .045)), 1, tunic=flat('c', (.10, .075, .05), .9)); FC.face(ar, o, 'male', 41, (.012, .009, .007), .8, 'long', .5, FC.skin('kb', (.20, .115, .075), dust=.35)); ar.location = (1.25, 2.15, -.02); ar.rotation_euler = (0, 0, math.radians(150)); curl(ar, 'R', {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}); pk = mesh('pole', *cyl(.018, 2.2, 8), flat('p', (.1, .06, .03)))
+    ar, o, J = figure('burner', 'male', flat('k', (.12, .07, .045)), 1, tunic=flat('c', (.10, .075, .05), .9)); FC.face(ar, o, 'male', 41, (.012, .009, .007), .8, 'long', .5, FC.skin('kb', (.20, .115, .075), dust=.35)); ar.location = (1.62, 1.86, -.02); ar.rotation_euler = (0, 0, math.radians(-98)); fd = {s: fist(ar, s, .017) for s in 'LR'}; tg = {s: obj('tg' + s, None) for s in 'LR'}; [ik(ar, s, tg[s]) for s in 'LR']; pk = mesh('pole', *cyl(.017, 1.5, 12), pbr('pole', A.ph_tex('rough_wood'), .5, .003, val=.5)); pk.rotation_mode = 'QUATERNION'; L5 = lamp('POINT', (.42, 1.30, .85), 60, (1, .42, .11), .20)       # firelight that spills out of the mouth onto him
     def upd(f):
         t = f / FPS; tv.outputs[0].default_value = t; n1 = 1 + .22 * mnoise.noise((t * 5, 0, 1)) + .16 * mnoise.noise((t * 13, 4, 1)); L1.data.energy = 420 * n1; L1.location.x = .08 * mnoise.noise((t * 6, 8, 1)); L2.data.energy = 300 * (1 + .2 * mnoise.noise((t * 4, 3, 1)))
-        th = math.sin(t * 1.15); g_ = smooth(th * .5 + .5); pose(ar, {'spine': (22 + 12 * g_, 0, 10), 'chest': (12, 0, 6), 'uarm.R': (-40 - 34 * g_, 0, 0), 'farm.R': (-58 + 40 * g_, 0, 0), 'uarm.L': (-62 - 18 * g_, 0, 0), 'farm.L': (-34 + 14 * g_, 0, 0), 'thigh.L': (-34 - 10 * g_, 0, 0), 'shin.L': (34, 0, 0), 'thigh.R': (16 + 6 * g_, 0, 0), 'head': (6, 0, 0)}); bpy.context.view_layer.update()
-        a_, b_ = [ar.matrix_world @ ar.pose.bones['hand.' + s].tail for s in 'RL']; d = (b_ - a_).normalized(); pk.location = a_ + d * .55; pk.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+        L5.data.energy = 60 * n1; L5.location.z = .85 + .05 * mnoise.noise((t * 7, 2, 1))
+        # he rakes the embers at the mouth: a long pull, a push back in
+        g_ = .5 - .5 * math.cos(t * 1.7); a_ = .5 - .5 * math.cos(t * 1.7 - .5)
+        ar.location.x = 1.62 + .03 * a_; pose(ar, {'spine': (20 - 10 * a_, 0, 5 * a_), 'chest': (10 - 5 * a_, 0, 6 - 8 * a_), 'head': (4 + 3 * a_, 0, -4), 'thigh.L': (-26 + 6 * a_, 0, 0), 'shin.L': (22 - 4 * a_, 0, 0), 'thigh.R': (14 + 6 * a_, 0, 0), 'shin.R': (6, 0, 0)})
+        tip = Vector((.10 + .34 * g_, 1.52, .16 + .10 * (1 - g_))); hd = Vector((1.13 + .22 * a_, 1.66, .98 + .03 * a_)); d = (hd - tip).normalized(); pk.location = tip + d * .75; pk.rotation_quaternion = d.to_track_quat('Z', 'Y')
+        bpy.context.view_layer.update(); sh = ar.location + Vector((0, 0, 1.38)); L0 = (hd - tip).length
+        grasp(ar, 'L', tg['L'], tip + d * (L0 - .20), -d, sh - hd, fd['L']); grasp(ar, 'R', tg['R'], tip + d * (L0 + .22), -d, sh - hd, fd['R'])
     camera([(-1.05, -1.95, .92), (-.80, -1.35, .90)], [(-.12, 1.2, .92), (-.22, 1.0, .88)], [33, 38], fstop=3.2, focus=(-.72, .45, .85), shake=.004)
     return dict(update=upd, spp=14)
 

@@ -150,12 +150,12 @@ def s17():
     frames(int(11 * FPS)); N = bpy.context.scene.frame_end
     world_flat((.34, .40, .52), .95); sn = sun(30, 0, 9, (1, .82, .58), .5)
     fl = pbr('floor', A.ph_tex('stone_floor'), 2.4, .03, 'World', sat=.6, val=.8); wl = pbr('wall', A.ph_tex('plastered_wall_04'), 2.6, .02, 'World', tint=(.92, .80, .62), val=.8, dirt=.5)
-    g = mesh('fl', [(-6, -6, -.95), (6, -6, -.95), (6, 2.6, -.95), (-6, 2.6, -.95)], [(0, 1, 2, 3)], fl); mesh('w', [(-6, 2.6, -1), (6, 2.6, -1), (6, 2.6, 5), (-6, 2.6, 5)], [(0, 1, 2, 3)], wl)
+    g = mesh('fl', [(-6, -6, -.95), (16, -6, -.95), (16, 2.6, -.95), (-6, 2.6, -.95)], [(0, 1, 2, 3)], fl); mesh('w', [(-6, 2.6, -1), (16, 2.6, -1), (16, 2.6, 5), (-6, 2.6, 5)], [(0, 1, 2, 3)], wl)
     # left wall with a tall window: the sun comes through it and goes round
     def quad(a, b, c, d): mesh('lw', [a, b, c, d], [(0, 1, 2, 3)], wl)
     X = -3.6
     for y0, y1, z0, z1 in ((-6.4, -5.9, -1, 5), (-.5, 2.6, -1, 5), (-5.9, -.5, -1, .1), (-5.9, -.5, 3.7, 5)): b_ = mesh('lw', *_box((X - .5, y0, z0), (X, y1, z1)), wl)
-    ceil = mesh('ceil', *_box((-6, -6, 4.2), (6, 2.6, 4.4)), wl); wd = pbr('wood', A.ph_tex('rough_wood'), .9, .02, tint=(.62, .52, .42))
+    ceil = mesh('ceil', *_box((-6, -6, 4.2), (16, 2.6, 4.4)), wl); wd = pbr('wood', A.ph_tex('rough_wood'), .9, .02, tint=(.62, .52, .42))
     for y in (-5.1, -4.3, -3.5, -2.7, -1.9, -1.1): beam('mullion', (X - .1, y, .1), (X - .1, y, 3.7), .05, wd, True)
     for z in (1.0, 1.9, 2.8): beam('mullion', (X - .1, -5.9, z), (X - .1, -.5, z), .04, wd, True)
     for y in (-3, -.6, 1.8): beam('rafter', (-6, y, 3.95), (6, y, 3.95), .14, wd, True)
