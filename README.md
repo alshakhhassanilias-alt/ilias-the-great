@@ -1,2 +1,68 @@
 # ilias-the-great
 a great efficient repository ,down to do all your tasks like a bro to bro
+
+## Садовое (Sadovoye)
+
+An open-world game set in central Moscow that runs in a web browser. The map is everything inside the Garden Ring, built from OpenStreetMap: real streets, real building outlines and heights, metro entrances, bridges, the river. There are no missions. You walk, drive, fly a helicopter, and the city reacts.
+
+### Run it
+
+It is a static site with no build step and no dependencies to install. Serve the folder and open it:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then go to `http://localhost:8000`. Opening `index.html` directly from disk does not work, because browsers block module and data loading from `file://`. The folder can also be served as is by GitHub Pages or any static host.
+
+It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firefox or Safari). A dedicated graphics card is recommended for High and Ultra; resolution adapts by itself to keep the frame rate up.
+
+### Controls
+
+| Key | On foot | In a vehicle |
+| --- | --- | --- |
+| W A S D | move | drive |
+| Mouse | look | look |
+| Shift | sprint | horn |
+| Alt | walk slowly | |
+| Space | jump, climb | handbrake (helicopter: up) |
+| C | | helicopter: down |
+| E | get in | get out |
+| Left / right mouse button | punch or shoot / aim | |
+| 1 2 3, wheel | fists, pistol, rifle | |
+| R | reload | |
+| G | dance | |
+| L, Q, F | | lights, next radio station, siren |
+| V | camera | camera |
+| Tab | phone: taxi, garage, radio, weather, camera | same |
+| M, Esc, P, H | map, pause, photo mode, hide the HUD | same |
+
+Gamepads and touch screens work too.
+
+### How it is put together
+
+| Path | What it does |
+| --- | --- |
+| `js/render.js`, `js/shaders_*.js`, `js/gl.js` | deferred WebGL 2 renderer: cascaded shadows, volumetric clouds, atmosphere, ambient occlusion, screen-space reflections, temporal anti-aliasing, clustered lamps, bloom, wet and snowy surfaces |
+| `js/world.js`, `js/worker.js`, `js/citydata.js` | streams the city and builds facades, roofs and landmarks in web workers |
+| `js/nav.js`, `js/traffic.js`, `js/phys.js`, `js/vehicles.js` | lane graph, routing, traffic lights, car AI and driving physics |
+| `js/crowd.js`, `js/chars.js`, `js/talk.js` | pedestrians: skinning, motion-captured animation, IK, ragdolls, reactions, speech |
+| `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
+| `js/audio.js` | every sound and all radio music, synthesised at run time |
+| `js/ui.js`, `js/map.js`, `js/main.js` | HUD, phone, city map, input, settings |
+| `assets/` | packed city, characters, vehicles, textures, fonts |
+| `tools/` | Python scripts that produced `assets/` from the source data (kept for reference; the raw downloads are not in the repository) |
+
+### Sources and licences
+
+The licence in `LICENSE` covers the code. The assets keep their own terms:
+
+- **Map data**: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database Licence. `assets/city.bin` is a derived database and is available under the same licence.
+- **Terrain heights**: Terrain Tiles on AWS (Mapzen, with SRTM and other public elevation data).
+- **Characters and animation**: Microsoft Rocketbox Avatar Library, MIT, see `licenses/Microsoft-Rocketbox-MIT.txt`.
+- **Vehicles, weapons, bus stop**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
+- **Surface textures**: Poly Haven and ambientCG, CC0.
+- **Fonts**: Golos Text and Unbounded, SIL Open Font Licence.
+- **Triangulation**: `vendor/earcut.js` by Mapbox, ISC.
+
+All people, companies and events in the game are fictional.
