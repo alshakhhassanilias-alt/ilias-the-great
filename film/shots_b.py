@@ -262,7 +262,7 @@ def _sand(mat_only=False):
 
 def _gladiators():
     sk = skin_mat((.33, .18, .11), .4); br = flat('bronze', (.42, .24, .08), .35, Metallic=.9); st = flat('steel', (.45, .44, .42), .3, Metallic=.95); lc = flat('loin', (.45, .10, .06), .85); sh = flat('scutum', (.38, .05, .035), .5)
-    A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2)
+    A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2); FC.face(A2, B2, 'male', 23, (.018, .011, .007), .2, 'short', .6)
     gear = {}
     # secutor: smooth helmet with a low crest, long shield, short sword
     he = bmesh.new(); bmesh.ops.create_uvsphere(he, u_segments=24, v_segments=16, radius=.145)

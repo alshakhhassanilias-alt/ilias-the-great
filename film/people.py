@@ -1,4 +1,4 @@
-"""People. They exist only as shadows, silhouettes and hands. Rigged automatically from the CC0 Blender Studio base meshes."""
+"""People, mostly shadows, silhouettes and hands; their faces are in faces.py. Rigged automatically from the CC0 Blender Studio base meshes."""
 from lib import *
 import heapq
 SRC = f'{A.WORK}/dl/hbm/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend'

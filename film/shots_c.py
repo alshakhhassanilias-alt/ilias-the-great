@@ -1,4 +1,5 @@
 """Act III: silence, thieves, earthquake, hill, fire, road."""
+import faces as FC
 from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, _leaf
 from shots_b import _wall_set, beam, wheel, crowd_of, put, WORK_POSES, attach
@@ -121,7 +122,7 @@ def s12():
     lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045); 
     ps = []
     for i, (x, y, s_) in enumerate(((.52, -1.12, 1.), (-.72, -1.05, 1.))):
-        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=flat(f'c{i}', (.15, .12, .09))); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
+        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=flat(f'c{i}', (.15, .12, .09))); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
         for q in [o] + list(ar.children): q.visible_camera = False
     wd = flat('wd', (.2, .12, .06)); bar = mesh('bar', *cyl(.014, .95, 8), flat('ib', (.06, .055, .05), .4, Metallic=.8)); pk = mesh('pick', *cyl(.018, .9, 8), wd); hd_ = mesh('ph', [(-.30, 0, -.06), (0, .02, .02), (.30, 0, -.06), (0, -.02, .02), (0, 0, -.03)], [(0, 1, 4), (0, 4, 3), (2, 4, 1), (2, 3, 4), (0, 3, 1), (2, 1, 3)], iron)
     for q in (pk, hd_): q.visible_camera = False
@@ -260,7 +261,7 @@ def s15():
     fv, ff = cyl(.24, 1.9, 40)                                                    # a fluted drum
     fv = [(x * (1 - .06 * (i % 40 % 2)), y * (1 - .06 * (i % 40 % 2)), z) for i, (x, y, z) in enumerate(fv)]; dr = mesh('drum', fv, ff, mb); dr.location = (1.35, 1.0, .17); dr.rotation_euler = (math.pi / 2, .1, 1.15)
     hd, ho = append_model('horse_head', '1k'); hm = [o for o in ho if o.type == 'MESH']; hz = [(o.matrix_world @ Vector(c)) for o in hm for c in o.bound_box]; k = .62 / (max(v.z for v in hz) - min(v.z for v in hz)); hd.scale = (k,) * 3; hd.location = (2.35, 1.9, .05); hd.rotation_euler = (.5, .9, .8)
-    ar, o, J = figure('burner', 'male', flat('k', (.12, .07, .045)), 1, tunic=flat('c', (.10, .075, .05), .9)); ar.location = (1.25, 2.15, -.02); ar.rotation_euler = (0, 0, math.radians(150)); curl(ar, 'R', {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}); pk = mesh('pole', *cyl(.018, 2.2, 8), flat('p', (.1, .06, .03)))
+    ar, o, J = figure('burner', 'male', flat('k', (.12, .07, .045)), 1, tunic=flat('c', (.10, .075, .05), .9)); FC.face(ar, o, 'male', 41, (.012, .009, .007), .8, 'long', .5, FC.skin('kb', (.20, .115, .075), dust=.35)); ar.location = (1.25, 2.15, -.02); ar.rotation_euler = (0, 0, math.radians(150)); curl(ar, 'R', {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')}); pk = mesh('pole', *cyl(.018, 2.2, 8), flat('p', (.1, .06, .03)))
     def upd(f):
         t = f / FPS; tv.outputs[0].default_value = t; n1 = 1 + .22 * mnoise.noise((t * 5, 0, 1)) + .16 * mnoise.noise((t * 13, 4, 1)); L1.data.energy = 420 * n1; L1.location.x = .08 * mnoise.noise((t * 6, 8, 1)); L2.data.energy = 300 * (1 + .2 * mnoise.noise((t * 4, 3, 1)))
         th = math.sin(t * 1.15); g_ = smooth(th * .5 + .5); pose(ar, {'spine': (22 + 12 * g_, 0, 10), 'chest': (12, 0, 6), 'uarm.R': (-40 - 34 * g_, 0, 0), 'farm.R': (-58 + 40 * g_, 0, 0), 'uarm.L': (-62 - 18 * g_, 0, 0), 'farm.L': (-34 + 14 * g_, 0, 0), 'thigh.L': (-34 - 10 * g_, 0, 0), 'shin.L': (34, 0, 0), 'thigh.R': (16 + 6 * g_, 0, 0), 'head': (6, 0, 0)}); bpy.context.view_layer.update()
