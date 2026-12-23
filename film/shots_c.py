@@ -141,7 +141,7 @@ def s12():
         if t < OUT: cr.location = (.86, -.455 - .035 * L ** 2, .24); cr.rotation_euler = (.10 * L * (1 + w), .05 * w * L, .03 * w)
         else: q = t - OUT; cr.location = Vector((.86, -.50, .24)) + Vector((-.10, -.55, .5)) * q + Vector((0, 0, -4.9)) * q * q; cr.rotation_euler = (q * 6, q * 9, q * 4)
     camera([(-.28, -1.95, .16), (.02, -1.62, .20)], [(.36, -.45, .10), (.50, -.45, .16)], [34, 36], fstop=3.5, focus=[(.4, -.45, .1), (.7, -.45, .2)], shake=.008)
-    return dict(update=upd, spp=18)
+    return dict(update=upd, spp=14)
 
 # ------------------------------------------------------------------ 13  the ground let go
 COL_BAYS = list(range(64, 73))
@@ -266,7 +266,7 @@ def s15():
         th = math.sin(t * 1.15); g_ = smooth(th * .5 + .5); pose(ar, {'spine': (22 + 12 * g_, 0, 10), 'chest': (12, 0, 6), 'uarm.R': (-40 - 34 * g_, 0, 0), 'farm.R': (-58 + 40 * g_, 0, 0), 'uarm.L': (-62 - 18 * g_, 0, 0), 'farm.L': (-34 + 14 * g_, 0, 0), 'thigh.L': (-34 - 10 * g_, 0, 0), 'shin.L': (34, 0, 0), 'thigh.R': (16 + 6 * g_, 0, 0), 'head': (6, 0, 0)}); bpy.context.view_layer.update()
         a_, b_ = [ar.matrix_world @ ar.pose.bones['hand.' + s].tail for s in 'RL']; d = (b_ - a_).normalized(); pk.location = a_ + d * .55; pk.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
     camera([(-1.05, -1.95, .92), (-.80, -1.35, .90)], [(-.12, 1.2, .92), (-.22, 1.0, .88)], [33, 38], fstop=3.2, focus=(-.72, .45, .85), shake=.004)
-    return dict(update=upd, spp=22)
+    return dict(update=upd, spp=14)
 
 # ------------------------------------------------------------------ 16  a useful size
 def s16():

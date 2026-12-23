@@ -185,7 +185,7 @@ def s17():
             q = np.random.default_rng(int(t * 2.2 + i * .5) + i * 50); dx, dy = q.uniform(-.55, .55), q.uniform(-.12, .12); ar.location = (x + dx, y + dy, -.95); ar.rotation_euler = (0, 0, math.radians(h + q.uniform(-25, 25))); up = abs(math.sin(t * 11 + i * 1.3)); done = p >= .995
             pose(ar, {'spine': (22 + 8 * q.random(), 0, 0), 'chest': (10, 0, 0), 'uarm.L': (-58, 0, 0), 'farm.L': (-38, 0, 0), 'uarm.R': (-45 - 55 * up, 0, 0), 'farm.R': (-55 - 30 * up, 0, 0)}); bpy.context.view_layer.update(); attach(hh, ar, 'hand.R', (0, .3, .95), (0, 1, 0), (0, .07, .10))
     camera([(-1.55, -3.05, .72), (.15, -2.95, .66), (.95, -2.55, .50)], [(.0, 0, -.06), (0, 0, -.02), (0, 0, .02)], [33, 36], fstop=5.6, focus=(0, -.4, 0), shake=.003)
-    return dict(update=upd, spp=18)
+    return dict(update=upd, spp=15)
 
 def _box(a, b):
     v = [(x, y, z) for z in (a[2], b[2]) for y in (a[1], b[1]) for x in (a[0], b[0])]; return v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
@@ -204,7 +204,7 @@ def s18():
         if t > LIP: pool.o.scale = (1.085, 1.33, 1); pool.o.location.z = -.0 
         a = film.step(max(0, t - LIP), 1.); w = np.zeros(len(V), np.float32); w[front] = film.wet(a, V[front]); w[ins & (V[:, 2] < lv + .015)] = 1; w[(V[:, 2] > .33) & (t > LIP)] = min(1, max(0, t - LIP) * 3); setattr_(b, 'wetm', w); b.data.update()
     camera([(-.62, -1.30, .95), (-.52, -1.55, .72), (-.36, -1.90, .26), (-.26, -1.78, .08)], [(0, .1, .98), (0, 0, .70), (0, -.4, .20), (.0, -.45, .03)], [40, 38, 38, 42], ease=lambda t: smoother(max(0, (t - .22) / .62)), fstop=4., focus=[(0, .1, 1.), (0, -.2, .6), (0, -.45, .15), (0, -.45, .02)], shake=.004)
-    return dict(update=upd, spp=20)
+    return dict(update=upd, spp=16)
 
 # ------------------------------------------------------------------ 20  children put their fingers in my name
 def s20():
@@ -229,7 +229,7 @@ def s20():
         bpy.context.view_layer.update(); tip = ch.matrix_world @ ch.pose.bones['index2.L'].tail; near = tip.y > -.475; print('reach', f, round((p - tip).length, 3)) if f % 20 == 1 else None
         jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9, touch=[(tip.x, tip.z, .011)] if near else None)
     camera([(-.46, -1.62, .14), (-.34, -1.46, .09)], [(-.06, -.45, .04), (-.07, -.45, .035)], [44, 46], fstop=3.2, focus=(0, -.46, 0), shake=.004)
-    return dict(update=upd, spp=18)
+    return dict(update=upd, spp=15)
 
 # ------------------------------------------------------------------ 22  a grain at a time
 def macro():
@@ -259,4 +259,4 @@ def s22():
         t = k / 22 * 11; u = max(0, t - LOOSE); q = smooth(min(1, t / 5.6)); zl = max(-.207, gz - .0045 * u - .0022 * u * u + .0036 * u) + .004 * (1 - q); x = -.024 - .003 * q + .0015 * u
         PL.append((x - .031 + .016 * q + .002 * u, -.600 + .030 * q, zl + .018 - .010 * q)); LL.append((x, -.45, zl)); FL.append((-.03, -.449, zl))
     camera(PL, LL, [58, 62], ease=lambda t: t, fstop=26., focus=FL, shake=.0015)
-    return dict(update=upd, spp=18)
+    return dict(update=upd, spp=15)

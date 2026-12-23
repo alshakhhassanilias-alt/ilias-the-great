@@ -41,7 +41,7 @@ def voice(n):
     for i in range(4): put(trim(a[c[i]:c[i + 1]]), T['s19'] + VO19[i])
     return x, log
 def main():
-    n = n_(TOTAL + 1.5); fx = sum(fit(sf.read(f'{WORK}/audio/sfx_{k}.wav')[0], n) for k in ('amb', 'fx', 'close', 'under', 'hall')); fx = hp(fx, 28)
+    n = n_(TOTAL + 1.5); fx = sum(hp(fit(sf.read(f'{WORK}/audio/sfx_{k}.wav')[0], n), c) for k, c in (('amb', 45), ('fx', 34), ('close', 45), ('under', 62), ('hall', 40)))
     mu = sum(fit(sf.read(f'{WORK}/audio/score/{k}.wav')[0], n) * g for k, g in STEMG.items()); mu = verb(mu, 2.6, .42, 6500, .022, 3); mu = hp(mu, 30)
     fx, gf = level(fx, SFX); mu, gm = level(mu, MUS); print('fx gains', gf); print('mu gains', gm)
     vo, log = voice(n); vo = verb(vo, .9, .10, 5000, .012, 21); [print(*l) for l in log]
