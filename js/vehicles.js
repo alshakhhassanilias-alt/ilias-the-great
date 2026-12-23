@@ -22,7 +22,7 @@ export class Veh { // renderable state shared by traffic, parked cars, police an
   pt(x, y, z) { const { F, U, R } = this; return [this.x + F[0] * x + U[0] * y + R[0] * z, this.y + F[1] * x + U[1] * y + R[1] * z, this.z + F[2] * x + U[2] * y + R[2] * z]; }
   loc(X, Y, Z) { const { F, U, R } = this, a = X - this.x, b = Y - this.y, c = Z - this.z; return [a * F[0] + b * F[1] + c * F[2], a * U[0] + b * U[1] + c * U[2], a * R[0] + b * R[1] + c * R[2]]; }
   // swing the front door; returns true while it moves
-  swing(dt) { if (this.door === this.doorT) return false; const d = this.doorT - this.door, s = Math.sign(d) * dt * (d > 0 ? 3.4 : 4.6); this.door = Math.abs(d) <= Math.abs(s) ? this.doorT : this.door + s; return true; }
+  swing(dt) { if (this.doorC > 0 && (this.doorC -= dt) <= 0) this.doorT = 0; if (this.door === this.doorT) return false; const d = this.doorT - this.door, s = Math.sign(d) * dt * (d > 0 ? 3.4 : 4.6); this.door = Math.abs(d) <= Math.abs(s) ? this.doorT : this.door + s; return true; }
   hinge() { const D = this.m.door, a = this.door * 1.12, S = this.doorS, c = Math.cos(a), s = Math.sin(a) * -S, F = [0, 1, 2].map(i => this.F[i] * c + this.R[i] * s), R = [0, 1, 2].map(i => this.R[i] * c - this.F[i] * s), hz = S * this.m.hz * .93, H = this.pt(D[1], 0, hz); return { F, R, o: [0, 1, 2].map(i => H[i] - F[i] * D[1] - R[i] * hz) }; }
   // world position of the outer door handle
   handle(y = .62) { const h = this.hinge(), D = this.m.door, x = D[0] + .14, Y = this.m.seat[1] + .16, z = this.doorS * (this.m.hz + .02); return [0, 1, 2].map(i => h.o[i] + h.F[i] * x + this.U[i] * Y + h.R[i] * z); }

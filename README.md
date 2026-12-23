@@ -28,7 +28,7 @@ It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firef
 | Space | jump, climb | handbrake (helicopter: up) |
 | C | | helicopter: down |
 | E | get in | get out |
-| Left / right mouse button | punch or shoot / aim | |
+| Left / right mouse button | punch combo or shoot / block or aim (block + click kicks) | |
 | 1 2 3, wheel | fists, pistol, rifle | |
 | R | reload | |
 | G | dance | |
@@ -47,6 +47,8 @@ Gamepads and touch screens work too.
 | `js/world.js`, `js/worker.js`, `js/citydata.js` | streams the city and builds facades, roofs and landmarks in web workers |
 | `js/nav.js`, `js/traffic.js`, `js/phys.js`, `js/vehicles.js` | lane graph, routing, traffic lights, car AI and driving physics |
 | `js/crowd.js`, `js/chars.js`, `js/talk.js` | pedestrians: skinning, motion-captured animation, IK, ragdolls, reactions, speech |
+| `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
+| `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
 | `js/audio.js` | every sound and all radio music, synthesised at run time |
 | `js/ui.js`, `js/map.js`, `js/main.js` | HUD, phone, city map, input, settings |
@@ -61,6 +63,7 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Terrain heights**: Terrain Tiles on AWS (Mapzen, with SRTM and other public elevation data).
 - **Characters and animation**: Microsoft Rocketbox Avatar Library, MIT, see `licenses/Microsoft-Rocketbox-MIT.txt`.
 - **Vehicles, weapons, bus stop**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
+- **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - **Surface textures**: Poly Haven and ambientCG, CC0.
 - **Fonts**: Golos Text and Unbounded, SIL Open Font Licence.
 - **Triangulation**: `vendor/earcut.js` by Mapbox, ISC.

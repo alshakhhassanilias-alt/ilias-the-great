@@ -40,8 +40,8 @@ export class GetIn { // walk up → open the door → (drag the driver out) → 
   update(dt) {
     const { P, v, g } = this, a = P.a; this.t += dt; if (v.dead || v.hp <= 0) return this.cancel(); const yc = -v.yaw + (this.S > 0 ? Math.PI : 0); // facing the car
     if (this.ph === 'walk') {
-      const p = this.spot(), dx = p[0] - P.x, dz = p[2] - P.z, D = hyp(dx, dz), vs = Math.abs(v.v || 0) + hyp(v.vx || 0, v.vz || 0) * (v.body ? 1 : 0); if (this.t > 4 || vs > 6) return this.cancel(); const c = v.loc(P.x, P.y, P.z), wrong = c[2] * this.S < v.m.hz * .6 && Math.abs(c[0]) < v.m.hx + .8;
-      if (D > .16 && !(this.t > 2.6 && D < .5)) { let tx = p[0], tz = p[2]; if (wrong) { const q = v.pt((v.m.hx + .75) * (Math.sign(c[0]) || 1), 0, Math.abs(c[0]) > v.m.hx + .3 ? this.S * (v.m.hz + .7) : c[2]); tx = q[0]; tz = q[2]; } const ex = tx - P.x, ez = tz - P.z, E = hyp(ex, ez) || 1, sp = Math.min(4.6, (D > 2 ? 4.4 : 1.3 + D * 1.5) + vs); P.yaw = wrap(P.yaw + clamp(wrap(Math.atan2(ex, ez) - P.yaw), -dt * 11, dt * 11)); P.nudge(ex / E * Math.min(E, sp * dt), ez / E * Math.min(E, sp * dt)); if (!wrong) P.solid2(v); P.v = sp; a.play(sp > 2.2 ? 'm_run_neutral' : 'm_walk_neutral_02', .18, sp > 2.2 ? sp / 2.88 : sp / 1.35); }
+      const p = this.spot(), dx = p[0] - P.x, dz = p[2] - P.z, D = hyp(dx, dz), vs = Math.abs(v.v || 0) + hyp(v.vx || 0, v.vz || 0) * (v.body ? 1 : 0); v.hail = .35; if (this.t > 6.5 || D > 12 || v.gone || vs > 3 && (v.body || this.t > 2.6)) return this.cancel(); const c = v.loc(P.x, P.y, P.z), wrong = c[2] * this.S < v.m.hz * .6 && Math.abs(c[0]) < v.m.hx + .8;
+      if (D > .16 && !(this.t > 2.6 && D < .5) || vs > 1.2) { let tx = p[0], tz = p[2]; if (wrong) { const q = v.pt((v.m.hx + .75) * (Math.sign(c[0]) || 1), 0, Math.abs(c[0]) > v.m.hx + .3 ? this.S * (v.m.hz + .7) : c[2]); tx = q[0]; tz = q[2]; } const ex = tx - P.x, ez = tz - P.z, E = hyp(ex, ez) || 1, sp = Math.min(4.6, (D > 2 ? 4.4 : 1.3 + D * 1.5) + vs); P.yaw = wrap(P.yaw + clamp(wrap(Math.atan2(ex, ez) - P.yaw), -dt * 11, dt * 11)); P.nudge(ex / E * Math.min(E, sp * dt), ez / E * Math.min(E, sp * dt)); if (!wrong) P.solid2(v); P.v = sp; a.play(sp > 2.2 ? 'm_run_neutral' : 'm_walk_neutral_02', .18, sp > 2.2 ? sp / 2.88 : sp / 1.35); }
       else this.open(); this.sync(); return;
     }
     P.yaw = wrap(P.yaw + clamp(wrap((this.yT ?? yc) - P.yaw), -dt * 9, dt * 9)); this.pt = (this.pt || 0) + dt; const t = this.pt;
@@ -80,7 +80,7 @@ export class GetOut {
   update(dt) {
     const { P, v, g } = this, a = P.a; this.t += dt; const t = this.t - this.dly, d = .72; if (t < 0) { P.x = this.f[0]; P.y = this.f[1]; P.z = this.f[2]; return this.sync(); } if (!this.st) { this.st = 1; a.act('x_situp', { fade: .15, rate: 1.0333 / d * 1.02, k: 'sit' }); this.to = v.pt(v.m.seat[0] - .05, 0, this.S * (v.m.hz + .55)); this.to[1] = v.k === 'heli' ? g.world.ground(this.to[0], this.to[2], v.y + 1.5, true) : g.world.ground(this.to[0], this.to[2], v.y + 1.2, true); }
     a.step(dt); const e = sm(t / d), h = sm((t - .12) / (d * .7)), k = this.k; P.yaw = wrap(this.y0 - this.S * 1.1 * sm(t / (d * .8))); P.x = this.f[0] + (this.to[0] - this.f[0]) * e; P.z = this.f[2] + (this.to[2] - this.f[2]) * e; P.y = this.f[1] + (this.to[1] - this.f[1]) * h; this.sync();
-    if (t >= d) { P.out = null; a.reach = null; P.cam.idle = 0; a.play('m_idle_neutral', .2); setTimeout(() => { if (P.veh !== v) v.doorT = 0; }, 260); }
+    if (t >= d) { P.out = null; a.reach = null; P.cam.idle = 0; a.play('m_idle_neutral', .2); v.doorC = .28; }
   }
 }
 // additive jolts and hands holding wounds; runs after forward kinematics

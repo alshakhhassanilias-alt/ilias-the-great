@@ -16,6 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .brand p{margin-top:1.1rem;font-size:1.25rem;line-height:1.5;color:var(--dim);max-width:34rem}
 .start{position:relative;max-width:34rem}
 .bar{height:3px;background:var(--line);margin:1rem 0 .7rem}.bar i{display:block;height:100%;width:0;background:var(--hot);transition:width .25s}
+#stage.warn{color:#ffb45c;max-width:34rem;line-height:1.4}
 #stage{font-size:1rem;color:var(--dim);font-variant-numeric:tabular-nums}
 .go{display:inline-flex;align-items:center;min-height:3.4rem;padding:0 2.2rem;background:var(--hot);color:#160a06;font:700 1.15rem Unbounded,sans-serif;letter-spacing:-.01em}.go:hover{background:#ff6a4f}.go:disabled{background:#33363c;color:var(--dim);cursor:default}
 .opts{display:flex;flex-wrap:wrap;gap:.4rem;margin:0 0 1.4rem}.opts button{min-height:2.6rem;padding:0 1rem;border:1px solid var(--line);color:var(--dim)}.opts button[aria-pressed=true]{border-color:var(--fg);color:var(--fg);background:rgba(244,239,230,.08)}

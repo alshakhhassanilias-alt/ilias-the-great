@@ -4,13 +4,13 @@ import * as S from './shaders_geo.js';
 import * as X from './shaders_fx.js';
 import { stream } from './world.js';
 export const PRESETS = {
-  low: { scale: .6, min: .45, px: 1600 * 900, envN: 4, shN: 2, sh: 1024, casc: 3, ssr: 0, ao: 1, vol: 0, contact: 0, taps: 4, tex: .5, peds: 80, cars: 30, draw: 1100, detail: 150, trees: .6, bloom: 5, mb: 0, env: 64 },
-  medium: { scale: .7, min: .5, px: 1920 * 1080, envN: 2, shN: 2, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 4, tex: 1, peds: 120, cars: 44, draw: 2200, detail: 240, trees: .8, bloom: 6, mb: 1, env: 128 },
-  high: { scale: .85, min: .5, px: 2560 * 1440, envN: 1, shN: 1, sh: 2048, casc: 4, ssr: 24, ao: 1, vol: 1, contact: 1, taps: 6, tex: 1, peds: 170, cars: 60, draw: 3600, detail: 330, trees: 1, bloom: 6, mb: 1, env: 128 },
+  low: { scale: .6, min: .45, px: 1600 * 900, envN: 4, shN: 2, sh: 1024, casc: 3, ssr: 0, ao: 1, vol: 0, contact: 0, taps: 4, tex: .5, peds: 110, cars: 36, draw: 1100, detail: 150, trees: .6, bloom: 5, mb: 0, env: 64 },
+  medium: { scale: .7, min: .5, px: 1920 * 1080, envN: 2, shN: 2, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 4, tex: 1, peds: 150, cars: 50, draw: 2200, detail: 240, trees: .8, bloom: 6, mb: 1, env: 128 },
+  high: { scale: .85, min: .5, px: 2560 * 1440, envN: 1, shN: 1, sh: 2048, casc: 4, ssr: 24, ao: 1, vol: 1, contact: 1, taps: 6, tex: 1, peds: 200, cars: 64, draw: 3600, detail: 330, trees: 1, bloom: 6, mb: 1, env: 128 },
   ultra: { scale: 1, min: .55, px: 3840 * 2160, envN: 1, shN: 1, sh: 3072, casc: 4, ssr: 40, ao: 1, vol: 1, contact: 1, taps: 8, tex: 1, peds: 240, cars: 84, draw: 6000, detail: 450, trees: 1.3, bloom: 7, mb: 1, env: 256 }
 };
 export const WEATHERS = {
-  clear: { cover: .30, dens: .9, wet: 0, rain: 0, snow: 0, fog: .00006, mie: 1, wind: .25 }, cloudy: { cover: .45, dens: 1, wet: 0, rain: 0, snow: 0, fog: .00009, mie: 1.4, wind: .4 },
+  clear: { cover: .37, dens: .9, wet: 0, rain: 0, snow: 0, fog: .00006, mie: 1, wind: .25 }, cloudy: { cover: .45, dens: 1, wet: 0, rain: 0, snow: 0, fog: .00009, mie: 1.4, wind: .4 },
   overcast: { cover: .9, dens: .8, wet: .25, rain: 0, snow: 0, fog: .00022, mie: 2.4, wind: .5 }, afterrain: { cover: .44, dens: 1, wet: .95, rain: 0, snow: 0, fog: .00012, mie: 1.7, wind: .3 },
   rain: { cover: .95, dens: 1, wet: 1, rain: 1, snow: 0, fog: .0005, mie: 3, wind: .8 }, fog: { cover: .75, dens: .7, wet: .4, rain: 0, snow: 0, fog: .0042, mie: 6, wind: .1 },
   snow: { cover: .92, dens: .75, wet: 0, rain: 0, snow: 1, fog: .0008, mie: 2.4, wind: .45, flakes: 1 }, winter: { cover: .34, dens: .8, wet: 0, rain: 0, snow: 1, fog: .0001, mie: 1.2, wind: .15 }
@@ -20,7 +20,7 @@ export class Renderer {
   constructor(canvas, preset) {
     this.c = canvas; this.q = { ...PRESETS[preset] }; this.preset = preset; this.dyn = 1; this.eco = 0; this.lodK = 1; this.frame = 0; this.reset = 3; this.time = 0;
     this.hour = 19.2; this.w = { ...WEATHERS.afterrain }; this.wt = WEATHERS.afterrain; this.windK = [0, 0]; this.U = new Float32Array(216); this.UE = new Float32Array(216); this.ubo = gl.createBuffer(); this.uboE = gl.createBuffer(); for (const b of [this.ubo, this.uboE]) { gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, 216 * 4, gl.DYNAMIC_DRAW); }
-    this.VP = M4.id(); this.V = M4.id(); this.P = M4.id(); this.iVP = M4.id(); this.pVP = M4.id(); this.uVP = M4.id(); this.JP = M4.id(); this.casc = [0, 1, 2, 3].map(() => ({ m: M4.id(), fr: null, r: 1, tx: .01 })); this.sunDir = [0, 1, 0]; this.moonDir = [0, 1, 0]; this.sky0 = ''; this.exposureKey = .2; this.dof = [10, 0]; this.fx = { bloom: .055, ca: .0035, vig: .32, grain: .018, mb: .55 }; this.grade = [1.08, .22, .25, 0];
+    this.VP = M4.id(); this.V = M4.id(); this.P = M4.id(); this.iVP = M4.id(); this.pVP = M4.id(); this.uVP = M4.id(); this.JP = M4.id(); this.casc = [0, 1, 2, 3].map(() => ({ m: M4.id(), fr: null, r: 1, tx: .01 })); this.sunDir = [0, 1, 0]; this.moonDir = [0, 1, 0]; this.sky0 = ''; this.exposureKey = .225; this.dof = [10, 0]; this.fx = { bloom: .055, ca: .0035, vig: .32, grain: .018, mb: .55 }; this.grade = [1.03, .1, .3, 0];
     this.sprites = null; this.envFace = 0; this.envW = 0; this.shIdx = 0; this.stats = { draws: 0, tris: 0 }; this.forceSky = 6;
     this.programs(); this.staticTargets();
   }

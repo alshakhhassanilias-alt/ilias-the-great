@@ -121,7 +121,7 @@ void main(){
       float br=(shop?mix(.12,.42,LAMPS):mix(.0,.2,smoothstep(.0,.5,NIGHT+.12*LAMPS)))*lit*(.55+.8*h01(rm,f,607));
       vec3 e3=c*lc*glow*br;if(shop)e3+=c*.02;
       float mx=max(e3.r,max(e3.g,e3.b));vec3 ga=mix(dc,vec3(.015,.02,.022),.35);
-      vec3 pane=vec3(ga);float ge=0.;if(mx>.004){pane=e3/mx;ge=mx;}
+      vec3 pane=vec3(ga);float ge=0.;if(mx>.004){pane=e3/mx*.14;ge=mx/.14;}
       vec2 wob=(vec2(vn(vW.xy*.9+float(sd)),vn(vW.zy*.9+float(bay*7)))-.5)*.035+(vec2(h01(rm,f,608),h01(rm,f,609))-.5)*.03;
       alb=mix(alb,pane,gls);em=ge*gls;ro=mix(ro,.045,gls);sp=mix(sp,st==6?2.6:1.9,gls);me=0.;n2=normalize(mix(n2,N+T*wob.x+vec3(0,wob.y,0),gls));
       if(L==19||L==20){sp=mix(sp,3.6,gls);}
@@ -197,6 +197,8 @@ void main(){
     vec2 mh=hash22(floor(p/19.)+3.)*13.+3.;float md=length(fract(p/19.)*19.-mh);if(md<.36){a=vec3(.09,.085,.08)*(.6+.5*step(.5,fract(md*17.)));me=.7;ro=.5;t*=.2;}else a*=mix(.6,1.,smoothstep(.36,.5,md));
     float oil=smoothstep(.72,.8,texture(noiseT,p*.09).b);a*=1.-.35*oil;}
   else if(l==3){a*=mix(vec3(.72,.85,.6),vec3(1.12,1.02,.72),mac)*(.8+.5*mid);ss=.35;ro=.9;}
+  else if(l==2){float big=texture(noiseT,p*.0091+.41).r,st=texture(noiseT,p*.052+.7).b,fine=texture(noiseT,p*.37).g;a=mix(vec3(dot(a,vec3(.33))),a,.8)*(.62+.42*mac)*(.86+.3*big);a*=mix(vec3(1.05,.99,.93),vec3(.93,.97,1.04),smoothstep(.35,.65,big));a*=1.-.3*smoothstep(.56,.74,st)*(.6+.4*fine);
+    vec2 q=mat2(.857,.515,-.515,.857)*p;vec2 g=abs(fract(q/vec2(24.,24.))-.5)*24.;float ln=max(smoothstep(.42,.36,abs(g.x-6.)),smoothstep(.42,.36,abs(g.y-6.)));a=mix(a,a*1.32+.03,ln*.6*step(.25,fine+.1));ro=mix(ro,ro*.82,smoothstep(.5,.8,mac));}
   else a*=.78+.36*mac;
   a*=1.-.18*smoothstep(.55,.8,mid);
   N=normalize(N+vec3(t.x,0,t.y)*mix(1.,.35,sat(dist*.006)));
@@ -275,10 +277,10 @@ void main(){vec3 a=lin(vC.rgb);if(vC.a>.5)a*=vI.rgb;float r=vM.x,m=vM.y,e=0.;vec
 export const treeVS = `
 #include <frame>
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aT; // uv, kind(0 bark 1 leaf), sway
-layout(location=4) in vec4 iP;layout(location=5) in vec4 iC;uniform mat4 uSh;out vec3 vW,vN;out vec3 vT;flat out vec4 vI;
+layout(location=4) in vec4 iP;layout(location=5) in vec4 iC;uniform mat4 uSh;out vec3 vW,vN;out vec4 vT;flat out vec4 vI;
 void main(){float c=cos(iP.w),s=sin(iP.w);vec3 q=aP*iC.w;q.y*=iC.z;vec3 p=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)+iP.xyz;vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c);
  float g=.5+.5*sin(TIME*.7+iP.x*.05+iP.z*.04);float h=q.y*q.y*.0011;p.xz+=wind.xy*wind.z*h*(.5+g);float w=aT.w*wind.z;p+=vec3(sin(TIME*2.3+p.x*1.7+p.y),sin(TIME*2.9+p.z*1.9),cos(TIME*2.1+p.y*1.4))*w*.09;
- vW=p;vT=aT.xyz;vI=vec4(iC.xyz,iP.x+iP.z);
+ vW=p;vT=vec4(aT.xyz,clamp(aT.w*2.6-.1,0.,1.));vI=vec4(iC.xyz,iP.x+iP.z);
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
 #else
@@ -287,14 +289,14 @@ gl_Position=VP*vec4(p,1);
 }`;
 export const treeFS = `
 #include <frame>
-uniform sampler2D leafC,leafA,barkC;in vec3 vW,vN;in vec3 vT;flat in vec4 vI;
+uniform sampler2D leafC,leafA,barkC;in vec3 vW,vN;in vec4 vT;flat in vec4 vI;
 vec2 luv(){vec2 u=vT.xy;if(SNOW>.35&&u.y<.5)u=vec2(.5+fract(u.x*2.)*.5,.5+u.y);return u;}
 #ifdef SHADOW
 void main(){if(vT.z>.5&&texture(leafA,luv()).r<.35)discard;}
 #else
 #include <gout>
 void main(){vec3 N=normalize(vN);vec3 a;float r=.75,s=0.,ao=1.,m=0.,sp=1.;
- if(vT.z>.5){vec2 u=luv();float al=texture(leafA,u).r;vec2 ts=fwidth(u)*1024.;float lod=max(0.,.5*log2(dot(ts,ts)+1e-6));al*=1.+lod*.22;if(al<.42)discard;a=texture(leafC,u).rgb;float v=hash12(vec2(vI.w,1.));bool ever=u.y>.5&&u.x<.5;if(!ever&&SNOW<.35)a*=mix(vec3(.8,.95,.7),vec3(1.2,1.08,.75),v)*1.25;s=ever?.12:.5;r=.8;sp=.3;ao=.75;if(!gl_FrontFacing)N=mix(-N,N,.65);if(SNOW>.35)s=.1;}
+ if(vT.z>.5){vec2 u=luv();float al=texture(leafA,u).r;vec2 ts=fwidth(u)*1024.;float lod=max(0.,.5*log2(dot(ts,ts)+1e-6));al*=1.+lod*.22;if(al<.42)discard;a=texture(leafC,u).rgb;float v=hash12(vec2(vI.w,1.));bool ever=u.y>.5&&u.x<.5;if(ever){a=mix(vec3(dot(a,vec3(.3,.6,.1))),a,.72)*mix(vec3(.40,.43,.40),vec3(.52,.55,.44),v)*(.55+.45*vT.w);}else if(SNOW<.35){a=mix(vec3(dot(a,vec3(.3,.6,.1))),a,.74)*mix(vec3(.86,.92,.8),vec3(1.12,1.,.72),v)*(.5+.5*vT.w);}s=ever?.05:.34;r=.85;sp=.25;ao=mix(.35,.95,vT.w);if(!gl_FrontFacing)N=mix(-N,N,.65);if(SNOW>.35)s=.1;}
  else{a=texture(barkC,vT.xy).rgb;r=.92;}
  float w=0.;if(SNOW>0.){float k=smoothstep(.1,.55,N.y+.25*vn(vW.xz*7.))*SNOW*(vT.z>.5?.8:.6);a=mix(a,vec3(.84,.88,.93),k);}
  a*=mix(1.,.72,WET);r=mix(r,.38,WET*.7);G(a,ao,normalize(N),r,0.,sp,s,0.,VSTAT);}

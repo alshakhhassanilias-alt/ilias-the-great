@@ -4,13 +4,16 @@ from glb import GLB
 from PIL import Image
 import meshoptimizer as mo
 from multiprocessing import Pool
+import ctypes as ct,meshoptimizer.simplifier as _ms
+_U=ct.POINTER(ct.c_uint);_F=ct.POINTER(ct.c_float);_z=ct.c_size_t
+_ms.lib.meshopt_simplifyWithAttributes.argtypes=[_U,_U,_z,_F,_z,_z,_F,_z,_F,_z,ct.POINTER(ct.c_ubyte),_z,ct.c_float,ct.c_uint,_F];_ms.lib.meshopt_simplifyWithAttributes.restype=_z
 # id: file, real length, front axis, exclude, options
 C={
 'sedan':dict(f='7fd6e157',L=4.45,F='-X'),
 'hatch':dict(f='055ff8a2',L=3.95,F='-X'),
 'suv':dict(f='2866efdf',L=4.35,F='-X'),
 'xover':dict(f='edc994ad',L=4.68,F='+Z',ex='Shadow'),
-'gwagon':dict(f='a7fdd688',L=4.65,F='+Z'),
+'gwagon':dict(f='a7fdd688',L=4.65,F='+Z',nrm=1),
 'mazda':dict(f='87208c27',L=4.6,F='+Z'),
 'vaz05':dict(f='300e85f5',L=4.13,F='+Z',hue=1),
 'volga':dict(f='784ffea5',L=4.76,F='+Z',ex='Icosphere'),
@@ -49,6 +52,31 @@ def weld(P,Ix):
 def comps(inv,ix):
     import scipy.sparse as sp,scipy.sparse.csgraph as cg
     t=inv[ix];n=inv.max()+1;g=sp.coo_matrix((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),(n,n));return cg.connected_components(g,False)[1][t[:,0]]
+def seen(v,ix,kk,keep,strict=0):
+    # painter's-algorithm visibility from all around: hidden inner shells cost triangles and poke through when simplified
+    import cv2
+    g=kk[ix[:,0]]==2;op=np.where(~g)[0];cnt=np.zeros(len(ix),int);S=1100;e=np.abs(v).max();D=[]
+    for el,na in((-.5,5),(-.05,14),(.25,16),(.6,12),(1.0,7),(1.5,1)):
+        for a in range(na): D.append((el,(a+.5*(el>0))/na*6.2832))
+    for el,a in D:
+        d=np.array([np.cos(el)*np.cos(a),np.sin(el),np.cos(el)*np.sin(a)]);s_=np.array([-np.sin(a),0,np.cos(a)]);u=np.cross(s_,d);q=np.stack([v@s_,v@u],1);q=((q/e*.5+.5)*S*16).astype(np.int32)
+        z=(v@d)[ix[op]].mean(1);o=op[np.argsort(z)];im=np.zeros((S,S,3),np.uint8);T=q[ix[o]]
+        for i,t in zip(o.tolist(),T): j=i+1;cv2.fillConvexPoly(im,t,(j&255,j>>8&255,j>>16),shift=4)
+        ids=im[...,0].astype(int)|im[...,1].astype(int)<<8|im[...,2].astype(int)<<16;b=np.bincount(ids.ravel(),minlength=len(ix)+1)[1:];cnt+=b[:len(ix)]
+    vis=cnt>=2
+    # keep whole neighbourhoods of what is visible, so no pinholes appear at panel gaps
+    inv=weld(v,ix);t=inv[ix];nv=np.zeros(inv.max()+1,bool);nv[t[cnt>12].ravel()]=1;body=np.isin(kk[ix[:,0]],(1,8));return g|keep|(vis&body)|(cnt>=(10 if strict else 2))|(body&(nv[t].sum(1)>=2))
+def renorm(v,n,ix,deg=38):
+    # smooth normals inside a crease angle, per corner
+    inv=weld(v,ix);t=inv[ix];fn=np.cross(v[ix[:,1]]-v[ix[:,0]],v[ix[:,2]]-v[ix[:,0]]);ar=np.linalg.norm(fn,axis=1);u=fn/(ar[:,None]+1e-12)
+    ref=n[ix].mean(1);fl=(ref*u).sum(1)<0;u[fl]*=-1;adj=[[] for _ in range(inv.max()+1)]
+    for f in range(len(t)):
+        for q in t[f]: adj[q].append(f)
+    c=np.cos(np.radians(deg));out=np.zeros((len(t),3,3))
+    for f in range(len(t)):
+        for j in range(3):
+            A=np.array(adj[t[f,j]]);w=(u[A]@u[f]>c)*ar[A];w[A==f]=max(ar[f],1e-12);q=(u[A]*w[:,None]).sum(0);out[f,j]=q/(np.linalg.norm(q)+1e-12)
+    return out.reshape(-1,3)
 def conv(k):
     c=C[k];g=GLB(f"glb/{c['f']}.glb");P=[p for p in g.prims() if not('ex' in c and re.search(c['ex'],p['name']+p['mat'].get('name','')))]
     R=np.array(ROT[c['F']],float)
@@ -89,6 +117,16 @@ def conv(k):
             sel=[i for i in range(nc) if np.hypot(max(abs(lo[i,0]-x),abs(hi[i,0]-x)),max(abs(lo[i,1]-y),abs(hi[i,1]-y)))<r*1.45 and max(abs(lo[i,0]-x),abs(hi[i,0]-x))<r*1.06 and max(abs(lo[i,1]-y),abs(hi[i,1]-y))<r*1.06 and np.sign(ce[i,2])==np.sign(z) and abs(ce[i,2]-z)<.45]
             for i in sel: wi[cp==i]=w
             tw=v[ix[wi==w]].reshape(-1,3);wh.append([float(x),float(y),float((tw[:,2].min()+tw[:,2].max())/2),float(r),float(tw[:,2].max()-tw[:,2].min())])
+    if k=='super': # the textured shell repeats every painted panel just under the clear coat
+        from scipy.spatial import cKDTree as KD
+        A=v[ix[kk[ix[:,0]]==1]];rg=np.random.default_rng(1);ar=np.linalg.norm(np.cross(A[:,1]-A[:,0],A[:,2]-A[:,0]),axis=1);j=rg.choice(len(A),600000,p=ar/ar.sum());b_=rg.random((600000,2));fl=b_.sum(1)>1;b_[fl]=1-b_[fl]
+        T=KD(np.vstack([A[j,0]+(A[j,1]-A[j,0])*b_[:,:1]+(A[j,2]-A[j,0])*b_[:,1:],A.reshape(-1,3)]));B=v[ix];pt=np.stack([B[:,0],B[:,1],B[:,2],B.mean(1),(B[:,0]+B[:,1])/2,(B[:,1]+B[:,2])/2,(B[:,0]+B[:,2])/2],1);D=T.query(pt.reshape(-1,3))[0].reshape(-1,7)
+        dup=(kk[ix[:,0]]==8)&(wi<0)&(D.max(1)<.013);print('duplicate shell',dup.sum(),'of',(kk[ix[:,0]]==8).sum());ix=ix[~dup];wi=wi[~dup]
+    if not c.get('M') and k not in('busstop','yacht','tram'):
+        ok=seen(v,ix,kk,wi>=0,k=='super');print(k,'visible',ok.sum(),'of',len(ok));ix=ix[ok];wi=wi[ok]
+    if c.get('nrm'):
+        nn=renorm(v,n,ix);f=ix.ravel();v=v[f];n=nn;col=col[f];kk=kk[f];src=f;ix=np.arange(len(f)).reshape(-1,3)
+    else: src=None
     # atlas
     nt=len(texs);gn=1 if nt<=1 else 2 if nt<=4 else 3 if nt<=9 else 4;A=1024;cs=A//gn;at=np.zeros((A,A,4),np.float32);at[...,:3]=1
     uv=np.zeros((len(v),2))+[(A-2.5)/A,(A-2.5)/A] ;b=0
@@ -112,6 +150,7 @@ def conv(k):
             w=np.where((w<-.002)|(w>1.002),w%1.0,w).clip(0,1);w=w*(cs-3)/cs+1.5/cs
             uv[b:b+m]=(np.array([t%gn,t//gn])+w)/gn
         b+=m
+    if src is not None: uv=uv[src]
     if nt<gn*gn or nt==0: at[A-6:,A-6:,:3]=1;at[A-6:,A-6:,3]=0
     else: at[A-6:,A-6:,:3]=1;at[A-6:,A-6:,3]=0
     al=Image.fromarray((np.dstack([at[...,:3],.5+.5*at[...,3]]).clip(0,1)*255).astype(np.uint8),'RGBA')
@@ -133,15 +172,15 @@ def conv(k):
         if len(t)<=target: return m
         d=np.zeros(t.size,np.uint32);p=vv.astype(np.float32);at_=np.hstack([nn*.4,uu*1.5,cc*.6]).astype(np.float32)
         r=np.zeros(1,np.float32)
-        k_=mo.simplify(d,t.astype(np.uint32).ravel(),p,target_index_count=int(target*3),target_error=err,result_error=r);t2=d[:k_].reshape(-1,3)
+        k_=mo.simplify_with_attributes(d,t.astype(np.uint32).ravel(),p,np.hstack([nn,cc]).astype(np.float32),np.array([.35,.35,.35,.5,.5,.5],np.float32),target_index_count=int(target*3),target_error=err,result_error=r);t2=d[:k_].reshape(-1,3)
         if len(t2)>target*1.35:
             d=np.zeros(t.size,np.uint32);k_=mo.simplify_sloppy(d,t2.astype(np.uint32).ravel().copy(),p,target_index_count=int(target*3),target_error=.08);t3=d[:k_].reshape(-1,3)
             if len(t3)>target*.4: t2=t3
         us,rr=np.unique(t2,return_inverse=True);return vv[us],nn[us],uu[us],cc[us],qq[us],rr.reshape(-1,3)
     body=pack(ix[wi<0]);parts=[]
     big=k in('tram','yacht','heli','bus','truck')
-    M0={'super':26000}.get(k,20000)
-    M0,M1,M2=c.get('M',(M0,4200,700));parts.append(('b0',lod(body,M0,.004)));parts.append(('b1',lod(body,M1,.02)));parts.append(('b2',lod(body,M2,.08)))
+    M0={'super':32000}.get(k,20000)
+    M0,M1,M2=c.get('M',(M0,9000 if k=='super' else 4600,700));parts.append(('b0',lod(body,M0,.006)));parts.append(('b1',lod(body,M1,.02)));parts.append(('b2',lod(body,M2,.08)))
     if wh:
         w0=min(range(len(wh)),key=lambda i:(wh[i][2]<0,-wh[i][0])) # front right (z>0)
         cw=np.array(wh[w0][:3]);w=pack(ix[wi==w0],cw)
