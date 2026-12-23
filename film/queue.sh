@@ -7,7 +7,7 @@ exec 9> $W/queue.lock; flock -n 9 || { echo "a queue is already running"; exit 1
 for pass in "$@"; do
   case $pass in
     draft) args="--pct 50 --quality .5 --step 4";;
-    full)  args="--pct 120 --quality 2 --step 2";;          # native 1920x804, twice the samples
+    full)  args="--pct 120 --quality 2 --step -1";;         # native 1920x804, twice the samples, real frames (see FULL2)
     *) echo "unknown pass $pass"; exit 1;;
   esac
   export SPOLIA_FRAMES=$W/$pass/frames SPOLIA_CLIPS=$W/$pass/clips; mkdir -p $SPOLIA_FRAMES $SPOLIA_CLIPS; touch $W/$pass/done.txt

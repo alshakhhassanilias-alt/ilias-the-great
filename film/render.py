@@ -12,7 +12,7 @@ sc.render.threads_mode = 'FIXED'; sc.render.threads = a.threads
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1600, 670, 100
 info = fn() or {}
 import shots_const as K_; MD = K_.MIST.get(a.shot, 60); ms = sc.world.mist_settings; ms.start = 0; ms.depth = MD; ms.falloff = 'INVERSE_QUADRATIC'
-N = sc.frame_end; upd = info.get('update'); step = a.step or K_.STEP.get(a.shot, 2)
+N = sc.frame_end; upd = info.get('update'); step = (2 if a.shot in K_.FULL2 else 1) if a.step < 0 else a.step or K_.STEP.get(a.shot, 2)
 if a.pct: sc.render.resolution_percentage = a.pct
 sc.cycles.samples = a.spp or max(4, round(info.get('spp', 14) * a.quality))
 out = a.out or os.environ.get('SPOLIA_FRAMES', f'{A.WORK}/frames') + f'/{a.shot}' + ('_prev' if a.still else ''); os.makedirs(out, exist_ok=True)

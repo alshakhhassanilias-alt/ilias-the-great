@@ -14,6 +14,8 @@ def update_mesh(o, v, f=None):
     me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, f.size, k, dtype=np.int32))
     me.update(); me.shade_smooth()
 
+def verts_(o): v = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v); return v.reshape(-1, 3).astype(float)
+
 def gridfaces(nx, ny, flip=False):
     i, j = np.meshgrid(np.arange(nx - 1), np.arange(ny - 1), indexing='ij'); a = (i * ny + j).ravel()
     f = np.stack([a, a + ny, a + ny + 1, a + 1], 1); return f[:, ::-1] if flip else f
@@ -29,7 +31,7 @@ def np_fbm(x, y, seed=0, oct=5, base=1.):
     return o
 
 # ------------------------------------------------------------------ 02 / 23  under the surface
-def _bed(seed=0, sun_pos=None):
+def _bed(seed=0, focus=None):
     m, nt, b, out = material('bed')
     v = coords(nt, 'World', 1 / 1.6)
     c = nt.mix(.5, boximg(nt, A.acg('Travertine009')['diff'], v), boximg(nt, A.ph_tex('coast_sand_01')['diff'], v))
@@ -43,11 +45,13 @@ def _bed(seed=0, sun_pos=None):
     nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .9); nt.set(b, 'Specular IOR Level', .1)
     h = boximg(nt, A.acg('Travertine009')['disp'], v, True)
     nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', h, nt.noise(w, 30, 4, .7)), 'Strength': .7, 'Distance': .02}).outputs[0])
-    x = np.linspace(-7, 7, 420); y = np.linspace(-3, 11, 420); X, Y = np.meshgrid(x, y, indexing='ij')
+    x = np.linspace(-7, 7, 420); y = np.linspace(-3, 11, 420)
+    if focus: x0, x1, y0, y1, st = focus; ins = lambda q, a, b: np.sort(np.concatenate([q[(q < a) | (q > b)], np.arange(a, b, st)])); x = ins(x, x0, x1); y = ins(y, y0, y1)      # fine sand where something will touch it
+    X, Y = np.meshgrid(x, y, indexing='ij')
     def H(X, Y):
         a = np_fbm(X, Y, 3 + seed, 5, .35) * .35; ter = a * 9; ter = (np.floor(ter) + np.clip((ter - np.floor(ter)) * 2.2 - .6, 0, 1)) / 9     # travertine terraces
         return .55 * a + .45 * ter + np_fbm(X, Y, 5, 4, 3.) * .018
-    Z = H(X, Y); o = mesh('bed', [(0, 0, 0)], [], m); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420))
+    Z = H(X, Y); o = mesh('bed', [(0, 0, 0)], [], m); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(len(x), len(y))); t.X, t.Y, t.Z = X, Y, Z
     return o, t, H
 
 class _T:            # carries the per-frame caustic map
@@ -71,15 +75,19 @@ def caustic(im, t):
     c = ndi.gaussian_filter(c, 1.2, mode='wrap').astype(np.float32); px = np.stack([c, c, c, np.ones_like(c)], -1); im.pixels.foreach_set(px.ravel()); im.update()
 
 def _leaf(name, L=.17, Wd=.055, col=(.30, .17, .05)):
-    vs = []; fs = []; n = 14; m_ = 6
+    """a dead leaf: stem, midrib, side veins, a cupped blade with a slightly toothed edge"""
+    vs = []; fs = []; n = 90; m_ = 9; P0 = .20                                    # the first fifth is stem
     for i in range(n + 1):
-        u = i / n; w = Wd * math.sin(math.pi * u ** .8) ** .9 * .5
-        for j in range(-m_, m_ + 1): s = j / m_; vs.append((u * L - L / 2, s * w, .018 * math.sin(u * 3) + .25 * w * s * s + .003 * math.sin(u * 40) * abs(s)))
+        u = i / n; q = max(0, (u - P0) / (1 - P0)); w = max(.0011 * (1.6 - u), Wd * math.sin(math.pi * q ** .72) ** .95 * .5 * (1 + .05 * abs(math.sin(q * 34)) + .04 * math.sin(q * 9 + 1)))
+        for j in range(-m_, m_ + 1): s = j / m_; vs.append((u * L - L / 2, s * w + .006 * math.sin(u * 3.2), .018 * math.sin(u * 3) + .012 * max(0, .2 - u) * 4 + .25 * w * s * s + .0022 * math.sin(u * 23 + s) * abs(s) * min(1, q * 5)))
     k = 2 * m_ + 1
     for i in range(n):
         for j in range(k - 1): a = i * k + j; fs.append((a, a + 1, a + k + 1, a + k))
-    m = flat('leaf', col, .6); m2, nt, b, out = material('leafm')
-    w_ = coords(nt, 'Object'); nt.set(b, 'Base Color', nt.mix(nt.noise(w_, 25, 4), (*col, 1), (col[0] * .35, col[1] * .4, col[2] * .4, 1))); nt.set(b, 'Roughness', .55)
+    m2, nt, b, out = material('leafm'); w_ = coords(nt, 'Object'); xy = nt.add('ShaderNodeSeparateXYZ', {0: w_}).outputs; M = nt.math
+    y = M('ABSOLUTE', M('SUBTRACT', xy[1], M('MULTIPLY', .006, M('SINE', M('ADD', M('MULTIPLY', xy[0], 3.2 / L), 1.6))))); rib = M('SUBTRACT', 1., M('DIVIDE', y, .0011), clamp=True)
+    ph = M('FRACT', M('DIVIDE', M('SUBTRACT', xy[0], M('MULTIPLY', y, .95)), .0125)); side = M('MULTIPLY', M('SUBTRACT', 1., M('DIVIDE', M('ABSOLUTE', M('SUBTRACT', ph, .5)), .07), clamp=True), .75); v = M('MAXIMUM', rib, side)
+    c = nt.mix(nt.noise(w_, 25, 4), (*col, 1), (col[0] * .30, col[1] * .32, col[2] * .4, 1)); c = nt.mix(nt.ramp(nt.noise(w_, 60, 3), [(.60, (0, 0, 0)), (.68, (1, 1, 1))]), c, (col[0] * .18, col[1] * .22, col[2] * .5, 1)); c = nt.mix(M('MULTIPLY', v, .55), c, (min(1, col[0] * 1.5), col[1] * 1.9, col[2] * 2.6, 1))
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .5); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': v, 'Strength': .6, 'Distance': .0012}).outputs[0])
     return mesh(name, vs, fs, m2, True)
 
 def _reed(name, L=1.1, mat=None):
@@ -91,38 +99,96 @@ def _reed(name, L=1.1, mat=None):
         for j in range(k): a = i * k + j; b = i * k + (j + 1) % k; fs.append((a, a + k, b + k, b))
     return mesh(name, vs, fs, mat or flat('reed', (.36, .28, .11), .6), True)
 
-def _underwater(seed=0):
+def _underwater(seed=0, focus=None):
     world_flat((.10, .30, .33), 1.1)
     sun(66, -20, 5.2, (.80, 1., .92), 2.)
-    return _bed(seed)
+    return _bed(seed, focus)
+
+def _sand(t, Z):
+    """height of the sand mesh at any point (bilinear on the uneven grid)"""
+    from scipy.interpolate import RegularGridInterpolator
+    f = RegularGridInterpolator((t.X[:, 0], t.Y[0]), Z, bounds_error=False, fill_value=None); return lambda x, y: f(np.stack([np.asarray(x, float).ravel(), np.asarray(y, float).ravel()], -1)).reshape(np.shape(x))
+
+def _clearing(t, cx, cy, rx, ry, tilt=.10, amp=.0075, wl=.105):
+    """a flatter patch of open sand, combed into ripples by the current"""
+    X, Y = t.X, t.Y; w = np.clip(1.35 - np.hypot((X - cx) / rx, (Y - cy) / ry), 0, 1); w = w * w * (3 - 2 * w); m = w > .6; z0 = np.median(t.Z[m]) if m.any() else 0
+    ph = (Y - cy + .22 * (X - cx) + .055 * np_fbm(X * 2.6, Y * 2.6, 41, 3, 1.)) / wl; r = ph - np.floor(ph); rip = np.where(r < .68, r / .68, (1 - r) / .32); rip = rip * rip * (3 - 2 * rip) - .5
+    P = z0 + tilt * (Y - cy) + .018 * np_fbm(X * 1.7, Y * 1.7, 42, 3, 1.) + amp * 2 * rip * (.75 + .5 * np_fbm(X * 3, Y * 3, 43, 2, 1.)) + .0012 * np_fbm(X * 45, Y * 45, 44, 3, 1.); t.Z = t.Z * (1 - w) + P * w
+
+def _lay_reed(t, x0, y0, ang, L=1.1):
+    """the reed lies in the sand: a smooth line through the bed, the bed drifted up to it, and over it in places. returns new Z and the reed's points"""
+    u = np.linspace(0, 1, 160); bend = .03 * np.sin(u * 2.4); px = x0 + u * L * math.cos(ang) - bend * math.sin(ang); py = y0 + u * L * math.sin(ang) + bend * math.cos(ang)
+    h = _sand(t, t.Z)(px, py); ax = np.polyval(np.polyfit(u, h, 3), u) + .004; R = .011 * (1 - .4 * u)
+    m = (t.X > px.min() - .3) & (t.X < px.max() + .3) & (t.Y > py.min() - .3) & (t.Y < py.max() + .3); X, Y = t.X[m], t.Y[m]; d = np.full(len(X), 9.); k = np.zeros(len(X), int)
+    for i in range(160): q = np.hypot(X - px[i], Y - py[i]); b = q < d; d[b] = q[b]; k[b] = i
+    side = np.sign((Y - py[k]) * math.cos(ang) - (X - px[k]) * math.sin(ang)); n = np_fbm(u * 9, u * 0, 21, 3, 1.)[k]; n2 = np_fbm(X * 22, Y * 22, 22, 3, 1.)
+    bury = np.clip(-.30 + .95 * n + .2 * n2, -.6, 1.1)                                             # -1 bare ... 1 covered
+    near = np.exp(-(d / .055) ** 2); drift = .010 * np.exp(-((d - .028) / .022) ** 2) * np.where(side > 0, 1., .35) * (.7 + .6 * n2)
+    Z = t.Z.copy(); Z[m] = Z[m] * (1 - near) + (ax[k] + R[k] * bury) * near + drift; return Z, np.stack([px, py, ax], 1)
+
+def _dent(t, d, depth, rim, r):
+    """a dish pressed into the sand and the little rim pushed up around it; d = distance outside the footprint"""
+    return -depth * (1 - np.clip(d / r + .5, 0, 1) ** 2 * (3 - 2 * np.clip(d / r + .5, 0, 1))) + rim * np.exp(-((d - r * .9) / (r * .55)) ** 2) * (.75 + .5 * np_fbm(t.X * 60, t.Y * 60, 31, 3, 1.))
+
+class _Grains:
+    """loose sand: some of it lies there, some jumps when something lands. one mesh of small rough octahedra"""
+    def __init__(s, P0, r, mat, V=None, seed=0):
+        g = np.random.default_rng(seed); n = len(P0); s.P0, s.V, s.r = P0, V, r; o = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
+        s.shape = (o[None] * g.uniform(.65, 1.25, (n, 6, 1)) + g.normal(0, .12, (n, 6, 3))) * r[:, None, None]; f = np.array([(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)])
+        s.F = (f[None] + np.arange(n)[:, None, None] * 6).reshape(-1, 3); s.o = mesh('grains', [(0, 0, 0)], [], mat); s.step(-1, None)
+    def step(s, a, ground):
+        P = s.P0.copy()
+        if s.V is not None and a > 0:
+            k = 3.2; P = P + s.V * (1 - math.exp(-k * a)) / k + np.array([0, 0, -.085]) * max(0, a - (1 - math.exp(-k * a)) / k); g = ground(P[:, 0], P[:, 1]) + s.r * .3; P[:, 2] = np.maximum(P[:, 2], g)
+        update_mesh(s.o, (P[:, None] + s.shape).reshape(-1, 3), s.F)
 
 def s02():
-    frames(int(9.5 * FPS)); N = bpy.context.scene.frame_end
-    bed, t, H = _underwater()
-    lf = _leaf('leaf'); rd = _reed('reed'); rd.location = (-.9, 2.0, float(H(-.9, 2.0)) + .05); rd.rotation_euler = (0, .02, .5)
-    lf.scale = (1.6,) * 3; gz = float(H(.35, 1.25)) + .035
+    import shots_const as K
+    frames(int(9.5 * FPS)); N = bpy.context.scene.frame_end; LX, LY = K.LEAF02[:2]; TL = K.LAND02; AN = .42
+    bed, t, H = _underwater(focus=(-1.15, 1.0, .35, 2.45, .0045)); _clearing(t, .02, 1.35, 1.15, 1.0); g = np.random.default_rng(8)
+    t.Z, ax = _lay_reed(t, -.72, 1.42, AN); rd = _reed('reed', mat=flat('reed', (.23, .13, .035), .6)); n, k = 41, 8; q = verts_(rd).reshape(n, k, 3); q = q - q.mean(1, keepdims=True); i = np.linspace(0, 159, n).round().astype(int)
+    c, s_ = math.cos(AN), math.sin(AN); w = np.stack([q[..., 0] * c - q[..., 1] * s_, q[..., 0] * s_ + q[..., 1] * c, q[..., 2]], -1) + ax[i][:, None]; update_mesh(rd, w.reshape(-1, 3))
+    lf = _leaf('leaf', col=(.46, .17, .03)); base = verts_(lf) * 1.6; E = lambda s: Euler((.75 * math.cos(s * 1.25 + 2.) , .4 * math.sin(s * 1.6), 0))
+    # the ground under it: the leaf ends up lying along the local slope
+    G0 = _sand(t, t.Z); a_, b_ = np.meshgrid(np.linspace(-.11, .11, 9), np.linspace(-.11, .11, 9)); A_ = np.stack([a_.ravel(), b_.ravel(), np.ones(81)], 1); sl = np.linalg.lstsq(A_, G0(a_.ravel() + LX, b_.ravel() + LY), rcond=None)[0]
+    slope = Vector((0, 0, 1)).rotation_difference(Vector((-sl[0], -sl[1], 1)).normalized()).to_matrix(); yaw = .8; loc = base @ np.array(Matrix.Rotation(yaw, 3, 'Z').transposed()); fx_, fy_ = loc[:, 0] + LX, loc[:, 1] + LY
+    from scipy.spatial import cKDTree
+    d = cKDTree(np.stack([fx_, fy_], 1)).query(np.stack([t.X.ravel(), t.Y.ravel()], 1))[0].reshape(t.X.shape); dish = _dent(t, d - .012, .011, .008, .030); Zend = t.Z + dish
+    sm = flat('grainm', (.62, .56, .42), .8); m_ = 5200; p = np.stack([g.uniform(-1.05, .85, m_), g.uniform(.3, 2.6, m_), np.zeros(m_)], 1); near = g.integers(0, 160, 1500); p[:1500, :2] = ax[near, :2] + g.normal(0, .045, (1500, 2)); r = np.exp(g.normal(math.log(.0016), .38, m_)); p[:, 2] = _sand(t, Zend)(p[:, 0], p[:, 1]) + r * .3; _Grains(p, r, sm)
+    m_ = 900; j = g.integers(0, len(fx_), m_); out = np.stack([fx_[j] - LX, fy_[j] - LY], 1); dr = out / (np.linalg.norm(out, axis=1, keepdims=True) + .02); p = np.stack([fx_[j] + dr[:, 0] * .012, fy_[j] + dr[:, 1] * .012, np.zeros(m_)], 1); p[:, 2] = G0(p[:, 0], p[:, 1]) - .001
+    sp = g.gamma(2., .5, m_); hop = _Grains(p, np.exp(g.normal(math.log(.0013), .35, m_)), sm, np.stack([dr[:, 0] * .20 * sp + g.normal(0, .04, m_), dr[:, 1] * .20 * sp + g.normal(0, .04, m_), .16 * sp + .02], 1), 4)
+    st = dict(k=-1.)
     def upd(f):
-        caustic(t.caustic, f / FPS)
-        u = min(1, f / (N * .62)); s = f / FPS
-        lf.location = (.35 + .42 * math.sin(s * 1.25 + 2.) * (1 - u), 1.25 + .2 * math.cos(s * 1.1) * (1 - u), gz + 1.35 * (1 - u) ** 1.15)
-        lf.rotation_euler = (.75 * math.cos(s * 1.25 + 2.) * (1 - u) + .06, .4 * math.sin(s * 1.6) * (1 - u), .8 + .5 * (1 - u) * math.sin(s * .6))
-    camera([(-1.0, -1.7, 1.05), (-.35, -.95, .62)], [(.0, 1.6, .55), (.25, 1.25, .12)], [30, 36], fstop=5.6, shake=.006)
-    return dict(update=upd, spp=12)
+        s = f / FPS; caustic(t.caustic, s); a = s - TL; u = min(1, s / TL); q = 1 - u; press = smooth(a / .55) if a > 0 else 0.
+        if press != st['k']: st['k'] = press; st['Z'] = t.Z + dish * press; update_mesh(bed, np.stack([t.X, t.Y, st['Z']], -1).reshape(-1, 3)); st['G'] = _sand(t, st['Z'])
+        G = st['G']; tilt = (.30 + .70 * smooth(q * 3)) if a <= 0 else .30 * math.exp(-2.4 * a) * math.cos(3.4 * a)               # comes down on one edge, rocks, lies still
+        e = E(min(s, TL)); R = slope.lerp(Matrix.Identity(3), smooth(q * 2.5)) @ Matrix.Rotation(yaw + .5 * q * math.sin(s * .6), 3, 'Z') @ Euler((e.x * tilt, e.y * tilt, 0)).to_matrix(); W = base @ np.array(R).T
+        lx = LX + .42 * math.sin(s * 1.25 + 2.) * q; ly = LY + .2 * math.cos(s * 1.1) * q; low = float((G(W[:, 0] + lx, W[:, 1] + ly) - W[:, 2]).max()) - .003       # the height at which it touches
+        z = low + 1.35 * q ** 1.15; P = W + np.array([lx, ly, z])
+        if a > 0: dr_ = .72 * smooth(a / 1.3); P[:, 2] += (G(P[:, 0], P[:, 1]) + .0022 + .35 * (base[:, 2] - base[:, 2].min()) - P[:, 2]) * dr_        # and goes limp over the sand
+        lf.matrix_world = Matrix.Translation((lx, ly, z)) @ R.to_4x4(); update_mesh(lf, (P - np.array([lx, ly, z])) @ np.array(R)); hop.step(a, G)
+    camera([(-1.0, -1.7, 1.05), (-.55, -.85, .70), (-.10, -.05, .50)], [(.0, 1.6, .55), (.10, 1.4, .10), (.20, 1.30, -.14)], [30, 34, 38], fstop=5.6, shake=.006)
+    print('LEAFZ', round(float(G0(LX, LY)), 4)); return dict(update=upd, spp=12)
 
 def s23():
-    """same water, a hundred thousand years from now: the shape of a ruined arch lies on the bed"""
-    frames(int(11 * FPS)); N = bpy.context.scene.frame_end
-    bed, t, H = _underwater(4)
-    g = bpy.data.meshes.new('grain'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=.02)
+    """same water, a hundred thousand years from now: one grain of the stone comes to rest on the bed"""
+    import shots_const as K
+    frames(int(11 * FPS)); N = bpy.context.scene.frame_end; GX, GY = K.GRAIN23[:2]; TL = K.LAND23; rnd = np.random.default_rng(9)
+    bed, t, H = _underwater(4, focus=(-.30, .40, .10, .95, .0022)); _clearing(t, .05, .60, .42, .42, .06, .0032, .048)
+    g = bpy.data.meshes.new('grain'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.02)
     for v in bm.verts: v.co *= 1 + .35 * fbm(v.co * 60, 1, 3)
-    bm.to_mesh(g); bm.free(); g.shade_smooth(); g.materials.append(flat('gr', (.85, .75, .58), .5)); go = obj('grain', g)
-    gz = float(H(.05, .55)) + .013
+    bm.to_mesh(g); bm.free(); g.shade_smooth(); g.materials.append(flat('gr', (.85, .75, .58), .5)); go = obj('grain', g); base = verts_(go)
+    G0 = _sand(t, t.Z); gz = float(G0(GX, GY)) + .013; d = np.hypot(t.X - GX, t.Y - GY); dish = _dent(t, d - .014, .0065, .0055, .014)
+    sm = flat('grainm', (.60, .54, .41), .8); m_ = 6000; p = np.stack([rnd.uniform(-.30, .40, m_), rnd.uniform(.10, .95, m_), np.zeros(m_)], 1); r = np.exp(rnd.normal(math.log(.0009), .4, m_)); p[:, 2] = _sand(t, t.Z + dish)(p[:, 0], p[:, 1]) + r * .3; _Grains(p, r, sm)
+    m_ = 420; an = rnd.uniform(0, 6.283, m_); sp = rnd.gamma(2., .5, m_); p = np.stack([GX + .017 * np.cos(an), GY + .017 * np.sin(an), np.zeros(m_)], 1); p[:, 2] = G0(p[:, 0], p[:, 1]) - .0008
+    hop = _Grains(p, np.exp(rnd.normal(math.log(.0008), .35, m_)), sm, np.stack([.13 * sp * np.cos(an), .13 * sp * np.sin(an), .13 * sp + .02], 1), 4); st = dict(k=-1.)
     def upd(f):
-        caustic(t.caustic, f / FPS + 40); s = f / FPS; u = min(1, f / (N * .70)); q = 1 - u
-        go.location = (.05 + .05 * math.sin(s * .9) * q, .55 + .04 * math.cos(s * .7) * q, gz + 1.0 * q); go.rotation_euler = (s * .7 * q, s * .5 * q, 0)
-    E = lambda t: t
+        s = f / FPS; caustic(t.caustic, s + 40); a = s - TL; q = max(0, 1 - s / TL); press = smooth(a / .30) if a > 0 else 0.
+        if press != st['k']: st['k'] = press; st['Z'] = t.Z + dish * press; update_mesh(bed, np.stack([t.X, t.Y, st['Z']], -1).reshape(-1, 3)); st['G'] = _sand(t, st['Z'])
+        th = min(s, TL) + (.35 * (1 - math.exp(-3 * a)) if a > 0 else 0); R = Euler((th * .5, th * .35, 0)).to_matrix(); W = base @ np.array(R).T; x = GX + .05 * math.sin(s * .9) * q; y = GY + .04 * math.cos(s * .7) * q
+        low = float((st['G'](W[:, 0] + x, W[:, 1] + y) - W[:, 2]).max()) - .001 - .003 * press; go.matrix_world = Matrix.Translation((x, y, low + 1.0 * q)) @ R.to_4x4(); hop.step(a, st['G'])
     camera([(-.05, -.75, 1.12), (-.02, -.40, .42 + gz), (.0, -.16, .20 + gz)], [(.05, .55, 1.0 + gz), (.05, .55, .30 + gz), (.05, .55, .012 + gz)], [42, 50], ease=lambda x: min(1, x / .72) ** 1.0, fstop=2.8, focus=[(.05, .55, 1. + gz), (.05, .55, .3 + gz), (.05, .55, gz)], shake=.004)
-    return dict(update=upd, spp=12)
+    print('GRAINZ', round(gz, 4)); return dict(update=upd, spp=12)
 
 # ------------------------------------------------------------------ 03  a hundred thousand years
 def s03():

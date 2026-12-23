@@ -16,9 +16,20 @@ def _under(img, Z, cam, f, t, N, seed=0):
     lo, hi = (-2.2, -1.2, -.2), (2.2, 5, 2.4); P = wrap(field(1500, lo, hi, 5 + seed) + np.array([.015, .02, -.075]) * t + .03 * np.sin(t * .7 + np.arange(1500))[:, None], lo, hi)
     r = np.random.default_rng(1).uniform(.0016, .0052, 1500); return splat(img, Z, cam, P, r, (.95, 1.05, .88), .75, sprite='dot', soft=3)
 
+def _silt(img, Z, cam, a, c, R, n, amt, seed):
+    """the fine stuff a landing lifts off the bed: rolls outward, rises a little, hangs, thins"""
+    if a <= 0 or amt * np.exp(-a * .55) < .004: return img
+    r = np.random.default_rng(seed); an = r.uniform(0, 6.283, n); sp = r.uniform(.35, 1., n); g = (1 - np.exp(-1.9 * a)); k = R * (.55 + 1.25 * sp * g)
+    P = np.stack([c[0] + np.cos(an) * k, c[1] + np.sin(an) * k * .8, c[2] + R * (.10 + .55 * r.uniform(0, 1, n) * g + .10 * a * sp)], 1)
+    return splat(img, Z, cam, P, R * r.uniform(.28, .60, n) * (1 + .9 * g + .12 * a), (.46, .60, .48), amt * np.clip(a / .12, 0, 1) * np.exp(-a * .55) * r.uniform(.5, 1., n), np.arange(n), rot=r.uniform(0, 6, n) + .25 * a)
+
 def s02(img, Z, cam, f, t, N):
+    from shots_const import LEAF02, LAND02
+    img = _silt(img, Z, cam, t + 1 / 24 - LAND02, LEAF02, .13, 46, .085, 3)
     return _under(img, Z, cam, f, t, N), dict(exp=.86, sat=.95, vig=.5, contrast=1.08, fade=max(0, 1 - t / 1.2))
 def s23(img, Z, cam, f, t, N):
+    from shots_const import GRAIN23, LAND23
+    img = _silt(img, Z, cam, t + 1 / 24 - LAND23, GRAIN23, .042, 34, .08, 5)
     e = max(0, (t - (N / 24 - 1.4)) / 1.3); return _under(img, Z, cam, f, t + 50, N, 3), dict(exp=.86, sat=.95, vig=.5, contrast=1.08, fade=min(1, e))
 def s03(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.04, .17, .16), .36, start=1.9); img = shafts(img, Z, cam, t, (.55, 1., .85), .35, zfar=5.)
