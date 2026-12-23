@@ -220,7 +220,7 @@ export const EVENTS3: EventDef[] = [
     text: (s, c, d) => `Nine engineers from ${town(s, c, 'hostage_crisis')} were taken off a bus in ${land(s, d.o)}. Spies, says their television. Bridge builders, say their wives, who have been standing outside your office since Tuesday with photographs.`,
     options: [
       { label: 'Pay, and deny it', hint: 'Costs 1% of GDP · stability +3 · reputation −2', enabled: canPay(0.01), apply: (s, c) => { pay(s, c, 0.01); stab(c, 3); rep(c, -2); return 'A plane at night, nine people, no questions. The price will get around.'; } },
-      { label: 'Send the commandos', hint: `All nine free, stability +8 · or stability −4 and relations sour · your army's skill decides`, apply: (s, c, d) => {
+      { label: 'Send the commandos', hint: `All nine free, stability +8, reputation +2 · or stability −4 and relations sour · your army's skill decides`, apply: (s, c, d) => {
         const p = clamp(0.3 + c.mil.milTech / 220 + (c.mil.intel - s.countries[d.o].mil.intel) * 0.4, 0.15, 0.85);
         if (nextRand(s) < p) { stab(c, 8); rep(c, 2); return 'In at two, out at nineteen minutes past. All nine. The wives hear it before you do.'; }
         addRelation(s, c.id, d.o, -15); stab(c, -4); c.mil.readiness = clamp(c.mil.readiness - 0.03, 0, 1); return 'The helicopter was heard. Four of the nine come home alive, and three of the men sent to get them do not.';

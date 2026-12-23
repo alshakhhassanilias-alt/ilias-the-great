@@ -4,16 +4,17 @@
  * five to eleven weeks: sooner after a quiet spell, later while the desk is full. Situations are drawn by weight from
  * those that fit the country now, never one already told in this game until every other has been, so the order differs
  * with every seed. When every fitting situation has been told, they come back (about three years later, sooner if
- * nothing else fits), never in the same order.
+ * nothing else fits), never in the same order, and as a different story: every theme has two tellings (sitkit.ts), which
+ * take turns; the second time you are reminded of what you did the first time.
  */
 import type { GameState } from './types';
 import type { Geo } from './geo';
-import { nextRand } from './rng';
+import { hash01, nextRand } from './rng';
 import { freshTopic } from './cards';
 import { SITUATIONS } from './events13';
 import { OPP_SITUATIONS } from './events14';
 
-export interface Director { next: number; opened: boolean; told: string[]; last?: string; /** when each situation was last opened (a situation comes back only years later) */ when?: Record<string, number> }
+export interface Director { next: number; opened: boolean; told: string[]; last?: string; /** when each situation was last opened (a situation comes back only years later) */ when?: Record<string, number>; /** how many times each has been told, and the last answer you gave to it (sitkit.ts `remember`) */ times?: Record<string, number>; did?: Record<string, number> }
 
 /** how long before a situation can be told again: about three years, less if nothing else fits */
 const AGAIN = [156, 104, 52];
@@ -37,7 +38,7 @@ function start(s: GameState, geo: Geo, opener: boolean, out: boolean): boolean {
       const last = when[x.id];
       if (last !== undefined && s.tick - last < gap) continue;
       const d = x.pick(s, c, geo);
-      if (d) fit.push({ id: x.id, w: x.weight * (last === undefined ? 3 : 1), d: { p: place, ...d } });
+      if (d) fit.push({ id: x.id, w: x.weight * (last === undefined ? 3 : 1), d: { p: place, k: Math.floor(nextRand(s) * 97), ...d } });
     }
     if (fit.length || opener) break;
   }
@@ -46,9 +47,16 @@ function start(s: GameState, geo: Geo, opener: boolean, out: boolean): boolean {
   let pick = fit[0];
   for (const x of fit) { r -= x.w; if (r <= 0) { pick = x; break; } }
   if (!D.told.includes(pick.id)) D.told.push(pick.id);
+  // which of its two stories: they take turns, and which one is first differs from game to game
+  const last = when[pick.id], times = (D.times ??= {}), n = times[pick.id] ?? (last === undefined ? 0 : 1);
+  const opens = list.find((x) => x.id === pick.id)!.opens;
+  const stage = opens[(n + (hash01('telling', pick.id, s.settings.seed) < 0.5 ? 0 : 1)) % opens.length];
+  const was = D.did?.[pick.id];
+  if (last !== undefined && was !== undefined) { pick.d.was = was; pick.d.ago = Math.max(1, Math.round((s.tick - last) / 52)); }
+  times[pick.id] = n + 1;
   when[pick.id] = s.tick;
   D.last = pick.id;
-  s.scheduled.push({ tick: s.tick, id: `sit_${pick.id}_0`, data: pick.d });
+  s.scheduled.push({ tick: s.tick, id: `sit_${pick.id}_${stage}`, data: pick.d });
   return true;
 }
 

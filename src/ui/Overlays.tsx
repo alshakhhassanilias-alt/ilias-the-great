@@ -28,7 +28,7 @@ import { storyChip } from '../sim/story';
 import { isDesk } from './desk';
 import { waiting } from './needs';
 import { Glyph } from './art/Glyphs';
-import { answersOf, chipsOf, titleOf } from '../sim/cards';
+import { answersOf, chipsOf, fill, titleOf } from '../sim/cards';
 import { cardGlyph } from './cardglyph';
 import type { GameState, InboxItem } from '../sim/types';
 
@@ -323,7 +323,7 @@ export function InboxTray() {
               <div className="inbox-body">
                 {(() => { const f = FOLLOW_UPS.find((x) => x.next === it.id); return f && it.data.t !== undefined ? <div className="arc-chip conseq">↩ A consequence of how you handled “{titleOf(s, eventById(f.after), it.data)}” ({dateLabel(it.data.t)})</div> : null; })()}
                 {it.id.startsWith('story') && c.story && <div className="arc-chip story-chip">📖 {storyChip(c)}<span className="arc-steps">{[1, 2, 3, 4].map((i) => <i key={i} className={i <= c.story!.act ? 'on' : ''} />)}</span></div>}
-                {def.arc && <div className="arc-chip">⚠ {def.arc.title} · stage {def.arc.stage} of {def.arc.of}<span className="arc-steps">{Array.from({ length: def.arc.of }, (_, i) => <i key={i} className={i < def.arc!.stage ? 'on' : ''} />)}</span></div>}
+                {def.arc && <div className="arc-chip">⚠ {fill(s, it.data, def.arc.title)} · stage {def.arc.stage} of {def.arc.of}<span className="arc-steps">{Array.from({ length: def.arc.of }, (_, i) => <i key={i} className={i < def.arc!.stage ? 'on' : ''} />)}</span></div>}
                 {(sp || who) && (
                   <div className="presenter">
                     <Portrait f={faceFor(spC, sp ? sp.name : who!.name, sp ? sp.kind : 'minister')} size={46} title={sp ? sp.name : who!.name} />

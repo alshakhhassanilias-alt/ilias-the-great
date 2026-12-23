@@ -251,7 +251,8 @@ for (const [role, ids] of Object.entries({
   finance: 'bread gas investor unicorn currency vendor greenbonds bankrun find games gold tycoon pipeline',
   foreign: 'refugees patron spillover hostages embassy talks defector ultimatum',
   defence: 'smugglers border drones mutiny general',
-}) as [MinRole, string][]) for (const id of ids.split(' ')) for (let i = 0; i < 4; i++) PRESENTER[`sit_${id}_${i}`] = role;
+}) as [MinRole, string][]) for (const id of ids.split(' ')) for (let i = 0; i < 8; i++) PRESENTER[`sit_${id}_${i}`] = role;
+PRESENTER.sit_spillover_2 = 'defence'; PRESENTER.sit_pipeline_1 = 'interior'; // (a second telling on another desk)
 export function presenterOf(s: GameState, eventId: string, data?: Record<string, number>): Minister | undefined {
   // out of power there is no cabinet: your own campaign's decisions come to you directly
   if (eventId.startsWith('sit_o_') || eventId.startsWith('opp_') || (s.legacy && s.settings.mode === 'legacy' && s.legacy.status !== 'office')) return undefined;

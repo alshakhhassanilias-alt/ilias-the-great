@@ -67,6 +67,20 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 60: situations
+
+* **Two stories for every theme.** The 68 situations (54 in office, 14 out of power) make up two thirds of the cards you read.
+  Each now has two different stories, with their own scene, people, answers and consequences: first the wells run dry, years
+  later somebody is stealing the water. Which one comes first differs from game to game.
+* **They remember.** When a theme returns, the card ends with what you did the last time: "Four years ago you closed the
+  border, and nobody abroad has forgotten the pictures."
+* **Every word is new**: 170 cards, with named people, a real town and a result you can see.
+* **A hint cannot lie any more**: it is made from the effects themselves (`sitkit.ts`). A test presses every answer.
+* **Silence has 170 different endings** instead of one.
+* **In 14-year games** (Egypt, Poland, Brazil), 20% of the situation cards were ones already read in that game; it was 52%.
+* Fixed: landlocked countries found gas "off the coast"; space powers launched their "first satellite"; the place on a card
+  about a border is now a town on that border; a stage label could show "{N}" instead of a country.
+
 ## Round 59: decision cards
 
 * **The 73 oldest cards are rewritten**: who stands in front of you, in which town, what is at stake, and a result that

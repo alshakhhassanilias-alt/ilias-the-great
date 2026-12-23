@@ -5115,3 +5115,82 @@ describe('round 59: decision cards', () => {
     for (const e of allEvents()) if (e.weight > 0) expect(typeof e.lapse, e.id).toBe('function');
   });
 });
+
+import { OPP_SITUATIONS as OPP60 } from '../src/sim/events14';
+import { stepDirector as stepDirector60 } from '../src/sim/director';
+describe('round 60: situations come back as another story', () => {
+  const game = (who: string, seed = 7, mode: 'sandbox' | 'legacy' = 'legacy') => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed, mode }, N58[who]);
+  const all = [...SITS38, ...OPP60];
+  const data = (g: GameState) => { const c = g.countries[g.player], x = g.countries.filter((y) => y.alive && y.id !== c.id); return { p: c.provinces[1] ?? c.capital, k: 31, n: x[3].id, a: x[5].id, b: x[9].id, m: -1, sea: 1 }; };
+  it('every theme has two tellings, with their own title, scene and answers', () => {
+    const g = game('Poland'), c = g.countries[g.player], d = data(g), seen = new Map<string, string>();
+    for (const x of all) {
+      expect(x.opens.length, x.id).toBe(2);
+      const [a, b] = x.opens.map((i) => x.stages[i]);
+      expect(a.title, x.id).not.toBe(b.title);
+      expect(b.options.length, x.id).toBeGreaterThan(1);
+      expect(a.options.map((y) => y.label).filter((l) => b.options.some((y) => y.label === l)), x.id).toEqual([]);
+      const names = [d.n, d.a, d.b].map((i) => g.countries[i].name); // (the countries are the same in both)
+      const words = (t: string) => new Set(names.reduce((q, n) => q.replaceAll(n, ''), t).toLowerCase().match(/\p{L}{5,}/gu) ?? []), A = words(a.text(g, c, d)), B = words(b.text(g, c, d));
+      expect([...A].filter((w) => B.has(w)).length / Math.min(A.size, B.size), x.id).toBeLessThan(0.34);
+      // no two cards of the whole book share an ending, and every opening answer can be remembered
+      for (const st of x.stages) { expect(seen.get(st.left), `${x.id}: ${st.left}`).toBeUndefined(); seen.set(st.left, x.id); if (st.opens) for (const y of st.options) expect(y.later, `${x.id}: ${y.label}`).toMatch(/^(you|your|six|someone|somebody|two|a) /); }
+    }
+  });
+  it('is short and plain: no card runs on, no picture letters, no unfilled name, in a kingdom or a republic', () => {
+    for (const who of ['Jordan', 'Kenya', 'Japan', 'United States of America']) {
+      const g = game(who), c = g.countries[g.player], d = data(g);
+      for (const x of all) x.stages.forEach((st, i) => {
+        const t = st.text(g, c, d), e = eventById(`sit_${x.id}_${i}`), w = t.split(/\s+/).length;
+        expect(w, `${x.id} ${i}: ${w} words`).toBeLessThanOrEqual(62);
+        for (const y of [t, titleOf(g, e, d), st.left, ...answersOf(g, e, d).flatMap((q) => [q.label, q.hint])]) { expect(y, `${x.id} ${i}`).not.toMatch(/undefined|NaN|\{\w+\}|\[object|\bour\b/); expect(y, x.id).not.toMatch(/\p{Extended_Pictographic}/u); }
+        expect(st.text(g, c, d)).toBe(t);
+      });
+    }
+  });
+  it('a hint is made from the effects, so every press does exactly what it says', () => {
+    const js = JSON.stringify({ ...game('Kenya'), log: [], news: [] });
+    const num = (h: string, k: string) => [...h.replace(/−/g, '-').matchAll(new RegExp(`(?:^|· |: |, )${k} ([+-][\\d.]+)`, 'gi'))].map((m) => Number(m[1]));
+    for (const x of SITS38) for (const st of x.stages) st.options.forEach((y) => {
+      for (let q = 0; q < 3; q++) {
+        const g = JSON.parse(js) as GameState, c = g.countries[g.player]; g.rng = (g.rng + q * 77777) >>> 0;
+        c.eco.stability = 50; c.reputation = 50; c.politics!.pc = 50; c.eco.unemployment = 0.1; g.stats.apprBoost = 0; const infl = c.eco.inflation = 0.1;
+        y.apply(g, c, data(g));
+        for (const [k, v] of [['stability', c.eco.stability - 50], ['reputation', c.reputation - 50], ['approval', g.stats.apprBoost], ['political capital', c.politics!.pc - 50], ['inflation', (c.eco.inflation - infl) * 100]] as const) {
+          const said = num(y.hint, k);
+          // a gamble may add its end to what the answer always does
+          const can = [0, ...said, ...said.flatMap((a, i) => said.slice(i + 1).map((b) => a + b))];
+          expect(can.some((a) => Math.abs(a - v) < 0.02), `${x.id} "${y.label}": ${k} ${v}, says "${y.hint}"`).toBe(true);
+        }
+      }
+    });
+  });
+  it('the director takes turns, and the second story remembers what you did', () => {
+    const g = game('Egypt', 5, 'sandbox'), c = g.countries[g.player];
+    const water = SITS38.find((x) => x.id === 'water')!, first: number[] = [];
+    // only the wells: everything else has just been told
+    const only = () => { g.dir = { ...g.dir!, next: g.tick, opened: true, when: { ...Object.fromEntries(SITS38.map((x) => [x.id, g.tick])), ...(g.dir?.when?.water !== undefined ? { water: g.dir.when.water } : {}) } }; if (g.dir!.when!.water === g.tick) delete g.dir!.when!.water; };
+    g.dir = { next: 0, opened: true, told: [], when: {} };
+    for (let round = 0; round < 2; round++) {
+      g.inbox = []; g.scheduled = []; only(); stepDirector60(g, geo);
+      const sc = g.scheduled.find((x) => x.id.startsWith('sit_water_'))!;
+      const i = Number(sc.id.split('_')[2]); first.push(i); expect(water.opens).toContain(i);
+      const t = water.stages[i].text(g, c, sc.data);
+      if (round) { expect(t).toMatch(/Four years ago you /); expect(sc.data.ago).toBe(4); } else expect(t).not.toMatch(/years ago you/);
+      water.stages[i].options[1].apply(g, c, sc.data); // (the answer is remembered by the card itself)
+      g.tick += 208;
+    }
+    expect(first[0]).not.toBe(first[1]);
+    // which of the two comes first differs from game to game
+    const starts = new Set(Array.from({ length: 12 }, (_, seed) => { const h = game('Egypt', seed + 1, 'sandbox'); h.dir = { next: 0, opened: true, told: [], when: Object.fromEntries(SITS38.filter((x) => x.id !== 'water').map((x) => [x.id, 0])) }; stepDirector60(h, geo); return h.scheduled.find((x) => x.id.startsWith('sit_water_'))?.id; }));
+    expect(starts.size).toBe(2);
+  });
+  it('silence has its own ending, and is remembered too', () => {
+    const g = game('Egypt'), it = pushInbox(g, 'sit_flood_0', { p: g.countries[g.player].capital, k: 3 })!;
+    expect(previewLapse(g, geo, it.uid).fx.join()).toMatch(/stability −1/);
+    g.dir = { next: 0, opened: true, told: [] };
+    eventById('sit_flood_0').lapse!(g, g.countries[g.player], it.data, geo);
+    expect(g.dir!.did!.flood).toBe(0);
+    expect(SITS38.find((x) => x.id === 'flood')!.stages[0].text(g, g.countries[g.player], { ...it.data, was: 0, ago: 1 })).toMatch(/A year ago you left a choice like this unanswered\.$/);
+  });
+});
