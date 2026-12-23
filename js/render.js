@@ -2,11 +2,12 @@
 import { gl, caps, Program, texture, fbo, bind, fullscreen, M4, frustum, clamp, lerp, smooth, upload, mips, buffer, freeTex } from './gl.js';
 import * as S from './shaders_geo.js';
 import * as X from './shaders_fx.js';
+import { stream } from './world.js';
 export const PRESETS = {
-  low: { scale: .6, sh: 1024, casc: 3, ssr: 0, ao: 0, vol: 0, contact: 0, taps: 3, tex: .5, peds: 45, cars: 26, draw: 1300, detail: 170, trees: .6, bloom: 5, mb: 0, env: 64 },
-  medium: { scale: .8, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 4, tex: 1, peds: 80, cars: 40, draw: 2200, detail: 240, trees: .8, bloom: 6, mb: 1, env: 128 },
-  high: { scale: 1, sh: 2048, casc: 4, ssr: 24, ao: 1, vol: 1, contact: 1, taps: 6, tex: 1, peds: 130, cars: 60, draw: 3600, detail: 330, trees: 1, bloom: 6, mb: 1, env: 128 },
-  ultra: { scale: 1, sh: 3072, casc: 4, ssr: 40, ao: 1, vol: 1, contact: 1, taps: 8, tex: 1, peds: 190, cars: 84, draw: 6000, detail: 450, trees: 1.3, bloom: 7, mb: 1, env: 256 }
+  low: { scale: .6, min: .45, px: 1600 * 900, envN: 4, shN: 2, sh: 1024, casc: 3, ssr: 0, ao: 1, vol: 0, contact: 0, taps: 4, tex: .5, peds: 80, cars: 30, draw: 1100, detail: 150, trees: .6, bloom: 5, mb: 0, env: 64 },
+  medium: { scale: .7, min: .5, px: 1920 * 1080, envN: 2, shN: 2, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 4, tex: 1, peds: 120, cars: 44, draw: 2200, detail: 240, trees: .8, bloom: 6, mb: 1, env: 128 },
+  high: { scale: .85, min: .5, px: 2560 * 1440, envN: 1, shN: 1, sh: 2048, casc: 4, ssr: 24, ao: 1, vol: 1, contact: 1, taps: 6, tex: 1, peds: 170, cars: 60, draw: 3600, detail: 330, trees: 1, bloom: 6, mb: 1, env: 128 },
+  ultra: { scale: 1, min: .55, px: 3840 * 2160, envN: 1, shN: 1, sh: 3072, casc: 4, ssr: 40, ao: 1, vol: 1, contact: 1, taps: 8, tex: 1, peds: 240, cars: 84, draw: 6000, detail: 450, trees: 1.3, bloom: 7, mb: 1, env: 256 }
 };
 export const WEATHERS = {
   clear: { cover: .30, dens: .9, wet: 0, rain: 0, snow: 0, fog: .00006, mie: 1, wind: .25 }, cloudy: { cover: .45, dens: 1, wet: 0, rain: 0, snow: 0, fog: .00009, mie: 1.4, wind: .4 },
@@ -17,7 +18,7 @@ export const WEATHERS = {
 const NB = 256;
 export class Renderer {
   constructor(canvas, preset) {
-    this.c = canvas; this.q = { ...PRESETS[preset] }; this.preset = preset; this.dyn = 1; this.frame = 0; this.reset = 3; this.time = 0;
+    this.c = canvas; this.q = { ...PRESETS[preset] }; this.preset = preset; this.dyn = 1; this.eco = 0; this.lodK = 1; this.frame = 0; this.reset = 3; this.time = 0;
     this.hour = 19.2; this.w = { ...WEATHERS.afterrain }; this.wt = WEATHERS.afterrain; this.windK = [0, 0]; this.U = new Float32Array(216); this.UE = new Float32Array(216); this.ubo = gl.createBuffer(); this.uboE = gl.createBuffer(); for (const b of [this.ubo, this.uboE]) { gl.bindBuffer(gl.UNIFORM_BUFFER, b); gl.bufferData(gl.UNIFORM_BUFFER, 216 * 4, gl.DYNAMIC_DRAW); }
     this.VP = M4.id(); this.V = M4.id(); this.P = M4.id(); this.iVP = M4.id(); this.pVP = M4.id(); this.uVP = M4.id(); this.JP = M4.id(); this.casc = [0, 1, 2, 3].map(() => ({ m: M4.id(), fr: null, r: 1, tx: .01 })); this.sunDir = [0, 1, 0]; this.moonDir = [0, 1, 0]; this.sky0 = ''; this.exposureKey = .2; this.dof = [10, 0]; this.fx = { bloom: .055, ca: .0035, vig: .32, grain: .018, mb: .55 }; this.grade = [1.08, .22, .25, 0];
     this.sprites = null; this.envFace = 0; this.envW = 0; this.shIdx = 0; this.stats = { draws: 0, tris: 0 }; this.forceSky = 6;
@@ -25,13 +26,15 @@ export class Renderer {
   }
   programs() {
     const q = this.q, P = (n, v, f, d) => new Program(n, v, f, d), fs = (n, f, d) => new Program(n, X.fsVS, f, d);
-    this.p = { bld: P('bld', S.bldVS, S.bldFS), gnd: P('gnd', S.gndVS, S.gndFS), mrk: P('mrk', S.mrkVS, S.mrkFS), wat: P('wat', S.watVS, S.watFS), prop: P('prop', S.propVS, S.propFS), tree: P('tree', S.treeVS, S.treeFS), car: P('car', S.carVS, S.carFS), chr: P('chr', S.chrVS, S.chrFS), sgn: P('sgn', S.sgnVS, S.sgnFS), propd: P('propd', S.propdVS, S.propFS),
+    this.p = { bld: P('bld', S.bldVS, S.bldFS), gnd: P('gnd', S.gndVS, S.gndFS), mrk: P('mrk', S.mrkVS, S.mrkFS), wat: P('wat', S.watVS, S.watFS), prop: P('prop', S.propVS, S.propFS), tree: P('tree', S.treeVS, S.treeFS), car: P('car', S.carVS, S.carFS), chr: P('chr', S.chrVS, S.chrFS), gls: P('gls', S.carVS, S.glsFS), sgn: P('sgn', S.sgnVS, S.sgnFS), propd: P('propd', S.propdVS, S.propFS),
       bldS: P('bldS', S.bldVS, S.depthFS, { SHADOW: 1 }), bldR: P('bldR', S.bldVS, S.depthFS, { SHADOW: 1, RAILCUT: 1 }), gndS: P('gndS', S.gndVS, S.depthFS, { SHADOW: 1 }), propS: P('propS', S.propVS, S.depthFS, { SHADOW: 1 }), propdS: P('propdS', S.propdVS, S.depthFS, { SHADOW: 1 }), treeS: P('treeS', S.treeVS, S.treeFS, { SHADOW: 1 }), carS: P('carS', S.carVS, S.depthFS, { SHADOW: 1 }), chrS: P('chrS', S.chrVS, S.chrFS, { SHADOW: 1 }),
       tr: fs('tr', X.trFS), ms: fs('ms', X.msFS), sv: fs('sv', X.svFS), n3: fs('n3', X.n3FS), cld: fs('cld', X.cldFS), hz: fs('hz', X.hzFS), ao: fs('ao', X.aoFS), aob: fs('aob', X.aobFS), lit: fs('lit', X.litFS, { SHTAPS: q.taps, SHR: q.sh.toFixed(1), CONTACT: !!q.contact, SSR: !!q.ssr, VOL: !!q.vol }), penv: fs('penv', X.penvFS, { SHR: q.sh.toFixed(1) }),
       taa: fs('taa', X.taaFS), mb: fs('mb', X.mbFS), bdn: fs('bdn', X.bdnFS), bup: fs('bup', X.bupFS), exp: fs('exp', X.expFS), fin: fs('fin', X.finFS), par: P('par', X.parVS, X.parFS), copy: fs('copy', X.copyFS) };
     if (q.ssr) this.p.ssr = fs('ssr', X.ssrFS, { SSRN: q.ssr }); if (q.vol) this.p.vol = fs('vol', X.volFS, { SHR: q.sh.toFixed(1) });
     for (const k in this.p) this.p[k].start();
   }
+  // cheaper settings that can change while playing; each stage also switches off effects by clearing their buffers once
+  setEco(e) { if (this.eco === e) return; const q = this.q, b = this.q0 ??= { ...q }; this.eco = e; this.lodK = [1, .86, .72, .6, .5][e]; q.envN = Math.max(b.envN, [1, 2, 3, 5, 8][e]); q.shN = Math.max(b.shN, [1, 1, 2, 2, 3][e]); q.ssr = e > 1 ? 0 : b.ssr; q.vol = e > 2 ? 0 : b.vol; q.ao = e > 3 ? 0 : b.ao; q.mb = e > 2 ? 0 : b.mb; this.clearFx = 1; }
   progress() { const a = Object.values(this.p); return a.filter(p => p.ready()).length / a.length; }
   staticTargets() {
     const T = o => texture(o), R = t => ({ ...t, fb: fbo([t]) }), q = this.q;
@@ -47,12 +50,12 @@ export class Renderer {
     this.lgT = T({ w: 192, h: 64, fmt: 'rgba16ui', filter: 'nearest' }); this.liT = T({ w: 768, h: 8, fmt: 'rgba32f', filter: 'nearest' }); this.lmT = T({ w: 512, h: 512, fmt: 'rgba16f' }); this.lightGrid = { ox: 0, oz: 0, cell: 16, n: 64 };
   }
   resize(force) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(2, Math.round(this.c.clientWidth * dpr)), H = Math.max(2, Math.round(this.c.clientHeight * dpr)); const cap = this.maxPix || 2560 * 1440, k = Math.min(1, Math.sqrt(cap / (W * H))); const cw = Math.round(W * k), ch = Math.round(H * k); if (this.c.width !== cw || this.c.height !== ch) { this.c.width = cw; this.c.height = ch; force = true; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(2, Math.round(this.c.clientWidth * dpr)), H = Math.max(2, Math.round(this.c.clientHeight * dpr)); const cap = this.maxPix || this.q.px, k = Math.min(1, Math.sqrt(cap / (W * H))); const cw = Math.round(W * k), ch = Math.round(H * k); if (this.c.width !== cw || this.c.height !== ch) { this.c.width = cw; this.c.height = ch; force = true; }
+    if (!this.O || this.O.w !== cw || this.O.h !== ch) { const O = this.O; if (O) { for (const t of O.all) freeTex(t); for (const f of O.fb) gl.deleteFramebuffer(f.f); } const all = [], fb = [], T = o => { const t = texture(o); all.push(t); return t; }, F = a => { const f = fbo(a); fb.push(f); return f; }; const hs = [0, 1].map(() => T({ w: cw, h: ch, fmt: 'rgba16f' })), mb = T({ w: cw, h: ch, fmt: 'rgba16f' }), bl = []; let bw = cw, bh = ch; for (let i = 0; i < this.q.bloom; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); const a = T({ w: bw, h: bh, fmt: 'rgba16f' }); bl.push({ t: a, f: F([a]) }); } this.O = { w: cw, h: ch, all, fb, hs, hsF: hs.map(t => F([t])), mb, mbF: F([mb]), bl }; this.reset = 3; }
     const s = this.q.scale * this.dyn, w = Math.max(16, Math.round(cw * s) & ~1), h = Math.max(16, Math.round(ch * s) & ~1); if (!force && this.R && this.R.w === w && this.R.h === h) return; if (this.R) { for (const t of this.R.all) freeTex(t); for (const f of this.R.fb) gl.deleteFramebuffer(f.f); }
     const all = [], fb = [], T = o => { const t = texture(o); all.push(t); return t; }, F = (a, d) => { const f = fbo(a, d); fb.push(f); return f; }, n = 'nearest', hw = w >> 1, hh = h >> 1;
-    const g = ['rgba8', 'rgba8', 'rgba8', 'rg16f'].map(f => T({ w, h, fmt: f, filter: n })), d = T({ w, h, fmt: 'd24', filter: n }), hdr = T({ w, h, fmt: 'rgba16f' }), hz = T({ w: hw, h: hh, fmt: 'r32f', filter: n }), ao = T({ w: hw, h: hh, fmt: 'r8' }), aob = T({ w: hw, h: hh, fmt: 'r8' }), ss = T({ w: hw, h: hh, fmt: 'rgba16f' }), vl = T({ w: w >> 2, h: h >> 2, fmt: 'r8' }), vl2 = T({ w: w >> 2, h: h >> 2, fmt: 'r8' }), hs = [0, 1].map(() => T({ w, h, fmt: 'rgba16f' })), mb = T({ w, h, fmt: 'rgba16f' });
-    const bl = []; let bw = w, bh = h; for (let i = 0; i < this.q.bloom; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); const a = T({ w: bw, h: bh, fmt: 'rgba16f' }); bl.push({ t: a, f: F([a]) }); }
-    this.R = { w, h, all, fb, g, d, gF: F(g, d), hdr, hdrF: F([hdr]), hz, hzF: F([hz]), ao, aoF: F([ao]), aob, aobF: F([aob]), ss, ssF: F([ss]), vl, vlF: F([vl]), vl2, vl2F: F([vl2]), hs, hsF: hs.map(t => F([t])), mb, mbF: F([mb]), bl }; for (const f of [this.R.aobF, this.R.vlF]) { bind(f); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); } this.reset = 3;
+    const g = ['rgba8', 'rgba8', 'rgba8', 'rg16f'].map(f => T({ w, h, fmt: f, filter: n })), d = T({ w, h, fmt: 'd24', filter: n }), hdr = T({ w, h, fmt: 'rgba16f' }), hz = T({ w: hw, h: hh, fmt: 'r32f', filter: n }), ao = T({ w: hw, h: hh, fmt: 'r8' }), aob = T({ w: hw, h: hh, fmt: 'r8' }), ss = T({ w: hw, h: hh, fmt: 'rgba16f' }), vl = T({ w: w >> 2, h: h >> 2, fmt: 'r8' }), vl2 = T({ w: w >> 2, h: h >> 2, fmt: 'r8' });
+    this.R = { w, h, all, fb, g, d, gF: F(g, d), hdr, hdrF: F([hdr]), hdrD: F([hdr], d), hz, hzF: F([hz]), ao, aoF: F([ao]), aob, aobF: F([aob]), ss, ssF: F([ss]), vl, vlF: F([vl]), vl2, vl2F: F([vl2]) }; this.clearFx = 1;
   }
   // ---------- sun / moon ----------
   celestial() {
@@ -86,38 +89,39 @@ export class Renderer {
   // ---------- cascaded shadows ----------
   cascades(cam, world) {
     const q = this.q, far = [14, 52, 190, 900], fy = cam.fov, asp = this.R.w / this.R.h, t = Math.tan(fy / 2), L = this.sunDir; const up = Math.abs(L[1]) > .95 ? [1, 0, 0] : [0, 1, 0]; let zx = L[0], zy = L[1], zz = L[2], xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx, l = Math.hypot(xx, xy, xz); xx /= l; xy /= l; xz /= l; const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx; const d = cam.dir; const hs = cam.high ? 2.6 : 1;
-    const todo = [0, 1]; const f = this.frame; if (f % 2 === 0 || this.reset) todo.push(2); if ((f % 6 === 1 || this.reset) && q.casc > 3) todo.push(3);
+    const f = this.frame, N = q.shN || 1, todo = [0]; if (f % N === 0 || this.reset) todo.push(1); if (f % (2 * N) === (N > 1 ? 1 : 0) || this.reset) todo.push(2); if ((f % (6 * N) === (N > 1 ? 3 : 1) || this.reset) && q.casc > 3) todo.push(3);
     let n0 = 0; for (let i = 0; i < 4; i++) { const n = i ? far[i - 1] * hs * .85 : 0, F = far[i] * hs, c = this.casc[i]; if (!todo.includes(i)) continue; if (i >= q.casc) { c.m.fill(0); c.m[15] = 1; c.m[12] = 9; c.m[13] = 9; continue; }
       const k = Math.sqrt(1 + t * t * (1 + asp * asp)), k2 = k * k - 1; let ce, r; if (k2 >= (F - n) / (F + n)) { ce = F; r = F * Math.sqrt(k2); } else { ce = .5 * (F + n) * (1 + k2); r = .5 * Math.sqrt((F - n) ** 2 + 2 * (F * F + n * n) * k2 + (F + n) ** 2 * k2 * k2); } r = Math.ceil(r); const C = [cam.pos[0] + d[0] * ce, cam.pos[1] + d[1] * ce, cam.pos[2] + d[2] * ce], tx = 2 * r / q.sh; let a = C[0] * xx + C[1] * xy + C[2] * xz, b = C[0] * yx + C[1] * yy + C[2] * yz, e = C[0] * zx + C[1] * zy + C[2] * zz; a = Math.round(a / tx) * tx; b = Math.round(b / tx) * tx; const zr = Math.max(r * 1.2, 320) + 60; const V = new Float32Array([xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0, -a, -b, -e, 1]), O = M4.ortho(new Float32Array(16), -r, r, -r, r, -zr, zr); M4.mul(c.m, O, V); c.fr = frustum(c.m); c.r = r; c.tx = tx; c.C = C;
       bind(this.shF[i]); gl.clear(gl.DEPTH_BUFFER_BIT); if (this.sunCol[0] + this.sunCol[1] < 1e-4) continue; gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); world.draw(this, { kind: 's', casc: i, fr: c.fr, m: c.m, eye: cam.pos, r }); gl.disable(gl.POLYGON_OFFSET_FILL); }
   }
   env(cam, world, dt) {
-    const D = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]]; const n = this.reset ? 6 : 1; for (let k = 0; k < n; k++) {
+    const D = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]]; if (!this.reset && this.frame % (this.q.envN || 1)) return; const n = this.reset ? 6 : 1; for (let k = 0; k < n; k++) {
       if (this.envFace === 0) this.envO = [cam.focus[0], cam.focus[1] + 2.2, cam.focus[2]]; const i = this.envFace, V = M4.look(new Float32Array(16), this.envO, ...D[i]), P = M4.persp(new Float32Array(16), Math.PI / 2, 1, .6, 3000), VP = M4.mul(new Float32Array(16), P, V), I = M4.inv(new Float32Array(16), VP), s = this.q.env; this.ubuild(this.UE, VP, V, P, I, VP, VP, this.envO, s, s, .6, 3000, dt); this.putU(this.uboE, this.UE); bind(this.eg.f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); world.draw(this, { kind: 'e', fr: frustum(VP), eye: this.envO });
       const dst = this.envs[1 - this.envW]; bind(dst.f[i]); const p = this.p.penv.use(); this.gb(p, this.eg.t, this.eg.d); this.skyU(p); p.tex('env', this.envs[this.envW].t).tex('shT', this.sh).tex('lmT', this.lmT).tex('noiseT', this.noise).set('uIV', I).set('uO', this.envO); fullscreen(); this.envFace = (i + 1) % 6; if (this.envFace === 0) { mips(dst.t); this.envW = 1 - this.envW; } }
     this.putU(this.ubo, this.U);
   }
   gb(p, g, d) { p.tex('g0', g[0]).tex('g1', g[1]).tex('g2', g[2]).tex('dT', d); }
   render(cam, world, dt) {
-    this.resize(); const R = this.R, p = this.p, w = R.w, h = R.h; this.time += dt; this.stats.draws = this.stats.tris = 0;
+    stream.frame(); this.resize(); if (this.clearFx) { this.clearFx = 0; for (const f of [this.R.aobF, this.R.vlF]) { bind(f); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); } bind(this.R.ssF); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } const R = this.R, O = this.O, p = this.p, w = R.w, h = R.h; this.time += dt; this.stats.draws = this.stats.tris = 0;
     for (const k in this.wt) this.w[k] = lerp(this.w[k] ?? 0, this.wt[k], 1 - Math.exp(-dt * (k === 'wet' || k === 'snow' ? .25 : .5))); this.w.flakes = this.wt.flakes || 0; if (Math.abs(this.w.snow - this.wt.snow) < .01) this.w.snow = this.wt.snow; if (this.w.snow < .01) this.w.snow = 0; if (this.w.rain < .01) this.w.rain = 0; this.celestial();
     this.pVP.set(this.uVP); const near = cam.near || .12, far = 14000; M4.persp(this.P, cam.fov, w / h, near, far); M4.look(this.V, cam.pos, cam.dir, cam.up || [0, 1, 0]); M4.mul(this.uVP, this.P, this.V); if (this.reset === 3) this.pVP.set(this.uVP);
-    const hal = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = i / b | 0; } return r; }, j = this.frame % 16 + 1, jx = (hal(j, 2) - .5) * 2 / w, jy = (hal(j, 3) - .5) * 2 / h; this.JP.set(this.P); this.JP[8] += jx; this.JP[9] += jy; M4.mul(this.VP, this.JP, this.V); M4.inv(this.iVP, this.VP); this.jit = [jx, jy, 0, 0];
+    const hal = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = i / b | 0; } return r; }, j = this.frame % (R.w < O.w * .8 ? 32 : 16) + 1, jx = (hal(j, 2) - .5) * 2 / w, jy = (hal(j, 3) - .5) * 2 / h; this.JP.set(this.P); this.JP[8] += jx; this.JP[9] += jy; M4.mul(this.VP, this.JP, this.V); M4.inv(this.iVP, this.VP); this.jit = [jx, jy, 0, 0];
     this.atmosphere(dt); this.groundY = cam.ground ?? 130; this.ubuild(this.U, this.VP, this.V, this.JP, this.iVP, this.pVP, this.uVP, cam.pos, w, h, near, far, dt); this.putU(this.ubo, this.U); this.cascades(cam, world); this.ubuild(this.U, this.VP, this.V, this.JP, this.iVP, this.pVP, this.uVP, cam.pos, w, h, near, far, dt); this.putU(this.ubo, this.U);
     this.env(cam, world, dt);
     bind(R.gF); gl.clearColor(0, 0, 0, 0); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.clearBufferfv(gl.COLOR, 3, [9, 9, 0, 0]); world.draw(this, { kind: 'g', fr: frustum(this.VP), eye: cam.pos });
     const q = this.q; if (q.ao || q.ssr || q.vol) { bind(R.hzF); p.hz.use().tex('dT', R.d); fullscreen(); }
     if (q.ao) { bind(R.aoF); this.gb(p.ao.use(), R.g, R.d); p.ao.tex('hzT', R.hz); fullscreen(); bind(R.aobF); p.aob.use().tex('tT', R.ao).tex('hzT', R.hz); fullscreen(); }
-    if (q.ssr) { bind(R.ssF); this.gb(p.ssr.use(), R.g, R.d); p.ssr.tex('hzT', R.hz).tex('hisT', R.hs[this.frame & 1]); fullscreen(); }
+    if (q.ssr) { bind(R.ssF); this.gb(p.ssr.use(), R.g, R.d); p.ssr.tex('hzT', R.hz).tex('hisT', O.hs[this.frame & 1]); fullscreen(); }
     if (q.vol) { bind(R.vl2F); this.gb(p.vol.use(), R.g, R.d); p.vol.tex('hzT', R.hz).tex('shT', this.sh); fullscreen(); bind(R.vlF); p.aob.use().tex('tT', R.vl2).tex('hzT', R.hz); fullscreen(); }
     bind(R.hdrF); const L = p.lit.use(); this.gb(L, R.g, R.d); this.skyU(L); const lg = this.lightGrid; L.tex('env', this.envs[this.envW].t).tex('shT', this.sh).tex('aoT', R.aob).tex('ssT', R.ss).tex('vlT', R.vl).tex('lgT', this.lgT).tex('liT', this.liT).tex('lmT', this.lmT).tex('noiseT', this.noise).set('lgO', lg.ox, lg.oz, lg.cell, lg.n).set('lgS', lg.sn || 0).set('uCover', this.w.cover).set('uWindK', this.windK); fullscreen();
+    if (world.glass) { bind(R.hdrD); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); world.glass(this, cam.pos); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.disable(gl.BLEND); }
     if (this.sprites && this.sprites.n) this.particles(R);
-    const cur = 1 - (this.frame & 1); bind(R.hsF[cur]); p.taa.use().tex('cT', R.hdr).tex('hT', R.hs[1 - cur]).tex('vT', R.g[3]).tex('dT', R.d).set('uReset', this.reset ? 1 : 0).set('uEx', this.night > .5 ? 2.5 : .6); fullscreen(); let out = R.hs[cur];
-    if (this.dof[1] > 0 || q.mb && this.fx.mb > 0 && !this.reset) { bind(R.mbF); p.mb.use().tex('cT', out).tex('vT', R.g[3]).tex('dT', R.d).set('uAmt', this.fx.mb * clamp(dt * 60, .2, 1) * clamp(.0166 / Math.max(dt, .004), .4, 1.5)).set('uDof', this.dof[0], this.dof[1], 0, 0); fullscreen(); out = R.mb; }
-    p.bdn.use(); let src = out; R.bl.forEach((b, i) => { bind(b.f); p.bdn.tex('tT', src).set('uFirst', i ? 0 : 1); fullscreen(); src = b.t; });
-    this.exI = 1 - this.exI; bind(this.ex[this.exI].f); p.exp.use().tex('tT', R.bl[Math.min(3, R.bl.length - 1)].t).tex('pT', this.ex[1 - this.exI].t).set('uDt', this.reset ? 99 : dt).set('uKey', lerp(this.exposureKey, this.exposureKey * .62, this.night)).set('uMin', .06).set('uMax', lerp(1.1, 5.5, this.night)); fullscreen();
-    p.bup.use().set('uR', 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = R.bl.length - 1; i > 0; i--) { bind(R.bl[i - 1].f); p.bup.tex('tT', R.bl[i].t); fullscreen(); } gl.disable(gl.BLEND);
-    bind(null); const F = this.fx, G = this.grade, n = this.night; p.fin.use().tex('cT', out).tex('bT', R.bl[0].t).tex('eT', this.ex[this.exI].t).set('uG', G[0], G[1], G[2] * (1 - .6 * n) * (1 - this.w.snow * .8), G[3]).set('uFx', F.bloom / R.bl.length * lerp(1, 1.9, n), F.ca, F.vig, F.grain * lerp(.7, 1.5, n)).set('uOut', this.c.width, this.c.height); fullscreen();
+    const cur = 1 - (this.frame & 1); bind(O.hsF[cur]); p.taa.use().tex('cT', R.hdr).tex('hT', O.hs[1 - cur]).tex('vT', R.g[3]).tex('dT', R.d).set('uReset', this.reset ? 1 : 0).set('uEx', this.night > .5 ? 2.5 : .6); fullscreen(); let out = O.hs[cur];
+    if (this.dof[1] > 0 || q.mb && this.fx.mb > 0 && !this.reset) { bind(O.mbF); p.mb.use().tex('cT', out).tex('vT', R.g[3]).tex('dT', R.d).set('uAmt', this.fx.mb * clamp(dt * 60, .2, 1) * clamp(.0166 / Math.max(dt, .004), .4, 1.5)).set('uDof', this.dof[0], this.dof[1], 0, 0); fullscreen(); out = O.mb; }
+    p.bdn.use(); let src = out; O.bl.forEach((b, i) => { bind(b.f); p.bdn.tex('tT', src).set('uFirst', i ? 0 : 1); fullscreen(); src = b.t; });
+    this.exI = 1 - this.exI; bind(this.ex[this.exI].f); p.exp.use().tex('tT', O.bl[Math.min(3, O.bl.length - 1)].t).tex('pT', this.ex[1 - this.exI].t).set('uDt', this.reset ? 99 : dt).set('uKey', lerp(this.exposureKey, this.exposureKey * .62, this.night)).set('uMin', .06).set('uMax', lerp(1.1, 5.5, this.night)); fullscreen();
+    p.bup.use().set('uR', 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = O.bl.length - 1; i > 0; i--) { bind(O.bl[i - 1].f); p.bup.tex('tT', O.bl[i].t); fullscreen(); } gl.disable(gl.BLEND);
+    bind(null); const F = this.fx, G = this.grade, n = this.night; p.fin.use().tex('cT', out).tex('bT', O.bl[0].t).tex('eT', this.ex[this.exI].t).set('uG', G[0], G[1], G[2] * (1 - .6 * n) * (1 - this.w.snow * .8), G[3]).set('uFx', F.bloom / O.bl.length * lerp(1, 1.9, n), F.ca, F.vig, F.grain * lerp(.7, 1.5, n)).set('uOut', this.c.width, this.c.height); fullscreen();
     this.frame++; if (this.reset) this.reset--;
   }
   particles(R) { bind(R.hdrF); const s = this.sprites, p = this.p.par.use(); p.tex('dT', R.d).tex('noiseT', this.noise); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); s.draw(); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); }

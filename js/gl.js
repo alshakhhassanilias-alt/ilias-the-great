@@ -4,7 +4,7 @@ export function initGL(canvas) {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
   if (!gl) return null;
   const e = n => gl.getExtension(n);
-  caps.float = !!e('EXT_color_buffer_float'); caps.half = caps.float || !!e('EXT_color_buffer_half_float'); caps.lin = !!e('OES_texture_float_linear'); caps.par = e('KHR_parallel_shader_compile'); caps.aniso = e('EXT_texture_filter_anisotropic');
+  caps.float = !!e('EXT_color_buffer_float'); caps.half = caps.float || !!e('EXT_color_buffer_half_float'); caps.lin = !!e('OES_texture_float_linear'); caps.timer = e('EXT_disjoint_timer_query_webgl2'); caps.par = e('KHR_parallel_shader_compile'); caps.aniso = e('EXT_texture_filter_anisotropic');
   const d = e('WEBGL_debug_renderer_info'); caps.gpu = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); caps.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   return gl;

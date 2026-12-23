@@ -2,14 +2,15 @@
 import { Game } from './game.js';
 import { UI, $, el } from './ui.js';
 import { caps } from './gl.js';
+import { Pace } from './pace.js';
 import { hyp } from './nav.js';
 const KEY = 'sadovoye', coarse = matchMedia('(pointer:coarse)').matches;
 const S = { q: null, auto: true, sens: 1, inv: false, fx: .9, mus: .55, sub: true, time: true, dens: 1, fps: false }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
 const cv = $('c'), app = window.sadovoye = { S, state: 'boot', save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } apply(); } };
-let g, ui; const K = new Set(), M = { x: 0, y: 0, l: false, r: false }; let locked = false, drag = false, lockFail = 0;
-function apply() { if (!g) return; const a = g.audio; if (a.on) { a.set(a.fx.gain, S.fx * 1.05); a.set(a.mu.gain, S.mus); } a.vol.fx = S.fx; a.vol.music = S.mus; g.auto = S.time; $('bubs').classList.toggle('hide', !S.sub); g.crowd.max = Math.round(g.preset.peds * S.dens); g.traffic.max = Math.round(g.preset.cars * S.dens); g.preset.auto = S.auto; }
+let g, ui, pace; const K = new Set(), M = { x: 0, y: 0, l: false, r: false }; let locked = false, drag = false, lockFail = 0;
+function apply() { if (!g) return; const a = g.audio; if (a.on) { a.set(a.fx.gain, S.fx * 1.05); a.set(a.mu.gain, S.mus); } a.vol.fx = S.fx; a.vol.music = S.mus; g.auto = S.time; $('bubs').classList.toggle('hide', !S.sub); g.crowd.max = Math.round(g.preset.peds * S.dens); g.traffic.max = Math.round(g.preset.cars * S.dens); if (pace) pace.auto = S.auto; }
 // ---------- quality guess ----------
-function guess() { const c = document.createElement('canvas').getContext('webgl2'); if (!c) return 'low'; const x = c.getExtension('WEBGL_debug_renderer_info'), n = x ? String(c.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; c.getExtension('WEBGL_lose_context')?.loseContext(); if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 'low'; if (coarse) return /Apple|Adreno \(TM\) [78]/.test(n) ? 'medium' : 'low'; if (/RTX|RX [67-9]\d{3}|M[1-9] (Max|Ultra|Pro)|Arc/i.test(n)) return 'high'; if (/Apple M|GTX 1[06]|GTX 16|RX 5|Radeon Pro|Vega/i.test(n)) return 'high'; if (/Intel|UHD|Iris/i.test(n)) return 'low'; return 'medium'; }
+function guess() { const c = document.createElement('canvas').getContext('webgl2'); if (!c) return 'low'; const x = c.getExtension('WEBGL_debug_renderer_info'), n = x ? String(c.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; c.getExtension('WEBGL_lose_context')?.loseContext(); if (/SwiftShader|llvmpipe|Basic Render/i.test(n)) return 'low'; if (coarse) return /Apple|Adreno \(TM\) [78]/.test(n) ? 'medium' : 'low'; if (/RTX|RX [67-9]\d{3}|M[1-9] (Max|Ultra|Pro)/i.test(n)) return 'high'; if (/Arc/i.test(n)) return 'medium'; if (/Intel|UHD|Iris|Mali|Adreno|Radeon\(TM\) Graphics|Vega \d/i.test(n)) return 'low'; return 'medium'; }
 const Q = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], url = new URLSearchParams(location.search); if (url.get('q')) S.q = url.get('q'); if (!Q.some(q => q[0] === S.q)) S.q = guess();
 // ---------- loading ----------
 { // the Garden Ring and its radials draw themselves while the city loads
@@ -22,7 +23,7 @@ function qbar() { const o = $('qopts'); o.innerHTML = ''; for (const [k, n] of Q
 qbar(); if (coarse) document.body.classList.add('touchy');
 async function boot() {
   g = app.g = new Game(cv); try { await g.load({ quality: S.q, hour: 18.4, weather: 'cloudy', over: url.get('t') ? { sh: 1024, cloud: 256, ssr: 12, taps: 3, tex: .5 } : undefined }, tick); } catch (e) { console.error(e); if (e.message === 'nogl') fatal('This device cannot run the game', 'It needs WebGL 2. Turn on hardware acceleration in the browser settings, or open the page in a current version of Chrome, Edge, Firefox or Safari.'); else if (e.message === 'nofloat') fatal('The graphics driver is too old', 'The renderer needs floating-point render targets, which this device does not offer.'); else fatal('The city did not load', 'Something failed while loading: ' + e.message + '. Reload the page to try again.'); return; }
-  ui = app.ui = new UI(g, app); apply(); app.state = 'title'; $('boot').classList.add('live'); $('stage').textContent = coarse ? (innerHeight > innerWidth ? 'Turn the phone sideways' : 'Drag to look around') : 'Sound on is better'; const b = $('go'); b.disabled = false; b.textContent = 'Play'; b.onclick = play; b.focus({ preventScroll: true }); attract(); requestAnimationFrame(loop);
+  ui = app.ui = new UI(g, app); apply(); app.state = 'title'; $('boot').classList.add('live'); $('stage').textContent = coarse ? (innerHeight > innerWidth ? 'Turn the phone sideways' : 'Drag to look around') : 'Sound on is better'; const b = $('go'); b.disabled = false; b.textContent = 'Play'; b.onclick = play; b.focus({ preventScroll: true }); pace = app.pace = new Pace(g.r); pace.auto = S.auto; attract(); requestAnimationFrame(loop);
 }
 // ---------- title camera ----------
 const SHOTS = [[[330, 172, -330], [60, 178, -40], [150, 176, -190]], [[96, 157, -420], [150, 154, -250], [250, 168, -160]], [[-560, 150, 560], [-700, 178, 420], [-850, 175, 715]], [[-300, 235, -620], [60, 215, -560], [60, 160, -250]]]; let sh = 0, sht = 0;
@@ -62,9 +63,8 @@ const pb = {}; function input(dt) {
   I.mx = mx; I.my = my;
 }
 // ---------- loop with adaptive resolution ----------
-let last = 0, acc = 0, fr = 0, fpsT = 0, slowT = 0, fastT = 0, fpsEl; const base = () => g.preset.scale0 ??= g.r.q.scale;
-function adapt(ms) { const q = g.r.q, b = base(); if (!S.auto || document.hidden) return; if (ms > 23) { slowT += ms; fastT = 0; } else if (ms < 14.5) { fastT += ms; slowT = Math.max(0, slowT - ms); } else { slowT = Math.max(0, slowT - ms * .5); fastT = 0; } if (slowT > 1100 && q.scale > b * .5) { q.scale = Math.max(b * .5, q.scale * .88); slowT = 0; } if (fastT > 7000 && q.scale < b) { q.scale = Math.min(b, q.scale * 1.08); fastT = 0; } }
+let last = 0, acc = 0, fr = 0, fpsT = 0, fpsEl;
 function loop(t) {
-  requestAnimationFrame(loop); let ms = t - last; last = t; if (!(ms > 0) || ms > 1000) ms = 16; if (app.state === 'pause' && (fr++ & 3)) return; const dt = Math.min(.05, ms / 1000); input(dt); if (app.state === 'title') flyby(dt); g.frame(dt); if (app.state === 'play') ui.update(dt); if (app.state === 'play' && ms < 300) adapt(ms); if (S.fps) { fr++; acc += ms; if ((fpsT += ms) > 500) { fpsEl ??= $('hud').appendChild(Object.assign(el('div'), { style: 'position:absolute;left:50%;bottom:.4rem;font-variant-numeric:tabular-nums' })); fpsEl.textContent = `${Math.round(1000 * fr / acc)} fps, ${Math.round(g.r.q.scale * 100)}%`; fr = acc = fpsT = 0; } } else if (fpsEl) { fpsEl.remove(); fpsEl = null; }
+  requestAnimationFrame(loop); let ms = t - last; last = t; if (!(ms > 0) || ms > 1000) ms = 16; if (app.state === 'pause' && (fr++ & 3)) return; const dt = pace.step(ms), t0 = performance.now(); input(dt); if (app.state === 'title') flyby(dt); pace.begin(); g.frame(dt); pace.end(); if (app.state === 'play') ui.update(dt); if (!document.hidden && app.state !== 'pause') pace.tick(ms, performance.now() - t0); if (S.fps) { fr++; acc += ms; if ((fpsT += ms) > 500) { fpsEl ??= $('hud').appendChild(Object.assign(el('div'), { style: 'position:absolute;left:50%;bottom:.4rem;font-variant-numeric:tabular-nums' })); fpsEl.textContent = `${Math.round(1000 * fr / acc)} fps, ${Math.round(g.r.q.scale * 100)}%`; fr = acc = fpsT = 0; } } else if (fpsEl) { fpsEl.remove(); fpsEl = null; }
 }
 boot();

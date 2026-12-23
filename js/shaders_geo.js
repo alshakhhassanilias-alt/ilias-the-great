@@ -321,31 +321,40 @@ export const carFS = `
 #include <gout>
 #include <lin>
 #include <velf>
-uniform sampler2D tx,tLiv;uniform vec3 uBx;uniform float uTex,uWheel;in vec3 vW,vN,vL,vLN;in vec2 vU;in vec4 vC;flat in vec4 vP,vS;flat in int vK;
-void main(){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec4 t=uTex>.5?texture(tx,vU):vec4(1,1,1,.5);vec3 a=lin(vC.rgb)*lin(t.rgb);float r=.5,m=0.,s=1.,e=0.,ao=1.;vec3 pc=lin(vP.rgb);
+uniform sampler2D tx,tLiv;uniform vec3 uBx;uniform float uTex,uWheel,uClear;uniform vec4 uDoor;uniform vec2 uDoorM;in vec3 vW,vN,vL,vLN;in vec2 vU;in vec4 vC;flat in vec4 vP,vS;flat in int vK;
+// uDoor: rear edge, hinge, sill, top (local metres) | uDoorM: 0 closed, 1 body with a hole, 2 the door leaf; side
+bool door(){float y=(vL.y-uDoor.z)/(uDoor.w-uDoor.z),b=sat((y-.52)/.48);return vL.x>uDoor.x&&vL.x<uDoor.y-b*.62&&y>0.&&y<1.&&vL.z*uDoorM.y>uBx.z*mix(.7,.45,b);}
+void main(){if(uDoorM.x>.5&&door()==(uDoorM.x<1.5))discard;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec4 t=uTex>.5?texture(tx,vU):vec4(1,1,1,.5);vec3 a=lin(vC.rgb)*lin(t.rgb);float r=.5,m=0.,s=1.,e=0.,ao=1.;vec3 pc=lin(vP.rgb);
  float mk=sat((t.a-.5)*2.);int lv=int(vP.a*.5);float dA=vP.a-2.*float(lv);vec3 V=normalize(cam.xyz-vW);
  if(vK==1||vK==8){vec3 c=vK==1?pc:mix(a,pc*lin(t.rgb)*1.1,mk);float pm=vK==1?1.:mk;a=c;float fl=vn(vL.xy*190.)*vn(vL.zy*170.);r=mix(.5,.13,max(pm,.55));m=0.;s=mix(1.1,1.9,pm);a*=1.+.25*(fl-.25)*pm;if(vK==8&&pm<.5){r=.42;}if(lv>0&&uWheel<.5&&pm>.3){float sd=smoothstep(.45,.7,abs(vLN.z)),yy=vL.y/uBx.y;if(lv==1){float bd=step(.40,yy)*step(yy,.56);vec3 bl=vec3(.012,.06,.42);a=mix(a,bl,bd*sd);a=mix(a,vec3(.35,.02,.02),step(.575,yy)*step(yy,.592)*sd);vec2 u=vec2(.5+vL.x*sign(vL.z)/1.5,(yy-.41)/.14);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float k=texture(tLiv,vec2(u.x,.5-u.y*.5)).r;a=mix(a,vec3(.9),k*sd);}float hd=step(uBx.x*.42,vL.x)*smoothstep(.6,.8,vLN.y);vec2 h=vec2(.5-vL.z/1.1,.5+(vL.x-uBx.x*.68)/.3);if(h.x>0.&&h.x<1.&&h.y>0.&&h.y<1.)a=mix(a,bl,texture(tLiv,vec2(h.x,.5-h.y*.5)).r*hd);}else{float bd=step(.44,yy)*step(yy,.52);vec2 g=floor(vec2(vL.x/.062,(yy-.44)/.04));a=mix(a,mix(vec3(.9),vec3(.015),mod(g.x+g.y,2.)),bd*sd);}}}
- else if(vK==2){float k=.42;if(length(vW-cam.xyz)<1.5)discard;if(ign(gl_FragCoord.xy+5.588238*mod(misc.x,64.))>k&&uWheel<.5&&length(vW-cam.xyz)<60.)discard;a=vec3(.012,.016,.018);r=.03;s=2.2;}
+ else if(vK==2){if(uClear>.5)discard;a=vec3(.012,.016,.018);r=.03;s=2.2;}
  else if(vK==3){a=mix(vec3(.75),a,.3);r=.1;s=2.;if(vS.y>.01&&vL.x>0.){a=vec3(1.,.95,.86);e=vS.y*mix(18.,26.,NIGHT);}}
  else if(vK==4){a=vec3(.35,.012,.008);r=.12;s=2.;if(vL.x<0.){float k=max(vS.x,vS.y*.18);if(k>.01){a=vec3(1.,.03,.015);e=k*mix(14.,16.,NIGHT);}}}
  else if(vK==5){a=max(a,vec3(.45));r=.2;m=.95;}
  else if(vK==6){a=min(a,vec3(.045));r=.72;}
  else r=.55;
+ if(uDoorM.x>.5&&!gl_FrontFacing){a=vec3(.035,.034,.036);r=.8;m=0.;s=.6;e=0.;}
  if(uWheel>.5&&vK!=5&&lum(a)<.06)r=.85;
  float dirt=dA*(smoothstep(.9,.1,vL.y)*.8+.25)*(.4+.9*vn(vL.xz*5.+vL.y*3.));if(vK!=2||true){a=mix(a,vec3(.16,.135,.11),dirt*(vK==2?.25:.75));r=mix(r,.85,dirt*.8);}
  if(vS.w>.01){float b=sat(vS.w*1.3-.3)*smoothstep(.2,.7,vn(vL.xy*3.+vL.z));a=mix(a,vec3(.02),b);r=mix(r,.9,b);}
  if(SNOW>0.&&uWheel<.5){float k=smoothstep(.75,.95,N.y)*SNOW*.7*step(.02,dA);a=mix(a,vec3(.84,.88,.92),k);r=mix(r,.8,k);}
  if(RAIN>0.&&uWheel<.5){vec2 g=vL.xz*26.;vec2 id=floor(g);float d=length(fract(g)-.3-.4*hash22(id));if(d<.18&&hash12(id+floor(TIME*.4+hash12(id)*9.))<.5*RAIN)N=normalize(N+vec3((fract(g)-.5).x,0,(fract(g)-.5).y)*.5);}
  G(a,ao,N,r,m,s,0.,e,velo());}`;
+// see-through car windows: blended over the lit picture with reflections of the surroundings
+export const glsFS = `
+#include <frame>
+uniform samplerCube env;uniform vec3 uBx;uniform vec4 uDoor;uniform vec2 uDoorM;in vec3 vW,vN,vL,vLN;in vec4 vC;in vec2 vU;flat in vec4 vP,vS;flat in int vK;in vec4 vCur,vPrv;out vec4 o;
+bool door(){float y=(vL.y-uDoor.z)/(uDoor.w-uDoor.z),b=sat((y-.52)/.48);return vL.x>uDoor.x&&vL.x<uDoor.y-b*.62&&y>0.&&y<1.&&vL.z*uDoorM.y>uBx.z*mix(.7,.45,b);}
+void main(){if(vK!=2)discard;if(uDoorM.x>.5&&door()==(uDoorM.x<1.5))discard;vec3 N=normalize(vN),V=normalize(cam.xyz-vW);if(dot(N,V)<0.)N=-N;float nv=sat(dot(N,V)),F=.05+.95*pow(1.-nv,5.);vec3 R=reflect(-V,N);vec3 c=textureLod(env,R,0.).rgb;vec3 H=normalize(V+sunD.xyz);c=c*F*1.25+sunC.rgb*pow(sat(dot(N,H)),900.)*6.*step(0.,dot(N,sunD.xyz));float d=sat(vP.a-2.*floor(vP.a*.5));float al=mix(.5,.93,F)+d*.12*vn(vL.xy*9.);o=vec4(min(c,vec3(60.)),min(al,.95));}`;
 export const chrVS = `
 #include <frame>
 layout(location=0) in vec3 aP;layout(location=1) in uint aR;layout(location=2) in vec3 aN;layout(location=3) in vec2 aU;layout(location=4) in uvec4 aJ;layout(location=5) in vec4 aWt;
-layout(location=6) in vec4 iA;layout(location=7) in vec4 iT;layout(location=8) in vec4 iB; // iA: row,prevRow,_,dirt | iT upper tint | iB lower tint
-uniform sampler2D bones,bonesP;uniform float uS;uniform mat4 uSh;out vec3 vW,vN,vL;out vec2 vU;flat out vec4 vT,vB;flat out int vR;flat out float vD;
+layout(location=6) in vec4 iA;layout(location=7) in vec4 iT;layout(location=8) in vec4 iB; // iA: row,hasPrev,fade+wound size,wound place | iT upper tint | iB lower tint
+uniform sampler2D bones,bonesP;uniform float uS;uniform mat4 uSh;out vec3 vW,vN,vL;out vec2 vU;flat out vec4 vT,vB;flat out int vR;flat out vec2 vD;
 #include <velv>
 mat3x4 bm(sampler2D t,int j,int r){return mat3x4(texelFetch(t,ivec2(j*3,r),0),texelFetch(t,ivec2(j*3+1,r),0),texelFetch(t,ivec2(j*3+2,r),0));}
 mat3x4 sk(sampler2D t,int r){return bm(t,int(aJ.x),r)*aWt.x+bm(t,int(aJ.y),r)*aWt.y+bm(t,int(aJ.z),r)*aWt.z+bm(t,int(aJ.w),r)*aWt.w;}
-void main(){vec4 h=vec4(aP*uS,1);int r=int(iA.x);mat3x4 M=sk(bones,r);vec3 p=h*M;vW=p;vL=h.xyz;vN=vec4(aN,0)*M;vU=aU;vT=iT;vB=iB;vR=int(aR);vD=iA.w;
+void main(){vec4 h=vec4(aP*uS,1);int r=int(iA.x);mat3x4 M=sk(bones,r);vec3 p=h*M;vW=p;vL=h.xyz;vN=vec4(aN,0)*M;vU=aU;vT=iT;vB=iB;vR=int(aR);vD=iA.zw;
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
 #else
@@ -361,10 +370,11 @@ void main(){if(texture(tx,vU).a<.45)discard;}
 #include <gout>
 #include <lin>
 #include <velf>
-uniform sampler2D txN;in vec3 vW,vN,vL;flat in vec4 vT,vB;flat in int vR;flat in float vD;
-void main(){vec4 t=texture(tx,vU);if(t.a<.47)discard;vec3 a=lin(t.rgb);float k=sat((t.a-.52)/.48);vec4 q=vR==1?vT:vR==2?vB:vec4(1,1,1,0);float L=lum(a);a=mix(a,mix(a*q.rgb*1.6,q.rgb*(L*1.6+.02),.75),k*q.a);a=mix(vec3(dot(a,vec3(.35,.5,.15))),a,mix(.7,1.,k));
+uniform sampler2D txN;in vec3 vW,vN,vL;flat in vec4 vT,vB;flat in int vR;flat in vec2 vD;
+void main(){float fa=mod(vD.x,2.);if(fa<.99&&fa<ign(gl_FragCoord.xy+5.588238*mod(misc.x,64.)))discard;vec4 t=texture(tx,vU);if(t.a<.47)discard;vec3 a=lin(t.rgb);float k=sat((t.a-.52)/.48);vec4 q=vR==1?vT:vR==2?vB:vec4(1,1,1,0);float L=lum(a);a=mix(a,mix(a*q.rgb*1.6,q.rgb*(L*1.6+.02),.75),k*q.a);a=mix(vec3(dot(a,vec3(.35,.5,.15))),a,mix(.7,1.,k));
  vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;vec4 nm=texture(txN,vU);vec3 dp=dFdx(vW),dq=dFdy(vW);vec2 du=dFdx(vU),dv=dFdy(vU);vec3 T=dp*dv.y-dq*du.y,B=-dp*dv.x+dq*du.x;float il=1./max(sqrt(max(dot(T,T),dot(B,B))),1e-9);vec2 n2=nm.xy*2.-1.;float det=du.x*dv.y-du.y*dv.x;N=normalize(N+(T*n2.x-B*n2.y)*il*sign(det)*.9);
  float skin=(1.-k)*step(float(vR),.5);float r=mix(nm.b,.48,skin);r=mix(r,r*.55,WET*RAIN);a*=mix(1.,.75,WET*RAIN*(1.-skin));if(SNOW>0.)a=mix(a,vec3(.85),smoothstep(.75,.95,N.y)*SNOW*.4);
+ if(vD.y>0.){float c=vD.y-1.,sz=floor(vD.x*.5)-1.;vec3 q=vec3(mod(c,256.),mod(floor(c/256.),256.),floor(c/65536.))/255.*vec3(2,2,1)-vec3(1,0,.5),d=(vL-q)*vec3(1,.75,1);float w=length(d)+(sin(vL.x*61.)*sin(vL.y*47.)+sin(vL.x*23.+vL.y*31.))*.012,R0=.03+.11*sz/100.;float b=1.-smoothstep(R0*.7,R0,w);a=mix(a,vec3(.1,.004,.004),b*.94);r=mix(r,.25,b*.8);}
  G(a,1.,N,r,0.,1.,skin*.75,0.,velo());}
 #endif`;
 // signs & billboards: textured quads with emission

@@ -160,12 +160,14 @@ export const taaFS = `
 uniform sampler2D cT,hT,vT,dT;uniform float uReset,uEx;in vec2 uv;out vec4 o;
 vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 cy(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b))*uEx);}vec3 it(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b))*uEx,1e-3);}
-vec3 hist(vec2 u){vec2 s=res.xy,p=u*s,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;vec2 t0=(c-1.)/s,t3=(c+2.)/s,t12=(c+w2/w12)/s;vec4 r=vec4(textureLod(hT,vec2(t12.x,t0.y),0.).rgb,1)*w12.x*w0.y+vec4(textureLod(hT,vec2(t0.x,t12.y),0.).rgb,1)*w0.x*w12.y+vec4(textureLod(hT,t12,0.).rgb,1)*w12.x*w12.y+vec4(textureLod(hT,vec2(t3.x,t12.y),0.).rgb,1)*w3.x*w12.y+vec4(textureLod(hT,vec2(t12.x,t3.y),0.).rgb,1)*w12.x*w3.y;return max(r.rgb/r.a,0.);}
-void main(){ivec2 p=ivec2(gl_FragCoord.xy),mx=ivec2(res.xy)-1;vec3 m1=vec3(0),m2=vec3(0),c0=vec3(0);float bd=2.;ivec2 bp=p;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ivec2 q=clamp(p+ivec2(x,y),ivec2(0),mx);vec3 c=yc(tm(max(texelFetch(cT,q,0).rgb,0.)));m1+=c;m2+=c*c;if(x==0&&y==0)c0=c;float d=texelFetch(dT,q,0).r;if(d<bd){bd=d;bp=q;}}
+vec3 hist(vec2 u){vec2 s=vec2(textureSize(hT,0)),p=u*s,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;vec2 t0=(c-1.)/s,t3=(c+2.)/s,t12=(c+w2/w12)/s;vec4 r=vec4(textureLod(hT,vec2(t12.x,t0.y),0.).rgb,1)*w12.x*w0.y+vec4(textureLod(hT,vec2(t0.x,t12.y),0.).rgb,1)*w0.x*w12.y+vec4(textureLod(hT,t12,0.).rgb,1)*w12.x*w12.y+vec4(textureLod(hT,vec2(t3.x,t12.y),0.).rgb,1)*w3.x*w12.y+vec4(textureLod(hT,vec2(t12.x,t3.y),0.).rgb,1)*w12.x*w3.y;return max(r.rgb/r.a,0.);}
+void main(){ // temporal upsampling: jittered low-resolution samples are resolved on the full output grid
+ ivec2 mx=ivec2(res.xy)-1;vec2 oS=vec2(textureSize(hT,0)),sp=uv*res.xy-jit.xy*res.xy*.5;ivec2 p=ivec2(floor(sp));float up=oS.x*res.z,kw=mix(1.9,3.4,sat(up-1.));vec3 m1=vec3(0),m2=vec3(0),c0=vec3(0);float bd=2.,ws=0.,wm=0.;ivec2 bp=p;
+ for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){ivec2 q=clamp(p+ivec2(x,y),ivec2(0),mx);vec3 c=yc(tm(max(texelFetch(cT,q,0).rgb,0.)));m1+=c;m2+=c*c;vec2 dl=vec2(p+ivec2(x,y))+.5-sp;float w=exp(-kw*dot(dl,dl));c0+=c*w;ws+=w;wm=max(wm,w);float d=texelFetch(dT,q,0).r;if(d<bd){bd=d;bp=q;}}c0/=ws;
  vec2 v=texelFetch(vT,bp,0).xy;if(v.x>5.){vec2 bu=(vec2(bp)+.5)*res.zw;vec4 w=iVP*vec4(bu*2.-1.,bd*2.-1.,1);w/=w.w;vec4 a=uVP*w,b=pVP*w;v=(a.xy/a.w-b.xy/b.w)*.5;}
  vec2 h=uv-v;if(uReset>.5||h.x<0.||h.y<0.||h.x>1.||h.y>1.){o=vec4(it(cy(c0)),1);return;}
- m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.));float sp=length(v*res.xy);float gm=mix(1.35,.9,sat(sp*.08));vec3 mn=m1-gm*sg,mxx=m1+gm*sg;vec3 H=yc(tm(hist(h)));vec3 ce=(mn+mxx)*.5,ex=(mxx-mn)*.5+1e-4,dv=H-ce;vec3 u=abs(dv/ex);float k=max(u.x,max(u.y,u.z));if(k>1.)H=ce+dv/k;
- float al=mix(.065,.16,sat(sp*.03));al=max(al,sat(1./(misc.x+1.)));vec3 r=mix(H,c0,al);r=it(cy(r));if(any(isnan(r))||any(isinf(r)))r=it(cy(c0));o=vec4(min(max(r,0.),vec3(400.)),1);}`;
+ m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.));float mo=length(v*oS);float gm=mix(mix(1.35,1.6,sat(up-1.)),1.,sat(mo*.06));vec3 mn=m1-gm*sg,mxx=m1+gm*sg;vec3 H=yc(tm(hist(h)));vec3 ce=(mn+mxx)*.5,ex=(mxx-mn)*.5+1e-4,dv=H-ce;vec3 u=abs(dv/ex);float k=max(u.x,max(u.y,u.z));if(k>1.)H=ce+dv/k;
+ float al=mix(.075,.16,sat(mo*.02))*mix(1.,wm,sat((up-1.)*1.6));vec3 r=mix(H,c0,al);r=it(cy(r));if(any(isnan(r))||any(isinf(r)))r=it(cy(c0));o=vec4(min(max(r,0.),vec3(400.)),1);}`;
 export const mbFS = `
 #include <frame>
 uniform sampler2D cT,vT,dT;uniform float uAmt;uniform vec4 uDof;in vec2 uv;out vec4 o; // uDof focus dist, strength
@@ -184,7 +186,7 @@ uniform sampler2D cT,bT,eT;uniform vec4 uG,uFx;uniform vec2 uOut;in vec2 uv;out 
 vec3 aces(vec3 c){const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);c=A*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081);return clamp(B*c,0.,1.);}
 vec3 look(vec3 c){float e=texelFetch(eT,ivec2(0),0).r;c*=e*1.35;c=aces(c);return pow(c,vec3(1./2.2));}
 vec3 g(vec2 u){return min(textureLod(cT,u,0.).rgb,vec3(200.));}
-void main(){vec2 px=res.zw;vec2 q=uv-.5;vec3 c=g(uv);if(uFx.y>0.){vec2 k=q*dot(q,q)*uFx.y;c.r=g(uv+k).r;c.b=g(uv-k).b;}
+void main(){vec2 px=1./vec2(textureSize(cT,0));vec2 q=uv-.5;vec3 c=g(uv);if(uFx.y>0.){vec2 k=q*dot(q,q)*uFx.y;c.r=g(uv+k).r;c.b=g(uv-k).b;}
  vec3 bl=textureLod(bT,uv,0.).rgb;vec3 x=look(mix(c,bl,uFx.x));
  vec3 n=look(mix(g(uv+vec2(0,px.y)),bl,uFx.x)),s=look(mix(g(uv-vec2(0,px.y)),bl,uFx.x)),e=look(mix(g(uv+vec2(px.x,0)),bl,uFx.x)),w=look(mix(g(uv-vec2(px.x,0)),bl,uFx.x));
  vec3 mn=min(x,min(min(n,s),min(e,w))),mx=max(x,max(max(n,s),max(e,w)));vec3 am=sqrt(clamp(min(mn,1.-mx)/max(mx,1e-3),0.,1.));vec3 wt=-am*.16;x=clamp((x+(n+s+e+w)*wt)/(1.+4.*wt),0.,1.);

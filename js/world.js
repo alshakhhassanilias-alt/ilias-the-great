@@ -2,9 +2,10 @@
 import { gl, texture, upload, mips, buffer, vao, boxIn, sphIn, clamp } from './gl.js';
 import { CityData } from './citydata.js';
 import { propMeshes, treeMesh } from './props.js';
-export class Stream { // per-frame instance upload ring
-  constructor(bytes = 6 << 20) { this.size = bytes; this.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferData(gl.ARRAY_BUFFER, bytes, gl.DYNAMIC_DRAW); this.o = 0; }
-  put(f, n) { const by = n * 4; if (this.o + by > this.size) { gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferData(gl.ARRAY_BUFFER, this.size, gl.DYNAMIC_DRAW); this.o = 0; } gl.bindBuffer(gl.ARRAY_BUFFER, this.b); gl.bufferSubData(gl.ARRAY_BUFFER, this.o, f, 0, n); const o = this.o; this.o += by; return o; }
+export class Stream { // instance uploads: one small buffer per draw, reused only after four frames, so no driver ever copies or waits
+  constructor() { this.f = [[], [], [], []]; this.k = 0; this.i = 0; }
+  frame() { this.k = this.k + 1 & 3; this.i = 0; }
+  put(f, n) { const L = this.f[this.k], by = n * 4; let e = L[this.i]; if (!e) L[this.i] = e = { b: gl.createBuffer(), c: 0 }; this.i++; gl.bindBuffer(gl.ARRAY_BUFFER, this.b = e.b); if (e.c < by) { e.c = 1024; while (e.c < by) e.c *= 2; gl.bufferData(gl.ARRAY_BUFFER, e.c, gl.DYNAMIC_DRAW); } gl.bufferSubData(gl.ARRAY_BUFFER, 0, f, 0, n); return 0; }
 }
 export let stream; export const initStream = () => { stream = new Stream(); };
 // draw `count` instances of mesh; data holds `vecs` vec4 per instance bound from attribute location `loc`
@@ -75,12 +76,12 @@ export class World {
   stream(x, z, rad) { const C = this.C; for (let j = Math.floor((z - rad - C.Z0) / 200); j <= Math.floor((z + rad - C.Z0) / 200); j++) for (let i = Math.floor((x - rad - C.X0) / 200); i <= Math.floor((x + rad - C.X0) / 200); i++) { if (i < 0 || j < 0 || i >= C.NX || j >= C.NZ) continue; const k = j * C.NX + i; if (this.det.has(k)) continue; const cx = C.X0 + i * 200 + 100, cz = C.Z0 + j * 200 + 100, d = Math.max(Math.abs(cx - x), Math.abs(cz - z)) - 100; if (d > rad) continue; this.det.set(k, { wait: 1 }); this.job(d + 40, 'detail', [i, j], r => { const m = r.i.length ? bldVAO(r) : { n: 0 }; m.cx = cx; m.cz = cz; m.k = k; this.det.set(k, m); this.doors.set(k, r.doors); }); } this.pump(); for (const [k, m] of this.det) if (!m.wait && Math.max(Math.abs(m.cx - x), Math.abs(m.cz - z)) - 100 > rad + 160) { if (m.vao) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.bufs); } this.det.delete(k); this.doors.delete(k); } }
   // ---------- drawing ----------
   draw(r, ps) {
-    const { kind, fr, eye } = ps, p = r.p, sh = kind === 's', c = ps.casc, near6 = sh ? 4 : 6, Q = r.q; const maxD = sh ? [40, 120, 420, 1600][c] : kind === 'e' ? 900 : Q.draw;
+    const { kind, fr, eye } = ps, p = r.p, sh = kind === 's', c = ps.casc, near6 = sh ? 4 : 6, Q = r.q; const maxD = sh ? [40, 120, 420, 1600][c] : kind === 'e' ? 700 : Q.draw * r.lodK;
     const far2 = (x, z) => Math.hypot(x - eye[0], z - eye[2]);
     const T = this.tex; const bp = (sh ? c < 2 ? p.bldR : p.bldS : p.bld).use(); if (sh) bp.set('uSh', ps.m); else bp.tex('fA', T.fA).tex('fN', T.fN).tex('fM', T.fM).tex('gC', T.gC).tex('gN', T.gN);
     const B = (m, f) => { const b = m.bb; if (!boxIn(fr, b[0], b[1], b[2], b[3], b[4], b[5], near6)) return; if (f && far2(clamp(eye[0], b[0], b[3]), clamp(eye[2], b[2], b[5])) > f) return; bp.set('org', m.o[0], m.o[1], 0, 0); gl.bindVertexArray(m.vao); r.draw(m.n); };
     for (const m of this.tiles) B(m, maxD * 1.6); for (const m of this.fix) B(m, m.fence ? (sh ? 160 : kind === 'e' ? 120 : 620) : maxD); if (!sh) { if (kind === 'g') for (const m of this.far) B(m, 0); } else if (c === 3) for (const m of this.far) B(m, 900);
-    if (kind === 'g' || sh && c < 3) for (const m of this.det.values()) if (m.vao) B(m, sh ? maxD : Q.detail + 60);
+    if (kind === 'g' || sh && c < 3) for (const m of this.det.values()) if (m.vao) B(m, sh ? maxD : (Q.detail + 60) * r.lodK);
     if (!sh) {
       const gp = p.gnd.use(); gp.tex('gC', T.gC).tex('gN', T.gN).tex('noiseT', r.noise); const L = []; for (const g of this.gnd.values()) { const d = far2(clamp(eye[0], g.cx - 100, g.cx + 100), clamp(eye[2], g.cz - 100, g.cz + 100)); if (d > maxD || !boxIn(fr, g.cx - 100, g.y - 14, g.cz - 100, g.cx + 100, g.y + 14, g.cz + 100)) continue; L.push([d, g]); } L.sort((a, b) => a[0] - b[0]); for (const [d, g] of L) { gp.set('org', g.o[0], g.o[1], 0, 0); gl.bindVertexArray(g.vao); r.draw(d < 260 && kind === 'g' ? g.n : g.nTop); }
       if (kind === 'g') { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -4); const mp = p.mrk.use().tex('noiseT', r.noise); for (const [d, g] of L) if (g.mk && d < 700) { mp.set('org', g.o[0], g.o[1], 0, 0); gl.bindVertexArray(g.mk); r.draw(g.mn); } if (this.deckMk) { mp.set('org', 0, 0, 0, 0); gl.bindVertexArray(this.deckMk.vao); r.draw(this.deckMk.n); } gl.disable(gl.POLYGON_OFFSET_FILL); }
@@ -91,7 +92,7 @@ export class World {
     if (kind !== 'e') { const pp = (sh ? p.propS : p.prop).use(); if (sh) pp.set('uSh', ps.m); if (!sh || c < 3) for (const k in this.G) this.group(r, this.G[k], ps, sh ? 1 : 0, sh ? maxD : 1e9, 6); }
     for (const e of this.extra) e.draw(r, ps);
   }
-  group(r, g, ps, minLod, maxD, rad) { const { fr, eye, kind } = ps, nl = g.lods.length; cnt.fill(0); const D = g.dist; for (const c of g.list) { const d = Math.hypot(c.x - eye[0], c.z - eye[2]) - 30; if (d > D[nl - 1] || d > maxD) continue; if (!boxIn(fr, c.x - 25 - rad, c.y0 - 1, c.z - 25 - rad, c.x + 25 + rad, c.y1 + 15, c.z + 25 + rad, kind === 's' ? 4 : 6)) continue; let l = 0; while (l < nl - 1 && d > D[l]) l++; if (l < minLod) l = Math.min(minLod, nl - 1); if (cnt[l] + c.n > tmp[l].length) continue; tmp[l].set(c.f, cnt[l]); cnt[l] += c.n; } for (let l = 0; l < nl; l++) drawInst(r, g.lods[l], tmp[l], cnt[l] / 8, 2); }
+  group(r, g, ps, minLod, maxD, rad) { const { fr, eye, kind } = ps, nl = g.lods.length; cnt.fill(0); const D = g.dist, K = 1 / r.lodK; for (const c of g.list) { const d = (Math.hypot(c.x - eye[0], c.z - eye[2]) - 30) * K; if (d > D[nl - 1] || d > maxD) continue; if (!boxIn(fr, c.x - 25 - rad, c.y0 - 1, c.z - 25 - rad, c.x + 25 + rad, c.y1 + 15, c.z + 25 + rad, kind === 's' ? 4 : 6)) continue; let l = 0; while (l < nl - 1 && d > D[l]) l++; if (l < minLod) l = Math.min(minLod, nl - 1); if (cnt[l] + c.n > tmp[l].length) continue; tmp[l].set(c.f, cnt[l]); cnt[l] += c.n; } for (let l = 0; l < nl; l++) drawInst(r, g.lods[l], tmp[l], cnt[l] / 8, 2); }
 }
 // ---------- textures ----------
 const bmp = async (u, o = {}, crop) => { const b = await (await fetch(u)).blob(), q = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o }; return crop ? createImageBitmap(b, ...crop, q) : createImageBitmap(b, q); };
