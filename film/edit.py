@@ -1,7 +1,7 @@
 """The final assembly: finished clips, dissolves, captions, end card, credits, sound. python edit.py [--proxy] [--still 243,250]"""
 import numpy as np, subprocess, os, sys, cv2, argparse
 from PIL import Image, ImageDraw, ImageFont
-from timeline import *; from conform import W, H, FPS, WORK, frames_of
+from timeline import *; from conform import W, H, FPS, WORK, CLIPS, frames_of
 import comp as C, shots_const as K
 FT = lambda n, s: ImageFont.truetype(f'{WORK}/dl/fonts/{n}.ttf', s)
 def text(lines, W=W, H=H):
@@ -38,7 +38,7 @@ class Clip:
         return s.last
     def close(s): s.p.stdout.close(); s.p.kill(); s.p.wait()
 def blend(a, b, k): g = 2.2; return (np.maximum(a, 0) ** g * (1 - k) + np.maximum(b, 0) ** g * k) ** (1 / g)
-def frames(only=None, clips=f'{WORK}/clips'):
+def frames(only=None, clips=CLIPS):
     prev = None; gi = 0
     for n, d in SHOTS:
         N = int(round((T[n] + d) * FPS)) - int(round(T[n] * FPS)); c = None if n in ('end', 'credits') else Clip(n, clips); D = DISSOLVE.get(n, 0)

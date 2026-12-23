@@ -5,6 +5,7 @@ from functools import lru_cache
 import comp as C, tween as TW, shots_const as K
 from timeline import LEN, SHOTS, DISSOLVE
 WORK = C.WORK; W, H = 1920, 804; FPS = 24
+FRAMES, CLIPS = os.environ.get('SPOLIA_FRAMES', f'{WORK}/frames'), os.environ.get('SPOLIA_CLIPS', f'{WORK}/clips')
 CUT = dict(s19=[e for e in K.ERA19[1:]], s12=[K.OUT12])                                                     # never tween across these times
 JOLT = dict(s04=[(b, .8 + .5 * i / 6) for i, b in enumerate(K.BLOWS04)], s07=[(b, .10) for b in K.BLOW07], s08a=[(4.3, 1.3)], s10=[(b, .5) for b in K.CLASH10] + [(7.35, 1.1)], s12=[(b, .35) for b in K.HIT12], s13=[(1.5, 2.), (2.6, 2.4), (3.1, 2.4), (3.9, 2.2), (4.4, 2.), (5.2, 1.4)])
 HOLD = dict(s22=K.LOOSE22 + .3)                                                                             # up to here a shot must stay in sync; its tail may slow down
@@ -24,7 +25,7 @@ def shake(s, t):
     return x, y, r
 class Plates:
     def __init__(s, shot):
-        s.d = f'{WORK}/frames/{shot}'; s.shot = shot; m = json.load(open(s.d + '/meta.json')); s.N, s.step, s.D = m['frames'], m['step'], m.get('mist', 60); s.key = [f for f in range(1, s.N + 2, s.step)]; s.load = lru_cache(3)(s._load); s.flow = lru_cache(2)(s._flow)
+        s.d = f'{FRAMES}/{shot}'; s.shot = shot; m = json.load(open(s.d + '/meta.json')); s.N, s.step, s.D = m['frames'], m['step'], m.get('mist', 60); s.key = [f for f in range(1, s.N + 2, s.step)]; s.load = lru_cache(3)(s._load); s.flow = lru_cache(2)(s._flow)
     def _load(s, f): i, Z, m = C.read_exr(f'{s.d}/{f:04d}.exr'); c = json.load(open(f'{s.d}/{f:04d}.json')); m = np.minimum(Z / s.D, 1) ** .5 if m is None else m; return TW.enc(i).astype(np.float32), np.minimum(Z, 1e5), m, np.array(c['m']), c['lens'], c['sensor']
     def _flow(s, a, b):
         g = lambda q: (np.clip(q.mean(-1), 0, 1) ** .8 * 255).astype(np.uint8); A, B = g(s.load(a)[0]), g(s.load(b)[0]); d = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); return d.calc(A, B, None), d.calc(B, A, None)
@@ -41,7 +42,7 @@ class Plates:
 def picture(P, s, i):
     """output frame i (0-based) of the shot"""
     t = i / FPS; ts = source_time(s, t); f = ts * FPS + 1; img, Z, m, cam = P.at(f)
-    e = cv2.resize(TW.enc(img).astype(np.float32), (W, H), interpolation=cv2.INTER_LANCZOS4); e = np.clip(e + .35 * (e - cv2.GaussianBlur(e, (0, 0), 1.1)), 0, 1.2); img = np.maximum(TW.dec(e), 0).astype(np.float32)          # upscale and a little acutance, in log
+    e = cv2.resize(TW.enc(img).astype(np.float32), (W, H), interpolation=cv2.INTER_LANCZOS4); e = np.clip(e + (.35 if img.shape[1] < W else .18) * (e - cv2.GaussianBlur(e, (0, 0), 1.1)), 0, 1.2); img = np.maximum(TW.dec(e), 0).astype(np.float32)          # upscale and a little acutance, in log
     Z = cv2.resize(Z, (W, H), interpolation=cv2.INTER_NEAREST); m = cv2.resize(m, (W, H), interpolation=cv2.INTER_LINEAR); cam = rescale(cam)
     x, y, r = shake(s, t); post = None
     if abs(x) + abs(y) > .05: A = cv2.getRotationMatrix2D((W / 2, H / 2), np.degrees(r), 1.012); A[:, 2] += (x, y); post = lambda o: np.clip(cv2.warpAffine(o.astype(np.float32), A, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
@@ -50,12 +51,12 @@ def picture(P, s, i):
 def rescale(c): k = W / c.w; n = object.__new__(C.Cam); n.__dict__.update(c.__dict__); n.f = c.f * k; n.w, n.h = W, H; return n
 def frames_of(s): return int(round((LEN[s] + tail(s)) * FPS))
 if __name__ == '__main__':
-    p = argparse.ArgumentParser(); p.add_argument('shot'); p.add_argument('--frames'); p.add_argument('--threads', type=int, default=2); a = p.parse_args(); s = a.shot; P = Plates(s); TW.sess(a.threads); cv2.setNumThreads(a.threads); os.makedirs(f'{WORK}/clips', exist_ok=True)
+    p = argparse.ArgumentParser(); p.add_argument('shot'); p.add_argument('--frames'); p.add_argument('--threads', type=int, default=2); a = p.parse_args(); s = a.shot; P = Plates(s); TW.sess(a.threads); cv2.setNumThreads(a.threads); os.makedirs(CLIPS, exist_ok=True)
     if a.frames:
         from PIL import Image
         for i in map(int, a.frames.split(',')): t0 = time.time(); Image.fromarray((picture(P, s, i) * 255).astype('uint8')).save(f'{WORK}/test/c_{s}_{i:04d}.png'); print(s, i, round(time.time() - t0, 1), 's')
         sys.exit()
-    n = frames_of(s); out = f'{WORK}/clips/{s}.mkv'; t0 = time.time()
+    n = frames_of(s); out = f'{CLIPS}/{s}.mkv'; t0 = time.time()
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb48le', '-s', f'{W}x{H}', '-r', '24', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '6', '-pix_fmt', 'yuv444p10le', '-threads', '2', '-colorspace', 'bt709', '-color_range', 'tv', out + '.tmp.mkv'], stdin=subprocess.PIPE)
     for i in range(n):
         ff.stdin.write((picture(P, s, i) * 65535 + .5).astype('<u2').tobytes())
