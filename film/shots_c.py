@@ -2,7 +2,7 @@
 import faces as FC
 from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, _leaf
-from shots_b import _wall_set, beam, wheel, crowd_of, put, WORK_POSES, attach
+from shots_b import ropeline, taut, plank, _wall_set, beam, wheel, crowd_of, put, WORK_POSES, attach
 from colosseum import *
 from people import figure, pose, curl, ik
 import shots_const as K
@@ -315,13 +315,16 @@ def s16():
     tw = flat('trunk', (.10, .07, .05), .9)                                         # cypresses, only as passing shade
     for i in range(16): tx = -8 + i * 3.4 + r.uniform(-.5, .5); c_ = mesh('cy', *cyl(.55, 7, 14, .05), tw, True); c_.location = (tx - 2.2, -5.4, 4.2); q = mesh('ct', *cyl(.12, 1.5, 8), tw); q.location = (tx - 2.2, -5.4, .4)
     wd = pbr('wood', A.ph_tex('weathered_planks') if False else A.ph_tex('rough_wood'), .9, .02, tint=(.75, .66, .56)); par = obj('cart', None); hero = load_stone('old', stone_mat('m', age=.35)); hero.location = (.48, -.67, 1.42); hero.rotation_euler = (0, 0, .02); kids = [hero]
-    for k in range(6): kids.append(beam('bed', (-1.5, -1.12 + k * .18, .96), (1.7, -1.12 + k * .18, .96), .10, wd, True)); kids[-1].scale = (1, .35, 1)
-    for y_ in (-1.18, -.16): kids.append(beam('rail', (-1.7, y_, .88), (3.9, y_, .88), .085, wd, True))
+    for k in range(6): kids.append(plank('bed', (-1.5 + .03 * (k * 7 % 3), -1.215 + k * .186, .950), (1.72 - .04 * (k * 5 % 3), -1.215 + k * .186 + .176, .990 + .004 * (k % 2)), wd))
+    for y_ in (-1.18, -.16): kids.append(plank('rail', (-1.7, y_ - .06, .82), (3.9, y_ + .06, .950), wd))
+    # the stone lies on two bearers, let into its underside
+    bpy.context.view_layer.update(); mi = hero.matrix_world.inverted(); under = lambda x_: min((hero.matrix_world @ q[1]).z for q in (hero.ray_cast(mi @ Vector((x_ + a, -.67 + b, 0)), mi.to_3x3() @ Vector((0, 0, 1))) for a in np.linspace(-.05, .05, 5) for b in np.linspace(-.36, .36, 15)) if q[0])
+    u0 = max(under(.0), under(.92)); hero.location.z += 1.068 - u0; hero.location.z = round(hero.location.z, 4); bpy.context.view_layer.update()
+    for x_ in (.0, .92): mi = hero.matrix_world.inverted(); kids.append(plank('bearer', (x_ - .06, -1.17, .985), (x_ + .06, -.17, under(x_) + .008), wd))
     kids.append(beam('axle', (-.38, -1.55, .72), (-.38, .2, .72), .07, wd)); W = []
     for y_ in (-1.42, .08): q = wheel('wh', .72, wd, 10, .10); q.location = (-.38, y_, .72); W.append(q); kids.append(q)
     rp = flat('rope', (.38, .29, .16), .95)
-    for x_ in (-.12, 1.08):
-        kids += [beam('rp', (x_, -1.135, .9), (x_, -1.135, 1.83), .013, rp), beam('rp', (x_, -1.135, 1.83), (x_, -.2, 1.83), .013, rp)]
+    for x_ in (-.12, 1.10): kids += [ropeline('rp', [(x_, -1.20, .80), (x_, -1.262, .86)] + sorted_ + [(x_, -.078, .86), (x_, -.14, .80)], .013, rp) for sorted_ in ([p for p in (lambda q: q if q[0][1] < q[-1][1] else q[::-1])(taut(hero, x_, .013, [(-1.262, .93), (-.078, .93)]))],)]
     for k in kids: k.parent = par
     # the ox that pulls: seen as shadow and flank only
     ar, o, J = figure('carter', 'male', flat('k', (.2, .12, .08)), 1, tunic=flat('c', (.28, .2, .13), .9)); [setattr(q, 'visible_camera', False) for q in ar.children]

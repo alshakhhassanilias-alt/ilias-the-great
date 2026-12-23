@@ -15,8 +15,39 @@ def beam(name, a, b, r, mat, sq=False, col=None):
     a, b = Vector(a), Vector(b); v, f = cyl(r, (b - a).length, 4 if sq else 8); o = mesh(name, v, f, mat, not sq, col)
     o.location = (a + b) / 2; o.rotation_euler = (b - a).to_track_quat('Z', 'Y').to_euler(); return o
 
+def ropeline(name, pts, r, mat, closed=False):
+    """a laid rope through points: three strands twisted together"""
+    P = [Vector(p) for p in pts]; Q = []; P = P + [P[0]] if closed else P
+    for a, b in zip(P, P[1:]): n = max(1, int((b - a).length / (r * .55))); Q += [a.lerp(b, i / n) for i in range(n)]
+    Q.append(P[-1]); Q = np.array([tuple(q) for q in Q]); K = 7                                       # corners ease round
+    if len(Q) > 3 * K: q2 = np.stack([np.convolve(np.pad(Q[:, i], K // 2, 'edge'), np.ones(K) / K, 'valid') for i in range(3)], 1); q2[0], q2[-1] = Q[0], Q[-1]; Q = q2
+    d = np.gradient(Q, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); m = 15; V = []; u = Vector(d[0]).orthogonal().normalized(); S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
+    for c, t, s_ in zip(Q, d, S):
+        t = Vector(t); u = (u - t * u.dot(t)).normalized(); w = t.cross(u)
+        for i in range(m): h = i / m * 6.2832; k = r * (.86 + .20 * abs(math.cos(1.5 * (h - s_ / r * .55)))); V.append(tuple(Vector(c) + u * k * math.cos(h) + w * k * math.sin(h)))
+    n = len(Q); F = [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(n - 1) for i in range(m)]; return mesh(name, V, F, mat, True)
+
+def taut(o, x, r, ends=None):
+    """how a tight rope lies round stone o in the plane x (world): hugging its outline, or drawn over it between two end points (y, z)"""
+    bpy.context.view_layer.update(); mi = o.matrix_world.inverted(); c = o.matrix_world @ Vector((sum(q[0] for q in o.bound_box) / 8, sum(q[1] for q in o.bound_box) / 8, sum(q[2] for q in o.bound_box) / 8)); pts = []
+    for i in range(180):
+        a = i / 180 * 6.28319; d = Vector((0, math.cos(a), math.sin(a))); p = Vector((x, c.y, c.z)) + d * 3; h, loc, *_ = o.ray_cast(mi @ p, (mi.to_3x3() @ -d).normalized())
+        if h: q = o.matrix_world @ loc + d * r * .8; pts.append((q.y, q.z))
+    pts = sorted(set(pts + list(ends or []))); cr = lambda o_, a, b: (a[0] - o_[0]) * (b[1] - o_[1]) - (a[1] - o_[1]) * (b[0] - o_[0]); H = []
+    for seq in (pts, pts[::-1]):
+        L = []
+        for p in seq:
+            while len(L) > 1 and cr(L[-2], L[-1], p) <= 0: L.pop()
+            L.append(p)
+        H += L[:-1]
+    if ends: i, j = H.index(ends[0]), H.index(ends[1]); H = H[i:] + H[:i]; j = (j - i) % len(H); a_, b_ = H[:j + 1], [H[0]] + H[j:][::-1]; H = max((a_, b_), key=lambda q: max(z for _, z in q[1:-1]) if len(q) > 2 else -9)
+    return [(x, y, z) for y, z in H]
+
+def plank(name, lo, hi, mat):
+    (a, b, c), (d, e, f) = lo, hi; o = mesh(name, [(x, y, z) for x in (a, d) for y in (b, e) for z in (c, f)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)], mat); m = o.modifiers.new('b', 'BEVEL'); m.width = .006; m.segments = 2; return o
+
 def wheel(name, R, mat, spokes=8, w=.09):
-    V = []; F = []; n = 32
+    V = []; F = []; n = 72
     def add(v, f): k = len(V); V.extend(v); F.extend([tuple(i + k for i in q) for q in f])
     v = []; 
     for i in range(n):
@@ -186,9 +217,8 @@ def s08a():
         if o.name.startswith('n') and (o.name[1] in '123' or o.name.startswith('n0_1') or o.name.startswith('n0_2') or o.name.startswith('n0_3') or o.name.startswith('n0_4')): bpy.data.objects.remove(o)
     hero = load_stone('marked', stone_mat('m', dust=.08)); rope = flat('rope', (.40, .30, .17), .95); iron = flat('iron', (.09, .085, .08), .45, Metallic=.8)
     rs = []
-    for x in (-.55, .55):
-        bm = [beam('r', (x, -.47, -.40), (x, -.47, .42), .017, rope), beam('r', (x, -.47, .415), (x, .47, .415), .017, rope), beam('r', (x, -.47, .41), (0, 0, 2.2), .017, rope), beam('r', (x, .47, .41), (0, 0, 2.2), .017, rope)]
-        rs += bm
+    for x in (-.55, .55):                                # a sling right round the stone, and its two legs up to the hook
+        H = taut(hero, x, .015); top = max(q[2] for q in H); fr = min((q for q in H if q[2] > top - .05), key=lambda q: q[1]); bk = max((q for q in H if q[2] > top - .05), key=lambda q: q[1]); rs += [ropeline('r', H, .015, rope, True), ropeline('r', [fr, (0, 0, 2.2)], .015, rope), ropeline('r', [bk, (0, 0, 2.2)], .015, rope)]
     rs.append(beam('r', (0, 0, 2.2), (0, 0, 9), .022, rope)); par = obj('H', None); hero.parent = par
     for r in rs: r.parent = par
     sk = skin_mat(); cloth = flat('cl', (.36, .27, .18), .9); man, body, J = figure('setter', 'male', sk, 2, tunic=cloth); man.location = (2.08, -.30, -.42 + .0); man.rotation_euler = (0, 0, math.radians(-90))
