@@ -202,6 +202,30 @@ function sweep(w, r, flags, y, prof, S, skipCourt) {
   }
 }
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+// real facade geometry: one record per bay and storey, chosen exactly as pick() in shaders_geo.js does
+const LG = [0, 4, 8, 12, 15, 18, 19, 21, 24, 27, 15, 37, 38], LM = [1, 5, 9, 13, 16, 18, 19, 22, 25, 27, 16, 37, 38], LT = [3, 7, 11, 14, 16, 18, 19, 23, 25, 27, 16, 37, 38];
+function pick(S, bay, f) {
+  const sd = S.seed, st = Math.min(S.style, 12), nb = S.nb, nf = Math.max(S.nf, 1), fl = S.flag & 3, eid = S.flag >> 2 & 31, part = S.flag & 128, bw = S.len / nb; let L;
+  if (S.len < 1.5 || fl === 2) return 34;
+  if (f === 0 && !part) { L = LG[st]; if (st === 4 && nf > 9 && (sd & 7) < 2) L = 28; const db = nb < 3 ? -1 : ihash(sd, eid, 77) % nb;
+    if (st !== 11 && st !== 12 && st !== 6) { if (fl === 0 && nf > 1 && st !== 9 && h01(sd, eid, 31) < (nf > 2 ? .62 : .3) && bw > 2.4) L = 28 + ihash(sd, eid, 32) % 3; if (bay === db && (fl === 0 || h01(sd, eid, 5) < .5)) L = st === 4 || st === 5 || st === 7 || fl === 1 ? 32 : 31; else if (nb > 8 && bay === nb >> 1 && h01(sd, eid, 33) < .4 && st !== 9) L = 33; } }
+  else if (f === nf - 1 && nf > 2) L = LT[st];
+  else { L = LM[st]; if (st === 0) { if (f === 1 && nf > 2) L = 2; } else if (st === 1) { if ((bay + (ihash(sd, eid, 6) & 1)) % 4 < 2 && !(sd & 1) || f === 1 && sd & 1) L = 6; } else if (st === 2) { if (bay % 5 === 2 && f % 2 === 1 && nf < 14) L = 10; } else if (st === 4) { if ((bay + ihash(sd, eid, 8) % 3) % 4 === 1 && nf > 4) L = 17; } else if (st === 6) L = sd & 1 ? 20 : 19; else if (st === 9) L = bay % 2 === 0 && S.len > 4 ? 26 : 27; }
+  if (st === 12) L = (bay + f * 2) % 5 === 0 && S.len > 5 ? 22 : 38;
+  if (st === 9 && (S.len < 3.4 || part && bw < 2)) L = S.len < 2.2 ? 34 : 26;
+  return L;
+}
+function buildCells(cx, cz, ox, oz) {
+  const W = [], O = []; const q2 = v => Math.round(v * 50) / 50, f1 = new Float32Array(1), u1 = new Uint32Array(f1.buffer), F = v => { f1[0] = v; return u1[0]; };
+  for (const s of solids(cx, cz)) { if (s.scan) continue; const y0 = s.base, mn = s.mn > .5 ? s.mn : -4;
+    s.rings.forEach((r, ri) => { const n = r.length / 2, E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, L = Math.hypot(r[2 * j] - r[2 * i], r[2 * j + 1] - r[2 * i + 1]); if (L >= .04) E.push([i, j, L, (r[2 * j + 1] - r[2 * i + 1]) / L, -(r[2 * j] - r[2 * i]) / L, s.fl[ri][i]]); }
+      E.forEach(([i, j, L, nx, nz, fl], e) => { if (fl >= 2) return; const S = wallState(s, ri, i, L, fl); S.len = Math.min(65535, Math.round(L * 50)) / 50; S.H = Math.round(S.H * 50) / 50; if (S.len < 1.5) return; const nb = S.nb, nf = Math.max(1, S.nf), fh = S.H / nf, ax = q2(r[2 * i] - ox) + ox, az = q2(r[2 * i + 1] - oz) + oz, bx = q2(r[2 * j] - ox) + ox, bz = q2(r[2 * j + 1] - oz) + oz, tx = (ax - bx) / nb, tz = (az - bz) / nb, Y = q2(y0 - 100) + 100;
+        // corners: ledges are extended or shortened so that both walls meet on the bisector
+        const mit = (o, dx, dz) => { if (!o || o[5] >= 2 || o[2] < 1.5) return 128; const c = nx * o[3] + nz * o[4]; if (c < -.6) return 128; return 128 + Math.round(Math.max(-1.6, Math.min(1.6, (o[3] * dx + o[4] * dz) / (1 + c))) * 64); }, dx = tx * nb / L, dz = tz * nb / L, mb = mit(E[(e + 1) % E.length], -dx, -dz), ma = mit(E[(e + E.length - 1) % E.length], dx, dz);
+        const first = O.length / 12; for (let f = 0; f < nf; f++) { const yb = f * fh; if (yb + fh <= mn + .05) continue; const mv = Math.max(0, Math.min(255, Math.round((mn - yb) / fh * 255))); for (let k = 0; k < nb; k++) { const l = pick(S, k, f); if (l >= 34 && l !== 37) continue; O.push(F(bx + tx * k), F(Y + yb), F(bz + tz * k), F(fh), F(tx), F(tz), (k & 255 | (f & 255) << 8 | l << 16 | ((k === 0 ? 1 : 0) | (k === nb - 1 ? 2 : 0)) << 24) >>> 0, ((k === 0 ? mb : 128) | (k === nb - 1 ? ma : 128) << 8 | mv << 16) >>> 0, (S.style | nb << 8 | S.nf << 16 | S.flag << 24) >>> 0, (Math.round(S.len * 50) | Math.min(65535, Math.round(S.H * 50)) << 16) >>> 0, ((S.c[0] | 0) | (S.c[1] | 0) << 8 | (S.c[2] | 0) << 16) >>> 0, S.seed & 65535); } }
+        const c = O.length / 12 - first; if (c) W.push(first, c, nx, nz, (ax + bx) / 2, Y + S.H / 2, (az + bz) / 2, L / 2); }); }); }
+  return { cw: new Float32Array(W), co: new Uint32Array(O) };
+}
 function buildDetail(cx, cz) {
   const w = new BW(4096), doors = []; w.ox = C.X0 + (cx + .5) * C.CS; w.oz = C.Z0 + (cz + .5) * C.CS;
   for (const s of solids(cx, cz)) {
@@ -239,7 +263,7 @@ function buildDetail(cx, cz) {
       if (s.rs === 0) { if (d < 1.6) continue; const y = top; if (st === 6 || st === 8 || st === 4 && t < .4) { if (t < .5) { box(w, x, y + .7, z, 1.1 + t * 2, .7, .8 + t, T(11, [168, 172, 174], 2), yaw, 0, 2, 1); } else box(w, x, y + .5, z, .5, .5, .5, T(11, [190, 192, 190], 2), yaw, 0, 2, 1); } else if (t < .45) box(w, x, y + .55, z, .35, .55, .35, T(12, [142, 88, 66]), yaw, 0, 2, 1); else if (t < .75) { box(w, x, y + 1.3, z, .025, 1.3, .025, T(14, [110, 112, 114])); box(w, x, y + 2.4, z, .5, .015, .015, T(14, [120, 122, 124]), t * 9); box(w, x, y + 2.1, z, .36, .015, .015, T(14, [120, 122, 124]), t * 9); } else box(w, x, y + 1.1, z, 1.3, 1.1, 1, T(10, mix(s.c, [170, 168, 160], .5)), yaw, 0, 2, 1); }
       else { let ry; if (s.rs === 1) { ry = Math.min(d * .52, s.rh); if (d < 1.2) continue; } else ry = s.rh * .5; const y = top + ry; if (t < .62) { box(w, x, y + .55, z, .32 + t * .4, .95, .32, T(12, h01(s.seed, 1, 1) < .5 ? [142, 84, 62] : [188, 180, 166]), yaw, 0, 2, 1); box(w, x, y + 1.55, z, .38 + t * .4, .06, .38, T(13, [120, 118, 114]), yaw); } else if (t < .8) { box(w, x, y + 1.2, z, .022, 1.6, .022, T(14, [110, 112, 114])); box(w, x, y + 2.6, z, .5, .014, .014, T(14, [120, 122, 124]), t * 9); box(w, x, y + 2.3, z, .4, .014, .014, T(14, [120, 122, 124]), t * 9); } else if (s.rs === 1) { box(w, x, y + .3, z, .55, .75, .7, T(10, trimC), yaw, 0, 2, 1); box(w, x, y + 1.08, z, .7, .05, .85, T(11, s.r), yaw); } } }
   }
-  return { ...w.done(), doors: new Float32Array(doors) };
+  return { ...w.done(), ...buildCells(cx, cz, C.X0 + ((cx >> 1) + .5) * TS, C.Z0 + ((cz >> 1) + .5) * TS), doors: new Float32Array(doors) };
 }
 function doorBay(seed, eid, nb) { if (nb < 3) return -1; return ihash(seed, eid, 77) % nb; }
 // ---------- ground ----------

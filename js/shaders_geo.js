@@ -36,12 +36,55 @@ void weather(vec3 wp,vec3 n,inout vec3 a,inout float r,inout float m,float porou
 chunks.velv = `out vec4 vCur,vPrv;`;
 chunks.velf = `in vec4 vCur,vPrv; vec2 velo(){return (vCur.xy/vCur.w-vPrv.xy/vPrv.w)*.5;}`;
 // ---------------------------------------------------------------- buildings
+chunks.cells = `
+//                      classic   eclectic   stalin     nouveau    soviet     constr     glass      brick      contemp    church     plain      garage     kremlin
+const int LG[13]=int[13](0,        4,         8,         12,        15,        18,        19,        21,        24,        27,        15,        37,        38);
+const int LM[13]=int[13](1,        5,         9,         13,        16,        18,        19,        22,        25,        27,        16,        37,        38);
+const int L2[13]=int[13](2,        6,         10,        13,        17,        18,        20,        22,        25,        26,        16,        37,        38);
+const int LT[13]=int[13](3,        7,         11,        14,        16,        18,        19,        23,        25,        27,        16,        37,        38);
+uniform vec4 uRc;
+// which facade module fills this bay of this storey; js/worker.js makes the same choice when it places the real geometry
+int pick(ivec4 vA,vec3 vB,vec2 U,out int bay,out int f,out bool shop,out bool door){
+  int sd=int(vB.x),st=min(vA.x,12),nb=max(vA.y,1),nf=max(vA.z,1),fl=vA.w&3,eid=(vA.w>>2)&31;bool part=(vA.w&128)!=0;float fh=vB.z/float(nf),bw=vB.y/float(nb);int L;
+  bay=int(clamp(floor(U.x/bw),0.,float(nb-1)));f=int(clamp(floor(U.y/fh),0.,float(nf-1)));shop=false;door=false;
+  if(U.y<0.)return 39;
+  if(vB.y<1.5||fl==2)return st==7||(st==4&&(sd&1)==0)?35:st==4||st==5||st==8||st==11?36:st==12?38:34;
+  if(f==0&&!part){L=LG[st];if(st==4&&nf>9&&(sd&7)<2)L=28;
+    int db=nb<3?-1:int(ihash(sd,eid,77)%uint(nb));
+    if(st!=11&&st!=12&&st!=6){if(fl==0&&nf>1&&st!=9&&h01(sd,eid,31)<(nf>2?.62:.3)&&bw>2.4){L=28+int(ihash(sd,eid,32)%3u);shop=true;}
+    if(bay==db&&(fl==0||h01(sd,eid,5)<.5)){L=st==4||st==5||st==7||fl==1?32:31;shop=false;door=true;}else if(nb>8&&bay==nb/2&&h01(sd,eid,33)<.4&&st!=9){L=33;shop=false;}}}
+  else if(f==nf-1&&nf>2)L=LT[st];
+  else{L=LM[st];if(st==0){if(f==1&&nf>2)L=2;}else if(st==1){if((bay+int(ihash(sd,eid,6)&1u))%4<2&&(sd&1)==0||f==1&&(sd&1)==1)L=6;}else if(st==2){if(bay%5==2&&f%2==1&&nf<14)L=10;}else if(st==4){int o=int(ihash(sd,eid,8)%3u);if((bay+o)%4==1&&nf>4)L=17;}else if(st==6)L=(sd&1)==0?19:20;else if(st==9){L=(bay%2==0&&vB.y>4.)?26:27;}}
+  if(st==12){L=(bay+f*2)%5==0&&vB.y>5.?22:38;}
+  if(st==9&&(vB.y<3.4||part&&bw<2.)){L=vB.y<2.2?34:26;}
+  return L;}
+// true where real geometry stands in for the flat wall
+bool cutCell(int L,vec3 W,vec3 N,vec2 U,float bw,float fh,int bay,int f){if(L>=34&&L!=37)return false;vec3 c=W+vec3(N.z,0.,-N.x)*((float(bay)+.5)*bw-U.x)+vec3(0,(float(f)+.5)*fh-U.y,0);vec3 d=c-uRc.xyz;return dot(d,d)<uRc.w*uRc.w;}
+`;
 export const bldVS = `
 #include <frame>
+#ifdef RELIEF
+layout(location=0) in vec2 aV;layout(location=1) in float aZ;layout(location=2) in vec4 aM;layout(location=3) in uint aI;
+uniform highp usampler2D uCel;uniform vec4 uRc;flat out ivec4 vCel;out vec2 vQ;
+#else
 layout(location=0) in ivec4 aP;layout(location=1) in vec4 aN;layout(location=2) in ivec2 aU;layout(location=3) in uvec4 aA;layout(location=4) in uvec2 aB;layout(location=5) in vec4 aC;layout(location=6) in vec4 aR;layout(location=7) in uint aS;
+#endif
 uniform vec4 org;uniform mat4 uSh;
+ivec4 by4(uint a){return ivec4(a&255u,(a>>8)&255u,(a>>16)&255u,a>>24);}
 out vec3 vW;out vec2 vU;flat out vec3 vN;out vec3 vNs;flat out ivec4 vA;flat out vec3 vB;flat out vec4 vC;flat out vec3 vR;flat out int vK;
-void main(){vec3 p=vec3(aP.xyz)*.02+vec3(org.x,100.,org.y);vW=p;vU=vec2(aU)*.02;vN=aN.xyz*(128./127.);vNs=vN;vK=int(round(aN.w*127.));vA=ivec4(aA);vB=vec3(float(aS),vec2(aB)*.02);vC=aC;vR=aR.xyz;
+void main(){
+#ifdef RELIEF
+int r=int(aI)*3;ivec2 t=ivec2(r%1536,r/1536);uvec4 a=texelFetch(uCel,t,0),b=texelFetch(uCel,t+ivec2(1,0),0),c=texelFetch(uCel,t+ivec2(2,0),0);
+vec3 o=uintBitsToFloat(a.xyz);float fh=uintBitsToFloat(a.w);vec2 d=uintBitsToFloat(b.xy);float bw=length(d);vec3 T=vec3(d.x,0,d.y)/bw,N=vec3(-T.z,0,T.x);vCel=by4(b.z);ivec4 e=by4(b.w);
+vec3 h=o+vec3(d.x,fh,d.y)*.5-uRc.xyz;float k=1.-smoothstep(.7,1.,length(h)/uRc.w);
+float u=aV.x/16384.,v=max(aV.y/16384.,float(e.z)/255.),z=aZ/20000.*k;int fg=int(aM.w+.5);
+float mu=z>0.?z*(float(e.y-128)/64.*u-float(e.x-128)/64.*(1.-u)):0.;
+vec3 p=o+T*(u*bw+mu)+N*z+vec3(0,v*fh,0);if(fg>0&&(vCel.w&fg)==0)p=o;
+vec3 n=aM.xyz/127.;vQ=vec2(u,v);if(n.z<.5)vQ=clamp(vQ-n.xy*.014/vec2(bw,fh),.002,.998);
+vW=p;vU=(vec2(vCel.xy)+vQ)*vec2(bw,fh);vN=N;vNs=T*n.x+vec3(0,n.y,0)+N*n.z;vK=0;vA=by4(c.x);vB=vec3(float(c.w),vec2(c.y&65535u,c.y>>16)*.02);vC=vec4(by4(c.z))/255.;vR=vec3(0);
+#else
+vec3 p=vec3(aP.xyz)*.02+vec3(org.x,100.,org.y);vW=p;vU=vec2(aU)*.02;vN=aN.xyz*(128./127.);vNs=vN;vK=int(round(aN.w*127.));vA=ivec4(aA);vB=vec3(float(aS),vec2(aB)*.02);vC=aC;vR=aR.xyz;
+#endif
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
 #else
@@ -52,6 +95,11 @@ export const depthFS = `
 #ifdef RAILCUT
 flat in int vK;in vec2 vU;flat in ivec4 vA;flat in vec3 vB;
 void main(){if(vK==4){float s=float(vA.y)*.01,x=abs(fract(vU.x/s)-.5)*s;bool bar=x>s*.5-.014||vU.y>vB.z-.05||(vU.y>.08&&vU.y<.13);if(!bar)discard;}}
+#elif defined(CUT)
+#include <frame>
+#include <cells>
+in vec3 vW;in vec2 vU;flat in vec3 vN;flat in int vK;flat in ivec4 vA;flat in vec3 vB;
+void main(){if(vK==0){int bay,f;bool a,b;int L=pick(vA,vB,vU,bay,f,a,b);if(cutCell(L,vW,normalize(vN),vU,vB.y/float(max(vA.y,1)),vB.z/float(max(vA.z,1)),bay,f))discard;}}
 #else
 void main(){}
 #endif`;
@@ -60,12 +108,11 @@ export const bldFS = `
 #include <gout>
 uniform sampler2DArray fA,fN,fM,gC,gN;
 in vec3 vW;in vec2 vU;flat in vec3 vN;in vec3 vNs;flat in ivec4 vA;flat in vec3 vB;flat in vec4 vC;flat in vec3 vR;flat in int vK;
+#ifdef RELIEF
+flat in ivec4 vCel;in vec2 vQ;
+#endif
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
-//                      classic   eclectic   stalin     nouveau    soviet     constr     glass      brick      contemp    church     plain      garage     kremlin
-const int LG[13]=int[13](0,        4,         8,         12,        15,        18,        19,        21,        24,        27,        15,        37,        38);
-const int LM[13]=int[13](1,        5,         9,         13,        16,        18,        19,        22,        25,        27,        16,        37,        38);
-const int L2[13]=int[13](2,        6,         10,        13,        17,        18,        20,        22,        25,        26,        16,        37,        38);
-const int LT[13]=int[13](3,        7,         11,        14,        16,        18,        19,        23,        25,        27,        16,        37,        38);
+#include <cells>
 vec3 goods(vec2 g,int s){float cy=g.y/.42;int r=int(floor(cy));float fy=fract(cy);float w=.07+.12*h01(r,s,41);int id=int(floor(g.x/w));float fx=fract(g.x/w);float h=.45+.4*h01(id/3,r,s+7);vec3 b=vec3(.16,.13,.1);if(fy<.07)return vec3(.55,.5,.44);if(h01(id/2,r,s+3)<.13||fy>h||fx<.07)return b*(1.-.5*fy);float q=h01(id/4,r,s+1),th=h01(s,3,9),lv=.16+.42*h01(id/4,r,s+2);vec3 c;if(th<.34){c=mix(vec3(.78,.72,.62),vec3(.2,.17,.16),step(.45,q));c=mix(c,vec3(.45,.1,.09),step(.86,q));}else if(th<.67){c=q<.3?vec3(.62,.5,.32):q<.55?vec3(.3,.34,.24):q<.8?vec3(.7,.68,.64):vec3(.5,.2,.12);}else{c=q<.4?vec3(.16,.2,.28):q<.7?vec3(.6,.6,.62):q<.88?vec3(.33,.25,.2):vec3(.62,.48,.2);}c*=lv*.8;return c*(fy>h*.35&&fy<h*.6?1.25:.9);}
 vec3 roomCol(int s,int k){float h=h01(s,k,501);return h<.2?vec3(.62,.52,.4):h<.4?vec3(.55,.58,.5):h<.6?vec3(.7,.66,.58):h<.8?vec3(.5,.42,.36):vec3(.42,.5,.56);}
 // interior mapping: a ray into a box behind the glass
@@ -81,24 +128,24 @@ vec3 interior(vec2 q,vec2 sz,vec3 rd,int s,int k,bool shop,out float glow){
 void main(){
   vec3 N=normalize(vK==1?vNs:vN),wc=lin(vC.rgb),alb=wc,rd=normalize(vW-cam.xyz);float ro=.85,me=0.,sp=1.,ao=1.,em=0.,ss=0.;int sd=int(vB.x);float dist=length(vW-cam.xyz);
   if(vK==0){
-    int st=min(vA.x,12),nb=max(vA.y,1),nf=max(vA.z,1),fl=vA.w&3,eid=(vA.w>>2)&31;bool part=(vA.w&128)!=0;float fh=vB.z/float(nf),bw=vB.y/float(nb);
-    vec2 g=vec2(vU.x/bw,vU.y/fh);vec2 dx=dFdx(g),dy=dFdy(g);int bay=int(clamp(floor(g.x),0.,float(nb-1))),f=int(clamp(floor(g.y),0.,float(nf-1)));vec2 q=fract(g);int L;
-    bool blank=vB.y<1.5||fl==2;bool shop=false,door=false;float ht=vU.y/vB.z;
-    if(vU.y<0.){L=39;q=fract(vW.y*.31+vec2(vU.x*.31,0));q=vec2(fract(vU.x*.3),fract(vU.y*.3));dx=dFdx(vU*.3);dy=dFdy(vU*.3);}
-    else if(blank)L=st==7||(st==4&&(sd&1)==0)?35:st==4||st==5||st==8||st==11?36:st==12?38:34;
-    else{
-      if(f==0&&!part){L=LG[st];if(st==4&&nf>9&&(sd&7)<2)L=28;
-        int db=nb<3?-1:int(ihash(sd,eid,77)%uint(nb));
-        if(st!=11&&st!=12&&st!=6){if(fl==0&&nf>1&&st!=9&&h01(sd,eid,31)<(nf>2?.62:.3)&&bw>2.4){L=28+int(ihash(sd,eid,32)%3u);shop=true;}
-        if(bay==db&&(fl==0||h01(sd,eid,5)<.5)){L=st==4||st==5||st==7||fl==1?32:31;shop=false;door=true;}else if(nb>8&&bay==nb/2&&h01(sd,eid,33)<.4&&st!=9){L=33;shop=false;}}}
-      else if(f==nf-1&&nf>2)L=LT[st];
-      else{L=LM[st];if(st==0){if(f==1&&nf>2)L=2;}else if(st==1){if((bay+int(ihash(sd,eid,6)&1u))%4<2&&(sd&1)==0||f==1&&(sd&1)==1)L=6;}else if(st==2){if(bay%5==2&&f%2==1&&nf<14)L=10;}else if(st==4){int o=int(ihash(sd,eid,8)%3u);if((bay+o)%4==1&&nf>4)L=17;}else if(st==6)L=(sd&1)==0?19:20;else if(st==9){L=(bay%2==0&&vB.y>4.)?26:27;}}
-      if(st==12){L=(bay+f*2)%5==0&&vB.y>5.?22:38;}
-      if(st==9&&(vB.y<3.4||part&&bw<2.)){L=vB.y<2.2?34:26;}
-    }
+    int st=min(vA.x,12),nb=max(vA.y,1),nf=max(vA.z,1),fl=vA.w&3,eid=(vA.w>>2)&31;float fh=vB.z/float(nf),bw=vB.y/float(nb);
+    vec2 g=vec2(vU.x/bw,vU.y/fh);vec2 dx=dFdx(g),dy=dFdy(g);int bay,f;vec2 q;bool shop,door;float ht=vU.y/vB.z;
+#ifdef RELIEF
+    bay=vCel.x;f=vCel.y;q=vQ;int L=pick(vA,vB,(vec2(vCel.xy)+.5)*vec2(bw,fh),bay,f,shop,door);
+#else
+    q=fract(g);int L=pick(vA,vB,vU,bay,f,shop,door);
+#ifdef CUT
+    if(cutCell(L,vW,N,vU,bw,fh,bay,f))discard;
+#endif
+    if(L==39){q=vec2(fract(vU.x*.3),fract(vU.y*.3));dx=dFdx(vU*.3);dy=dFdy(vU*.3);}
+#endif
     vec3 uv=vec3(q.x,1.-q.y,float(L));dy.y=-dy.y;dx.y=-dx.y;
     vec4 A=textureGrad(fA,uv,dx,dy),NM=textureGrad(fN,uv,dx,dy),M=textureGrad(fM,uv,dx,dy);
-    float gls=M.g;vec3 T=vec3(N.z,0.,-N.x);
+    float gls=M.g;
+#ifdef RELIEF
+    vec3 Ng=normalize(vNs);bool side=dot(Ng,N)<.5;if(side)gls=0.;
+#endif
+    vec3 T=vec3(N.z,0.,-N.x);
     vec3 tn=NM.xyz*2.-1.;vec2 nn=tn.xy*1.3;float mac=fbm(vec2(vU.x*.13+float(sd&255),vU.y*.11));
     vec3 tint=st==6?mix(vec3(1),wc*2.,.5):wc*1.08;if(fl==1)tint=mix(tint,vec3(lum(tint)),.35)*.92;
     alb=mix(A.rgb,A.rgb*tint*1.12,M.r);
@@ -127,6 +174,9 @@ void main(){
       if(L==19||L==20){sp=mix(sp,3.6,gls);}
       if(shop&&LAMPS>0.&&dist<900.){float pn=smoothstep(.02,.0,abs(q.y-.86)-.05);}
     }
+#ifdef RELIEF
+    if(side){n2=Ng;ao=mix(ao,1.,.5)*(Ng.y<-.5?.6:.9);}
+#endif
     // architectural flood-lighting, a Moscow signature
     if(LAMPS>.01&&gls<.5&&fl!=1&&st!=4&&st!=10&&st!=11&&nf>2&&(sd%5)<3){float u=fract(g.x)-.5;float a=exp(-abs(vU.y-fh*1.02)*.16)*step(fh*.98,vU.y)*(.35+.65*exp(-u*u*14.));float b=exp(-abs(vB.z-vU.y)*.35)*.7*(st==2||st==1?1.:.4);float k=(a+b)*LAMPS*(.4+.6*sat(n2.y*-1.+.8))*NIGHT;vec3 wl=(sd%7)<5?vec3(1.,.74,.42):vec3(.95,.95,1.);em=k*.55;alb=mix(alb,alb*wl,sat(k*3.));}
     N=n2;if(st==9&&LAMPS>.0&&em==0.){em=LAMPS*NIGHT*.16*smoothstep(-2.,14.,vU.y);alb*=mix(vec3(1),vec3(1.,.82,.58),NIGHT);}
