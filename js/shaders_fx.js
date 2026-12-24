@@ -50,11 +50,12 @@ void main(){vec2 q=uv*2.-1.;float r2=dot(q,q);if(r2>1.12){o=vec4(0,0,0,1);return
  float dist=tw>0.?ts/tw:0.;float ae=exp(-dist*.028*(1.+uMie*.25));o=vec4(L*ae,mix(1.,T,ae));if(uMix<1.)o=mix(texture(prevT,uv),o,uMix);}`;
 chunks.skycol = `
 #include <skymap>
-uniform sampler2D skyT,cldA,cldB;uniform float uCB;uniform vec3 uMoonDir;
-vec4 cloudAt(vec3 d){vec2 q=d.xz/(1.+max(d.y,0.))*.5+.5,t=.8/vec2(textureSize(cldA,0));vec4 a=vec4(0),b=vec4(0);for(int i=0;i<4;i++){vec2 u=q+t*vec2(i&1,i>>1)*2.-t;a+=textureLod(cldA,u,0.);b+=textureLod(cldB,u,0.);}return mix(a,b,uCB)*.25;}
+uniform sampler2D skyT,cldT;uniform vec3 uMoonDir;
+vec4 cloudAt(vec3 d){vec2 q=d.xz/(1.+max(d.y,0.))*.5+.5,t=.8/vec2(textureSize(cldT,0));vec4 a=vec4(0);for(int i=0;i<4;i++)a+=textureLod(cldT,q+t*vec2(i&1,i>>1)*2.-t,0.);return a*.25;}
+float seas(vec2 p){float v=0.,k=.5;for(int o=0;o<4;o++){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);v+=k*mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+1.),f.x),f.y);k*=.55;p=p*2.03+7.1;}return v;}
 vec3 stars(vec3 d){if(NIGHT<.05||d.y<0.)return vec3(0);vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.yz/a.x+5.:d.xy/a.z+9.;q*=90.;vec2 c=floor(q);vec2 h=hash22(c);float m=hash12(c+7.);float s=smoothstep(.09,.0,length(fract(q)-.15-.7*h))*pow(m,22.)*7.;return mix(vec3(.7,.8,1.),vec3(1.,.85,.7),h.x)*s*NIGHT*smoothstep(0.,.35,d.y)*(.7+.3*sin(TIME*3.+m*60.));}
 vec3 skyBase(vec3 d){vec3 c=textureLod(skyT,skyUV(d),0.).rgb;float k=(1.-NIGHT)*smoothstep(.05,.7,d.y);return mix(c,vec3(lum(c))*vec3(.9,1.,1.12),k*.2)*(1.+.55*k);}
-vec3 skyFull(vec3 d,bool disc){vec3 c=skyBase(d);if(disc){float s=dot(d,sunD.xyz);c+=sunD.w*sunC.rgb*(smoothstep(.99994,.99997,s)*380.+pow(max(s,0.),1800.)*3.);float m=dot(d,uMoonDir);if(m>.9996){vec3 X=normalize(cross(uMoonDir,vec3(0,1,0))),Y=cross(X,uMoonDir);vec2 q=vec2(dot(d,X),dot(d,Y))/.0262;float r=dot(q,q);if(r<1.){vec3 n=vec3(q,sqrt(1.-r));float p=smoothstep(-.12,.35,dot(n,normalize(vec3(.55,.2,.7))));c+=vec3(1.,.96,.88)*p*(.55+.5*fbm(q*3.+4.))*mix(.6,1.6,NIGHT);}}c+=vec3(.5,.6,.8)*pow(max(m,0.),900.)*.06*NIGHT;c+=stars(d)*.12;}
+vec3 skyFull(vec3 d,bool disc){vec3 c=skyBase(d);if(disc){float s=dot(d,sunD.xyz);c+=sunD.w*sunC.rgb*(smoothstep(.99994,.99997,s)*380.+pow(max(s,0.),1800.)*3.);float m=dot(d,uMoonDir);if(m>.9996){vec3 X=normalize(cross(uMoonDir,vec3(0,1,0))),Y=cross(X,uMoonDir);vec2 q=vec2(dot(d,X),dot(d,Y))/.0262;float r=dot(q,q);if(r<1.){vec3 n=vec3(q,sqrt(1.-r));float p=smoothstep(-.12,.35,dot(n,normalize(vec3(.55,.2,.7))));c+=vec3(1.,.96,.88)*p*(.55+.5*seas(q*3.+4.))*mix(.6,1.6,NIGHT);}}c+=vec3(.5,.6,.8)*pow(max(m,0.),900.)*.06*NIGHT;c+=stars(d)*.12;}
  if(d.y>-.02){vec4 k=cloudAt(d);float f=smoothstep(-.02,.045,d.y);c=mix(c,c*k.a+k.rgb,f);}return c;}
 `;
 chunks.gbuf = `uniform sampler2D g0,g1,g2,dT;
@@ -213,4 +214,6 @@ void main(){float z=linz(texelFetch(dT,ivec2(gl_FragCoord.xy),0).r);float r=leng
  else if(vT==4){if(r>1.||z<vZ)discard;float a=smoothstep(1.,.3,r)*vC.a;o=vec4(vC.rgb*a,a);}                          // snowflake
  else {if(r>1.||z<vZ-.2)discard;float a=vC.a*(smoothstep(1.,.9,r)*smoothstep(.72,.84,r)+.22*r);o=vec4(vC.rgb*a,0.);}   // marker ring
 }`;
+// the two newest cloud maps, faded into one, so that the lighting needs a single texture for them
+export const cmixFS = `uniform sampler2D cldA,cldB;uniform float uCB;in vec2 uv;out vec4 o;void main(){ivec2 p=ivec2(gl_FragCoord.xy);o=mix(texelFetch(cldA,p,0),texelFetch(cldB,p,0),uCB);}`;
 export const copyFS = `uniform sampler2D tT;in vec2 uv;out vec4 o;void main(){o=textureLod(tT,uv,0.);}`;

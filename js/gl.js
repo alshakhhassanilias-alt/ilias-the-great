@@ -26,6 +26,7 @@ export class Program {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const l = (gl.getShaderInfoLog(this.vs) || '') + (gl.getShaderInfoLog(this.fs) || '') + gl.getProgramInfoLog(p); const m = /ERROR: 0:(\d+)/.exec(l), src = gl.getShaderInfoLog(this.vs) ? this.src[0] : this.src[1]; const L = m ? +m[1] : 0; throw new Error(`shader ${this.name}: ${l}\n` + src.split('\n').slice(Math.max(0, L - 3), L + 2).join('\n')); }
     this.u = {}; this.units = {}; let unit = 0; gl.useProgram(p); cur = this;
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i), nm = a.name.replace('[0]', ''), l = gl.getUniformLocation(p, a.name); if (!l) continue; if ([gl.SAMPLER_2D, gl.SAMPLER_3D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_ARRAY_SHADOW, gl.SAMPLER_2D_SHADOW, gl.UNSIGNED_INT_SAMPLER_2D].includes(a.type)) { this.units[nm] = unit; gl.uniform1i(l, unit++); } else this.u[nm] = [l, a.type, a.size]; }
+    if (unit > 15) console.error(`${this.name} reads ${unit} textures: Direct3D allows 16, and uploads use the last one`);
     const b = gl.getUniformBlockIndex(p, 'Frame'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0);
     this.state = 2; return this;
   }
