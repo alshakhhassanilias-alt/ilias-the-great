@@ -195,7 +195,8 @@ def s20(img, Z, cam, f, t, N): return dots(img, Z, cam, t, 60, (-.7, -1.2, -.5),
 def s22(img, Z, cam, f, t, N): return img, dict(exp=.95, contrast=1.08, vig=.35, bloom=dict(thr=1.1, amt=.16, hal=.08), fade=0)
 
 def s05(img, Z, cam, f, t, N):
-    img = dots(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6, 1.2, .8), .6, 3)
+    lit = float(np.clip(img.mean() / .42, 0, 1))       # dust is only as bright as the light that finds it: none before the sun reaches the stone
+    img = dots(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6 * lit, 1.2 * lit, .8 * lit), .6 * lit, 3)
     return img, dict(exp=.86, contrast=1.10, vig=.55, fade=max(0, (t - (N / 24 - .6)) / .6))
 def s19(img, Z, cam, f, t, N): return dots(img, Z, cam, t, 90, (-3, -3, -.7), (3, .3, 2.2), (.05, 0, -.02), .0022, (1.4, 1.1, .7), .5, 3), dict(exp=1.0, contrast=1.08, vig=.35)
 
