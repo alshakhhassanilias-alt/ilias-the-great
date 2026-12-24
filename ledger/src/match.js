@@ -22,7 +22,7 @@ const squadStrength = squad => { const l = lines(bestXI(squad)); return (l.att+l
 
 const pairKey = (a,b) => a<b ? a+"|"+b : b+"|"+a;
 const HOME = 5.5;                 // talent points
-const GOALS = 1.42, STEEP = 0.0325; // goals each in an even match, and how fast a gap shows
+const GOALS = 1.42, STEEP = 0.0355; // goals each in an even match, and how fast a gap shows
 
 /* More goals suit the better side, fewer suit the underdog. */
 const TACTICS = {balanced:1, attack:1.2, defend:0.8};
