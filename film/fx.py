@@ -119,6 +119,13 @@ def dots(img, Z, cam, t, n, lo, hi, vel, r, col, a, seed=3, wob=.0):
     P = wrap(field(n, lo, hi, seed) + np.array(vel) * t, lo, hi); P = P + wob * np.sin(t * 1.3 + np.arange(n) * 1.7)[:, None] if wob else P
     return splat(img, Z, cam, P, r, col, a, sprite='dot', soft=4)
 
+def dust(img, Z, cam, t, n, lo, hi, vel, r, col, a, seed=3):
+    """motes that shine only as much as the light around them: bright in a sunbeam, all but gone in the shade"""
+    P = wrap(field(n, lo, hi, seed) + np.array(vel) * t, lo, hi); H, W = Z.shape; k = 8
+    L = cv2.GaussianBlur(cv2.resize(img.mean(-1), (W // k, H // k), interpolation=cv2.INTER_AREA), (0, 0), 24 / k * W / 1920); x, y, z = cam.project(P)
+    X = np.clip(np.nan_to_num(x) / k, 0, W // k - 1).astype(int); Y = np.clip(np.nan_to_num(y) / k, 0, H // k - 1).astype(int); q = np.clip((L[Y, X] - .03) / .40, 0, 1)
+    return splat(img, Z, cam, P, r, np.array(col)[None] * q[:, None], a * q, sprite='dot', soft=4)
+
 def s01(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.42, .36, .36), .0034, h0=0, hfall=14, sun=(.30, .95, .10), suncol=(1.5, .62, .30), sunp=10, sunamt=.75, noise=.4, t=t)
     r = np.random.default_rng(3); n = 210; y = r.uniform(0, 1, n) ** 1.6 * 55 + 2.6; P = np.stack([r.uniform(-1, 1, n) * (4 + y * .9), y, r.uniform(.0, 1, n) ** 2 * (.3 + y * .030)], 1); P[:, 0] += t * .16 + .2 * np.sin(t * .3 + np.arange(n)); P[:, 2] += .05 * np.mod(t + np.arange(n) * .37, 7) / 7 * 5
@@ -170,14 +177,14 @@ def s15(img, Z, cam, f, t, N):
 def s16(img, Z, cam, f, t, N):
     d = 1.15 * t; img = haze(img, Z, cam, (1.15, .78, .48), .010, maxa=.55); r = np.random.default_rng(3); n = 90; b = r.uniform(-1.5, 7, n); g = t - b; ok = (g > 0) & (g < 3.0)
     P = np.stack([1.15 * b + r.normal(0, .25, n), np.where(r.random(n) < .5, -1.42, .08) + r.normal(0, .08, n), .05 + .16 * g], 1); img = splat(img, Z, cam, P[ok], (.10 + .22 * g)[ok], (1.15, .88, .60), (.26 * np.exp(-np.maximum(g, 0) * 1.1))[ok], np.arange(n)[ok])
-    img = dots(img, Z, cam, t, 120, (cam.pos[0] - 2, -2.6, 0), (cam.pos[0] + 2, .5, 2.4), (.10, 0, .02), .0016, (1.8, 1.3, .8), .6, 3)
+    img = dust(img, Z, cam, t, 120, (cam.pos[0] - 2, -2.6, 0), (cam.pos[0] + 2, .5, 2.4), (.10, 0, .02), .0016, (1.8, 1.3, .8), .6, 3)
     return img, dict(exp=1.0, contrast=1.06)
 
 def s17(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.16, .13, .10), .05); r = np.random.default_rng(3); p = np.clip((t - .9) / 8.6, 0, 1); act = np.sin(np.pi * np.clip(p, 0, 1)) ** .4 if 0 < p < 1 else 0
     if act > 0:
         n = 60; q = np.random.default_rng(int(t * 8)); P = np.stack([r.uniform(-1.1, 1.1, n) , r.uniform(-.7, .5, n), r.uniform(-.4, .55, n)], 1) ; g = np.mod(t / 3 + r.random(n), 1); P = P + np.array([.1, 0, .05]) * (3 * g[:, None]); img = splat(img, Z, cam, P, r.uniform(.12, .34, n), (.60, .50, .38), 1.5 * r.uniform(.02, .07, n) * np.sin(np.pi * g) * act, np.arange(n), rot=r.uniform(0, 6, n) + t)
-    img = dots(img, Z, cam, t * 2, 420, (-3, -2.6, -.9), (2.4, 2, 2.4), (.05, .02, -.05), .0022, (2.2, 1.7, 1.1), .55, 3)
+    img = dust(img, Z, cam, t * 2, 420, (-3, -2.6, -.9), (2.4, 2, 2.4), (.05, .02, -.05), .0022, (2.2, 1.7, 1.1), .55, 3)
     return img, dict(exp=1.12, contrast=1.05, vig=.35)
 
 def _spray(img, Z, cam, t, src, n=60, seed=3, col=(1.6, 1.6, 1.55), v=.8):
@@ -188,17 +195,16 @@ def s18(img, Z, cam, f, t, N):
     from shots_const import WATER18, SPILL18
     a = t - WATER18
     if a > .45: lv = -.19 + .58 * np.clip((a - .5) / (SPILL18 - WATER18 - .5), 0, 1); img = _spray(img, Z, cam, t, (0, -.12, lv), 70)
-    img = dots(img, Z, cam, t, 90, (-1, -1.4, -.4), (1, -.4, 1.4), (.03, 0, -.012), .0010, (1.5, 1.25, .9), .5, 3)
+    img = dust(img, Z, cam, t, 90, (-1, -1.4, -.4), (1, -.4, 1.4), (.03, 0, -.012), .0010, (1.5, 1.25, .9), .5, 3)
     return img, dict(exp=.80, contrast=1.12, bloom=dict(thr=1.2, amt=.14, hal=.08))
 
-def s20(img, Z, cam, f, t, N): return dots(img, Z, cam, t, 60, (-.7, -1.2, -.5), (.7, -.5, .5), (.02, 0, -.01), .0007, (1.5, 1.2, .8), .5, 3), dict(exp=.95, contrast=1.06, bloom=dict(thr=1.2, amt=.12, hal=.08))
+def s20(img, Z, cam, f, t, N): return dust(img, Z, cam, t, 60, (-.7, -1.2, -.5), (.7, -.5, .5), (.02, 0, -.01), .0007, (1.5, 1.2, .8), .5, 3), dict(exp=.95, contrast=1.06, bloom=dict(thr=1.2, amt=.12, hal=.08))
 def s22(img, Z, cam, f, t, N): return img, dict(exp=.95, contrast=1.08, vig=.35, bloom=dict(thr=1.1, amt=.16, hal=.08), fade=0)
 
 def s05(img, Z, cam, f, t, N):
-    lit = float(np.clip(img.mean() / .42, 0, 1))       # dust is only as bright as the light that finds it: none before the sun reaches the stone
-    img = dots(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6 * lit, 1.2 * lit, .8 * lit), .6 * lit, 3)
+    img = dust(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6, 1.2, .8), .6, 3)
     return img, dict(exp=.86, contrast=1.10, vig=.55, fade=max(0, (t - (N / 24 - .6)) / .6))
-def s19(img, Z, cam, f, t, N): return dots(img, Z, cam, t, 90, (-3, -3, -.7), (3, .3, 2.2), (.05, 0, -.02), .0022, (1.4, 1.1, .7), .5, 3), dict(exp=1.0, contrast=1.08, vig=.35)
+def s19(img, Z, cam, f, t, N): return dust(img, Z, cam, t, 90, (-3, -3, -.7), (3, .3, 2.2), (.05, 0, -.02), .0022, (1.4, 1.1, .7), .5, 3), dict(exp=1.0, contrast=1.08, vig=.35)
 
 _flock = {}
 def flock(t):
