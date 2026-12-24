@@ -35,7 +35,7 @@ export function help(L, a, dt) { // run to the person on the ground and kneel be
 }
 export function idling(L, a, dt) { // someone standing and watching keeps facing what happened; an emergency call brings a patrol
   if (a.face) { a.yaw += wrap(Math.atan2(a.face[0] - a.x, a.face[1] - a.z) - a.yaw) * Math.min(1, dt * 5); }
-  if (a.callT > 0) { a.callT -= dt; if (a.callT <= 0) { L.g.crime(14); a.callT = 0; } }
+  if (a.callT > 0) { a.callT -= dt; if (a.callT <= 0) { const b = L.g.bad; if (b && L.g.time - b[0] < 40 && hyp(b[1] - a.x, b[2] - a.z) < 70) L.g.crime(14); a.callT = 0; } /* only what the player did is held against the player */ }
 }
 
 // ---------- getting in and out of cars without the player ----------

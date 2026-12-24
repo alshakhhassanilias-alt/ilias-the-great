@@ -5,7 +5,7 @@ import { caps } from './gl.js';
 import { Pace } from './pace.js';
 import { hyp } from './nav.js';
 const KEY = 'sadovoye', coarse = matchMedia('(pointer:coarse)').matches;
-const S = { q: null, auto: true, sens: 1, inv: false, fx: .9, mus: .55, sub: true, time: true, dens: 1, fps: false }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { } if (S.v !== 3) { S.v = 3; S.q = null; S.auto = true; }
+const S = { q: null, auto: true, sens: 1, inv: false, fx: .9, mus: .55, sub: true, time: true, dens: 1, fps: false }; try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { } if (S.v !== 4) { S.v = 4; S.q = null; S.auto = true; }
 const cv = $('c'), app = window.sadovoye = { S, state: 'boot', save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } apply(); } };
 let g, ui, pace; const K = new Set(), M = { x: 0, y: 0, l: false, r: false }; let locked = false, drag = false, lockFail = 0;
 function apply() { if (!g) return; const a = g.audio; if (a.on) { a.set(a.fx.gain, S.fx * 1.05); a.set(a.mu.gain, S.mus); } a.vol.fx = S.fx; a.vol.music = S.mus; g.auto = S.time; $('bubs').classList.toggle('hide', !S.sub); g.crowd.max = Math.round(g.preset.peds * S.dens); g.traffic.max = Math.round(g.preset.cars * S.dens); if (pace) pace.auto = S.auto; }

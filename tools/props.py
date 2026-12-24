@@ -38,6 +38,13 @@ P={
 'cafe':dict(ph='outdoor_table_chair_set_01',h=.88,lod=(5200,1300)),
 'barrier':dict(ph='concrete_road_barrier',h=.82,lod=(1500,300)),
 'planter':dict(ph='planter_box_01',yaw=90,h=.52,lod=(6000,1500)),
+'ac':dict(ph='exterior_aircon_unit',only=r'^exterior_aircon_unit\|',yaw=-90,h=.93,lod=(2600,320)),
+'board':dict(ph='standing_chalkboard_01',yaw=-90,h=1.05,lod=(1600,260)),
+'bag':dict(ph='trashbag',h=.62,lod=(1500,240)),
+'crate':dict(ph='plastic_crate_02',h=.27,lod=(1700,200)),
+'carton':dict(ph='cardboard_box_01',h=.38,lod=(900,120)),
+'cover':dict(ph='covered_car',yaw=90,h=1.42,lod=(5200,700)),
+'picnic':dict(ph='wooden_picnic_table',yaw=90,h=.76,lod=(2400,400)),
 }
 L=[];LN=[];key={}
 def fact(m):

@@ -66,11 +66,11 @@ class M:
     def pil(s,c,w=.42,y0=0,y1=99,h=.1,mat='trim',flute=False):
         s.rect(c-w/2,y0,c+w/2,y1,h,mat,.02)
         if flute: k=s.r(c-w/2+.05,y0+.1,c+w/2-.05,y1-.1);s.H=np.where(k,s.H-.025*(np.sin((s.X-c)/w*2*np.pi*5)*.5+.5),s.H)
-    def bricks(s,mask,bw=.26,bh=.075,mat='brick',lo=.84,g=.008):
+    def bricks(s,mask,bw=.26,bh=.075,mat='brick',lo=.92,g=.008):
         row=np.floor(s.Y/bh);fx=np.mod(s.X+(row%2)*bw/2,bw);fy=s.Y-row*bh;d=np.minimum(np.minimum(fx,bw-fx),np.minimum(fy,bh-fy));mort=d<g
-        r=np.random.RandomState(s.seed+3).rand(128,64);v=lo+(1.12-lo)*r[row.astype(int)%128,np.floor((s.X+(row%2)*bw/2)/bw).astype(int)%64]
+        r=np.random.RandomState(s.seed+3).rand(128,64);v=lo+(1.06-lo)*r[row.astype(int)%128,np.floor((s.X+(row%2)*bw/2)/bw).astype(int)%64]
         s.put(mask,None,mat);s.shade=np.where(mask,np.where(mort,1.05,v),s.shade);s.H=np.where(mask&mort,s.H-.008,s.H)
-    def tiles(s,mask,tw,th,g=.01,mat=None,dep=.012,stag=0,var=.1):
+    def tiles(s,mask,tw,th,g=.01,mat=None,dep=.012,stag=0,var=.045):
         row=np.floor(s.Y/th);fx=np.mod(s.X+(row%2)*tw*stag,tw);fy=s.Y-row*th;d=np.minimum(np.minimum(fx,tw-fx),np.minimum(fy,th-fy))
         r=np.random.RandomState(s.seed+4).rand(128,64);v=1-var/2+var*r[row.astype(int)%128,np.floor((s.X+(row%2)*tw*stag)/tw).astype(int)%64]
         if mat: s.put(mask,None,mat)
@@ -134,11 +134,11 @@ def ec_t(q):
 def st_g(q):
     q.rust(0,3.6,.6,1.6,.03,.04,'granite',.06);q.rect(0,0,9,.6,.12,'gdark',.02);q.architrave(.95,.9,2.25,3.05,.14,.1,0,'granite');q.window(.95,.9,2.25,3.05,0,'bframe',1,.75,.28);q.sill(.8,2.4,.9,.2,.1,'granite')
 def st_m(q):
-    q.tiles(q.r(0,0,9,9),.4,.2,.006,'stone',.008,.5,.1);q.architrave(1.0,.8,2.2,2.7,.12,.05,0,'stone');q.window(1.0,.8,2.2,2.7,0,'wframe',1,.72,.18);q.sill(.85,2.35,.8,.13,.08,'metal')
+    q.tiles(q.r(0,0,9,9),.6,.3,.006,'stone',.008,.5,.045);q.architrave(1.0,.8,2.2,2.7,.12,.05,0,'stone');q.window(1.0,.8,2.2,2.7,0,'wframe',1,.72,.18);q.sill(.85,2.35,.8,.13,.08,'metal')
 def st_m2(q):
-    q.tiles(q.r(0,0,9,9),.4,.2,.006,'stone',.008,.5,.1);q.architrave(1.0,.25,2.2,2.7,.17,.09);q.window(1.0,.25,2.2,2.7,0,'wframe',1,.75,.2);q.balusters(.6,2.6,.2,.92,.42,.2,'stone');q.rect(.5,-.1,2.7,.14,.5,'trim',.03);q.cornice(2.95,3.2,.22,.75,2.45)
+    q.tiles(q.r(0,0,9,9),.6,.3,.006,'stone',.008,.5,.045);q.architrave(1.0,.25,2.2,2.7,.17,.09);q.window(1.0,.25,2.2,2.7,0,'wframe',1,.75,.2);q.balusters(.6,2.6,.2,.92,.42,.2,'stone');q.rect(.5,-.1,2.7,.14,.5,'trim',.03);q.cornice(2.95,3.2,.22,.75,2.45)
 def st_t(q):
-    q.tiles(q.r(0,0,9,9),.4,.2,.006,'stone',.008,.5,.1);q.architrave(.9,.6,2.3,2.65,.18,.09,1,'trim');q.window(.9,.6,2.3,2.65,1);q.sill(.7,2.5,.6,.14);[q.pil(c,.6,0,2.75,.12,'trim') for c in(0,3.2)];k=((q.X-1.6)/.2)**2+((q.Y-2.85)/.17)**2<1;q.put(k,.17,'trim');q.dent(3.0,3.15,.2,.2);q.cornice(3.15,3.6,.5)
+    q.tiles(q.r(0,0,9,9),.6,.3,.006,'stone',.008,.5,.045);q.architrave(.9,.6,2.3,2.65,.18,.09,1,'trim');q.window(.9,.6,2.3,2.65,1);q.sill(.7,2.5,.6,.14);[q.pil(c,.6,0,2.75,.12,'trim') for c in(0,3.2)];k=((q.X-1.6)/.2)**2+((q.Y-2.85)/.17)**2<1;q.put(k,.17,'trim');q.dent(3.0,3.15,.2,.2);q.cornice(3.15,3.6,.5)
 def nv_g(q):
     q.tiles(q.r(0,0,9,9),.8,.4,.01,'granite',.015,.5,.12);q.architrave(.35,.6,2.85,3.1,.14,.09,.35,'granite');q.window(.35,.6,2.85,3.1,.35,'bframe',2,.68,.25)
 def nv_m(q):

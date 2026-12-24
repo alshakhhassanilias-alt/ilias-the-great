@@ -129,7 +129,7 @@ void main(){float d=textureLod(dT,uv,0.).r;vec3 wp=wpos(uv,d),V0=wp-cam.xyz;floa
   if(sunD.w>0.)sh*=1.-.86*cloudCov((wp.xz+sunD.xz/max(sunD.y,.1)*(1700.-wp.y))*.001,noiseT)*min(1.,uCover*1.3);}
  vec3 sc=sunC.rgb*sh;float wr=t>0.&&t<.99?t:0.;c+=sc*(dif/PI*(nls*(1.-.3*wr)+wr*.4*mix(vec3(1),vec3(1.05,1.,.45),sat(wr*2.))*(sat(-nl)*.8+pow(sat(dot(-Vv,sunD.xyz)),6.)*.7*sat(-nl*3.+.4)+.1)));if(nl>0.)c+=sc*spec(N,Vv,sunD.xyz,max(r,.05),f0,nv,nls);
  // ambient from the live reflection probe
- vec3 irr=textureLod(env,N,5.).rgb*.55+textureLod(env,normalize(N+vec3(0,.6,0)),6.).rgb*.45;vec3 mb=max(vec3(ao),((ao*2.0404*alb-.3324)*ao+(-4.7951*alb+.6417))*ao*ao+(2.7552*alb+.6903)*ao);irr=mix(vec3(lum(irr)),irr,.5)*vec3(1.46,1.42,1.36);irr=mix(irr,irr*2.2+vec3(.032,.031,.036),NIGHT);c+=dif*irr*mb;
+ vec3 irr=textureLod(env,N,5.).rgb*.55+textureLod(env,normalize(N+vec3(0,.6,0)),6.).rgb*.45;vec3 mb=max(vec3(ao),((ao*2.0404*alb-.3324)*ao+(-4.7951*alb+.6417))*ao*ao+(2.7552*alb+.6903)*ao);irr=mix(vec3(lum(irr)),irr,mix(.42,.22,sat(N.y)))*vec3(1.56,1.47,1.35)*mix(1.,1.22,sat(N.y));{float bn=sat(.62-N.y*.62);irr+=sunC.rgb*max(sunD.y,0.)*(1.-.86*min(1.,uCover*uCover*1.1))*bn*vec3(.034,.0305,.0255);}irr=mix(irr,irr*2.2+vec3(.032,.031,.036),NIGHT);c+=dif*irr*mb;
  vec3 R=reflect(rd,N);vec3 eb=envB(f0,r,nv);float so=sat(pow(nv+ao,exp2(-16.*r-1.))-1.+ao);vec3 rf=textureLod(env,R,sqrt(r)*6.2-.4).rgb;
  #ifdef SSR
  vec4 sr=textureLod(ssT,uv,0.);{vec2 px=1./vec2(textureSize(ssT,0));float k=smoothstep(.02,.2,r);vec4 q=vec4(0);for(int i=0;i<4;i++)q+=textureLod(ssT,uv+px*(1.+2.*k)*(vec2(i&1,i>>1)*2.-1.),0.);sr=mix(sr,sr*.2+q*.2,.35+.65*k);}rf=mix(rf,sr.rgb/max(sr.a,1e-3),sr.a);
@@ -164,14 +164,18 @@ uniform sampler2D cT,hT,vT,dT;uniform float uReset,uEx;in vec2 uv;out vec4 o;
 vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 cy(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b))*uEx);}vec3 it(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b))*uEx,1e-3);}
 vec3 hist(vec2 u){vec2 s=vec2(textureSize(hT,0)),p=u*s,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;vec2 t0=(c-1.)/s,t3=(c+2.)/s,t12=(c+w2/w12)/s;vec4 r=vec4(textureLod(hT,vec2(t12.x,t0.y),0.).rgb,1)*w12.x*w0.y+vec4(textureLod(hT,vec2(t0.x,t12.y),0.).rgb,1)*w0.x*w12.y+vec4(textureLod(hT,t12,0.).rgb,1)*w12.x*w12.y+vec4(textureLod(hT,vec2(t3.x,t12.y),0.).rgb,1)*w3.x*w12.y+vec4(textureLod(hT,vec2(t12.x,t3.y),0.).rgb,1)*w12.x*w3.y;return max(r.rgb/r.a,0.);}
-void main(){ // anti-aliasing at full picture size; anything that moves leans on the current frame, so nothing trails
- ivec2 mx=ivec2(res.xy)-1,p=ivec2(gl_FragCoord.xy),bp=p;float bd=texelFetch(dT,p,0).r;for(int i=0;i<4;i++){ivec2 q=clamp(p+ivec2((i&1)*2-1,(i>>1)*2-1),ivec2(0),mx);float d=texelFetch(dT,q,0).r;if(d<bd){bd=d;bp=q;}}
- vec3 c=yc(tm(max(texelFetch(cT,p,0).rgb,0.))),m1=c,m2=c*c,lo=c,hi=c,cr=vec3(0);const ivec2 K[8]=ivec2[8](ivec2(0,-1),ivec2(-1,0),ivec2(1,0),ivec2(0,1),ivec2(-1,-1),ivec2(1,-1),ivec2(-1,1),ivec2(1,1));
- for(int i=0;i<8;i++){vec3 q=yc(tm(max(texelFetch(cT,clamp(p+K[i],ivec2(0),mx),0).rgb,0.)));m1+=q;m2+=q*q;lo=min(lo,q);hi=max(hi,q);if(i<4)cr+=q;}
- vec2 v=texelFetch(vT,bp,0).xy;if(v.x>5.){vec2 bu=(vec2(bp)+.5)*res.zw;vec4 w=iVP*vec4(bu*2.-1.,bd*2.-1.,1);w/=w.w;vec4 a=uVP*w,b=pVP*w;v=(a.xy/a.w-b.xy/b.w)*.5;}
- vec2 h=uv-v;vec3 soft=c*.6+cr*.1;if(uReset>.5||h.x<0.||h.y<0.||h.x>1.||h.y>1.){o=vec4(it(cy(soft)),1);return;}
- m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.));float mo=length(v*res.xy),mv=sat(mo*.5),gm=mix(1.25,.85,mv);vec3 mn=max(m1-gm*sg,lo),mxx=min(m1+gm*sg,hi);vec3 H=yc(tm(hist(h)));vec3 ce=(mn+mxx)*.5,ex=(mxx-mn)*.5+1e-4,dv=H-ce;vec3 u=abs(dv/ex);float k=max(u.x,max(u.y,u.z));if(k>1.)H=ce+dv/k;
- float al=mix(.09,.2,mv)+.45*sat((k-1.)*.5)*mv;vec3 r=mix(H,mix(c,soft,sat((k-1.)*.6)*mv),min(al,.65));r=it(cy(r));if(any(isnan(r))||any(isinf(r)))r=it(cy(c));o=vec4(min(max(r,0.),vec3(400.)),1);}`;
+uniform vec4 uO; // screen size, 1/size
+void main(){ // rebuilds the picture at screen size from smaller, shifted ones; anything that moves leans on the current frame, so nothing trails
+ ivec2 mx=ivec2(res.xy)-1;vec2 J=jit.xy*.5*res.xy,P=uv*res.xy;ivec2 p=clamp(ivec2(floor(P-J)),ivec2(0),mx),bp=p;float up=uO.x*res.z;
+ float bd=texelFetch(dT,p,0).r;for(int i=0;i<4;i++){ivec2 q=clamp(p+ivec2((i&1)*2-1,(i>>1)*2-1),ivec2(0),mx);float d=texelFetch(dT,q,0).r;if(d<bd){bd=d;bp=q;}}
+ vec3 m1=vec3(0),m2=m1,lo=vec3(1e5),hi=-lo,c=m1,so=m1;float ws=0.,ss=0.,cw=0.;float K=mix(1.1,2.2,sat((up-1.)*1.6));
+ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=clamp(p+ivec2(x,y),ivec2(0),mx);vec3 s=yc(tm(max(texelFetch(cT,q,0).rgb,0.)));vec2 d=vec2(q)+.5+J-P;float r=dot(d,d),w=exp(-r*K*1.6),v=exp(-r*1.1);
+  m1+=s;m2+=s*s;lo=min(lo,s);hi=max(hi,s);c+=s*w;ws+=w;so+=s*v;ss+=v;if(x==0&&y==0)cw=exp(-r*up*up*.9);}
+ c/=ws;vec3 soft=so/ss;vec2 v=texelFetch(vT,bp,0).xy;if(v.x>5.){vec2 bu=(vec2(bp)+.5)*res.zw;vec4 w=iVP*vec4(bu*2.-1.,bd*2.-1.,1);w/=w.w;vec4 a=uVP*w,b=pVP*w;v=(a.xy/a.w-b.xy/b.w)*.5;}
+ vec2 h=uv-v;if(uReset>.5||h.x<0.||h.y<0.||h.x>1.||h.y>1.){o=vec4(it(cy(soft)),.25);return;}
+ m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.));float mo=length(v*uO.xy),mv=sat(mo*.4),gm=mix(up>1.05?1.7:1.25,up>1.05?1.05:.85,mv);vec3 mn=max(m1-gm*sg,lo),mxx=min(m1+gm*sg,hi);vec3 H=yc(tm(hist(h)));vec3 ce=(mn+mxx)*.5,ex=(mxx-mn)*.5+1e-4,dv=H-ce;vec3 u=abs(dv/ex);float k=max(u.x,max(u.y,u.z));if(k>1.)H=ce+dv/k;
+ // a sample that falls right on this screen pixel counts fully, one from between pixels only a little
+ float cf=up>1.05?mix(.08,1.,cw*cw):1.,N=textureLod(hT,h,0.).a;N=min(N,mix(11.,5.,mv))*(1.-.75*sat((k-1.)*.5)*mv);float al=cf/(N+cf);vec3 r=mix(H,mix(c,soft,sat((k-1.)*.6)*mv),min(al,.62));r=it(cy(r));if(any(isnan(r))||any(isinf(r)))r=it(cy(soft));o=vec4(min(max(r,0.),vec3(400.)),N+cf);}`;
 export const mbFS = `
 #include <frame>
 uniform sampler2D cT,dT;uniform vec4 uDof;in vec2 uv;out vec4 o; // uDof focus dist, strength
