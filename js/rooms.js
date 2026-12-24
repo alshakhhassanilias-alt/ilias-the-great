@@ -7,6 +7,7 @@ import { loadProps } from './props.js';
 import { picture } from './net.js';
 import { hyp } from './nav.js';
 import { LAYOUT, STYLE, KINDS } from './interiors.js';
+import { WHERE } from './story/cast.js';
 import { SHOP } from './shops.js';
 const T5 = [0, 0, 0, 0, 0], HW = .66, HH = 2.24; // doorway half width and height
 const h01 = (a, b) => { let h = Math.imul(a ^ 0x9E3779B9, 2654435761) ^ Math.imul(b + 77, 1597334677); h = Math.imul(h ^ h >>> 15, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
@@ -77,8 +78,9 @@ export class Rooms {
     const A = (R.uR - R.uL) * R.dp; let t = b ? KINDS[b[2]] || 'shop' : ['flat', 'flat', 'office', 'studio', 'garage', 'lobby'][h01(R.seed, 3) * 6 | 0]; if (A < 34 && !/flat|lobby|studio/.test(t)) t = t === 'bar' || t === 'rest' ? 'cafe' : t; return [t, b ? b[3] : null];
   }
   size(R) { const [w, d] = STYLE[R.type]?.max || [8.5, 8], o = (h01(R.seed, 5) - .5) * w * .4; if (R.uR - R.uL > w) { let l = Math.max(R.uL, -w / 2 + o), r = l + w; if (r > R.uR) { r = R.uR; l = r - w; } R.uL = l; R.uR = r; } R.dp = Math.min(R.dp, d); }
-  cell(k) { const D = this.w.doors.get(k); if (!D) return null; let c = this.cells.get(k); if (c && c.D === D && c.ns === this.w.ns) return c.l; const l = []; for (let i = 0; i < D.length; i += 5) { const R = this.probe(D.subarray ? D.subarray(i, i + 5) : D.slice(i, i + 5)); if (!R || l.some(o => hyp(o.x - R.x, o.z - R.z) < 5)) continue; const o = c?.l.find(q => q.id === R.id); if (o) { l.push(o); continue; } [R.type, R.name] = this.kind(R); this.size(R); R.open = 0; R.pal = h01(R.seed, 9) * this.P?.length | 0; R.ptl = h01(R.seed, 10) * 3 | 0; l.push(R); } this.cells.set(k, { D, ns: this.w.ns, l }); return l; }
-  near(x, z, r) { const C = this.w.C, o = []; for (let j = Math.floor((z - r - C.Z0) / 200); j <= Math.floor((z + r - C.Z0) / 200); j++) for (let i = Math.floor((x - r - C.X0) / 200); i <= Math.floor((x + r - C.X0) / 200); i++) for (const R of this.cell(j * C.NX + i) || []) { const d = hyp(R.x - x, R.z - z); if (d < r) { R.d = d; o.push(R); } } return o.sort((a, b) => a.d - b.d); }
+  special(x, z) { for (const n in WHERE) { const w = WHERE[n]; if (w.door && hyp(w.x - x, w.z - z) < 2.5) return w; } return null; }
+  cell(k) { const D = this.w.doors.get(k); if (!D) return null; let c = this.cells.get(k); if (c && c.D === D && c.ns === this.w.ns) return c.l; const l = []; for (let i = 0; i < D.length; i += 5) { const R = this.probe(D.subarray ? D.subarray(i, i + 5) : D.slice(i, i + 5)); if (!R) continue; const S = this.special(R.x, R.z), nb = l.findIndex(o => hyp(o.x - R.x, o.z - R.z) < 5); if (S) { R.id = S.door; if (nb >= 0) { if (l[nb].sp) continue; l.splice(nb, 1); } } else if (nb >= 0) continue; const o = c?.l.find(q => q.id === R.id); if (o) { l.push(o); continue; } [R.type, R.name] = S ? [S.type, S.name] : this.kind(R); R.sp = S; this.size(R); R.open = 0; R.pal = h01(R.seed, 9) * this.P?.length | 0; R.ptl = h01(R.seed, 10) * 3 | 0; l.push(R); } this.cells.set(k, { D, ns: this.w.ns, l }); return l; }
+  near(x, z, r) { const q = r; r += 45; /* a building is listed under the square its middle lies in */ const C = this.w.C, o = []; for (let j = Math.floor((z - r - C.Z0) / 200); j <= Math.floor((z + r - C.Z0) / 200); j++) for (let i = Math.floor((x - r - C.X0) / 200); i <= Math.floor((x + r - C.X0) / 200); i++) for (const R of this.cell(j * C.NX + i) || []) { const d = hyp(R.x - x, R.z - z); if (d < q) { R.d = d; o.push(R); } } return o.sort((a, b) => a.d - b.d); }
   // ---------- building a room ----------
   build(R) {
     if (R.items) return R; const st = STYLE[R.type] || STYLE.shop, rnd = seeded(R.seed), bb = this.bb; R.h = st.h || 3.2; R.st = st; R.items = []; R.box = []; R.lamps = []; R.spots = []; R.win = []; R.folk = []; const uL = R.uL, uR = R.uR, D = R.dp; R.pick = a => a[rnd() * a.length | 0];
