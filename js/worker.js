@@ -5,7 +5,7 @@ let C;
 const TS = 400;                       // building tile size (m)
 // ---------- 32-byte "building" vertex writer ----------
 class BW {
-  constructor(n = 4096) { this.cap = n; this.b = new ArrayBuffer(n * 32); this.v(); this.n = 0; this.ic = n * 2; this.i = new Uint32Array(this.ic); this.k = 0; this.ox = 0; this.oz = 0; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; }
+  constructor(n = 4096) { this.cap = n; this.b = new ArrayBuffer(n * 32); this.v(); this.n = 0; this.ic = n * 2; this.i = new Uint32Array(this.ic); this.k = 0; this.f = []; this.see = false; this.ox = 0; this.oz = 0; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; }
   v() { this.i16 = new Int16Array(this.b); this.u16 = new Uint16Array(this.b); this.i8 = new Int8Array(this.b); this.u8 = new Uint8Array(this.b); }
   grow() { const b = new ArrayBuffer(this.cap * 64); new Uint8Array(b).set(this.u8); this.b = b; this.cap *= 2; this.v(); }
   // S = shared attribute state {style,nb,nf,flag,seed,len,H,base,c:[r,g,b,a],r:[r,g,b,a]}
@@ -21,15 +21,17 @@ class BW {
     if (x < bb[0]) bb[0] = x; if (y < bb[1]) bb[1] = y; if (z < bb[2]) bb[2] = z; if (x > bb[3]) bb[3] = x; if (y > bb[4]) bb[4] = y; if (z > bb[5]) bb[5] = z;
     return this.n++;
   }
-  tri(a, b, c) { if (this.k + 3 > this.ic) { const i = new Uint32Array(this.ic * 2); i.set(this.i); this.i = i; this.ic *= 2; } this.i[this.k++] = a; this.i[this.k++] = b; this.i[this.k++] = c; }
+  tri(a, b, c) { if (this.see) { this.f.push(a, b, c); return; } if (this.k + 3 > this.ic) { const i = new Uint32Array(this.ic * 2); i.set(this.i); this.i = i; this.ic *= 2; } this.i[this.k++] = a; this.i[this.k++] = b; this.i[this.k++] = c; }
   // planar triangle with automatic upward/outward winding given desired normal n
-  face(P, n, kind, S, uv) {
+  face(P, n, kind, S, uv) { // railings (kind 4) are see-through and drawn after everything solid
+    this.see = kind === 4;
     const id = P.map((p, q) => this.vert(p[0], p[1], p[2], n[0], n[1], n[2], kind, uv ? uv[q][0] : p[0] - this.ox, uv ? uv[q][1] : p[2] - this.oz, S));
     const [a, b, c] = P, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     const d = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
-    for (let q = 2; q < id.length; q++) d >= 0 ? this.tri(id[0], id[q - 1], id[q]) : this.tri(id[0], id[q], id[q - 1]);
+    for (let q = 2; q < id.length; q++) d >= 0 ? this.tri(id[0], id[q - 1], id[q]) : this.tri(id[0], id[q], id[q - 1]); this.see = false;
   }
-  done() { return { v: this.b.slice(0, this.n * 32), i: this.i.slice(0, this.k), bb: this.bb, o: [this.ox, this.oz] }; }
+  idx() { const o = new Uint32Array(this.k + this.f.length); o.set(this.i.subarray(0, this.k)); o.set(this.f, this.k); return o; }
+  done() { return { v: this.b.slice(0, this.n * 32), i: this.idx(), nf: this.f.length, bb: this.bb, o: [this.ox, this.oz] }; }
 }
 // ---------- building record reader ----------
 function* solids(cx, cz) {
@@ -51,9 +53,13 @@ function* solids(cx, cz) {
 // colour discipline and hand-made corrections for the famous places
 const tame = (c, k, mx) => { if (!(c[0] >= c[1] - 6 && c[1] >= c[2] - 12)) mx *= .52; const l = c[0] * .3 + c[1] * .59 + c[2] * .11, m = Math.max(...c), n = Math.min(...c), sat = m ? (m - n) / m : 0, t = sat > mx ? mx / sat * k + (1 - k) * .0 + .0 : 1; return c.map(v => Math.max(8, Math.min(236, l + (v - l) * t))); };
 const TOWERS = [[-75, -391], [150, -170], [-280, -142], [-72, 185], [-390, -170], [-468, 118], [-420, 205], [215, -20], [185, 95], [95, 160], [165, -245], [40, -470], [-190, -330], [-330, -35], [-395, 60], [-160, 195], [20, 190], [165, -115], [122, -195]];
+const KWALL = [263, 142, 188, 145, 83, 155, -4, 167, -72, 185, -239, 257, -338, 325, -408, 224, -394, 179, -330, -35, -290, -145, -155, -460, -79, -398, 147, -167, 205, -18, 263, 142], onWall = (x, z) => { for (let i = 0; i + 3 < KWALL.length; i += 2) { const ax = KWALL[i], az = KWALL[i + 1], dx = KWALL[i + 2] - ax, dz = KWALL[i + 3] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < 20) return true; } return false; };
+const SCANS = [[256, -166, 42], [146.8, -167.2, 7], [156.6, -178.1, 6], [159, -164.3, 5], [263, 142, 4.5], [-338, 325, 6]];
 function landmark(s) {
   const r = s.rings[0]; let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; } x /= r.length / 2; z /= r.length / 2; s.cx = x; s.cz = z;
+  for (const q of SCANS) if (Math.hypot(x - q[0], z - q[1]) < q[2]) s.scan = 1;                       // drawn from a real model instead; the walls still stop people
   const gold = GOLD(s.r); if (Math.hypot(x - 256, z + 166) < 42) { s.style = 9; s.basil = 1; s.c = s.mn > 14 && (s.seed & 3) === 0 ? [206, 196, 178] : [146, 62, 46]; if (s.rs !== 5 && s.rs !== 6) s.r = [52, 104, 66]; return; }
+  { const [R, G, B] = s.c; if (!(gold && s.rs && s.r[2] < 60) && R > G * 1.5 && R > B * 1.5 && s.c[0] > 150 && x > -560 && x < 280 && z > -520 && z < 345) { let n = 0; for (let i = 0; i < r.length; i += 2) if (onWall(r[i], r[i + 1])) n++; if (n > r.length * .3) { for (const f of s.fl) for (let i = 0; i < f.length; i++) if (f[i] !== 3) f[i] = 2; s.style = 12; s.c = [212, 108, 80]; if (s.rs) s.r = [46, 84, 62]; return; } } }
   if (Math.hypot(x - 58, z + 303) < 17 && s.H < 16) { s.style = 9; for (const f of s.fl) f.fill(2); s.c = s.mn > 8 ? [58, 30, 32] : s.mn > 2.6 && s.H - s.mn < .9 ? [70, 34, 34] : [112, 54, 50]; s.r = [96, 46, 44]; return; }
   if (s.rs === 8 && s.H < 5 && Math.hypot(x - 54, z + 300) < 90) { s.style = 9; s.stand = 1; s.c = [150, 138, 130]; s.r = [158, 148, 140]; return; }
   for (const t of TOWERS) if (Math.hypot(x - t[0], z - t[1]) < 18 && (!gold || !s.rs)) { let R = 0; for (let i = 0; i < r.length; i += 2) R = Math.max(R, Math.hypot(r[i] - x, r[i + 1] - z)); if (R > 2.2) { s.style = 12; s.c = [212, 108, 80]; if (s.H - s.mn < 9 || R < 6.5) for (const f of s.fl) f.fill(2); if (s.rs) s.r = [46, 84, 62]; } else { s.style = 9; s.c = [214, 206, 190]; s.r = [200, 194, 180]; } return; }
@@ -147,15 +153,15 @@ function buildTile(tx, tz) {
   for (let cz = tz * 2; cz < tz * 2 + 2; cz++) for (let cx = tx * 2; cx < tx * 2 + 2; cx++) { if (cx >= C.NX || cz >= C.NZ) continue;
     for (const s of solids(cx, cz)) {
       const y0 = s.base, top = y0 + s.eave, bot = s.mn > .5 ? y0 + s.mn : y0 - 4;
-      s.rings.forEach((r, ri) => { const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = r[2 * i], az = r[2 * i + 1], bx = r[2 * j], bz = r[2 * j + 1], L = Math.hypot(bx - ax, bz - az), fl = s.fl[ri][i]; if (L < .04) continue;
+      s.rings.forEach((r, ri) => { const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = r[2 * i], az = r[2 * i + 1], bx = r[2 * j], bz = r[2 * j + 1], L = Math.hypot(bx - ax, bz - az), fl = s.scan ? 3 : s.fl[ri][i]; if (L < .04) continue;
         if (s.mn < 2.2) segs.push(ax, az, bx, bz, bot, y0 + s.H);
         if (s.mn < 1.5 && s.H > 3 && L > 3) for (const q of SG) if (!q.d && Math.abs((q.x - ax) * (bz - az) - (q.z - az) * (bx - ax)) / L < 1.6) { const t = ((q.x - ax) * (bx - ax) + (q.z - az) * (bz - az)) / L / L; if (t > -.02 && t < 1.02) { q.d = 1; sg.push(q.i, y0 + FH[s.style] * .83, FH[s.style]); } }
         if (fl === 3) continue; const S = wallState(s, ri, i, L, fl), nx = (bz - az) / L, nz = -(bx - ax) / L, o = w.n, v0 = bot - y0;
         w.vert(ax, bot, az, nx, 0, nz, 0, L, v0, S); w.vert(bx, bot, bz, nx, 0, nz, 0, 0, v0, S); w.vert(bx, top, bz, nx, 0, nz, 0, 0, s.eave, S); w.vert(ax, top, az, nx, 0, nz, 0, L, s.eave, S);
         w.tri(o, o + 2, o + 1); w.tri(o, o + 3, o + 2); } });
-      if (s.mn > .5) { const S = { style: 10, nb: 0, nf: 0, flag: 0, seed: s.seed, len: 0, H: 0, c: [...s.c.map(q => q * .8), 0], r: [0, 0, 0, 0] }, o = w.k; cap(w, s.rings, y0 + s.mn, S, 2); for (let k = o; k < w.k; k += 3) { const t = w.i[k]; w.i[k] = w.i[k + 1]; w.i[k + 1] = t; } }
+      if (!s.scan) { if (s.mn > .5) { const S = { style: 10, nb: 0, nf: 0, flag: 0, seed: s.seed, len: 0, H: 0, c: [...s.c.map(q => q * .8), 0], r: [0, 0, 0, 0] }, o = w.k; cap(w, s.rings, y0 + s.mn, S, 2); for (let k = o; k < w.k; k += 3) { const t = w.i[k]; w.i[k] = w.i[k + 1]; w.i[k + 1] = t; } }
       roof(w, s, y0);
-      if (s.rs === 6 || s.rs === 5 && s.style === 9 || s.rs === 9 && s.style === 9 || s.rs === 4 && s.style === 9 && s.rh > 4) cross(w, s, y0);
+      if (s.rs === 6 || s.rs === 5 && s.style === 9 || s.rs === 9 && s.style === 9 || s.rs === 4 && s.style === 9 && s.rh > 4) cross(w, s, y0); }
       if (s.mn < 2.2 && s.H > 1.5) { let a = 0; const r = s.rings[0]; const q = [s.rings.length, y0 + s.eave, y0 + s.H]; for (const R of s.rings) { q.push(R.length / 2); for (const v of R) q.push(v); } feet.push(q); }
     } }
   const m = w.done(), F = []; for (const q of feet) { F.push(q.length); for (const v of q) F.push(v); }

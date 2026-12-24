@@ -180,7 +180,7 @@ def conv(k):
     body=pack(ix[wi<0]);parts=[]
     big=k in('tram','yacht','heli','bus','truck')
     M0={'super':32000}.get(k,20000)
-    M0,M1,M2=c.get('M',(M0,9000 if k=='super' else 4600,700));parts.append(('b0',lod(body,M0,.006)));parts.append(('b1',lod(body,M1,.02)));parts.append(('b2',lod(body,M2,.08)))
+    M0,M1,M2=c.get('M',(M0,14000 if k=='super' else 9000,5000 if k=='super' else 3200));parts.append(('b0',lod(body,M0,.006)));parts.append(('b1',lod(body,M1,.008)));parts.append(('b2',lod(body,M2,.03)))
     if wh:
         w0=min(range(len(wh)),key=lambda i:(wh[i][2]<0,-wh[i][0])) # front right (z>0)
         cw=np.array(wh[w0][:3]);w=pack(ix[wi==w0],cw)

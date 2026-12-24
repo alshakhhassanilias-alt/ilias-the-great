@@ -1,7 +1,7 @@
 // The city: streaming, instancing, ground/collision queries and draw lists.
-import { gl, texture, upload, mips, buffer, vao, boxIn, sphIn, clamp } from './gl.js';
+import { gl, Program, texture, upload, mips, buffer, vao, boxIn, sphIn, clamp } from './gl.js';
 import { CityData } from './citydata.js';
-import { propMeshes, treeMesh } from './props.js';
+import { propMeshes, loadProps } from './props.js';
 export class Stream { // instance uploads: one small buffer per draw, reused only after four frames, so no driver ever copies or waits
   constructor() { this.f = [[], [], [], []]; this.k = 0; this.i = 0; }
   frame() { this.k = this.k + 1 & 3; this.i = 0; }
@@ -12,14 +12,16 @@ export let stream; export const initStream = () => { stream = new Stream(); };
 export function drawInst(r, mesh, data, count, vecs, loc = 4) {
   if (!count) return; const o = stream.put(data, count * vecs * 4); gl.bindVertexArray(mesh.vao); gl.bindBuffer(gl.ARRAY_BUFFER, stream.b); const st = vecs * 16; if (!mesh.en) { mesh.en = 1; for (let i = 0; i < vecs; i++) { gl.enableVertexAttribArray(loc + i); gl.vertexAttribDivisor(loc + i, 1); } } for (let i = 0; i < vecs; i++) gl.vertexAttribPointer(loc + i, 4, gl.FLOAT, false, st, o + i * 16); r.draw(mesh.n, mesh.off || 0, mesh.type || gl.UNSIGNED_INT, count);
 }
-export const propVAO = m => { const b = buffer(m.v); return { vao: vao([[0, b, 3, gl.FLOAT, 0, 32, 0], [1, b, 3, gl.FLOAT, 0, 32, 12], [2, b, 4, gl.UNSIGNED_BYTE, 1, 32, 24], [3, b, 4, gl.UNSIGNED_BYTE, 1, 32, 28]], buffer(m.i, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER)), n: m.i.length }; };
-const treeVAO = m => { const b = buffer(m.v); return { vao: vao([[0, b, 3, gl.FLOAT, 0, 40, 0], [1, b, 3, gl.FLOAT, 0, 40, 12], [2, b, 4, gl.FLOAT, 0, 40, 24]], buffer(m.i, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER)), n: m.i.length }; };
-const bldVAO = m => { const b = buffer(m.v); return { vao: vao([[0, b, 4, gl.SHORT, 0, 32, 0, 0, 1], [1, b, 4, gl.BYTE, 1, 32, 8], [2, b, 2, gl.SHORT, 0, 32, 12, 0, 1], [3, b, 4, gl.UNSIGNED_BYTE, 0, 32, 16, 0, 1], [4, b, 2, gl.UNSIGNED_SHORT, 0, 32, 20, 0, 1], [5, b, 4, gl.UNSIGNED_BYTE, 1, 32, 24], [6, b, 4, gl.UNSIGNED_BYTE, 1, 32, 28], [7, b, 1, gl.UNSIGNED_SHORT, 0, 32, 6, 0, 1]], buffer(m.i, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER)), n: m.i.length, bb: m.bb, o: m.o, bufs: b }; };
+export const PROPAT = b => [[1, b, 4, gl.BYTE, 1, 32, 12], [9, b, 2, gl.FLOAT, 0, 32, 16], [2, b, 4, gl.UNSIGNED_BYTE, 1, 32, 24], [3, b, 4, gl.UNSIGNED_BYTE, 1, 32, 28]];
+export const propVAO = m => { const b = buffer(m.v); return { vao: vao([[0, b, 3, gl.FLOAT, 0, 32, 0], ...PROPAT(b)], buffer(m.i, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER)), n: m.i.length }; };
+const treeVAO = m => { const b = buffer(m.v); return { vao: vao([[0, b, 3, gl.FLOAT, 0, 24, 0], [1, b, 4, gl.BYTE, 1, 24, 12], [2, b, 2, gl.SHORT, 0, 24, 16], [3, b, 4, gl.UNSIGNED_BYTE, 0, 24, 20]], buffer(m.i, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER)), n: m.i.length }; };
+const bldVAO = m => { const b = buffer(m.v); return { vao: vao([[0, b, 4, gl.SHORT, 0, 32, 0, 0, 1], [1, b, 4, gl.BYTE, 1, 32, 8], [2, b, 2, gl.SHORT, 0, 32, 12, 0, 1], [3, b, 4, gl.UNSIGNED_BYTE, 0, 32, 16, 0, 1], [4, b, 2, gl.UNSIGNED_SHORT, 0, 32, 20, 0, 1], [5, b, 4, gl.UNSIGNED_BYTE, 1, 32, 24], [6, b, 4, gl.UNSIGNED_BYTE, 1, 32, 28], [7, b, 1, gl.UNSIGNED_SHORT, 0, 32, 6, 0, 1]], buffer(m.i, gl.STATIC_DRAW, gl.ELEMENT_ARRAY_BUFFER)), n: m.i.length - (m.nf || 0), nf: m.nf || 0, bb: m.bb, o: m.o, bufs: b }; };
 class Group { // static instanced props bucketed in 50 m cells; vec4×2 per instance
   constructor(name, lods, dist, shadow = 1) { this.name = name; this.lods = lods; this.dist = dist; this.shadow = shadow; this.cells = new Map(); this.r = 6; }
   add(x, y, z, yaw, a = 1, b = 1, c = 1, s = 1) { const k = Math.floor(x / 50) * 4096 + Math.floor(z / 50); let q = this.cells.get(k); if (!q) this.cells.set(k, q = { a: [], x: (Math.floor(x / 50) + .5) * 50, z: (Math.floor(z / 50) + .5) * 50, y0: 1e9, y1: -1e9 }); q.a.push(x, y, z, yaw, a, b, c, s); q.y0 = Math.min(q.y0, y); q.y1 = Math.max(q.y1, y); }
   pack() { for (const q of this.cells.values()) { q.f = new Float32Array(q.a); q.n = q.a.length; q.a = null; } this.list = [...this.cells.values()]; return this; }
 }
+const mk1 = new Float32Array(8), MARKS = [['basil', 254.7, -165.2, -.4, 1.094, 1], ['spasskaya', 147.3, -167.9, 0, -.83, 1], ['beklemishev', 263, 142, -.5, 2.2, 1], ['beklemishev', -338, 325, -.5, .8, 1.24]];
 const tmp = [0, 1, 2].map(() => new Float32Array(1 << 18)); const cnt = [0, 0, 0];
 export class World {
   constructor() { this.tiles = []; this.gnd = new Map(); this.det = new Map(); this.fix = []; this.far = []; this.cls = new Map(); this.seg = new Float32Array(6 << 16); this.ns = 0; this.hash = new Map(); this.feet = new Map(); this.q = []; this.busy = 0; this.doors = new Map(); this.loaded = 0; this.total = 1; this.extra = []; this.hidden = new Set(); }
@@ -56,15 +58,15 @@ export class World {
     const st = Math.max(1, best / 40); for (let u = 0, py = oy; u < best; u += st) { const v = Math.min(best, u + st), g = this.ground(ox + dx * v, oz + dz * v, oy + dy * v + 1.5); if (oy + dy * v < g) { let a = u, b = v; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (oy + dy * m < this.ground(ox + dx * m, oz + dz * m, oy + dy * m + 1.5)) b = m; else a = m; } best = b; this.rn = [0, 1, 0]; this.rk = 2; break; } } return best; }
   // ---------- static props ----------
   props(q) {
-    const C = this.C, s = C.s, M = this.M = propMeshes(), G = this.G = {}; const g = (n, d, sh = 1) => G[n] = new Group(n, M[n].map(propVAO), d, sh), T = (x, z) => { const d = this.deck(x, z), t = C.terr(x, z) + .13; return d > t ? d : t; };
-    g('lamp0', [120, 900]); g('lamp1', [90, 600]); g('lamp2', [90, 700]); g('bench', [170]); g('bin', [140]); g('bollard', [160]); g('flag', [600]); g('post', [160]); g('bike', [140]); g('fountain', [500]); g('column', [350]); g('metro', [700]); g('metroM', [700]); g('kiosk', [350]);
-    const L = s.p_lamp, lamps = this.lamps = []; for (let i = 0; i < L.length; i += 4) { const x = L[i] / 10, z = L[i + 1] / 10, a = L[i + 2] / 1e4, t = L[i + 3], y = T(x, z); G['lamp' + t].add(x, y, z, a); const f = [2.3, 0, .92][t], h = [9.35, 3.3, 5.3][t]; lamps.push(x + Math.cos(a) * f, y + h, z + Math.sin(a) * f, t); }
+    const C = this.C, s = C.s, M = this.M = propMeshes(this.scans), G = this.G = {}; const g = (n, d, sh = 1) => G[n] = new Group(n, M[n].map(propVAO), d, sh), T = (x, z) => { const d = this.deck(x, z), t = C.terr(x, z) + .13; return d > t ? d : t; };
+    g('lamp0', [40, 150, 900]); g('lamp1', [22, 90, 600]); g('lamp2', [22, 90, 700]); g('bench', [22, 200]); g('bin', [20, 170]); g('bollard', [25, 180]); g('flag', [600]); g('post', [25, 200]); g('bike', [18, 170]); g('fountain', [60, 500]); g('column', [28, 350]); g('metro', [700]); g('metroM', [700]); g('kiosk', [350]);
+    const L = s.p_lamp, lamps = this.lamps = []; for (let i = 0; i < L.length; i += 4) { const x = L[i] / 10, z = L[i + 1] / 10, a = L[i + 2] / 1e4, t = L[i + 3], y = T(x, z); G['lamp' + t].add(x, y, z, a); const f = [1.85, 0, .55][t], h = [9.1, 3.35, 4.8][t]; lamps.push(x + Math.cos(a) * f, y + h, z + Math.sin(a) * f, t); }
     for (const k of ['bench', 'bin', 'bollard', 'flag', 'post', 'bike', 'fountain']) { const a = s['p_' + k]; for (let i = 0; i < a.length; i += 3) G[k].add(a[i] / 10, T(a[i] / 10, a[i + 1] / 10), a[i + 1] / 10, a[i + 2] / 1e4); }
     for (const [x, z, a, , inb] of C.metro) { if (inb) G.metroM.add(x + Math.cos(a) * 2.4, T(x + Math.cos(a) * 2.4, z + Math.sin(a) * 2.4), z + Math.sin(a) * 2.4, a); else { G.metro.add(x, T(x, z), z, a); G.metroM.add(x + Math.cos(a) * 3.6 - Math.sin(a) * 2.6, T(x, z), z + Math.sin(a) * 3.6 + Math.cos(a) * 2.6, a); } }
     for (const [x, z, a, t] of C.adv) if (t === 'column') G.column.add(x, T(x, z), z, a);
     // trees
-    this.TM = [0, 1, 2].map(k => [0, 1, 2].map(v => [0, 1, 2].map(l => treeVAO(treeMesh(k, v, l))))); this.TG = []; for (let k = 0; k < 3; k++) for (let v = 0; v < 3; v++) this.TG.push(new Group('tree' + k + v, this.TM[k][v], [38 * q.trees, 130 * q.trees, 1500 * q.trees]));
-    const t = s.tree; this.trunks = new Map(); for (let i = 0; i < t.length; i += 4) { const x = t[i] / 10, z = t[i + 1] / 10, k = t[i + 2], sz = t[i + 3] / 100, h = (i * 2654435761 >>> 0) / 4294967296, v = (h * 3) | 0; this.TG[k * 3 + v].add(x, T(x, z) - .15, z, h * 40, h, (h * 7) % 1, .88 + ((h * 13) % 1) * .3, sz * .92); const c = Math.floor(x / 10) * 8192 + Math.floor(z / 10); let l = this.trunks.get(c); if (!l) this.trunks.set(c, l = []); l.push(x, z, .22 * sz); }
+    this.TG = this.treeM.map((t, i) => new Group('tree' + i, t.map(treeVAO), [26 * q.trees, 105 * q.trees, 2600]));
+    const t = s.tree; this.trunks = new Map(); for (let i = 0; i < t.length; i += 4) { const x = t[i] / 10, z = t[i + 1] / 10, k = t[i + 2], sz = t[i + 3] / 100, h = (i * 2654435761 >>> 0) / 4294967296, b = (Math.floor(x / 170) * 73856093 ^ Math.floor(z / 170) * 19349663) >>> 0, v = k ? (h * 3) | 0 : b % 11 === 0 && !(x > -560 && x < 270 && z > -520 && z < 330) ? 2 : h > .55 ? 0 : 1; /* poplars grow in rows of their own */ this.TG[k * 3 + v].add(x, T(x, z) - .15, z, h * 40, h, (h * 7) % 1, .88 + ((h * 13) % 1) * .3, sz * .92); const c = Math.floor(x / 10) * 8192 + Math.floor(z / 10); let l = this.trunks.get(c); if (!l) this.trunks.set(c, l = []); l.push(x, z, .22 * sz); }
     // solid street furniture for collisions
     this.poles = new Map(); const pole = (x, z, r, n, i) => { const c = Math.floor(x / 10) * 8192 + Math.floor(z / 10); let l = this.poles.get(c); if (!l) this.poles.set(c, l = []); l.push({ x, z, r, n, i }); }; for (const n of ['lamp0', 'lamp1', 'lamp2', 'bench', 'bin', 'post', 'bollard', 'column', 'kiosk', 'fountain']) { for (const [k, c] of G[n].cells) for (let i = 0; i < c.a.length; i += 8) pole(c.a[i], c.a[i + 2], { lamp0: .15, lamp1: .12, lamp2: .12, bench: .45, bin: .25, post: .25, bollard: .25, column: .8, kiosk: 1.6, fountain: 3.4 }[n], n, { c, i }); }
     for (const k in G) G[k].pack(); for (const k of this.TG) k.pack(); this.statues = C.statue;
@@ -78,21 +80,41 @@ export class World {
   draw(r, ps) {
     const { kind, fr, eye } = ps, p = r.p, sh = kind === 's', c = ps.casc, near6 = sh ? 4 : 6, Q = r.q; const maxD = sh ? [40, 120, 420, 1600][c] : kind === 'e' ? 700 : Q.draw * r.lodK;
     const far2 = (x, z) => Math.hypot(x - eye[0], z - eye[2]);
-    const T = this.tex; const bp = (sh ? c < 2 ? p.bldR : p.bldS : p.bld).use(); if (sh) bp.set('uSh', ps.m); else bp.tex('fA', T.fA).tex('fN', T.fN).tex('fM', T.fM).tex('gC', T.gC).tex('gN', T.gN);
-    const B = (m, f) => { const b = m.bb; if (!boxIn(fr, b[0], b[1], b[2], b[3], b[4], b[5], near6)) return; if (f && far2(clamp(eye[0], b[0], b[3]), clamp(eye[2], b[2], b[5])) > f) return; bp.set('org', m.o[0], m.o[1], 0, 0); gl.bindVertexArray(m.vao); r.draw(m.n); };
+    const T = this.tex; const bind = P => { const bp = P.use(); if (sh) bp.set('uSh', ps.m); else bp.tex('fA', T.fA).tex('fN', T.fN).tex('fM', T.fM).tex('gC', T.gC).tex('gN', T.gN); return bp; }, vis = [];
+    const B = (m, f) => { const b = m.bb; if (!boxIn(fr, b[0], b[1], b[2], b[3], b[4], b[5], near6)) return; const d = far2(clamp(eye[0], b[0], b[3]), clamp(eye[2], b[2], b[5])); if (f && d > f) return; vis.push([d, m]); };
     for (const m of this.tiles) B(m, maxD * 1.6); for (const m of this.fix) B(m, m.fence ? (sh ? 160 : kind === 'e' ? 120 : 620) : maxD); if (!sh) { if (kind === 'g') for (const m of this.far) B(m, 0); } else if (c === 3) for (const m of this.far) B(m, 900);
     if (kind === 'g' || sh && c < 3) for (const m of this.det.values()) if (m.vao) B(m, sh ? maxD : (Q.detail + 60) * r.lodK);
+    { // nearest first, so hidden walls cost nothing; railings afterwards
+      if (!sh) vis.sort((a, b) => a[0] - b[0]); let bp = bind(sh ? p.bldS : p.bld), any = 0; for (const [, m] of vis) { any += m.nf; if (!m.n) continue; bp.set('org', m.o[0], m.o[1], 0, 0); gl.bindVertexArray(m.vao); r.draw(m.n); }
+      if (any && kind !== 'e' && !(sh && c > 1)) { bp = bind(sh ? p.bldR : p.bldF); for (const [d, m] of vis) if (m.nf && d < (sh ? 60 : 260)) { bp.set('org', m.o[0], m.o[1], 0, 0); gl.bindVertexArray(m.vao); r.draw(m.nf, m.n * 4); } } }
     if (!sh) {
       const gp = p.gnd.use(); gp.tex('gC', T.gC).tex('gN', T.gN).tex('noiseT', r.noise); const L = []; for (const g of this.gnd.values()) { const d = far2(clamp(eye[0], g.cx - 100, g.cx + 100), clamp(eye[2], g.cz - 100, g.cz + 100)); if (d > maxD || !boxIn(fr, g.cx - 100, g.y - 14, g.cz - 100, g.cx + 100, g.y + 14, g.cz + 100)) continue; L.push([d, g]); } L.sort((a, b) => a[0] - b[0]); for (const [d, g] of L) { gp.set('org', g.o[0], g.o[1], 0, 0); gl.bindVertexArray(g.vao); r.draw(d < 260 && kind === 'g' ? g.n : g.nTop); }
       if (kind === 'g') { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -4); const mp = p.mrk.use().tex('noiseT', r.noise); for (const [d, g] of L) if (g.mk && d < 700) { mp.set('org', g.o[0], g.o[1], 0, 0); gl.bindVertexArray(g.mk); r.draw(g.mn); } if (this.deckMk) { mp.set('org', 0, 0, 0, 0); gl.bindVertexArray(this.deckMk.vao); r.draw(this.deckMk.n); } gl.disable(gl.POLYGON_OFFSET_FILL); }
       if (this.water) { p.wat.use().tex('noiseT', r.noise); gl.bindVertexArray(this.water.vao); gl.disable(gl.CULL_FACE); r.draw(this.water.n); gl.enable(gl.CULL_FACE); }
     }
     // trees
-    { const tp = (sh ? p.treeS : p.tree).use(); if (sh) tp.set('uSh', ps.m); tp.tex('leafC', T.leafC).tex('leafA', T.leafA).tex('barkC', T.bark); gl.disable(gl.CULL_FACE); for (const g of this.TG) this.group(r, g, ps, sh ? (c === 0 ? 0 : c === 1 ? 1 : 2) : kind === 'e' ? 2 : 0, maxD, 9); gl.enable(gl.CULL_FACE); }
+    { const tp = (sh ? p.treeS : p.tree).use(); if (sh) tp.set('uSh', ps.m); tp.tex('leafC', T.leafC).tex('leafA', T.leafA); gl.disable(gl.CULL_FACE); for (const g of this.TG) this.group(r, g, ps, sh ? (c < 2 ? 1 : 2) : kind === 'e' ? 2 : 0, maxD, 9); gl.enable(gl.CULL_FACE); }
     if (kind !== 'e') { const pp = (sh ? p.propS : p.prop).use(); if (sh) pp.set('uSh', ps.m); if (!sh || c < 3) for (const k in this.G) this.group(r, this.G[k], ps, sh ? 1 : 0, sh ? maxD : 1e9, 6); }
+    if (kind !== 'e' || true) this.marks(r, ps, sh);
     for (const e of this.extra) e.draw(r, ps);
   }
-  group(r, g, ps, minLod, maxD, rad) { const { fr, eye, kind } = ps, nl = g.lods.length; cnt.fill(0); const D = g.dist, K = 1 / r.lodK; for (const c of g.list) { const d = (Math.hypot(c.x - eye[0], c.z - eye[2]) - 30) * K; if (d > D[nl - 1] || d > maxD) continue; if (!boxIn(fr, c.x - 25 - rad, c.y0 - 1, c.z - 25 - rad, c.x + 25 + rad, c.y1 + 15, c.z + 25 + rad, kind === 's' ? 4 : 6)) continue; let l = 0; while (l < nl - 1 && d > D[l]) l++; if (l < minLod) l = Math.min(minLod, nl - 1); if (cnt[l] + c.n > tmp[l].length) continue; tmp[l].set(c.f, cnt[l]); cnt[l] += c.n; } for (let l = 0; l < nl; l++) drawInst(r, g.lods[l], tmp[l], cnt[l] / 8, 2); }
+  // scanned landmarks: [model, x, z, height above ground, yaw, scale]
+  marks(r, ps, sh) {
+    const { fr, eye, kind } = ps, p = (sh ? r.p.propS : r.p.prop).use(); if (sh) p.set('uSh', ps.m); p.tex('pC', this.tex.lC).tex('pN', this.tex.lN); if (!sh) p.set('uFl', .2);
+    for (const [k, x, z, dy, yaw, s] of MARKS) { const d = Math.hypot(x - eye[0], z - eye[2]) / r.lodK, y = this.C.terr(x, z) + dy, R = 34; if (!boxIn(fr, x - R, y - 2, z - R, x + R, y + 80, z + R, kind === 's' ? 4 : 6)) continue; const L = this.landM[k], l = Math.max(sh ? 1 : 0, kind === 'e' || d > 1100 ? 2 : d > 380 ? 1 : 0); mk1.set([x, y, z, yaw, 1, 1, 1, s]); drawInst(r, L[l].vao ? L[l] : L[l] = propVAO(L[l]), mk1, 1, 2); }
+    if (!sh) p.set('uFl', 0); p.tex('pC', this.tex.pC).tex('pN', this.tex.pN);
+  }
+  // detail is chosen per object close to the viewer and per 50 m cell further out
+  group(r, g, ps, minLod, maxD, rad) {
+    const { fr, eye, kind } = ps, nl = g.lods.length, D = g.dist, K = 1 / r.lodK; cnt.fill(0);
+    for (const c of g.list) {
+      const d = (Math.hypot(c.x - eye[0], c.z - eye[2]) - 36) * K; if (d > D[nl - 1] || d > maxD) continue; if (!boxIn(fr, c.x - 25 - rad, c.y0 - 1, c.z - 25 - rad, c.x + 25 + rad, c.y1 + 20, c.z + 25 + rad, kind === 's' ? 4 : 6)) continue;
+      let l = minLod; while (l < nl - 1 && d > D[l]) l++; l = Math.min(l, nl - 1);
+      if (l === nl - 1 && nl > 1 || d + 72 * K < D[l] && l === minLod) { if (cnt[l] + c.n > tmp[l].length) continue; tmp[l].set(c.f, cnt[l]); cnt[l] += c.n; continue; }
+      const f = c.f; for (let o = 0; o < c.n; o += 8) { const e = Math.hypot(f[o] - eye[0], f[o + 2] - eye[2]) * K; let m = Math.min(minLod, nl - 1); while (m < nl && e > D[m]) m++; if (m === nl) continue; const T = tmp[m]; let k = cnt[m]; if (k + 8 > T.length) continue; for (let q = 0; q < 8; q++) T[k++] = f[o + q]; cnt[m] = k; }
+    }
+    for (let l = 0; l < nl; l++) drawInst(r, g.lods[l], tmp[l], cnt[l] / 8, 2);
+  }
 }
 // ---------- textures ----------
 const bmp = async (u, o = {}, crop) => { const b = await (await fetch(u)).blob(), q = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o }; return crop ? createImageBitmap(b, ...crop, q) : createImageBitmap(b, q); };
@@ -103,5 +125,10 @@ export async function loadTextures(base, k, tick) {
   for (const t of [T.fA, T.fN, T.fM]) { gl.activeTexture(gl.TEXTURE15); gl.bindTexture(t.target, t.t); gl.texParameteri(t.target, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(t.target, gl.TEXTURE_WRAP_T, gl.REPEAT); }
   const jobs = [['facade_a', T.fA], ['facade_n', T.fN], ['facade_m', T.fM]].map(async ([n, t]) => { const f = await bmp(base + n + '.webp'); for (let i = 0; i < 40; i += 4) { const a = await Promise.all([0, 1, 2, 3].map(q => createImageBitmap(f, (i + q) % 8 * 512, ((i + q) / 8 | 0) * 512, 512, 512, { resizeWidth: s, resizeHeight: s, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))); a.forEach((b, q) => { upload(t, b, 0, 0, s, s, i + q); b.close(); }); } f.close(); mips(t); tick?.(); });
   for (let i = 0; i < 8; i++) for (const [c, t] of [['c', T.gC], ['n', T.gN]]) jobs.push((async () => { const b = await bmp(`${base}g${i}_${c}.webp`, { resizeWidth: gs, resizeHeight: gs }); upload(t, b, 0, 0, gs, gs, i); b.close(); tick?.(); })()); await Promise.all(jobs); mips(T.gC); mips(T.gN);
-  [T.leafC, T.leafA, T.bark] = await Promise.all([loadTex(base + 'leaf_c.webp', { scale: k }), loadTex(base + 'leaf_a.webp', { fmt: 'rgba8', scale: k }), loadTex(base + 'bark.webp', { wrap: 'repeat', scale: k })]); return T;
+  // sheets eight tiles across -> texture arrays
+  const sheet = async (n, fmt, wrap, aniso) => { const f = await bmp(base + n + '.webp'), d = f.width / 512 * (f.height / 512), t = texture({ w: s, h: s, d, fmt, mips: 1, wrap, aniso }); for (let i = 0; i < d; i += 8) { const a = await Promise.all([...Array(8)].map((_, k) => createImageBitmap(f, k * 512, i / 8 * 512, 512, 512, { resizeWidth: s, resizeHeight: s, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))); a.forEach((b, k) => { upload(t, b, 0, 0, s, s, i + k); b.close(); }); } f.close(); mips(t); return t; };
+  { const f = await bmp(base + 'lm_c.webp'), g = Math.round(1024 * k), n = f.width / 1024 * (f.height / 1024); T.lC = texture({ w: g, h: g, d: n, fmt: 'srgb8', mips: 1, wrap: 'repeat', aniso: 8 }); for (let i = 0; i < n; i += 4) { const a = await Promise.all([0, 1, 2, 3].map(q => createImageBitmap(f, q * 1024, i / 4 * 1024, 1024, 1024, { resizeWidth: g, resizeHeight: g, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))); a.forEach((b, q) => { upload(T.lC, b, 0, 0, g, g, i + q); b.close(); }); } f.close(); mips(T.lC); T.lN = texture({ w: 1, h: 1, d: 1, wrap: 'repeat' }); const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.fillStyle = 'rgb(128,128,255)'; x.fillRect(0, 0, 1, 1); upload(T.lN, c, 0, 0, 1, 1, 0); }
+  [T.pC, T.pN, T.leafC, T.leafA] = await Promise.all([sheet('props_c', 'srgb8', 'repeat', 8), sheet('props_n', undefined, 'repeat', 4), sheet('tree_c', 'srgb8', 'repeat', 8), sheet('tree_a', undefined, 'repeat', 4)]); tick?.();
+  Program.glob.pC = () => T.pC; Program.glob.pN = () => T.pN; 
+return T;
 }

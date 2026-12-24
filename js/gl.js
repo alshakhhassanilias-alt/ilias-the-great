@@ -29,10 +29,13 @@ export class Program {
     const b = gl.getUniformBlockIndex(p, 'Frame'); if (b !== gl.INVALID_INDEX) gl.uniformBlockBinding(p, b, 0);
     this.state = 2; return this;
   }
-  use() { if (this.state !== 2) this.finish(); if (cur !== this) { gl.useProgram(this.p); cur = this; } return this; }
+  use() { if (this.state !== 2) this.finish(); if (cur !== this) { gl.useProgram(this.p); cur = this; for (const k in Program.glob) if (this.units[k] !== undefined) this.tex(k, Program.glob[k]()); } return this; }
   tex(nm, t) { const u = this.units[nm]; if (u !== undefined && t) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(t.target, t.t); } return this; }
   set(nm, ...v) { const u = this.u[nm]; if (!u) return this; const [l, t] = u; const a = v[0]; switch (t) { case gl.FLOAT: a.length ? gl.uniform1fv(l, a) : gl.uniform1f(l, a); break; case gl.FLOAT_VEC2: a.length ? gl.uniform2fv(l, a) : gl.uniform2f(l, ...v); break; case gl.FLOAT_VEC3: a.length ? gl.uniform3fv(l, a) : gl.uniform3f(l, ...v); break; case gl.FLOAT_VEC4: a.length ? gl.uniform4fv(l, a) : gl.uniform4f(l, ...v); break; case gl.FLOAT_MAT4: gl.uniformMatrix4fv(l, false, a); break; case gl.INT: case gl.BOOL: gl.uniform1i(l, a); break; case gl.INT_VEC2: gl.uniform2i(l, ...v); break; case gl.UNSIGNED_INT: gl.uniform1ui(l, a); break; } return this; }
 }
+// random lattice behind every value-noise lookup in the shaders
+const lattice = () => { const n = 256, d = new Uint8Array(n * n); let s = 7; for (let i = 0; i < d.length; i++) { s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9E3779B1 | 0; d[i] = s >>> 13; } return texture({ w: n, h: n, fmt: 'r8', wrap: 'repeat', data: d }); };
+let wn; Program.glob = { wnT: () => wn ??= lattice() }; // textures any shader may name without asking for them
 export const resetProgram = () => { cur = null; };
 const FMT = () => ({ rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], srgb8: [gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE], r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE], rgba16f: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], r11: [gl.R11F_G11F_B10F, gl.RGB, gl.HALF_FLOAT], rg16f: [gl.RG16F, gl.RG, gl.HALF_FLOAT], r16f: [gl.R16F, gl.RED, gl.HALF_FLOAT], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT], r32f: [gl.R32F, gl.RED, gl.FLOAT], rgba16ui: [gl.RGBA16UI, gl.RGBA_INTEGER, gl.UNSIGNED_SHORT], d24: [gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT], d32f: [gl.DEPTH_COMPONENT32F, gl.DEPTH_COMPONENT, gl.FLOAT], d16: [gl.DEPTH_COMPONENT16, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT] });
 let F_;

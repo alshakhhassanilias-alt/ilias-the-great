@@ -17,7 +17,7 @@ float h01(int a,int b,int c){return float(ihash(a,b,c))/4294967296.;}
 float hash12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 hash22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y);}
+uniform sampler2D wnT;float vn(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);return textureLod(wnT,(mod(i,256.)+f+.5)*.00390625,0.).r;}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3+1.7)*.08;}
 `;
 chunks.gout = `
@@ -110,7 +110,7 @@ void main(){
       vec3 rt=vec3(dot(rd,T),rd.y,-dot(rd,N));int rm=sd*7+eid*13+bay*3+f*131;
       if(st==6||L==18||L==24)rm=sd*7+eid*13+(bay/2)*3+f*131;
       float glow;vec3 c;float lit;float hh=h01(rm,f,601);
-      if(dist<420.){c=interior(q,vec2(bw,fh),rt,rm,f,shop,glow);}else{c=roomCol(rm,f);glow=.6;}
+      if(dist<ROOM){c=interior(q,vec2(bw,fh),rt,rm,f,shop,glow);}else{c=roomCol(rm,f)*.8;glow=mix(.9,.35,abs(q.y-.45)*2.);}
       float hr=day.x;float on=shop?1.:day.z*(st==6||st==8&&(sd&2)==0?.75:.62);lit=step(hh,on);
       {float fw=max(abs(dx.x)+abs(dy.x),abs(dx.y)+abs(dy.y));lit=mix(lit,on*.8,smoothstep(.35,1.1,fw));}if(door||L==33)lit=0.;
       vec3 lc=shop?mix(vec3(1.,.86,.66),vec3(.92,.96,1.),h01(sd,3,602)):st==6?vec3(.95,.97,1.):mix(vec3(1.,.62,.3),vec3(1.,.9,.74),h01(rm,f,603));
@@ -149,7 +149,11 @@ void main(){
     int m=vA.x==0?0:vA.x==1?1:5;vec2 p=vW.xz*(m==0?.22:.4);vec4 a=texture(gC,vec3(p,m)),nr=texture(gN,vec3(p,m));alb=a.rgb*(m==0?.8:1.);ro=nr.b;vec2 t=nr.xy*2.-1.;N=normalize(N+vec3(t.x,0,t.y));float pud=smoothstep(.56,.68,fbm(vW.xz*.19))*WET;weather(vW,vec3(0,1,0),alb,ro,me,1.);ro=mix(ro,.04,pud);N=normalize(mix(N,vec3(0,1,0),pud));
   }else{
     int m=vA.x;vec3 an=abs(N);vec2 p=an.y>.7?vW.xz:an.x>an.z?vW.zy:vW.xy;float n=fbm(p*.7+float(sd&63));
-    if(vK==4){float s=float(vA.y)*.01,fw=fwidth(vU.x),x=abs(fract(vU.x/s)-.5)*s;float r=.014;float cov=vU.y>vB.z-.05||(vU.y>.08&&vU.y<.13)?1.:sat((x-(s*.5-r))/max(fw,1e-4)+.5);if(fw>s*.5)cov=max(cov*0.,2.*r/s);if(cov<=ign(gl_FragCoord.xy+5.588238*mod(misc.x,64.)))discard;ro=.55;me=.3;alb=wc*(.8+.4*n);}
+    if(vK==4){float s=float(vA.y)*.01,fw=fwidth(vU.x),x=abs(fract(vU.x/s)-.5)*s;float r=.014;float cov=vU.y>vB.z-.05||(vU.y>.08&&vU.y<.13)?1.:sat((x-(s*.5-r))/max(fw,1e-4)+.5);if(fw>s*.5)cov=max(cov*0.,2.*r/s);
+#ifdef FENCE
+    if(cov<=ign(gl_FragCoord.xy+5.588238*mod(misc.x,8.)))discard;
+#endif
+    ro=.55;me=.3;alb=wc*(.8+.4*n);}
     else if(m==3){alb=vec3(1.,.74,.3);me=1.;ro=.2;if(LAMPS>0.)em=.15*NIGHT;}
     else if(m==10){vec4 a=texture(fA,vec3(p*.31,34.));alb=a.rgb*wc*1.15*(.82+.25*n);ro=.88;alb*=1.-.3*smoothstep(.5,.9,vn(vec2(p.x*1.9,p.y*.12)));}
     else if(m==11){alb=wc*(.8+.3*n);ro=.42;me=.45;if(vC.a>.002){if(vC.a<.006){vec2 q=vU*vec2(1.,1.);alb*=.75+.25*step(.3,fract(vU.y*24.));float fan=length(vU-vec2(-.08,0.));if(an.y<.5&&fan<.21)alb*=.25+.3*step(.5,fract(fan*22.));me=.1;}else alb*=.75+.25*step(.4,fract(vU.y*9.));}}
@@ -237,12 +241,12 @@ void main(){vec2 p=vW.xz;float d=length(vW-cam.xyz);vec2 g=w(p,.021,vec2(.006,.0
 chunks.lin = `vec3 lin(vec3 c){return c*c*(c*.305306011+.682171111)+c*.012522878;}`;
 export const propVS = `
 #include <frame>
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aM; // material: rough metal emissive-class wind
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aM;layout(location=9) in vec2 aU; // normal+class | texture layer (255 none), rough, metal, wind
 layout(location=4) in vec4 iP;layout(location=5) in vec4 iC; // pos+yaw, tint/scale
-uniform mat4 uSh;out vec3 vW,vN;out vec4 vC,vM;flat out vec4 vI;
+uniform mat4 uSh;out vec3 vW,vN;out vec4 vC;out vec2 vU;flat out vec4 vM;flat out float vL;flat out vec4 vI;
 void main(){float c=cos(iP.w),s=sin(iP.w);vec3 q=aP*iC.w;vec3 p=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)+iP.xyz;vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c);
  if(aM.w>0.){float a=aM.w*(.5+wind.z);p.xz+=wind.xy*a*(.35+.25*sin(TIME*3.1+iP.x+p.y))*q.y*.12;p.y+=sin(TIME*5.+iP.z+q.x*2.)*a*.04;}
- vW=p;vC=aC;vM=aM;vI=iC;
+ vW=p;vC=aC;vM=vec4(aM.yz,aN.w*127.,aM.w);vU=aU;vL=aM.x*255.+.5;vI=iC;
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
 #else
@@ -252,10 +256,10 @@ gl_Position=VP*vec4(p,1);
 // free rigid props (knocked-over lamps, weapons in hands, umbrellas): full matrix per instance
 export const propdVS = `
 #include <frame>
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aM;
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec4 aC;layout(location=3) in vec4 aM;layout(location=9) in vec2 aU;
 layout(location=4) in vec4 m0;layout(location=5) in vec4 m1;layout(location=6) in vec4 m2;layout(location=7) in vec4 iC;
-uniform mat4 uSh;out vec3 vW,vN;out vec4 vC,vM;flat out vec4 vI;
-void main(){vec4 h=vec4(aP,1);vec3 p=vec3(dot(m0,h),dot(m1,h),dot(m2,h));vN=vec3(dot(m0.xyz,aN),dot(m1.xyz,aN),dot(m2.xyz,aN));vW=p;vC=aC;vM=aM;vI=iC;
+uniform mat4 uSh;out vec3 vW,vN;out vec4 vC;out vec2 vU;flat out vec4 vM;flat out float vL;flat out vec4 vI;
+void main(){vec4 h=vec4(aP,1);vec3 p=vec3(dot(m0,h),dot(m1,h),dot(m2,h));vN=vec3(dot(m0.xyz,aN.xyz),dot(m1.xyz,aN.xyz),dot(m2.xyz,aN.xyz));vW=p;vC=aC;vM=vec4(aM.yz,aN.w*127.,aM.w);vU=aU;vL=aM.x*255.+.5;vI=iC;
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
 #else
@@ -266,21 +270,37 @@ export const propFS = `
 #include <frame>
 #include <gout>
 #include <lin>
-in vec3 vW,vN;in vec4 vC,vM;flat in vec4 vI;
-void main(){vec3 a=lin(vC.rgb);if(vC.a>.5)a*=vI.rgb;float r=vM.x,m=vM.y,e=0.;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int k=int(vM.z*255.+.5);
+uniform sampler2DArray pC,pN;uniform float uFl;in vec3 vW,vN;in vec4 vC;in vec2 vU;flat in vec4 vM;flat in float vL;flat in vec4 vI;
+void main(){vec3 a=lin(vC.rgb);if(vC.a>.5)a*=vI.rgb;float r=vM.x,m=vM.y,e=0.;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int k=int(vM.z+.5);bool tx=vL<255.;vec3 T=vec3(1);
+ if(tx){vec3 u=vec3(vU,floor(vL));T=texture(pC,u).rgb;a*=T;vec3 q=texture(pN,u).rgb;r*=q.b;vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vU),u2=dFdy(vU);vec3 c1=cross(p2,N),c2=cross(N,p1),t=c1*u1.x+c2*u2.x,b=c1*u1.y+c2*u2.y;float s=inversesqrt(max(max(dot(t,t),dot(b,b)),1e-20));vec2 n=q.xy*2.-1.;n*=step(.02,dot(n,n)+.0201);N=normalize(N+(t*n.x-b*n.y)*s);r=clamp(r,.08,1.);}
  if(k==1){e=LAMPS*22.;a=vC.a>.5?vI.rgb:vec3(1.,.84,.6);if(LAMPS<.01)a=vec3(.6);}      // lamp glass
  else if(k==2)e=mix(1.5,3.,NIGHT);                                                       // screens, always on
- else if(k>=10&&k<20){int s=int(vI.r*255.+.5);bool on=k==10?(s==0||s==3):k==11?(s==1||s==3):k==12?s==2:k==13?s!=2:s==2;vec3 c=k==10||k==13?vec3(1.,.05,.02):k==11?vec3(1.,.55,.03):vec3(.05,1.,.35);if(on){a=c;e=mix(26.,9.,NIGHT);}else a=c*.06;}
+ else if(k>=10&&k<20){int s=int(vI.r*255.+.5);bool on=k==10?(s==0||s==3):k==11?(s==1||s==3):k==12?s==2:k==13?s!=2:s==2;vec3 c=k==10||k==13?vec3(1.,.05,.02):k==11?vec3(1.,.55,.03):vec3(.05,1.,.35);float g=tx?.35+1.3*lum(T):1.;if(on){a=c*g;e=mix(26.,9.,NIGHT);}else a=c*.06*g;}
  else if(k==3)e=LAMPS*NIGHT*3.;
+ else if(k==5){r=.12;e=.25+LAMPS*2.2;}                                                       // kiosk window, goods lit from inside
+ else if(tx){}
  else a*=.85+.25*vn(vW.xz*3.+vW.y*2.);
- if(e==0.)weather(vW,N,a,r,m,.4);G(a,1.,N,r,m,1.,0.,e,VSTAT);}`;
+ if(e==0.)weather(vW,N,a,r,m,.4);if(uFl>0.&&e==0.){e=LAMPS*NIGHT*uFl*(.55+.45*sat(.4-N.y));a*=mix(vec3(1),vec3(1.05,.9,.7),NIGHT);}G(a,1.,N,r,m,1.,0.,e,VSTAT);}`;
 export const treeVS = `
 #include <frame>
-layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec4 aT; // uv, kind(0 bark 1 leaf), sway
-layout(location=4) in vec4 iP;layout(location=5) in vec4 iC;uniform mat4 uSh;out vec3 vW,vN;out vec4 vT;flat out vec4 vI;
-void main(){float c=cos(iP.w),s=sin(iP.w);vec3 q=aP*iC.w;q.y*=iC.z;vec3 p=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)+iP.xyz;vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c);
- float g=.5+.5*sin(TIME*.7+iP.x*.05+iP.z*.04);float h=q.y*q.y*.0011;p.xz+=wind.xy*wind.z*h*(.5+g);float w=aT.w*wind.z;p+=vec3(sin(TIME*2.3+p.x*1.7+p.y),sin(TIME*2.9+p.z*1.9),cos(TIME*2.1+p.y*1.4))*w*.09;
- vW=p;vT=vec4(aT.xyz,clamp(aT.w*2.6-.1,0.,1.));vI=vec4(iC.xyz,iP.x+iP.z);
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec2 aU;layout(location=3) in vec4 aK; // normal+occlusion | uv·512 | layer, kind (0 bark 1 leaf 2+ far picture), sway
+layout(location=4) in vec4 iP;layout(location=5) in vec4 iC;uniform mat4 uSh;out vec3 vW,vN;out vec4 vT;flat out vec3 vI;
+void main(){float ly=aK.x,k=aK.y,sg=1.;vec3 p;
+ if(k>1.5){vec2 d; // the far picture turns to whoever is looking (the sun, for shadows)
+#ifdef SHADOW
+  d=-normalize(sunD.xz+1e-4);
+#else
+  d=normalize(iP.xz-cam.xz+1e-4);
+#endif
+  sg=fract(iP.w)<.5?1.:-1.;vN=vec3(-d.y,0,d.x)*sg;p=iP.xyz+vN*aP.x*iC.w+vec3(0,aP.y*iC.w*iC.z,0);
+#ifdef SHADOW
+  p-=sunD.xyz*6.*iC.w;                                                                              // behind the crown, so the picture does not shade itself
+#endif
+  if(SNOW>.35)ly+=k-2.;k=sg>0.?2.:3.;}
+ else{float c=cos(iP.w),s=sin(iP.w);vec3 q=aP*iC.w;q.y*=iC.z;p=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)+iP.xyz;vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c);
+  float g=.5+.5*sin(TIME*.7+iP.x*.05+iP.z*.04);float h=q.y*q.y*.0011;p.xz+=wind.xy*wind.z*h*(.5+g);float w=aK.z/255.*.55*wind.z;p+=vec3(sin(TIME*2.3+p.x*1.7+p.y),sin(TIME*2.9+p.z*1.9),cos(TIME*2.1+p.y*1.4))*w*.09;
+  if(SNOW>.35&&ly>4.5&&ly<8.5)ly=ly==7.?10.:9.;}                                                        // bare twigs in winter
+ vW=p;vT=vec4(aU/512.,ly,aN.w);vI=vec3(iC.xy,k);
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
 #else
@@ -289,16 +309,18 @@ gl_Position=VP*vec4(p,1);
 }`;
 export const treeFS = `
 #include <frame>
-uniform sampler2D leafC,leafA,barkC;in vec3 vW,vN;in vec4 vT;flat in vec4 vI;
-vec2 luv(){vec2 u=vT.xy;if(SNOW>.35&&u.y<.5)u=vec2(.5+fract(u.x*2.)*.5,.5+u.y);return u;}
+uniform sampler2DArray leafC,leafA;in vec3 vW,vN;in vec4 vT;flat in vec3 vI;
 #ifdef SHADOW
-void main(){if(vT.z>.5&&texture(leafA,luv()).r<.35)discard;}
+void main(){if(vI.z>.5&&texture(leafA,vec3(vT.xy,floor(vT.z+.5))).r<.4)discard;}
 #else
 #include <gout>
-void main(){vec3 N=normalize(vN);vec3 a;float r=.75,s=0.,ao=1.,m=0.,sp=1.;
- if(vT.z>.5){vec2 u=luv();float al=texture(leafA,u).r;vec2 ts=fwidth(u)*1024.;float lod=max(0.,.5*log2(dot(ts,ts)+1e-6));al*=1.+lod*.22;if(al<.42)discard;a=texture(leafC,u).rgb;float v=hash12(vec2(vI.w,1.));bool ever=u.y>.5&&u.x<.5;if(ever){a=mix(vec3(dot(a,vec3(.3,.6,.1))),a,.72)*mix(vec3(.40,.43,.40),vec3(.52,.55,.44),v)*(.55+.45*vT.w);}else if(SNOW<.35){a=mix(vec3(dot(a,vec3(.3,.6,.1))),a,.74)*mix(vec3(.86,.92,.8),vec3(1.12,1.,.72),v)*(.5+.5*vT.w);}s=ever?.05:.34;r=.85;sp=.25;ao=mix(.35,.95,vT.w);if(!gl_FrontFacing)N=mix(-N,N,.65);if(SNOW>.35)s=.1;}
- else{a=texture(barkC,vT.xy).rgb;r=.92;}
- float w=0.;if(SNOW>0.){float k=smoothstep(.1,.55,N.y+.25*vn(vW.xz*7.))*SNOW*(vT.z>.5?.8:.6);a=mix(a,vec3(.84,.88,.93),k);}
+void main(){vec3 N=normalize(vN);vec3 u=vec3(vT.xy,floor(vT.z+.5));float r=.85,s=0.,ao=mix(.35,.95,vT.w),sp=.25;vec3 a=texture(leafC,u).rgb;
+ if(vI.z>.5){vec3 q=texture(leafA,u).rgb;vec2 ts=fwidth(vT.xy)*float(textureSize(leafA,0).x);float lod=max(0.,.5*log2(dot(ts,ts)+1e-6));if(q.r*(1.+lod*.2)<.45)discard;bool ever=u.z>10.5;
+  if(vI.z>1.5){vec3 n=vec3((q.yz*2.-1.)*.62,0);n.z=sqrt(max(.05,1.-dot(n.xy,n.xy)));N=normalize(N*n.x+vec3(0,n.y,0)+vec3(-N.z,0,N.x)*(vI.z>2.5?-1.:1.)*n.z);ao=.72;}
+  else{a*=.5+.5*vT.w;if(!gl_FrontFacing)N=mix(-N,N,.7);}
+  if(SNOW<.35)a*=mix(vec3(.88,.94,.86),vec3(1.12,1.02,.8),vI.x);s=SNOW>.35?.05:ever&&vI.z<1.5?.08:.3;}
+ else r=.92;
+ if(SNOW>0.){float k=smoothstep(.1,.55,N.y+.25*vn(vW.xz*7.))*SNOW*(vI.z>.5?.8:.6);a=mix(a,vec3(.84,.88,.93),k);}
  a*=mix(1.,.72,WET);r=mix(r,.38,WET*.7);G(a,ao,normalize(N),r,0.,sp,s,0.,VSTAT);}
 #endif`;
 export const carVS = `
