@@ -203,7 +203,7 @@ void main(){
   else if(l==3){a*=mix(vec3(.72,.85,.6),vec3(1.12,1.02,.72),mac)*(.8+.5*mid);ss=.35;ro=.9;}
   else if(l==2){float big=texture(noiseT,p*.0091+.41).r,st=texture(noiseT,p*.052+.7).b,fine=texture(noiseT,p*.37).g;a=mix(vec3(dot(a,vec3(.33))),a,.8)*(.62+.42*mac)*(.86+.3*big);a*=mix(vec3(1.05,.99,.93),vec3(.93,.97,1.04),smoothstep(.35,.65,big));a*=1.-.3*smoothstep(.56,.74,st)*(.6+.4*fine);
     vec2 q=mat2(.857,.515,-.515,.857)*p;vec2 g=abs(fract(q/vec2(24.,24.))-.5)*24.;float ln=max(smoothstep(.42,.36,abs(g.x-6.)),smoothstep(.42,.36,abs(g.y-6.)));a=mix(a,a*1.32+.03,ln*.6*step(.25,fine+.1));ro=mix(ro,ro*.82,smoothstep(.5,.8,mac));}
-  else a*=.78+.36*mac;
+  else a*=(l==1||l==5||l==4?.78:1.)*(.78+.36*mac);
   a*=1.-.18*smoothstep(.55,.8,mid);
   N=normalize(N+vec3(t.x,0,t.y)*mix(1.,.35,sat(dist*.006)));
   if(SNOW>0.){float road=l==0?1.:0.;float k=SNOW*(l==0?smoothstep(.38,.75,mid+.25*mac)*.75:l==3?1.:smoothstep(.2,.6,mid+.35));vec4 s=texture(gC,vec3(p*.3,7.)),sn=texture(gN,vec3(p*.3,7.));vec3 sc3=s.rgb*(l==0?vec3(.52,.5,.48):vec3(.95));a=mix(a,sc3,k);ro=mix(ro,.8,k);N=normalize(mix(N,normalize(vec3(sn.x*2.-1.,1.4,sn.y*2.-1.)),k));ss=mix(ss,.3,k);if(l==0){ro=mix(ro,.3,.4*SNOW*(1.-k));a*=mix(1.,.6,SNOW*(1.-k));}}

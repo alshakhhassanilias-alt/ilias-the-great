@@ -15,7 +15,7 @@ python3 -m http.server 8000
 
 Then go to `http://localhost:8000`. Opening `index.html` directly from disk does not work, because browsers block module and data loading from `file://`. The folder can also be served as is by GitHub Pages or any static host.
 
-It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firefox or Safari). A dedicated graphics card is recommended for High and Ultra; resolution adapts by itself to keep the frame rate up.
+It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firefox or Safari). A dedicated graphics card is recommended for High and Ultra. If the frame rate drops, the game first thins out reflections, effects and distance, and lowers the resolution last.
 
 ### Controls
 
@@ -47,6 +47,8 @@ Gamepads and touch screens work too.
 | `js/world.js`, `js/worker.js`, `js/citydata.js` | streams the city and builds facades, roofs and landmarks in web workers |
 | `js/nav.js`, `js/traffic.js`, `js/phys.js`, `js/vehicles.js` | lane graph, routing, traffic lights, car AI and driving physics |
 | `js/crowd.js`, `js/chars.js`, `js/talk.js` | pedestrians: skinning, motion-captured animation, IK, ragdolls, reactions, speech |
+| `js/life.js` | everyday life: roaming squares, meeting, sitting, doors, jogging, noticing the player |
+| `js/dress.js`, `js/props.js` | café tables, scooters, skips; loading of furniture, tree and landmark models |
 | `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
 | `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
@@ -62,8 +64,9 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Map data**: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database Licence. `assets/city.bin` is a derived database and is available under the same licence.
 - **Terrain heights**: Terrain Tiles on AWS (Mapzen, with SRTM and other public elevation data).
 - **Characters and animation**: Microsoft Rocketbox Avatar Library, MIT, see `licenses/Microsoft-Rocketbox-MIT.txt`.
-- **Vehicles, weapons, bus stop**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
+- **Vehicles, weapons, street furniture, broadleaf trees, St Basil's, Spasskaya and Beklemishevskaya towers**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
 - **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+- **Firs, benches, bins, café tables, planters, some lamps**: Poly Haven, CC0.
 - **Surface textures**: Poly Haven and ambientCG, CC0.
 - **Fonts**: Golos Text and Unbounded, SIL Open Font Licence.
 - **Triangulation**: `vendor/earcut.js` by Mapbox, ISC.

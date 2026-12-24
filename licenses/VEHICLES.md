@@ -1,4 +1,4 @@
-# Vehicle and prop models
+# Vehicle, tree, landmark and prop models
 
 All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: converted, decimated into levels of detail, re-materialised.
 
@@ -29,3 +29,27 @@ All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: co
 | `ak` | [[Free] Russian AKM](https://sketchfab.com/3d-models/free-russian-akm-5c5c30e697e9466ab7f996b2b0dd2c9c) | Igor Med |
 | `pistol` | [Pistol](https://sketchfab.com/3d-models/pistol-5f6ec54257de449cacc8c872660b40d3) | DJMaesen |
 | `busstop` | [Bus stop](https://sketchfab.com/3d-models/bus-stop-f0e7ff79b95d461bb69f5e927b5db062) | Mentalist |
+| `lamp0` | [Street lamp (low poly)](https://sketchfab.com/3d-models/street-lamp-low-poly-17e2bc2ec7de42d08d98e3a6c886a8b2) | pinokio21 |
+| `lamp2` | [Street Lamp](https://sketchfab.com/3d-models/street-lamp-6881aa1e84b047d79860fa9297e05e22) | bez_glaza |
+| `bollard` | [Concrete Bollard Scan 01 / Retopologized](https://sketchfab.com/3d-models/concrete-bollard-scan-01-retopologized-f475b7954bae4acdb00183171744aece) | Kai Moisch |
+| `bike` | [Bicycle ^^](https://sketchfab.com/3d-models/bicycle-467c6873188044ee85066fa3cea957f5) | pot4tochip |
+| `fountain` | [Medieval Fountain Empty (Free)](https://sketchfab.com/3d-models/medieval-fountain-empty-free-952a9c257db641229902c36abb97e8bc) | wolfgar74 |
+| `column` | [Billboard Advertising Stand](https://sketchfab.com/3d-models/billboard-advertising-stand-e1d69a4a605743e8ae0a8d328e0f92be) | re1monsen |
+| `kiosk` | [Simple 90's Kiosk](https://sketchfab.com/3d-models/simple-90s-kiosk-a04e69a838054f7cb39a635943ab9b0d) | Vagabondare |
+| `metro` | [Subway Entrance  [Street Assets Vol. 01]](https://sketchfab.com/3d-models/subway-entrance-street-assets-vol-01-35c02eee93ea4a2f80af8acb84351d8c) | Alt |
+| `sig` | [McCain 8-Inch Leotek Traffic Signals](https://sketchfab.com/3d-models/mccain-8-inch-leotek-traffic-signals-f337235e23b74adf8dec003e883e84f6) | Signalrenders |
+| `umbrella` | [Elegant umbrella](https://sketchfab.com/3d-models/elegant-umbrella-ca9bb8c8ffc640c6a9be8ad5f341c9c4) | Araon |
+| `phone` | [Mobile Phone (Free / Game Ready)](https://sketchfab.com/3d-models/mobile-phone-free-game-ready-c89817ce138040c4936854b83507aa3d) | Sebastian Webster |
+| `bottle` | [Beer Bottle](https://sketchfab.com/3d-models/beer-bottle-833ef9cea519454fb1d249154b830f04) | mrxa |
+| `cone` | [Traffic cone (Game ready)](https://sketchfab.com/3d-models/traffic-cone-game-ready-8cdac192abd044988c314eeb6377a3a0) | PT34 |
+| `star` | [Russian Moscow Kremlin Star](https://sketchfab.com/3d-models/russian-moscow-kremlin-star-482e8266fe5b41609a5567196370ff79) | kurgunu |
+| `scooter` | [Lime Electric Scooter](https://sketchfab.com/3d-models/lime-electric-scooter-f102def732634174b5fecbfc31b3c9e4) | mechaghost |
+| `skip` | [Trash can](https://sketchfab.com/3d-models/trash-can-3836ff67877248c2a820e6a969984aac) | bazz4r |
+| `maple` | [Maple tree](https://sketchfab.com/3d-models/maple-tree-4b27adcf92f644bdabf8ecc6c5bef399) | atrodler |
+| `linden` | [Oak Tree](https://sketchfab.com/3d-models/oak-tree-caf081828df84d7cbb07b4107991facc) | BazukaliKartal |
+| `poplar` | [POPLAR TREE - HIGHT TEXTURE LOW-POLY MODEL](https://sketchfab.com/3d-models/poplar-tree-hight-texture-low-poly-model-ec7c1d301bbc43dca5fe5f0650148d13) | BlackMonolith |
+| `twigs` | [oak trees](https://sketchfab.com/3d-models/oak-trees-d841c3bcc5324daebee50f45619e05fc) | DJMaesen |
+| `birch` | [Birch trees](https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575) | Igor_K. |
+| `basil` | [Храм Василия Блаженного](https://sketchfab.com/3d-models/33fea90ec0ef4ba5979cda5e4818a27b) | Sn00py |
+| `spasskaya` | [Spasskaya tower of Moscow Kremlin, Russia](https://sketchfab.com/3d-models/spasskaya-tower-of-moscow-kremlin-russia-0f1aaa45f39b4156ad28b6b83580251a) | Mikhail Volkov |
+| `beklemishev` | [Beklemishevskaya Tower of Moscow Kremlin](https://sketchfab.com/3d-models/beklemishevskaya-tower-of-moscow-kremlin-ddb6f1d37dd645abb58435a07bc6aba0) | Mikhail Volkov |

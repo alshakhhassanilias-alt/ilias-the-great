@@ -34,7 +34,7 @@ P={
 'cone':dict(f='8cdac192',h=.7,lod=(700,)),
 'star':dict(f='482e8266',yaw=90,h=3.75,lod=(5200,1800),em={'red_glass|star_bulb':2}),
 'scooter':dict(f='f102def7',h=1.2,lod=(7000,1400)),
-'skip':dict(f='3836ff67',only=r'^(trash_can_finish1|cap1|wheel_[5678])_',h=1.35,lod=(2100,600)),
+'skip':dict(f='3836ff67',only=r'^(trash_can_finish|cap|wheel_[1234])_',box=(-.82,.85),h=1.35,lod=(2100,600)),
 'cafe':dict(ph='outdoor_table_chair_set_01',h=.88,lod=(5200,1300)),
 'barrier':dict(ph='concrete_road_barrier',h=.82,lod=(1500,300)),
 'planter':dict(ph='planter_box_01',yaw=90,h=.52,lod=(6000,1500)),
@@ -78,6 +78,7 @@ def load(k,c):
     for p in g.prims():
         nm=p['name']+'|'+p['mat'].get('name','')
         if 'only' in c and not re.search(c['only'],nm) or 'ex' in c and re.search(c['ex'],nm): continue
+        if 'box' in c and not c['box'][0]<p['p'][:,0].mean()<c['box'][1]: continue
         cl=next((v for q,v in c.get('em',{}).items() if re.search(q,p['mat'].get('name',''))),0);ly,fc,ro,me=layer(g,k,p['mat'])
         if 'col' in c: fc=np.array(c['col'])
         n=len(p['p']);nn=p['n'];bad=np.linalg.norm(nn,axis=1)<.3
