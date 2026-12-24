@@ -507,12 +507,23 @@ def s09():
             for j in range(nw): s_ = j / (nw - 1) - .5; edge = 1 - .05 * abs(math.sin(q * 22 + f1)); t = 2 * math.pi * (i + .5 + sk + s_ * wd * edge) / nS; wid = (a0 + b0 + 2 * d) / 2 * 2 * math.pi / nS; vv.append(((a0 + d) * math.cos(t), (b0 + d) * math.sin(t), Zm + sag - wid * .16 * (1 - (2 * s_) ** 2) * (1 + .3 * math.sin(q * 15 + f2)) - (.5 * math.sin(q * 60 + s_ * 3) if full < 1 else 0)))
         ff += [(o0 + u * nw + j, o0 + u * nw + j + 1, o0 + (u + 1) * nw + j + 1, o0 + (u + 1) * nw + j) for u in range(nu - 1) for j in range(nw - 1)]
     mesh('velarium', vv, ff, cv, True)
-    A1, A2, gear, hold = _gladiators(); A1.location = (-2.1, -2, .02); A1.rotation_euler = (0, 0, math.radians(90)); A2.location = (1.6, -1.2, .02); A2.rotation_euler = (0, 0, math.radians(-80)); pose(A1, GUARD1); pose(A2, GUARD2)
+    A1, A2, gear, hold = _gladiators(); N1 = N + 1
+    # they circle one another, each step planted; two jabs caught on the shield and one rush that finds only air
+    TURN = [(0, -62), (1.2, -46), (1.75, -43), (2.7, -28), (3.6, -20), (4.7, -8), (5.3, -5), (7.1, 14)]; C = (-.25, -1.6); BRACE = GUARD1 | {'uarm.L': (-84, 0, 0), 'spine': (10, 0, -18)}
+    def walk(ar, keys, sg, h0):
+        """keys: (t, pose, distance from the middle, lean); between them the man keeps moving round the circle"""
+        ts = sorted({k[0] for k in keys}); out = []
+        for t, P, r, p in keys: a = math.radians(_ease(t, TURN)); out.append((t, P, C[0] + sg * r * math.cos(a), C[1] + sg * r * math.sin(a), .0, h0 + math.degrees(a), p))
+        _act(ar, out)
+    G1 = [GUARD1, GUARD1 | {'spine': (18, 0, -16), 'uarm.R': (24, -10, 0)}]; G2 = [GUARD2, GUARD2 | {'spine': (22, 0, 6), 'uarm.L': (-56, 0, 0)}]
+    walk(A1, [(0, G1[0], 2.0, 0), (.5, G1[1], 1.95, 0), (1.0, G1[0], 1.85, 0), (1.45, BRACE, 1.70, 3), (1.68, BRACE, 1.86, -3), (2.2, G1[1], 1.95, 0), (2.75, HIGH1, 1.70, 0), (3.0, HIGH1, 1.35, 2), (3.3, LUNGE1, .85, 6), (3.45, LUNGE1, .82, 6), (4.0, G1[0], 1.6, 0), (4.5, G1[1], 1.85, 0), (4.95, BRACE, 1.72, 3), (5.2, BRACE, 1.90, -3), (5.8, G1[0], 2.0, 0), (6.4, G1[1], 1.9, 0), (7.1, G1[0], 1.85, 0)], -1, 90)
+    walk(A2, [(0, G2[0], 2.0, 0), (.6, G2[1], 1.9, 0), (1.15, G2[0], 1.8, 0), (1.5, THRUST2, 1.25, 8), (1.63, THRUST2, 1.25, 8), (2.2, G2[1], 1.9, 0), (2.9, G2[0], 1.95, -2), (3.3, G2[0], 2.55, -6), (3.6, G2[1], 2.65, -3), (4.2, G2[0], 2.2, 0), (4.65, G2[1], 1.8, 0), (5.0, THRUST2, 1.27, 8), (5.13, THRUST2, 1.27, 8), (5.7, G2[1], 1.95, 0), (6.4, G2[0], 2.05, 0), (7.1, G2[1], 1.9, 0)], 1, -90)
+    plant(A1, 1, N1); plant(A2, 1, N1)
     def upd(f):
-        t = f / FPS; cr.at(t)
-        A1.location.x = -2.1 + .5 * math.sin(t * .8); A2.location.x = 1.6 + .4 * math.sin(t * .8 + .6); A1.location.y = -2 + .4 * math.sin(t * .5); hold()
+        cr.at(f / FPS); t = (f - 1) / FPS; hold(); H = in_fist(A2, 'R', gear['fd'][A2.name])[0]; boss = gear['shield'].matrix_world @ Vector((.10, -.035, .20)); K = (A1.matrix_world @ A1.pose.bones['chest'].matrix).translation + Vector((0, 0, .18 + .07 * math.sin(t * 2.9)))
+        jab = max(_hit(t, 1.5, .2), _hit(t, 5.0, .2)); K = K.lerp(boss, jab); D = (K - H).normalized(); _point(gear['trident'], H, D, jab * max(-.20, min(.42, (boss - H).length - 1.47)))
     camera([(-39, -34, 20), (-31, -28, 14.5)], [(9, 10, 2.5), (5, 6, 1.0)], [23, 26], shake=.0012)
-    return dict(update=upd, spp=12)
+    return dict(update=upd, spp=12, region=[(x, y, z) for x in (-4.6, 5.6) for y in (-5.0, 3.4) for z in (0, 2.7)])
 
 CLASH10 = [1.55, 3.1, 3.6, 5.35, 6.5]
 def _ease(t, keys):

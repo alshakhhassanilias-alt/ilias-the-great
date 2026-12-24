@@ -98,6 +98,7 @@ def s08(img, Z, cam, f, t, N):
 def s09(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.55, .44, .30), .0013)
     r = np.random.default_rng(3); n = 26; P = np.stack([r.uniform(-20, 24, n), r.uniform(-12, 14, n), r.uniform(.5, 5, n)], 1) + np.array([.5, .2, .05]) * t; img = splat(img, Z, cam, P, r.uniform(4, 9, n), (1.1, .88, .58), r.uniform(.03, .09, n), np.arange(n), rot=r.uniform(0, 6, n) + t * .05)
+    img = _sanddust(img, Z, cam, t, [(1.45, .64, -2.45, .4), (3.25, -1.0, -1.3, .5), (3.35, 2.1, -2.6, .45), (4.95, 1., -1.75, .4)])
     return img, dict(exp=.92, contrast=1.14, white=.35)
 
 def _sanddust(img, Z, cam, t, events, col=(1.05, .80, .50)):
