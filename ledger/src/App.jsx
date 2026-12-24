@@ -1,6 +1,6 @@
 import React from "react";
-import { START_YEAR, CONFEDS, CONFED_OF, KO_PHASES, bestXI, legacyScore, createWorld,
-         beginTournament, playNextRound, runFullTournament } from "./engine.js";
+import { START_YEAR, CONFEDS, CONFED_OF, KO_PHASES, bestXI, legacyScore, pairKey, scout, explain, whyTrend, createWorld,
+  beginTournament, playNextRound, runFullTournament, expandYear } from "./engine.js";
 import { saveWorld, storageProbeRetry, storageProbe, loadWorld, resetSave,
          exportWorldFile, importWorldFile } from "./persistence.js";
 
@@ -57,6 +57,7 @@ export default function App(){
     return new TextDecoder().decode(out);
   };
   const shipFile = async (filename, text, mime, {compress}={})=>{
+    if (window.ledgerSaveFile) { flash(await window.ledgerSaveFile(filename, text)); return; } // the standalone page brings its own way to save files
     let href, actualName=filename;
     const gz = compress ? await gzipText(text) : null;
     if(gz){
@@ -79,7 +80,7 @@ export default function App(){
       const w2 = importWorldFile(text);
       worldRef.current = w2;
       setFeed([]); setArchiveYear(null); setCeremony(null); setTakeover(null);
-      saveWorld(w2).then(ok=>{ if(ok) setSavedAt(w2.year); });
+      save(w2, true);
       setLoadError(null); setBooted(true);
       flash("Universe restored — welcome back to "+w2.year);
       rr();
@@ -120,8 +121,15 @@ export default function App(){
     })();
   },[bootTry]);
   const world = worldRef.current;
+  const save = async (w=worldRef.current, replace=false)=>{
+    const r = await saveWorld(w, {replace});
+    if (r===true) { setSavedAt(w.year); setStorageOk(true); } else setStorageOk(r==="occupied" ? "occupied" : false);
+  };
 
   const [,force] = React.useState(0);
+  const [busy,setBusy] = React.useState(null);           // {done,total} while years are being simulated
+  const [rollMore,setRollMore] = React.useState(1);
+  const stopRef = React.useRef(false);
   const rr = React.useCallback(()=>force(x=>x+1),[]);
   const [tab,setTab] = React.useState(0);
   const [feed,setFeed] = React.useState([]);
@@ -165,13 +173,14 @@ export default function App(){
       <input ref={fileRef} type="file" accept=".json,application/json,.gz,application/gzip" onChange={doImportSave} style={{display:"none"}}/>
       {[["Try again", ()=>setBootTry(x=>x+1)],
         ["Load a save file", ()=>fileRef.current&&fileRef.current.click()],
-        [armed?"Tap again: this replaces the saved universe":"Start a new universe", ()=>{ if(!armed){ setArmed(true); return; } setArmed(false); worldRef.current=createWorld(); setLoadError(null); setBooted(true); }]].map(([label,go])=>(
+        [armed?"Tap again: this replaces the saved universe":"Start a new universe", ()=>{ if(!armed){ setArmed(true); return; } setArmed(false); worldRef.current=createWorld(); save(worldRef.current, true); setLoadError(null); setBooted(true); }]].map(([label,go])=>(
         <button key={label} onClick={go} style={{padding:"0.6rem 1.1rem",background:card2,border:`1px solid ${bord}`,borderRadius:6,color:ink,fontFamily:"inherit",fontSize:"0.82rem"}}>{label}</button>
       ))}
       {toast && <div style={{color:accent,fontSize:"0.74rem"}}>{toast}</div>}
     </div>
   );
   if(!booted || !world) return <div style={{minHeight:"100vh",background:bg,color:dim,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:"Georgia,serif"}}>restoring the universe…</div>;
+  const TACTIC_NAME = {attack:"went for it", defend:"sat deep", balanced:"played it straight"};
 
   const name = f => world.nations[f]?.name || f;
   const fl = f => f==="NI" ? "🏴" : f;
@@ -243,7 +252,7 @@ export default function App(){
   const playRoundLive = (choices)=>{
     if(animating || !P) return;
     const r = playNextRound(world, choices||null);
-    if(r.done) saveWorld(world).then(ok=>{ if(ok) setSavedAt(world.year); else setStorageOk(false); });
+    if(r.done) save();
     setPickXi([]);
     setTab(0);
     animateEvents(r.events, ()=>{
@@ -259,7 +268,7 @@ export default function App(){
     let r; do { r = playNextRound(world); } while(r && !r.done);
     setFeed(f=>[...f,{type:"champion",flag:world.lastTournament.champion}]);
     setCeremony(world.year); setTakeover(null);
-    saveWorld(world).then(ok=>{ if(ok) setSavedAt(world.year); else setStorageOk(false); });
+    save();
     rr();
   };
   const goatNo1 = ()=>{
@@ -268,13 +277,12 @@ export default function App(){
     world.legends.forEach(l=>{ if(!best||l.legacy>best.legacy) best={name:l.name,legacy:l.legacy}; });
     return best?best.name:null;
   };
-  const runSimUntil = ()=>{
-    if(animating||P) return;
+  const runSimUntil = async ()=>{
+    if(animating||P||busy) return;
     const startYear = world.year;
     const goatBefore = suType==="goat" ? goatNo1() : null;
-    let hit=null;
-    for(let k=0;k<150 && !hit;k++){
-      runFullTournament(world);
+    const hit = await runYears(150, ()=>{
+      let hit=null;
       const y=world.year;
       const res=world.results[world.results.length-1];
       if(suType==="title" && suFlag && res.first===suFlag) hit={y, text:name(suFlag)+" ARE CHAMPIONS"};
@@ -283,28 +291,42 @@ export default function App(){
       else if(suType==="curse" && world.chronicle.some(c=>c.year===y&&c.icon==="⛓️")) hit={y, text:"a curse is broken"};
       else if(suType==="golden" && world.chronicle.some(c=>c.year===y&&c.icon==="✨")) hit={y, text:"a golden generation rises"};
       else if(suType==="goat"){ const nowG=goatNo1(); if(nowG!==goatBefore) hit={y, text:"a NEW GOAT: "+nowG}; }
-    }
+      return hit;
+    });
     setSimUntilOpen(false);
-    setSuResult(hit ? {...hit, from:startYear} : {y:world.year, from:startYear, text:"nothing in 150 years — the universe resists"});
+    setSuResult(hit ? {...hit, from:startYear} : {y:world.year, from:startYear, text: stopRef.current ? "stopped" : "nothing in 150 years — the universe resists"});
     setFeed([]);
-    saveWorld(world).then(ok=>{ if(ok) setSavedAt(world.year); else setStorageOk(false); });
+    save();
     if(hit) setCeremony(hit.y);
     rr();
   };
 
-  const instantN = (n)=>{
-    if(animating) return;
-    if(world.pending){ let r; do{ r=playNextRound(world);}while(r&&!r.done); }
-    for(let k=0;k<n;k++) runFullTournament(world);
+  /* Long runs work in short bursts, so the page can draw, scroll and be stopped. */
+  const runYears = async (total, after)=>{
+    stopRef.current = false; setBusy({done:0,total});
+    await new Promise(r=>setTimeout(r,30));
+    let done=0, hit=null;
+    while(done<total && !hit && !stopRef.current){
+      const until = performance.now()+120;
+      do { runFullTournament(world); done++; hit = after ? after() : null; } while(done<total && !hit && performance.now()<until);
+      setBusy({done,total});
+      await new Promise(r=>setTimeout(r,0));
+    }
+    setBusy(null);
+    return hit;
+  };
+  const instantN = async (n)=>{
+    if(animating||busy) return;
+    await runYears(n);
     setFeed([]);
-    saveWorld(world).then(ok=>{ if(ok) setSavedAt(world.year); else setStorageOk(false); });
+    save();
     rr();
   };
 
   const T = world.lastTournament;
   const nations = Object.values(world.nations);
   const allTime = [...nations].filter(n=>n.podiums>0).sort((a,b)=>b.titles-a.titles||b.podiums-a.podiums);
-  const power = [...nations].sort((a,b)=>(b.rating+b.momentum*50)-(a.rating+a.momentum*50));
+  const power = [...nations].sort((a,b)=>b.rating-a.rating);
   const reigning = world.results.length ? world.results[world.results.length-1].first : null;
 
   const q = query.trim().toLowerCase();
@@ -329,18 +351,19 @@ export default function App(){
 
   const QualTable = ({rows}) => (
     <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8}}>
-      <div style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) 42px 44px",fontSize:"0.62rem",color:dim,padding:"0.3rem 0.7rem",borderBottom:`1px solid ${bord}`}}>
-        <span>#</span><span>Nation</span><span>Pts</span><span>GD</span>
+      <div style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) 26px 26px 26px 36px 34px",fontSize:"0.62rem",color:dim,padding:"0.3rem 0.7rem",borderBottom:`1px solid ${bord}`}}>
+        <span>#</span><span>Nation</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span>
       </div>
       {rows.map((r,i)=>(
-        <div key={r.flag} style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) 42px 44px",fontSize:"0.73rem",padding:"0.24rem 0.7rem",borderBottom:`1px solid ${bord}`,color:r.through?ink:dim,borderLeft:r.through?`2px solid ${gold}`:`2px solid transparent`}}>
+        <div key={r.flag} style={{display:"grid",gridTemplateColumns:"26px minmax(0,1fr) 26px 26px 26px 36px 34px",fontSize:"0.73rem",padding:"0.24rem 0.7rem",borderBottom:`1px solid ${bord}`,color:r.through?ink:dim,borderLeft:r.through?`2px solid ${gold}`:`2px solid transparent`}}>
           <span>{i+1}</span>
           <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}><NationLink f={r.flag} dimmed={!r.through}/>{isFav(r.flag)?" ⭐":""}</span>
-          <span style={{fontWeight:r.through?"bold":"normal"}}>{r.mp}</span>
+          <span>{r.w??"–"}</span><span>{r.d??"–"}</span><span>{r.l??"–"}</span>
           <span>{r.gd>0?"+":""}{r.gd}</span>
+          <span style={{fontWeight:r.through?"bold":"normal"}}>{r.mp}</span>
         </div>
       ))}
-      <div style={{padding:"0.35rem 0.7rem",fontSize:"0.58rem",color:dim,fontStyle:"italic"}}>table order includes the seeding coefficient — points alone don't decide borderline places</div>
+      <div style={{padding:"0.35rem 0.7rem",fontSize:"0.58rem",color:dim,fontStyle:"italic"}}>points, then goal difference, then goals scored. Everyone plays the same number of matches against opponents from every seeding pot</div>
     </div>
   );
 
@@ -407,11 +430,11 @@ export default function App(){
     <div style={{padding:"0.6rem 0.9rem",background:card2,borderBottom:`1px solid ${bord}`}}>
       <div style={{display:"flex",gap:16,marginBottom:"0.6rem"}}>
         <div style={{flex:1,textAlign:"right",fontSize:"0.7rem",color:ink}}>
-          {(m.scorersA||[]).map((s,i)=><div key={i}>⚽ {s.name} {s.min}\u2032</div>)}
+          {(m.scorersA||[]).map((s,i)=><div key={i}>⚽ {s.name} {s.min}′</div>)}
           {(m.scorersA||[]).length===0 && <div style={{color:dim}}>—</div>}
         </div>
         <div style={{flex:1,fontSize:"0.7rem",color:ink}}>
-          {(m.scorersB||[]).map((s,i)=><div key={i}>⚽ {s.name} {s.min}\u2032</div>)}
+          {(m.scorersB||[]).map((s,i)=><div key={i}>⚽ {s.name} {s.min}′</div>)}
           {(m.scorersB||[]).length===0 && <div style={{color:dim}}>—</div>}
         </div>
       </div>
@@ -430,7 +453,8 @@ export default function App(){
           🥅 Shootout: {m.pensDetail.sA}–{m.pensDetail.sB}
           {m.pensDetail.decisive && <div style={{color:accent,marginTop:2}}>💔 {m.pensDetail.decisive.name} missed the decisive kick</div>}
         </div>
-      ) : m.pens ? <div style={{textAlign:"center",fontSize:"0.68rem",color:accent,marginTop:4}}>decided on penalties</div> : null}
+      ) : m.pens ? <div style={{textAlign:"center",fontSize:"0.68rem",color:accent,marginTop:4}}>decided on penalties</div> : m.aet ? <div style={{textAlign:"center",fontSize:"0.68rem",color:accent,marginTop:4}}>after extra time</div> : null}
+      {m.tacticA && (m.tacticA!=="balanced"||m.tacticB!=="balanced") && <div style={{textAlign:"center",fontSize:"0.64rem",color:dim,marginTop:4}}>{fl(m.a)} {TACTIC_NAME[m.tacticA]} · {fl(m.b)} {TACTIC_NAME[m.tacticB]}</div>}
       <ReplayTicker m={m}/>
     </div>
   );
@@ -439,10 +463,10 @@ export default function App(){
     <div>
       <div onClick={()=>setOpenMatch(openMatch===id?null:id)} style={{display:"flex",alignItems:"center",gap:8,padding:"0.34rem 0.6rem",fontSize:"0.78rem",borderBottom:`1px solid ${bord}`,cursor:"pointer",background:(isFav(m.a)||isFav(m.b))?"#241d13":"transparent"}}>
         <span style={{flex:1,textAlign:"right",color:knockout&&m.winner===m.a?gold:ink}}><NationLink f={m.a}/></span>
-        <span style={{fontWeight:"bold",color:accent,minWidth:56,textAlign:"center",fontSize:"0.85rem"}}>{m.ga}–{m.gb}{m.pens?" (p)":""}</span>
+        <span style={{fontWeight:"bold",color:accent,minWidth:56,textAlign:"center",fontSize:"0.85rem"}}>{m.ga}–{m.gb}{m.pens?" (p)":m.aet?" aet":""}</span>
         <span style={{flex:1,color:knockout&&m.winner===m.b?gold:ink}}><NationLink f={m.b}/></span>
       </div>
-      {openMatch===id && <MatchDetail m={m}/>}
+      {openMatch===id && (m.packed ? <div style={{padding:"0.4rem",background:card2,color:dim,fontSize:"0.66rem",textAlign:"center"}}>only the score survives from this far back</div> : <MatchDetail m={m}/>)}
     </div>
   );
 
@@ -453,7 +477,7 @@ export default function App(){
         <button onClick={()=>setSelPlayer(null)} style={{background:"none",border:"none",color:dim,cursor:"pointer"}}>✕</button>
       </div>
       <div style={{fontSize:"0.72rem",color:dim,marginBottom:"0.5rem"}}>
-        <NationLink f={flag}/> · {p.pos||"?"} · {p.retired?`retired ${p.retired}`:`age ${p.age} · ${p.age<=20?"🌱 developing":p.age<=26?"📈 rising toward peak (~27)":p.age<=29?"⭐ at his peak":p.age<=32?"📉 declining":"🕰 final seasons"}`}
+        <NationLink f={flag}/> · {p.pos||"?"} · {p.retired?`retired ${p.retired}`:`age ${p.age} · ${p.age<=20?"🌱 developing":p.age<=26?"📈 rising toward peak (~27)":p.age<=29?"⭐ at the peak":p.age<=32?"📉 declining":"🕰 final seasons"}`}
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,fontSize:"0.78rem",color:ink}}>
         <div><div style={{color:dim,fontSize:"0.6rem"}}>RATING</div>{p.retired?("peak "+p.talent):((p.current||"—")+" / "+p.talent)}</div>
@@ -476,6 +500,52 @@ export default function App(){
       )}
     </div>
   );
+
+  const Spark=({v,color})=>{
+    if(v.length<2) return null;
+    const lo=Math.min(...v), hi=Math.max(...v,lo+10), W=74, H=18;
+    return <svg width={W} height={H} aria-hidden="true"><polyline points={v.map((y,i)=>`${(i/(v.length-1))*W},${H-1-((y-lo)/(hi-lo))*(H-2)}`).join(" ")} fill="none" stroke={color} strokeWidth="1.5"/></svg>;
+  };
+  const Head=({children,note})=>(<div style={{padding:"0.4rem 0.7rem",borderBottom:`1px solid ${bord}`,color:gold,fontSize:"0.77rem"}}>{children}{note && <span style={{color:dim,fontSize:"0.6rem"}}> · {note}</span>}</div>);
+
+  /* Why this team is what it is. The bars are the numbers the engine runs on. */
+  const HINT = {economy:"what the country can afford", academy:"decides the players of 10 to 15 years from now", pipeline:"decides the teenagers arriving now", passion:"ticket money and pressure on the coach", heritage:"keeps fans around through bad years"};
+  const WhyPanel=({n})=>{
+    const w=explain(world,n), hist=n.history.filter(h=>h.e!=null).slice(-20), key={economy:"e",academy:"a",pipeline:"p",passion:"f",heritage:"h"}, c=n.manager;
+    const net=w.money.income-w.money.academy-w.money.coach;
+    const outlook = w.outlook>=4?["📈 The next generation should be clearly better than this one.",green]:w.outlook>=1.5?["↗ Better youngsters are on the way.",green]:w.outlook<=-4?["📉 The next generation will be clearly weaker.",accent]:w.outlook<=-1.5?["↘ The well is slowly drying up.",accent]:["→ The next generation should be about as good as this one.",dim];
+    return (
+      <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8,marginBottom:"0.7rem"}}>
+        <Head note={hist.length>1?"last "+(world.year-hist[0].year)+" years":null}>Why they are where they are</Head>
+        <div style={{padding:"0.5rem 0.7rem",fontSize:"0.72rem",color:ink}}>
+          {w.factors.map(f=>(
+            <div key={f.k} style={{marginBottom:7}}>
+              <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 28px 36px 74px",gap:6,alignItems:"center"}}>
+                <span>{f.label}</span><b style={{textAlign:"right"}}>{f.value}</b>
+                <span style={{color:f.change>2?green:f.change<-2?accent:dim,fontSize:"0.64rem"}}>{f.change==null?"":f.change>0?"▲"+f.change:f.change<0?"▼"+(-f.change):"—"}</span>
+                <Spark v={hist.map(h=>h[key[f.k]])} color={gold}/>
+              </div>
+              <div style={{height:3,background:card2,borderRadius:2,marginTop:2}}><div style={{height:"100%",width:f.value+"%",background:gold,borderRadius:2}}/></div>
+              <div style={{color:dim,fontSize:"0.58rem",marginTop:1}}>{HINT[f.k]}</div>
+            </div>
+          ))}
+          <div style={{color:outlook[1],marginTop:4}}>{outlook[0]}</div>
+          {w.rising && <div style={{color:green,marginTop:3}}>Better than {world.year-w.rising.since} years ago because of {w.rising.text}.</div>}
+          {w.falling && <div style={{color:accent,marginTop:3}}>Weaker than {world.year-w.falling.since} years ago because of {w.falling.text}.</div>}
+          <div style={{borderTop:`1px solid ${bord}`,marginTop:7,paddingTop:6}}>
+            💰 Earns {w.money.income} a year, spends {w.money.academy} on academies{c?` and ${w.money.coach} on the coach`:""}. {w.money.bank<0?<span style={{color:accent}}>In debt ({w.money.bank}), so academies are being cut.</span>:net<0?<span style={{color:dim}}>Living off {w.money.bank} in savings.</span>:<span style={{color:dim}}>{w.money.bank} in the bank.</span>}
+          </div>
+          {c && <div style={{marginTop:5}}>
+            🧠 {c.name}, {c.age}{c.flag!==n.flag?<> from {fl(c.flag)} {name(c.flag)}</>:""}{c.legend?", a former great player":""}. Ability {w.coach.rating}, {w.coach.style} football. {w.coach.trust<35?<span style={{color:accent}}>The job is on the line.</span>:w.coach.trust>75?<span style={{color:green}}>Completely safe.</span>:"Fairly safe."}{c.edge<0.7?<span style={{color:dim}}> Opponents have worked them out.</span>:null}
+          </div>}
+          {n.lastCoach && <div style={{color:dim,fontSize:"0.64rem",marginTop:3}}>Before that: {n.lastCoach.name}, {n.lastCoach.how} in {n.lastCoach.year}.</div>}
+        </div>
+        {w.story.length>0 && <div style={{borderTop:`1px solid ${bord}`,padding:"0.4rem 0.7rem"}}>
+          {[...w.story].reverse().map((s,i)=>(<div key={i} style={{display:"flex",gap:10,fontSize:"0.68rem",padding:"0.12rem 0",color:i<3?ink:dim}}><span style={{color:accent,minWidth:34}}>{s.year}</span><span>{s.text}</span></div>))}
+        </div>}
+      </div>
+    );
+  };
 
   const FeedLine=({e})=>{
     if(e.type==="open") return <div style={{color:gold,fontSize:"0.95rem",padding:"0.5rem 0",letterSpacing:"0.15em",textAlign:"center"}}>— TOURNAMENT {e.year} —</div>;
@@ -529,7 +599,7 @@ export default function App(){
     );
     if(e.type==="ko") return (
       <div style={{fontSize:"0.8rem",color:ink,padding:"0.2rem 0",background:favHit?"#241d13":"transparent"}}>
-        {fl(e.a)} {name(e.a)} <b style={{color:accent}}>{e.ga}–{e.gb}{e.pens?" (p)":""}</b> {name(e.b)} {fl(e.b)}
+        {fl(e.a)} {name(e.a)} <b style={{color:accent}}>{e.ga}–{e.gb}{e.pens?" (p)":e.aet?" aet":""}</b> {name(e.b)} {fl(e.b)}
         {e.upset?<span style={{color:green}}> 🚨</span>:null}{favHit?" ⭐":""}
       </div>
     );
@@ -564,7 +634,9 @@ export default function App(){
   const topRivalries = Object.entries(world.h2h).filter(([k,v])=>v.ko>=3)
     .sort((a,b)=>b[1].ko-a[1].ko).slice(0,10);
 
-  const arch = archiveYear!=null ? world.archive.find(a=>a.year===archiveYear) : null;
+  const arch = archiveYear!=null ? expandYear(world.archive.find(a=>a.year===archiveYear)) : null;
+
+  const archCentury = Math.floor((archiveYear ?? world.year)/100);
 
   const bracketSource = P ? {rounds:P.rounds, upcoming:{name:nextRoundName, pairs: nextRoundName==="3rd Place"?[P.semiLosers]:nextRoundName==="Final"?[P.finalPair]:P.pairs}, groupTables:P.groupTables} :
                         T ? {rounds:T.rounds, upcoming:null, groupTables:T.groupTables} : null;
@@ -572,7 +644,7 @@ export default function App(){
   return (
     <div style={{minHeight:"100vh",background:bg,color:ink,fontFamily:"Georgia,'Times New Roman',serif",padding:"1rem"}}>
       {ceremony!=null && (()=>{
-        const a = world.archive.find(x=>x.year===ceremony);
+        const a = expandYear(world.archive.find(x=>x.year===ceremony));
         if(!a) return null;
         return (
           <div onClick={()=>setCeremony(null)} style={{position:"fixed",inset:0,background:"rgba(10,8,6,0.92)",zIndex:50,display:"flex",alignItems:"center",justifyContent:"center",padding:"1rem"}}>
@@ -605,6 +677,13 @@ export default function App(){
         );
       })()}
       <input ref={fileRef} type="file" accept=".json,application/json,.gz,application/gzip" onChange={doImportSave} style={{display:"none"}}/>
+      {busy && (
+        <div style={{position:"fixed",inset:0,background:"rgba(10,8,6,0.8)",zIndex:60,display:"flex",flexDirection:"column",gap:12,alignItems:"center",justifyContent:"center"}}>
+          <div style={{color:gold,fontSize:"1.4rem",letterSpacing:"0.1em"}}>{world.year}</div>
+          <div style={{width:220,height:6,background:card2,borderRadius:3,overflow:"hidden"}}><div style={{width:(100*busy.done/busy.total)+"%",height:"100%",background:gold}}/></div>
+          <button onClick={()=>{stopRef.current=true;}} style={{padding:"0.5rem 1.2rem",background:card2,border:`1px solid ${bord}`,borderRadius:6,color:ink,fontFamily:"inherit",fontSize:"0.78rem"}}>stop here</button>
+        </div>
+      )}
       {toast && <div style={{position:"fixed",bottom:dlLink?70:16,left:"50%",transform:"translateX(-50%)",background:card2,border:`1px solid ${gold}`,borderRadius:8,padding:"0.5rem 0.9rem",fontSize:"0.72rem",color:ink,zIndex:80,maxWidth:"90%",textAlign:"center"}}>{toast}</div>}
       {dlLink && (
         <div style={{position:"fixed",bottom:16,left:"50%",transform:"translateX(-50%)",background:card,border:`2px solid ${gold}`,borderRadius:8,padding:"0.5rem 0.7rem",zIndex:80,display:"flex",gap:8,alignItems:"center",maxWidth:"92%"}}>
@@ -615,6 +694,15 @@ export default function App(){
 
 
       <div style={{maxWidth:920,margin:"0 auto"}}>
+        {storageOk==="occupied" && (
+          <div style={{background:"#3a2318",border:`1px solid ${accent}`,borderRadius:8,padding:"0.6rem 0.8rem",marginBottom:"0.7rem",fontSize:"0.72rem",color:ink,textAlign:"center"}}>
+            <b>You already have a saved universe, and this isn't it.</b> Storage answered late, so a new one was opened. Nothing has been overwritten.
+            <div style={{display:"flex",gap:6,justifyContent:"center",marginTop:6,flexWrap:"wrap"}}>
+              <button onClick={()=>{ setStorageOk(null); setFeed([]); setBooted(false); setBootTry(x=>x+1); }} style={{padding:"0.4rem 0.8rem",background:card2,border:`1px solid ${gold}`,borderRadius:6,color:gold,fontFamily:"inherit",fontSize:"0.72rem"}}>open my saved universe</button>
+              <button onClick={()=>{ if(!armed){ setArmed(true); setTimeout(()=>setArmed(false),4000); } else { setArmed(false); save(world,true); } }} style={{padding:"0.4rem 0.8rem",background:"none",border:`1px solid ${bord}`,borderRadius:6,color:dim,fontFamily:"inherit",fontSize:"0.72rem"}}>{armed?"tap again: the saved one is gone for good":"keep this one instead"}</button>
+            </div>
+          </div>
+        )}
         {storageOk===false && (
           <div style={{background:"#3a2318",border:`1px solid ${accent}`,borderRadius:8,padding:"0.55rem 0.8rem",marginBottom:"0.7rem",fontSize:"0.7rem",color:ink,textAlign:"center"}}>
             ⚠ <b>Auto-save is unavailable in this session</b> (platform limitation). Your universe is NOT lost between sessions if you use save files: <b>⬇ download your universe before leaving, ⬆ load it when you return.</b>
@@ -626,9 +714,14 @@ export default function App(){
             </div>
           </div>
         )}
+        {world.migrated===world.year && (
+          <div style={{background:card,border:`1px solid ${gold}`,borderRadius:8,padding:"0.6rem 0.8rem",marginBottom:"0.7rem",fontSize:"0.72rem",color:ink}}>
+            <b style={{color:gold}}>This universe came from the old engine.</b> Every title, record, player and headline is still here. Ratings and talent were rescaled, because the old maths had pushed them all towards the ceiling, and every nation now has an economy, academies, fans and a real coach. Keep your old save file if you want to go back: this version can't write the old format.
+          </div>
+        )}
         <div style={{textAlign:"center",marginBottom:"0.6rem"}}>
           <div style={{fontSize:"1.6rem",letterSpacing:"0.12em",color:gold}}>THE LEDGER
-            <button onClick={async()=>{ const ok=await saveWorld(world); if(ok) setSavedAt(world.year); else setStorageOk(false); }} style={{marginLeft:10,verticalAlign:"middle",background:"none",border:`1px solid ${bord}`,borderRadius:5,color:dim,fontSize:"0.55rem",padding:"0.2rem 0.45rem",cursor:"pointer",fontFamily:"inherit"}}>save</button>
+            <button onClick={()=>save()} style={{marginLeft:10,verticalAlign:"middle",background:"none",border:`1px solid ${bord}`,borderRadius:5,color:dim,fontSize:"0.55rem",padding:"0.2rem 0.45rem",cursor:"pointer",fontFamily:"inherit"}}>save</button>
             <button onClick={async()=>{ if(!armed){ setArmed(true); setTimeout(()=>setArmed(false), 4000); } else { setArmed(false); await resetSave(); worldRef.current=createWorld(); setFeed([]); setArchiveYear(null); setTakeover(null); setCeremony(null); setCmpA(null); setCmpB(null); setSavedAt(null); rr(); } }} style={{marginLeft:10,verticalAlign:"middle",background:"none",border:`1px solid ${bord}`,borderRadius:5,color:dim,fontSize:"0.55rem",padding:"0.2rem 0.45rem",cursor:"pointer",fontFamily:"inherit"}}>{armed?"tap again to erase everything":"reset"}</button>
           </div>
           <div style={{fontSize:"0.64rem",color:dim,letterSpacing:"0.25em"}}>WORLD TOURNAMENT · 192 NATIONS · EST. 1900</div>
@@ -663,14 +756,14 @@ export default function App(){
           {!P && <button onClick={startTournament} disabled={animating} style={{padding:"0.5rem 1.1rem",background:animating?card:card2,color:animating?dim:gold,border:`1px solid ${gold}`,borderRadius:6,cursor:animating?"default":"pointer",fontFamily:"inherit",fontSize:"0.84rem"}}>
             {animating ? "⏳ groups playing…" : "▶ Start Tournament — play groups"}
           </button>}
-          {P && !animating && <button onClick={playRoundLive} style={{padding:"0.5rem 1.1rem",background:card2,color:gold,border:`1px solid ${gold}`,borderRadius:6,cursor:"pointer",fontFamily:"inherit",fontSize:"0.84rem"}}>
+          {P && !animating && <button onClick={()=>playRoundLive()} style={{padding:"0.5rem 1.1rem",background:card2,color:gold,border:`1px solid ${gold}`,borderRadius:6,cursor:"pointer",fontFamily:"inherit",fontSize:"0.84rem"}}>
             ▶ Play {nextRoundName}
           </button>}
           {P && !animating && <button onClick={autoFinish} style={{padding:"0.5rem 0.8rem",background:"transparent",color:ink,border:`1px solid ${bord}`,borderRadius:6,cursor:"pointer",fontFamily:"inherit",fontSize:"0.74rem"}}>⏩ auto-finish</button>}
           {animating && <button onClick={()=>{stopAnim(); rr();}} style={{padding:"0.5rem 0.8rem",background:card2,color:ink,border:`1px solid ${bord}`,borderRadius:6,cursor:"pointer",fontFamily:"inherit",fontSize:"0.74rem"}}>⏭ skip animation</button>}
           {!P && <button onClick={()=>setShowTakePicker(v=>!v)} style={{padding:"0.5rem 0.8rem",background:takeover?card2:"transparent",color:takeover?gold:dim,border:`1px solid ${takeover?gold:bord}`,borderRadius:6,cursor:"pointer",fontFamily:"inherit",fontSize:"0.74rem"}}>🎮 {takeover?name(takeover):"take over a nation"}</button>}
           {!P && <button onClick={()=>setSimUntilOpen(v=>!v)} style={{padding:"0.5rem 0.8rem",background:"transparent",color:dim,border:`1px solid ${bord}`,borderRadius:6,cursor:"pointer",fontFamily:"inherit",fontSize:"0.72rem"}}>⏳ sim until…</button>}
-          {!P && [1,5,10,25].map(n=>(
+          {!P && [1,5,25,100].map(n=>(
             <button key={n} onClick={()=>instantN(n)} disabled={animating} style={{padding:"0.5rem 0.7rem",background:"transparent",color:animating?dim:ink,border:`1px solid ${bord}`,borderRadius:6,cursor:animating?"default":"pointer",fontFamily:"inherit",fontSize:"0.72rem"}}>+{n}</button>
           ))}
           {animating && (
@@ -724,25 +817,39 @@ export default function App(){
         {P && takeover && myNextMatch && !animating && (
           <div style={{maxWidth:560,margin:"0 auto 0.8rem",background:card,border:`1px solid ${gold}`,borderRadius:8,padding:"0.7rem"}}>
             <div style={{color:gold,fontSize:"0.82rem",textAlign:"center"}}>🎮 YOUR {myNextMatch.round} — {fl(takeover)} {name(takeover)} vs {fl(myNextMatch.opp)} {name(myNextMatch.opp)}</div>
-            <div style={{fontSize:"0.64rem",color:dim,textAlign:"center",margin:"4px 0 8px"}}>tap 11 players (they're preselected by rating — change who you want) · pick a tactic · then play the round</div>
+            <div style={{fontSize:"0.64rem",color:dim,textAlign:"center",margin:"4px 0 8px"}}>your best eleven is picked already. Swap anyone, choose a tactic, watch the odds move</div>
             {(()=>{
               const sq = [...world.nations[takeover].squad].sort((a,b)=>b.current-a.current);
-              if(pickXi.length===0){ setTimeout(()=>setPickXi(bestXI(world.nations[takeover].squad).map(p=>p.id)),0); }
+              if(pickXi.length===0){ setTimeout(()=>setPickXi(bestXI(world.nations[takeover].squad, world.nations[takeover].suspendedIds).map(p=>p.id)),0); }
               return (
                 <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(150px,1fr))",gap:4}}>
                   {sq.map(p=>{
-                    const on = pickXi.includes(p.id);
+                    const on = pickXi.includes(p.id), banned = world.nations[takeover].suspendedIds.includes(p.id), out = !!p.injured||banned;
                     return (
-                      <div key={p.id} onClick={()=>setPickXi(v=>on?v.filter(x=>x!==p.id):(v.length<11?[...v,p.id]:v))}
-                        style={{padding:"0.3rem 0.4rem",background:on?card2:"transparent",border:`1px solid ${on?gold:bord}`,borderRadius:5,fontSize:"0.66rem",cursor:"pointer",color:p.injured?accent:ink,opacity:p.injured?0.5:1}}>
-                        <span style={{color:dim}}>{p.pos}</span> {p.name.split(" ")[1]} <span style={{color:dim}}>{p.current}</span>{p.injured?" 🚑":""}
+                      <div key={p.id} onClick={()=>!out&&setPickXi(v=>on?v.filter(x=>x!==p.id):(v.length<11?[...v,p.id]:v))}
+                        style={{padding:"0.3rem 0.4rem",background:on?card2:"transparent",border:`1px solid ${on?gold:bord}`,borderRadius:5,fontSize:"0.66rem",cursor:"pointer",color:out?accent:ink,opacity:out?0.5:1}}>
+                        <span style={{color:dim}}>{p.pos}</span> {p.name.split(" ").slice(1).join(" ")} <span style={{color:dim}}>{p.current}</span>{p.injured?" 🚑":banned?" 🟥":""}
                       </div>
                     );
                   })}
                 </div>
               );
             })()}
-            <div style={{display:"flex",gap:6,justifyContent:"center",marginTop:8}}>
+            {pickXi.length===11 && (()=>{
+              const s = scout(world, takeover, myNextMatch.opp, {xiIds:pickXi, tactic, final:myNextMatch.round==="Final", home:P.host}), c = s.theirCoach;
+              return (
+                <div style={{marginTop:8,padding:"0.5rem 0.6rem",background:card2,borderRadius:6,fontSize:"0.68rem",color:ink,lineHeight:1.5}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}><span style={{color:gold}}>Chance of {myNextMatch.round==="Final"?"the title":myNextMatch.round==="3rd Place"?"bronze":"going through"}</span><b style={{color:gold,fontSize:"1rem"}}>{Math.round(s.chance*100)}%</b></div>
+                  <div style={{height:4,background:bord,borderRadius:2,margin:"3px 0 6px"}}><div style={{height:"100%",width:(s.chance*100)+"%",background:gold,borderRadius:2}}/></div>
+                  <div>{c.name} will probably have them <b>{s.theirs==="attack"?"going for it":s.theirs==="defend"?"sitting deep":"playing it straight"}</b>. Danger man: {s.theirBest.name} ({s.theirBest.pos} {s.theirBest.current}).</div>
+                  <div style={{color:dim}}>Expected goals {s.xa.toFixed(1)}–{s.xb.toFixed(1)}. Attacking means more goals at both ends, which suits the better side. Defending means fewer, plus a counter-attack bonus if they come at you.</div>
+                  {s.heat>=0.3 && <div style={{color:accent}}>🔥 A grudge match: form counts for less and the cards come out.</div>}
+                  {s.nerve>0 && <div style={{color:accent}}>🃏 Lost finals weigh on your side.</div>}
+                  {s.theirNerve>0 && <div style={{color:green}}>🃏 Lost finals weigh on them.</div>}
+                </div>
+              );
+            })()}
+            <div style={{display:"flex",gap:6,justifyContent:"center",marginTop:8,flexWrap:"wrap"}}>
               {[["defend","🛡 defend"],["balanced","⚖ balanced"],["attack","⚔ attack"]].map(([k,l])=>(
                 <button key={k} onClick={()=>setTactic(k)} style={{padding:"0.35rem 0.7rem",background:tactic===k?card2:"transparent",border:`1px solid ${tactic===k?gold:bord}`,borderRadius:6,color:tactic===k?gold:dim,fontSize:"0.7rem",cursor:"pointer",fontFamily:"inherit"}}>{l}</button>
               ))}
@@ -757,6 +864,7 @@ export default function App(){
           <TabBtn i={2} label="📋 Groups"/>
           <TabBtn i={3} label="⚽ Squads"/>
           <TabBtn i={4} label="👟 Scorers"/>
+          <TabBtn i={17} label="🌍 World"/>
           <TabBtn i={5} label="📖 Chronicle"/>
           <TabBtn i={6} label="🏅 Records"/>
           <TabBtn i={7} label="⚔️ H2H"/>
@@ -978,6 +1086,34 @@ export default function App(){
           </div>
         )}
 
+        {tab===17 && (()=>{
+          const past = nations.map(n=>{ const h=n.history.find(x=>x.e!=null&&x.year>=world.year-26); return h&&h.year<=world.year-10&&Math.max(h.r,n.rating)>1325?{n,d:n.rating-h.r}:null; }).filter(Boolean).sort((a,b)=>b.d-a.d);
+          const next = nations.filter(n=>n.rating>1300).map(n=>({n,d:explain(world,n).outlook})).sort((a,b)=>b.d-a.d);
+          const heat = Object.entries(world.rivalry).sort((a,b)=>b[1]-a[1]).slice(0,8);
+          const coaches = nations.filter(n=>n.manager&&world.year-n.manager.since>=2).sort((a,b)=>b.manager.skill-a.manager.skill).slice(0,8);
+          const Row=({f,right,sub,color})=>(<div style={{padding:"0.3rem 0.7rem",borderBottom:`1px solid ${bord}`,fontSize:"0.73rem",color:ink}}><div style={{display:"flex",gap:8}}><span style={{flex:1}}><NationLink f={f}/></span><span style={{color:color||gold}}>{right}</span></div>{sub&&<div style={{color:dim,fontSize:"0.64rem"}}>{sub}</div>}</div>);
+          const box={background:card,border:`1px solid ${bord}`,borderRadius:8};
+          return world.year<START_YEAR ? <div style={{color:dim,textAlign:"center",padding:"2rem",fontSize:"0.78rem"}}>Play a few tournaments and the world starts to move.</div> : (
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(270px,1fr))",gap:10}}>
+              <div style={box}><Head note="last 25 years">🚀 Climbing fastest</Head>
+                {past.length===0 && <div style={{padding:"0.7rem",color:dim,fontSize:"0.72rem"}}>Needs about 15 years of history.</div>}
+                {past.slice(0,6).map(({n,d})=>{ const w=whyTrend(n,world.year,1); return <Row key={n.flag} f={n.flag} right={"+"+Math.round(d)} color={green} sub={w?"because of "+w.text:"the squad isn't much better: results are running their way"}/>; })}</div>
+              <div style={box}><Head note="last 25 years">🥀 Falling fastest</Head>
+                {past.length===0 && <div style={{padding:"0.7rem",color:dim,fontSize:"0.72rem"}}>Needs about 15 years of history.</div>}
+                {past.slice(-6).reverse().map(({n,d})=>{ const w=whyTrend(n,world.year,-1); return <Row key={n.flag} f={n.flag} right={"−"+Math.abs(Math.round(d))} color={accent} sub={w?"because of "+w.text:"the squad isn't much worse: results are running against them"}/>; })}</div>
+              <div style={box}><Head note="academies already better than the team">🌱 Coming in the next 15 years</Head>
+                {next.slice(0,6).map(({n})=><Row key={n.flag} f={n.flag} right={"academies "+Math.round(n.academy)} sub={"youth coming through now: "+Math.round(n.pipeline)+" · ranked "+(power.indexOf(n)+1)}/>)}</div>
+              <div style={box}><Head note="living on yesterday's youth">⌛ Borrowed time</Head>
+                {next.slice(-6).reverse().map(({n})=><Row key={n.flag} f={n.flag} right={"academies "+Math.round(n.academy)} color={accent} sub={"youth coming through now: "+Math.round(n.pipeline)+" · ranked "+(power.indexOf(n)+1)}/>)}</div>
+              <div style={box}><Head>🔥 Hottest rivalries</Head>
+                {heat.length===0 && <div style={{padding:"0.7rem",color:dim,fontSize:"0.72rem"}}>Nobody hates anybody yet.</div>}
+                {heat.map(([k,h])=>{ const [a,b]=k.split("|"); return <div key={k} onClick={()=>{setH2hA(a);setH2hB(b);setTab(7);}} style={{padding:"0.3rem 0.7rem",borderBottom:`1px solid ${bord}`,fontSize:"0.73rem",color:ink,cursor:"pointer"}}>{fl(a)} {name(a)} <span style={{color:dim}}>against</span> {fl(b)} {name(b)}<div style={{height:3,background:card2,borderRadius:2,marginTop:3}}><div style={{height:"100%",width:(h*100)+"%",background:accent,borderRadius:2}}/></div></div>; })}</div>
+              <div style={box}><Head note="ability, and what they've won there">🧠 Best coaches at work</Head>
+                {coaches.map(n=><Row key={n.flag} f={n.flag} right={n.manager.skill} sub={n.manager.name+", since "+n.manager.since+(n.manager.titles?" · "+n.manager.titles+"🏆":"")+(n.manager.edge<0.7?" · worked out by opponents":"")}/>)}</div>
+            </div>
+          );
+        })()}
+
         {tab===6 && (
           <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8}}>
             <div style={{padding:"0.4rem 0.7rem",borderBottom:`1px solid ${bord}`,color:gold,fontSize:"0.8rem"}}>🏅 All-Time Records</div>
@@ -1045,13 +1181,14 @@ export default function App(){
                   {h2h.ledger && <div style={{color:ink,fontSize:"0.74rem",marginTop:5}}>
                     ALL matches ever: {h2h.ledger.m} played · <span style={{color:gold}}>{h2h.ledger.aW}W</span> {h2h.ledger.d}D <span style={{color:gold}}>{h2h.ledger.bW}W</span> · goals {h2h.ledger.aG}–{h2h.ledger.bG} · {h2h.ledger.ko} in knockouts{h2h.ledger.thin && <div style={{color:dim,fontSize:"0.62rem"}}>an old save file dropped part of this record, so wins and goals only cover matches since then</div>}
                   </div>}
+                  {(world.rivalry[pairKey(h2hA,h2hB)]||0)>=0.2 && <div style={{color:accent,fontSize:"0.7rem",marginTop:4}}>🔥 {world.rivalry[pairKey(h2hA,h2hB)]>=0.6?"full-blown rivalry":world.rivalry[pairKey(h2hA,h2hB)]>=0.35?"real bad blood":"some history"} right now</div>}
                 </div>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",fontSize:"0.75rem"}}>
                   {[world.nations[h2hA],world.nations[h2hB]].map((n,i)=>(
                     <div key={i} style={{padding:"0.5rem 0.8rem",borderRight:i===0?`1px solid ${bord}`:"none",color:ink}}>
                       <div><span style={{color:gold}}>🥇 {n.titles}</span> <span style={{color:silver}}>🥈 {n.finals-n.titles}</span> <span style={{color:bronze}}>🥉 {n.podiums-n.finals}</span></div>
                       <div style={{color:dim,marginTop:3}}>{n.podiums} total podiums</div>
-                      <div style={{color:dim,marginTop:4}}>power {Math.round(n.rating+n.momentum*50)}</div>
+                      <div style={{color:dim,marginTop:4}}>power {Math.round(n.rating)}</div>
                     </div>
                   ))}
                 </div>
@@ -1088,7 +1225,12 @@ export default function App(){
         {tab===12 && (
           <div>
             <div style={{display:"flex",gap:4,flexWrap:"wrap",justifyContent:"center",marginBottom:"0.7rem",maxHeight:110,overflowY:"auto"}}>
-              {[...world.archive].reverse().map(a=>(
+              {[...new Set(world.archive.map(a=>Math.floor(a.year/100)))].length>1 && (
+                <select value={archCentury} onChange={e=>setArchiveYear(world.archive.filter(a=>Math.floor(a.year/100)===+e.target.value).at(-1).year)} style={{background:card2,color:gold,border:`1px solid ${gold}`,borderRadius:4,fontFamily:"inherit",fontSize:"0.68rem"}}>
+                  {[...new Set(world.archive.map(a=>Math.floor(a.year/100)))].reverse().map(c=><option key={c} value={c}>{c}00s</option>)}
+                </select>
+              )}
+              {world.archive.filter(a=>Math.floor(a.year/100)===archCentury).reverse().map(a=>(
                 <button key={a.year} onClick={()=>{setArchiveYear(a.year); setOpenMatch(null);}} style={{padding:"0.28rem 0.5rem",background:archiveYear===a.year?card2:"transparent",border:`1px solid ${archiveYear===a.year?gold:bord}`,borderRadius:4,color:archiveYear===a.year?gold:dim,cursor:"pointer",fontFamily:"inherit",fontSize:"0.68rem"}}>{a.year}</button>
               ))}
             </div>
@@ -1114,7 +1256,7 @@ export default function App(){
               <button onClick={()=>fileRef.current&&fileRef.current.click()} style={{marginLeft:6,padding:"0.4rem 0.9rem",background:"transparent",border:`1px solid ${bord}`,borderRadius:6,color:ink,cursor:"pointer",fontFamily:"inherit",fontSize:"0.72rem"}}>⬆ load save file</button>
 
             </div>
-            {!arch && <div style={{color:dim,fontSize:"0.77rem",textAlign:"center"}}>Every tournament ever played is preserved here — pick a year. Knockout rounds & stats are kept forever; full group match lists for the last 8 editions.</div>}
+            {!arch && <div style={{color:dim,fontSize:"0.77rem",textAlign:"center"}}>Every tournament ever played is preserved here — pick a year. The last 25 are kept match by match. Older ones keep every knockout score, the awards and the front page.</div>}
             {arch && (
               <div>
                 <div style={{textAlign:"center",marginBottom:"0.7rem"}}>
@@ -1149,7 +1291,7 @@ export default function App(){
                       <QualTable rows={arch.qualTables[qualConf]||[]}/>
                     </div>
                   )}
-                  {(()=>{ const fp=world.frontPages.find(f=>f.year===arch.year); return fp?(
+                  {(()=>{ const fp=arch.lines?arch:world.frontPages.find(f=>f.year===arch.year); return fp?(
                     <div style={{margin:"0.5rem auto 0",maxWidth:420,textAlign:"left",background:card2,border:`1px solid ${bord}`,borderRadius:6,padding:"0.5rem 0.7rem"}}>
                       {fp.lines.map((l,i)=>(<div key={i} style={{fontSize:"0.66rem",color:i===0?ink:dim,marginTop:i===0?0:2}}>{l}</div>))}
                     </div>):null; })()}
@@ -1181,7 +1323,7 @@ export default function App(){
                     ))}
                   </div>
                 </div>}
-                {!arch.groupMatches && <div style={{color:dim,fontSize:"0.66rem",textAlign:"center",fontStyle:"italic"}}>{arch.summarized ? "this year came back from a save file, which keeps results and awards only" : "full group match lists are pruned after 8 editions — knockouts live forever"}</div>}
+                {!arch.groupMatches && <div style={{color:dim,fontSize:"0.66rem",textAlign:"center",fontStyle:"italic"}}>{arch.summarized ? "this year came back from a save file, which keeps results and awards only" : arch.packed ? "from this far back only scores, awards and headlines survive" : "group matches are kept for the last 8 tournaments"}</div>}
               </div>
             )}
           </div>
@@ -1203,9 +1345,9 @@ export default function App(){
                   <div><div style={{color:dim,fontSize:"0.6rem"}}>TOTAL PODIUMS</div>{n.podiums}</div>
                 </div>
                 <div style={{display:"flex",gap:14,marginTop:"0.55rem",fontSize:"0.74rem",color:ink,alignItems:"center"}}>
-                  <span><span style={{color:dim,fontSize:"0.6rem"}}>POWER </span>{Math.round(n.rating+n.momentum*50)} {n.momentum>0.15?"🔥":n.momentum<-0.1?"📉":""}</span>
+                  <span><span style={{color:dim,fontSize:"0.6rem"}}>POWER </span>{Math.round(n.rating)} {n.form>0.35?"🔥":n.form<-0.35?"📉":""}</span>
                   {n.history.length>1 && (()=>{
-                    const hs=n.history, min=Math.min(...hs.map(h=>h.r)), max=Math.max(...hs.map(h=>h.r));
+                    const hs=n.history.slice(-40), min=Math.min(...hs.map(h=>h.r)), max=Math.max(...hs.map(h=>h.r));
                     const W=120,H=26;
                     const pts=hs.map((h,i)=>`${(i/(hs.length-1))*W},${H-((h.r-min)/Math.max(1,max-min))*H}`).join(" ");
                     return <svg width={W} height={H} style={{overflow:"visible"}}><polyline points={pts} fill="none" stroke={gold} strokeWidth="1.5"/></svg>;
@@ -1226,6 +1368,7 @@ export default function App(){
                 {drought!==null && drought>15 && <div style={{marginTop:"0.5rem",fontSize:"0.7rem",color:accent}}>🏜 {drought} years since their last title</div>}
                 {n.lastTitle===null && n.podiums>0 && <div style={{marginTop:"0.5rem",fontSize:"0.7rem",color:dim}}>Still waiting for a first title.</div>}
               </div>
+              <WhyPanel n={n}/>
               {titles.length>0 && <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8,marginBottom:"0.7rem",padding:"0.5rem 0.8rem",fontSize:"0.74rem",color:ink}}><span style={{color:gold}}>🏆 Titles:</span> {titles.join(", ")}</div>}
               {bronzes.length>0 && <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8,marginBottom:"0.7rem",padding:"0.5rem 0.8rem",fontSize:"0.74rem",color:ink}}><span style={{color:bronze}}>🥉 Third places:</span> {bronzes.join(", ")}</div>}
               {finals.length>0 && (
@@ -1368,7 +1511,7 @@ export default function App(){
           <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8}}>
             <div style={{padding:"0.4rem 0.7rem",borderBottom:`1px solid ${bord}`,color:gold,fontSize:"0.8rem"}}>Roll of Champions</div>
             {world.results.length===0 && <div style={{padding:"1rem",color:dim,fontSize:"0.78rem"}}>Nothing yet.</div>}
-            {[...world.results].reverse().map(r=>(
+            {[...world.results].reverse().slice(0,rollMore*150).map(r=>(
               <div key={r.year} style={{display:"flex",gap:10,padding:"0.28rem 0.7rem",fontSize:"0.74rem",borderBottom:`1px solid ${bord}`}}>
                 <span onClick={()=>{setArchiveYear(r.year);setTab(12);}} style={{color:accent,minWidth:38,cursor:"pointer",textDecoration:"underline",textDecorationColor:"#5a4a33"}}>{r.year}</span>
                 <span style={{color:gold,flex:1}}><NationLink f={r.first}/></span>
@@ -1376,6 +1519,7 @@ export default function App(){
                 <span style={{color:bronze,flex:1}}><NationLink f={r.third}/></span>
               </div>
             ))}
+            {world.results.length>rollMore*150 && <button onClick={()=>setRollMore(x=>x+1)} style={{width:"100%",padding:"0.5rem",background:"none",border:"none",color:gold,fontFamily:"inherit",fontSize:"0.72rem"}}>show older</button>}
           </div>
         )}
 
@@ -1454,14 +1598,14 @@ export default function App(){
 
         {tab===11 && (
           <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8}}>
-            <div style={{padding:"0.4rem 0.7rem",borderBottom:`1px solid ${bord}`,color:gold,fontSize:"0.8rem"}}>Live Power — the engine's current internal state</div>
+            <div style={{padding:"0.4rem 0.7rem",borderBottom:`1px solid ${bord}`,color:gold,fontSize:"0.8rem"}}>Live Power <span style={{color:dim,fontSize:"0.6rem"}}>· moves after every match: what the winner gains, the loser gives up</span></div>
             {power.slice(0,30).map((n,i)=>{
-              const mom = n.momentum>0.25?"🔥":n.momentum>0.08?"📈":n.momentum<-0.08?"📉":"·";
+              const mom = n.form>0.6?"🔥":n.form>0.25?"📈":n.form<-0.25?"📉":"·";
               return (
                 <div key={n.flag} style={{display:"grid",gridTemplateColumns:"24px 1fr 58px 32px",padding:"0.27rem 0.7rem",fontSize:"0.74rem",borderBottom:`1px solid ${bord}`,color:ink}}>
                   <span style={{color:dim}}>{i+1}</span>
                   <span style={{minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}><NationLink f={n.flag}/>{isFav(n.flag)?" ⭐":""}</span>
-                  <span style={{color:dim}}>{Math.round(n.rating+n.momentum*50)}</span>
+                  <span style={{color:dim}}>{Math.round(n.rating)}</span>
                   <span>{mom}</span>
                 </div>
               );

@@ -7,7 +7,8 @@
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { writeFileSync } from "node:fs";
-import { createWorld, beginTournament, playNextRound, bestXI } from "../src/engine.js";
+import { createWorld, beginTournament, playNextRound, bestXI, whyTrend } from "../src/engine.js";
+import { packSlimCore } from "../src/persistence.js";
 
 const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
 const sd = a => { const m=mean(a); return Math.sqrt(mean(a.map(x=>(x-m)**2))); };
@@ -19,7 +20,7 @@ function simulate(seed, years){
   const ratings = () => N.map(n=>n.rating);
   const start = ratings(), eras = [start], trail = [];
   const champRank = [], podium = {second:[], third:[]}, firstNames = {};
-  let hostWins=0, streak=0, maxStreak=0, prev=null, unfair=0, places=0, archiveBytes=0, coreLimitYear=null;
+  let moves=0, caused=0, hostWins=0, streak=0, maxStreak=0, prev=null, unfair=0, places=0, coreLimitYear=null;
   const t0 = performance.now();
   for (let y=1; y<=years; y++) {
     const idMark = w.nextPlayerId;
@@ -27,7 +28,7 @@ function simulate(seed, years){
     const P = w.pending;
     for (const rows of Object.values(P.qualTables)) {
       const through = rows.filter(r=>r.through);
-      const onPoints = new Set([...rows].sort((a,b)=>b.mp-a.mp||b.gd-a.gd).slice(0,through.length).map(r=>r.flag));
+      const onPoints = new Set([...rows].sort((a,b)=>b.mp-a.mp||b.gd-a.gd||b.gf-a.gf).slice(0,through.length).map(r=>r.flag));
       places += through.length; unfair += through.filter(r=>!onPoints.has(r.flag)).length;
     }
     const before = Object.fromEntries(N.map(n=>[n.flag,n.rating]));
@@ -46,11 +47,14 @@ function simulate(seed, years){
       if (bestXI(n.squad).length!==11) errors.add("nation can't field eleven players");
     }
     if (N.length!==192) errors.add("nation count changed");
-    archiveBytes += JSON.stringify((({groupMatches,...a})=>a)(w.archive.at(-1))).length;
-    if (w.archive.length>10) w.archive.splice(0, w.archive.length-10); // measured above; nothing in the engine reads it
+    
+    if (y>=40 && y%10===0) { // the 15 biggest risers and fallers of the last 25 years: do they have a cause, or was it luck?
+      const m = N.map(n=>({n, d:n.rating-n.history.find(h=>h.year>=w.year-25).r})).sort((a,b)=>b.d-a.d);
+      for (const [list,dir] of [[m.slice(0,15),1],[m.slice(-15),-1]]) for (const {n} of list) { moves++; const why = whyTrend(n, w.year, dir); if (why && why.k!=="crop") caused++; }
+    }
     if (y%50===0) {
       eras.push(ratings());
-      const {archive, lastTournament, ...core} = w, coreBytes = JSON.stringify(core).length;
+      const coreBytes = Buffer.byteLength(JSON.stringify(packSlimCore(w)));
       if (!coreLimitYear && coreBytes>KEY_LIMIT) coreLimitYear = w.year;
       trail.push({y, mean:mean(ratings()), sd:sd(ratings()), coreMB:coreBytes/1e6});
     }
@@ -67,8 +71,8 @@ function simulate(seed, years){
     capped: mean(players.map(p=>p.talent>=96?1:0)), floored: mean(players.map(p=>p.talent<=40?1:0)),
     second: mean(podium.second), third: mean(podium.third),
     nameRepeat: mean(repeat), unfair: unfair/places,
-    hostWins: hostWins/years, maxStreak, champions: Object.keys(titles).length, topShare: Math.max(...Object.values(titles))/years,
-    coreLimitYear, coreMB: trail.at(-1)?.coreMB ?? 0, archiveMB: archiveBytes/1e6, msPerYear: (performance.now()-t0)/years,
+    caused: caused/moves, hostWins: hostWins/years, maxStreak, champions: Object.keys(titles).length, topShare: Math.max(...Object.values(titles))/years,
+    coreLimitYear, coreMB: trail.at(-1)?.coreMB ?? 0, archiveMB: Buffer.byteLength(JSON.stringify(w.archive))/1e6, msPerYear: (performance.now()-t0)/years,
   };
 }
 
@@ -87,6 +91,7 @@ const TARGETS = [
   ["places given against the real table",  r=>r.unfair,      x=>x<=0.001,             "none",       pct],
   ["most successful nation's share",       r=>r.topShare,    x=>x<=0.15,              "under 15%",  pct],
   ["hosts winning at home",                r=>r.hostWins,    x=>x>=0.03&&x<=0.12,     "3% to 12%",  pct],
+  ["big rises and falls led by a cause",  r=>r.caused,      x=>x>=0.3,               "over 30%",   pct],
   ["year the main save passes 5 MB",       r=>r.coreLimitYear, x=>x==null,            "never",      x=>x==null?"-":String(x)],
 ];
 
