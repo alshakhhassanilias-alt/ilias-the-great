@@ -24,14 +24,18 @@ def masks(P, ez, seed=0):
 
 def shape(me, ez, seed):
     """a different skull: low, symmetrical changes, leaving the lids where the eyes need them"""
-    r = np.random.default_rng(seed); P = _co(me); x, y, z = P[:, 0], P[:, 1], P[:, 2] - ez; h = _s((z + .115) / .035); a = np.abs(x); g = r.uniform(-1, 1, 10); keep = 1 - _bump(np.hypot(a - .033, z), .021) * _s((-.08 - y) / .01); w = h * keep; front = _s((-.06 - y) / .03)
+    P = _co(me); D, w, x, y, a, h = _morph(P, ez, seed); z = P[:, 2] - ez
+    P += D * w[:, None]; e = np.hypot((a - .033) / .021, 1e-9) ; lid = np.clip(1 - e ** 2, 0, 1) ** .7 * _s((-.088 - y) / .012) * h
+    P[:, 2] -= .0034 * lid * _s((z - .0008) / .0035) * _s((.0165 - z) / .009); P[:, 2] += .0009 * lid * _s((-.002 - z) / .003) * _s((z + .012) / .006)          # relaxed lids: the upper one comes down over the iris
+    m_ = lid * _s((z - .0005) / .003) * _s((.012 - z) / .006); P[:, 1] -= .0006 * m_; me.vertices.foreach_set('co', P.astype(np.float32).ravel()); me.update(); return P
+
+def _morph(P, ez, seed):
+    r = np.random.default_rng(seed); x, y, z = P[:, 0], P[:, 1], P[:, 2] - ez; h = _s((z + .115) / .035); a = np.abs(x); g = r.uniform(-1, 1, 10); keep = 1 - _bump(np.hypot(a - .033, z), .021) * _s((-.08 - y) / .01); w = h * keep; front = _s((-.06 - y) / .03)
     D = np.zeros_like(P); jaw = _bump(z + .080, .030); D[:, 0] += x * (.09 * g[0] * jaw + .05 * g[1] * _bump(z + .028, .026) + .03 * g[2] * _bump(z - .07, .05)) 
     chin = _bump(z + .098, .017) * _bump(a, .030) * front; D[:, 1] -= .0055 * g[3] * chin; D[:, 2] -= .0050 * g[4] * chin
     nose = _bump(a, .013) * _bump(z + .022, .024) * _s((-.125 - y) / .012); D[:, 1] -= (.0040 * g[5] + .0022) * nose; D[:, 0] += x * .22 * g[6] * _bump(z + .038, .010) * _bump(a, .024) * _s((-.12 - y) / .01); D[:, 1] -= .0030 * max(g[7], -.2) * _bump(a, .012) * _bump(z + .008, .011) * front
     D[:, 1] -= .0035 * g[8] * _bump(z - .024, .011) * _bump(a - .028, .024) * front; D[:, 1] += .0030 * (g[9] + .6) * _bump(a - .052, .014) * _bump(z + .055, .018) * front     # brow ridge, hollow of the cheek
-    P += D * w[:, None]; e = np.hypot((a - .033) / .021, 1e-9) ; lid = np.clip(1 - e ** 2, 0, 1) ** .7 * _s((-.088 - y) / .012) * h
-    P[:, 2] -= .0034 * lid * _s((z - .0008) / .0035) * _s((.0165 - z) / .009); P[:, 2] += .0009 * lid * _s((-.002 - z) / .003) * _s((z + .012) / .006)          # relaxed lids: the upper one comes down over the iris
-    m_ = lid * _s((z - .0005) / .003) * _s((.012 - z) / .006); P[:, 1] -= .0006 * m_; me.vertices.foreach_set('co', P.astype(np.float32).ravel()); me.update(); return P
+    return D, w, x, y, a, h
 
 def _eye_mat():
     m = bpy.data.materials.get('eye')
@@ -48,7 +52,7 @@ def _hair_mat(name, col):
 
 def skin(name, col, hair=(.02, .013, .008), dust=.15):
     """skin that knows where it is: redder cheeks, nose, ears and lips, darker lids, roots under the hair, stubble"""
-    m, nt, b, out = material(name); M = nt.math; w = coords(nt, 'Generated'); at = lambda n: nt.add('ShaderNodeAttribute', attribute_name='f_' + n).outputs['Fac']; n1 = nt.noise(w, 14, 5, .6); mul = lambda c, k: (*[min(1, a * q) for a, q in zip(c, k)], 1)
+    m, nt, b, out = material(name); m['col'] = col; M = nt.math; w = coords(nt, 'Generated'); at = lambda n: nt.add('ShaderNodeAttribute', attribute_name='f_' + n).outputs['Fac']; n1 = nt.noise(w, 14, 5, .6); mul = lambda c, k: (*[min(1, a * q) for a, q in zip(c, k)], 1)
     c = nt.mix(n1, mul(col, (1.12, 1.08, 1.04)), mul(col, (.86, .78, .72))); red = mul(col, (1.12, .70, .58)); f = M('MULTIPLY', M('ADD', M('ADD', at('cheek'), at('nose')), at('ear'), clamp=True), .55); c = nt.mix(f, c, red)
     c = nt.mix(M('MULTIPLY', at('sock'), .45), c, mul(col, (.62, .48, .45))); c = nt.mix(M('MULTIPLY', at('lip'), .85), c, mul(col, (1.0, .50, .44))); st = nt.noise(w, 700, 2); c = nt.mix(M('MULTIPLY', at('stub'), M('ADD', .35, M('MULTIPLY', st, .5))), c, (*[h * 1.6 + .02 for h in hair], 1)); c = nt.mix(M('MULTIPLY', at('scalp'), .9), c, (*hair, 1))
     c = nt.mix(nt.maprange(nt.noise(w, 30, 5, .7), .52, .78, 0, dust), c, (.55, .45, .34, 1)); nt.set(b, 'Base Color', c); r = nt.maprange(nt.noise(w, 60, 3), .3, .7, .40, .58); nt.set(b, 'Roughness', M('SUBTRACT', r, M('MULTIPLY', at('lip'), .10)))
@@ -69,8 +73,12 @@ def _comb(ez):
         w = _s((p[:, 1] + .065) / .045)[:, None]; return front * (1 - w) + q * w
     return f
 
-def face(ar, o, sex='male', seed=0, hair=(.020, .012, .007), beard=0., cut='short', fine=1., mat=None, gaze=(0, 0)):
+def face(ar, o, sex='male', seed=0, hair=(.020, .012, .007), beard=0., cut='short', fine=1., mat=None, gaze=(0, 0), child=False):
     """give a figure its face. beard 0..1 (0 = stubble); cut None = shaved head; fine 1 = close-up, .15 = far away. returns the new parts"""
+    if sex == 'male' and not child:                              # grown men: a real portrait (heads.py)
+        import heads
+        if mat: o.data.materials.clear(); o.data.materials.append(mat)
+        r = np.random.default_rng(seed + 5); return heads.wear(ar, o, seed, tuple(mat['col']) if mat and 'col' in mat else (.36, .21, .13), hair, max(beard, .16), ('basic_short_hair', 'basic_short_hair', 'basic_short_hair', None)[int(r.integers(4))] if cut else None, fine, gaze)
     from people import SRC
     r = np.random.default_rng(seed); ez = 1.574 if sex == 'male' else 1.534; me = o.data; P = shape(me, ez, seed); n = len(P); m = masks(P, ez, seed)
     if cut is None: m['scalp'] *= .25

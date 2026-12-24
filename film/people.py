@@ -116,7 +116,7 @@ def _tunic(body, ar, mat, col, hem=.50, flare=.27, level=1):
     a_ = arm[ids]; x, y, z = V.T; bl = np.exp(-((z - 1.085) / .045) ** 2) * (a_ == 0); q = r.uniform(0, 6.28, 6); th = np.arctan2(y - .01, x)
     crease = .0042 * np.sin(34 * z + 22 * np.abs(x) + 3 * np.sin(9 * y + q[0]) + q[1]) + .0036 * np.sin(-26 * z + 40 * x + 2.4 * np.sin(14 * z + q[2]) + q[3]) + bl * .011 * np.sin(15 * th + 2 * np.sin(3 * th + q[4])); ease = .013 + .020 * bl + np.where(a_ > 0, .022 * np.clip(a_, 0, .74) / .74, 0) + .006 * np.sin(np.clip(a_, 0, 1) * 30 + q[5]) * (a_ > .25)
     V = V + N * (ease + crease * np.clip((1.40 - z) / .05, .2, 1))[:, None]; V[:, 2] -= .012 * bl
-    top = mesh('tunic', V.tolist(), F, mat, True, col); _cloth_uv(top.data, np.stack([np.where(a_ > 0, y * 1.0 + .9, th * .19), z], 1))
+    top = mesh('tunic', V.tolist(), F, mat, True, col); l_ = top.data.uv_layers.new(name='cloth'); fl_ = [(q, any(a_[w] > 0 for w in p)) for p in F for q in p]; l_.data.foreach_set('uv', np.array([(y[q] + .9 if k_ else th[q] * .19, z[q]) for q, k_ in fl_], np.float32).ravel())          # each face wholly sleeve or wholly shirt: no stretched weave between them
     kd = KDTree(n0); [kd.insert(c, i) for i, c in enumerate(C)]; kd.balance()
     def skin_of(p):
         W = {}
@@ -149,6 +149,7 @@ def _tunic(body, ar, mat, col, hem=.50, flare=.27, level=1):
     # what the cloth covers is taken away, so no hip or thigh can come through it
     names = [q.name for q in body.vertex_groups]; hid = body.vertex_groups.new(name='under'); lim = max(hem + .13, .30)
     for v in me.vertices:
+        if v.co.z >= 1.34 and on[v.index] and v.co.z < neck[v.index] - .034 and arm[v.index] < .55: hid.add([v.index], 1., 'REPLACE'); continue          # nor a shoulder
         if not lim < v.co.z < 1.36 or not v.groups: continue
         b = dom[v.index]
         if b.split('.')[0] in ('pelvis', 'spine', 'chest', 'clav', 'thigh', 'root', 'hips') or (b.startswith('uarm') and arm[v.index] < .36): hid.add([v.index], 1., 'REPLACE')

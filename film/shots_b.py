@@ -102,7 +102,8 @@ WORK_POSES = [{'uarm.R': (-120, 0, 10), 'farm.R': (-60, 0, 0), 'uarm.L': (-50, 0
 
 def cycle(name, cloth, posefn, n=24, prop=None, level=0, who=0, fine=.14):
     """one body's loop (walking, heaving, picking) baked to n plain meshes, feet always on the ground. swap them with o.data"""
-    col, hc, beard = MEN[who % len(MEN)]; ar, o, _ = figure(name, 'male', None, level, tunic=cloth); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')] + FC.face(ar, o, 'male', 11 + who, hc, beard, 'short', fine, FC.skin(f'{name}sk', col, hc, .3)); T = {k: obj('tg' + k, None) for k in 'LR'}; ik_ = [ik(ar, k, T[k]) for k in 'LR']; out = []; dz = 0.; ms = [m for m in o.modifiers if m.type == 'MULTIRES']; vis = [q for q in parts[1:]]
+    import heads; heads.RIBBONS = True
+    col, hc, beard = MEN[who % len(MEN)]; ar, o, _ = figure(name, 'male', None, level, tunic=cloth); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')] + FC.face(ar, o, 'male', 11 + who, hc, beard, 'short', fine, FC.skin(f'{name}sk', col, hc, .3)); heads.RIBBONS = False; T = {k: obj('tg' + k, None) for k in 'LR'}; ik_ = [ik(ar, k, T[k]) for k in 'LR']; out = []; dz = 0.; ms = [m for m in o.modifiers if m.type == 'MULTIRES']; vis = [q for q in parts[1:]]
     for i in range(n):
         if os.environ.get('QUICK') and i % 12: out.append(out[-1]); continue                                # tests only
         for m in ms: m.levels = 0                                                                       # find the ground on the coarse body, then bake the fine one
