@@ -302,18 +302,18 @@ def _gladiators():
     A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2); FC.face(A2, B2, 'male', 23, (.018, .011, .007), .2, 'short', .6)
     gear = {}
     # secutor: smooth helmet with a low crest, long shield, short sword
-    he = bmesh.new(); bmesh.ops.create_uvsphere(he, u_segments=24, v_segments=16, radius=.145)
-    for v in he.verts: v.co.z *= 1.18
-    me = bpy.data.meshes.new('helm'); he.to_mesh(me); he.free(); me.shade_smooth(); me.materials.append(st); gear['helm'] = obj('helm', me)
-    cr = mesh('crest', [(0, .15 * math.cos(a) * r, .17 * math.sin(a) * r + (.02 if r > 1.1 else 0)) for r in (1., 1.38) for a in np.linspace(-.3, math.pi + .3, 16)], [(i, i + 1, i + 17, i + 16) for i in range(15)], st); cr.modifiers.new('s', 'SOLIDIFY').thickness = .02; gear['crest'] = cr
+    # helmet and sword are museum scans (CC0): a ridged closed steel cap and a worn iron blade, set in the body's own space
+    gear['helm'] = real_model('helm', A.objaverse('sallet'), Matrix.Translation((0, .012, 1.688)) @ Matrix.Scale(.0108, 4)); gear['crest'] = obj('crest', None)
     n = 10; V = [(.36 * math.sin((i / n - .5) * 1.5) * 1.1, .16 * (1 - math.cos((i / n - .5) * 2.2)), z) for z in (-.52, .52) for i in range(n + 1)]; s_ = mesh('shield', V, [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], sh, True); s_.modifiers.new('s', 'SOLIDIFY').thickness = .025; gear['shield'] = s_
-    gear['sword'] = mesh('sword', [(-.028, 0, 0), (.028, 0, 0), (.028, .50, 0), (0, .60, 0), (-.028, .50, 0), (0, 0, .008), (0, .55, .008), (0, 0, -.008), (0, .55, -.008)], [(0, 5, 6, 4), (5, 1, 2, 6), (4, 6, 3), (6, 2, 3), (0, 4, 8, 7), (7, 8, 2, 1)], st)
+    sw = real_model('sword', A.objaverse('sword'), Matrix(((0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); v_ = np.empty(len(sw.data.vertices) * 3, np.float32); sw.data.vertices.foreach_get('co', v_); v_ = v_.reshape(-1, 3); v_ -= (v_.max(0) + v_.min(0)) / 2; k_ = .70 / (v_[:, 1].max() - v_[:, 1].min()); v_ *= k_; v_[:, 0] *= 1.25; v_[:, 1] += .35 - .10; sw.data.vertices.foreach_set('co', v_.ravel()); sw.data.update(); sw.data.materials.clear(); sw.data.materials.append(st); sw.data.polygons.foreach_set('material_index', [0] * len(sw.data.polygons)); gear['sword'] = sw
     wd = flat('shaft', (.25, .15, .08), .7); V, F = cyl(.018, 2.0, 8); V = [(x, z + .1, y) for x, y, z in V]
     def add(v, f): k = len(V); V.extend(v); F.extend([tuple(i + k for i in q) for q in f])
     for x in (-.11, 0, .11): add([(x - .013, 1.1, -.01), (x + .013, 1.1, -.01), (x + .013, 1.1, .01), (x - .013, 1.1, .01), (x, 1.42 if x == 0 else 1.36, 0)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
     add([(-.13, 1.08, -.014), (.13, 1.08, -.014), (.13, 1.12, -.014), (-.13, 1.12, -.014), (-.13, 1.08, .014), (.13, 1.08, .014), (.13, 1.12, .014), (-.13, 1.12, .014)], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7)])
     gear['trident'] = mesh('trident', V, F, wd)
-    ga = mesh('galerus', [(.02 + .16 * math.cos(a), .0, .24 * math.sin(a)) for a in np.linspace(0, 6.28, 14)[:-1]], [tuple(range(13))], br); ga.modifiers.new('s', 'SOLIDIFY').thickness = .015; gear['galerus'] = ga
+    # galerus: a beaten bronze shield (scan), cut down and bent round the shoulder; its face looks along -y, its height is z
+    ga = real_model('galerus', A.objaverse('yetholm')); v_ = np.empty(len(ga.data.vertices) * 3, np.float32); ga.data.vertices.foreach_get('co', v_); v_ = v_.reshape(-1, 3); v_ -= (v_.max(0) + v_.min(0)) / 2; e_ = np.argsort(np.ptp(v_, axis=0)); print('yetholm', np.ptp(v_, axis=0), e_)
+    v_ = v_[:, [e_[1], e_[0], e_[2]]] / np.ptp(v_[:, e_[2]]); x_, y_, z_ = v_[:, 0] * .38, v_[:, 1] * .38, v_[:, 2] * .50; v_ = np.stack([x_, y_ + 2.4 * x_ ** 2 + .5 * np.maximum(z_, 0) ** 2, z_], 1); ga.data.vertices.foreach_set('co', v_.astype(np.float32).ravel()); ga.data.update(); ga.data.materials.clear(); ga.data.materials.append(br); ga.data.polygons.foreach_set('material_index', [0] * len(ga.data.polygons)); ga.data.shade_smooth(); gear['galerus'] = ga
     for ar in (A1, A2):                                         # subligaculum
         v = []; f = []; k = 28
         for z, rx, ry in ((1.02, .175, .13), (.92, .20, .155), (.80, .235, .175), (.70, .25, .185)):
@@ -328,7 +328,7 @@ def _gladiators():
         M = A1.matrix_world @ A1.pose.bones['farm.L'].matrix; c = M @ Vector((0, .17, 0)); f = (A1.matrix_world.to_3x3() @ Vector((0, -1, 0))); f.z = 0; f.normalize(); z = Vector((0, 0, 1)); x = f.cross(z)
         gear['shield'].matrix_world = Matrix((x, -f, z)).transposed().to_4x4(); gear['shield'].matrix_world.translation = c + f * .10
         H = A1.matrix_world @ A1.pose.bones['head'].matrix; 
-        for k in ('helm', 'crest'): attach(gear[k], A1, 'head', (0, 0, 1) if k == 'helm' else (0, 0, -1), (0, 1, 0), (0, .085, -.005))
+        pb = A1.pose.bones['head']; gear['helm'].matrix_world = A1.matrix_world @ pb.matrix @ pb.bone.matrix_local.inverted()
         attach(gear['trident'], A2, 'hand.R', (0, 1, 0), (0, 0, 1), (0, .07, 0)); attach(gear['galerus'], A2, 'uarm.L', (1, 0, 0), (0, 0, 1), (.09, .02, 0))
     return A1, A2, gear, hold
 
