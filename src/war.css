@@ -18,16 +18,16 @@
   .moment-do .btn { min-height: 44px; padding: 8px 26px; font-size: 16px; }
   .moment-do .linkbtn { margin: 0; padding: 6px 0; font: 500 15.5px var(--font); color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 5px; }
   .app:has(.moment) .topbar { z-index: 12; }
-  .app:has(.moment) .who-day b { color: var(--hot); }
+  .app:has(.moment.war) .who-day b { color: var(--hot); }
   .app:has(.moment) .timebox { z-index: 10; }
-  .app:has(.moment) :is(.kpis, .breaking, .toasts, .notes-col, .danger-why, .danger-vig, .map-zoom, .mm-pick, .legend, .cmd, .war-strip, .cine, .battle-card) { visibility: hidden !important; }
+  .app:has(.moment) :is(.kpis, .who .legacy-chip, .who .scen-chip, .who-crisis, .breaking, .toasts, .notes-col, .danger-why, .danger-vig, .map-zoom, .mm-pick, .legend, .cmd, .war-strip, .cine, .battle-card) { visibility: hidden !important; }
 
   /* ------------------------------------------------------------ the general's order: three things to choose, one line to sign */
   .order-q { margin: 0; padding: 7px 0 6px; border: 0; border-top: 1px solid var(--rule); }
   .order-q legend { float: left; width: 100%; padding: 0; font-size: 16px; font-weight: 600; }
   .order-q legend small { margin-left: 6px; font: 400 13px var(--font); color: var(--ink-2); }
   .order-opts { clear: both; display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 1px -9px; padding-top: 2px; }
-  .order-opts button { position: relative; padding: 3px 10px 4px; font: 500 15px/1.35 Literata, Georgia, serif; color: var(--ink); background: none; border: 0; cursor: pointer; }
+  .order-opts button { position: relative; padding: 3px 10px 4px; font: 500 15px/1.35 Literata, WOIcons, Georgia, serif; color: var(--ink); background: none; border: 0; cursor: pointer; }
   .order-opts button:hover:not(.on) { text-decoration: underline; text-decoration-color: var(--pen); text-underline-offset: 4px; }
   .order-opts button.on { font-weight: 600; }
   /* circled with the pen, not quite closed */

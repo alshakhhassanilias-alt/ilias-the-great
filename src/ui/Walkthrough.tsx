@@ -60,7 +60,7 @@ export function Walkthrough() {
       const el = step.target ? (document.querySelector(step.target) as HTMLElement | null) : null;
       setRect(el && el.offsetParent !== null ? el.getBoundingClientRect() : null);
       // a window over everything (the State of the Nation, a negotiation): wait behind it
-      setCover(!!document.querySelector('.sotn, .modal.nego, .agenda-draft, .gazette-page'));
+      setCover(!!document.querySelector('.sotn, .modal.nego, .agenda-draft, .gazette-page, .scene, .oath-paper:not(.aside), .year-paper:not(.aside), .nego-paper:not(.aside)'));
       if (step.done?.()) { sfx('tick'); setPrefs({ walk: p.walk + 1 }); }
     };
     find();

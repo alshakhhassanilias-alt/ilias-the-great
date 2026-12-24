@@ -9,7 +9,7 @@ import { Portrait } from './art/Portrait';
 import { Emblem } from './art/Emblem';
 import { LookEditor, faceOf, leaderFace } from './LookEditor';
 import { fmtMoney } from './format';
-import { PERKS, houseName, ordinalWord, reignYears, type Ruler, type Snapshot } from '../sim/dynasty';
+import { PERKS, houseName, ordinalWord, reignYears, yearOf, type Ruler, type Snapshot } from '../sim/dynasty';
 import { actChooseSuccessor, actEditLeader, actEndDynasty, continueAsSandbox, grade } from '../sim/legacy';
 import { SKILLS } from '../sim/persona';
 import { traitById } from '../sim/leaders';
@@ -102,7 +102,7 @@ export function CareerEnd() {
           {tab === 'country' && r && <BeforeAfter a={r.before} b={r.after} />}
           {tab === 'country' && !r && <p className="faint">This career began before the record was kept.</p>}
           {tab === 'record' && (
-            <ul className="hb-chron">{L.chronicle.slice(-16).map((e, i) => <li key={i}><span>{Math.floor(2024 + e.tick / 52)}</span>{e.text}</li>)}</ul>
+            <ul className="hb-chron">{L.chronicle.slice(-16).map((e, i) => <li key={i}><span>{yearOf(e.tick)}</span>{e.text}</li>)}</ul>
           )}
         </div>
         <footer className="ce-foot">

@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 430, a few minutes) | `npx vitest run` |
+| Unit tests (about 440, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -337,6 +337,13 @@ The first screen, the new year and the small print on the desktop (round 73): `s
 shows `YearWords` and `YearPaper` (`ui/YearDesk.tsx`), the phone `YearPlanModal`; both ask `yearOpen` and sign with `beginYear` (`YearPlan.tsx`). In a tab: rows with a line
 between them, no boxes, no text under 13 px, gold buttons only in `.needs`. A new kind of card in a tab goes into the list of rows at the top of `tabs.css`. How a war is going is said by `ui/standing.ts`
 (`yourStanding`, `warVerdict`, `standingWord`; words only, also on the phone), never by `warScore` alone.
+
+The great moments on the desktop (round 74, `career.css`, loaded last): `ui/Career.tsx` has election night (`VoteNight`), the end of a career, the heirs and the oath; `ui/NegoPaper.tsx` the
+talks. The phone keeps `ElectionNight`, `Dynasty.tsx`, `AgendaDraft` and `Negotiation.tsx`. `ui/scene.ts` says which of them is open (`sceneAt`); the map asks it to bring that country beside the words.
+`renderer.wordsTo` is how far words reach from the left: no names, armies or callouts are drawn there, so set it for every new page of text over the map (`MapView`). The count is drawn by
+`map/votemap.ts` from `tally`; `voteRegions` splits the result over the regions (they must add up to it: tested in "round 74").
+Icons: write an emoji in the code as always. The desktop draws it from `fonts/icons.woff2` (`WOIcons`, second in every font stack), as a line drawing in the colour of the text; the phone shows
+the emoji. An emoji that is not in `fonts/icons.txt` fails the test: run `scripts/make-icon-font.py`. On a canvas, name the font: `13px WOIcons, sans-serif`.
 
 Desktop (from 901 px, `isDesk()` in `ui/desk.ts`) and phone differ on purpose; the phone layout must not change. On the
 desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/needs.ts`) ranks everything that needs the

@@ -30,7 +30,7 @@ const nth = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', '
 function Who() {
   useStore();
   const s = store.state!, name = shortName(s.countries[s.player].name), z = s.crisis ? crisisById(s.crisis.id) : null;
-  const clock = store.speed === 0 ? 'paused' : store.heldBy ? `waiting while you read ${store.heldBy}` : SPEEDS[store.speed].label.toLowerCase();
+  const clock = store.speed === 0 ? 'paused' : store.heldBy ? 'waiting for you' : SPEEDS[store.speed].label.toLowerCase();
   return (
     <div className="who">
       <h1 style={{ ['--len' as string]: Math.max(6, name.length) }}><button title="Your country" onClick={() => { store.select(s.player, null, true); store.setTab('overview'); }}>{name}</button></h1>

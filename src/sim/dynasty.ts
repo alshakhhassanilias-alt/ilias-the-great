@@ -53,7 +53,7 @@ export function snapshot(s: GameState): Snapshot {
     allies: alliesOf(s, c.id).length, clients: clientsOf(s, c.id).length, techs: s.stats.techsDone ?? 0, unemp: c.eco.unemployment, infl: c.eco.inflation, army: strength(c),
   };
 }
-const yearOf = (t: number) => Math.floor(START_YEAR + t / TICKS_PER_YEAR);
+export const yearOf = (t: number) => Math.floor(START_YEAR + t / TICKS_PER_YEAR);
 /** the house's family name: the founder's surname (names in the game are written given name first) */
 export function surnameOf(name: string, _region?: string) { const p = name.trim().split(/\s+/); return p[p.length - 1]; }
 /** Slavic and Baltic surnames change with the person: Kowalski and Kowalska, Ivanov and Ivanova. */

@@ -6059,3 +6059,32 @@ describe('round 73: who is winning', () => {
     expect(checked).toBeGreaterThan(5); expect(most).toBeGreaterThan(0.15); // (by the losses alone this was "winning")
   });
 });
+
+describe('round 74: the great moments and the icons', () => {
+  it('every emoji in the game has a line icon for the desktop', async () => {
+    const fs = await import('node:fs'), path = await import('node:path');
+    const have = new Set([...fs.readFileSync('src/fonts/icons.txt', 'utf8')]), missing = new Map<string, string>();
+    // these stay letters (ticks, stars and the like, which the text face or the system draws in the colour of the text)
+    for (const x of '✓✔✕✗✘★☆✎☰⌂☭⚑➤▶↩') have.add(x);
+    const walk = (d: string): string[] => fs.readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(path.join(d, f.name)) : /\.tsx?$/.test(f.name) ? [path.join(d, f.name)] : []));
+    for (const f of walk('src')) for (const m of fs.readFileSync(f, 'utf8').matchAll(/\p{Extended_Pictographic}/gu)) if (!have.has(m[0])) missing.set(m[0], f);
+    expect([...missing]).toEqual([]);
+  });
+  it('the regions of an election add up to the result, and the count ends on it', async () => {
+    const { voteRegions } = await import('../src/ui/Career');
+    for (const me of ['Poland', 'Vatican', 'India', 'Luxembourg']) if (N58[me] !== undefined) for (const share of [31.2, 49.9, 52.4, 71]) {
+      const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58[me]), before = JSON.stringify(g);
+      const R = voteRegions(g, { seq: 3, share, won: share > 50, free: true, term: 1 } as never);
+      expect(JSON.stringify(g)).toBe(before);
+      expect(R.length).toBeGreaterThan(0);
+      expect(R.reduce((a, r) => a + r.w, 0)).toBeCloseTo(1, 5);
+      expect(Math.abs(R.reduce((a, r) => a + r.w * r.share, 0) - share), `${me} ${share}`).toBeLessThan(0.6);
+      const all = R.flatMap((r) => r.provs); expect(new Set(all).size).toBe(all.length); for (const p of all) expect(g.owner[p]).toBe(g.player);
+    }
+  });
+  it('a headline in ordinary letters keeps the names', async () => {
+    const { headlineCase } = await import('../src/ui/letterhead');
+    expect(headlineCase('POLAND CHOOSES TOMASZ NOWICKI AGAIN', ['Poland', 'Tomasz', 'Nowicki'])).toBe('Poland chooses Tomasz Nowicki again');
+    expect(headlineCase('THE PEOPLE HAVE SPOKEN', ['Poland'])).toBe('The people have spoken');
+  });
+});

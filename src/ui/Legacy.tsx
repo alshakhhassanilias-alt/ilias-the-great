@@ -16,6 +16,8 @@ import { DEEDS, SKILLS, actNameHeir, personaOf } from '../sim/persona';
 import { dateLabel } from '../sim/tick';
 import { fmtMoney } from './format';
 import { Emblem } from './art/Emblem';
+import { isDesk } from './desk';
+import { headlineCase } from './letterhead';
 import { fundingText } from '../sim/treasury';
 import { START_YEAR, TICKS_PER_YEAR } from '../sim/types';
 
@@ -107,7 +109,7 @@ export function TermReview() {
     <div className="scrim legacy-scrim" role="presentation" onClick={close}>
       <article className="gazette-page" onClick={(e) => e.stopPropagation()}>
         <header className="gz-mast"><span>{dateLabel(t.end)}</span><b>The {c.name} Herald</b><span>Term {t.term}</span></header>
-        <h2 className="gz-head">{t.headline}</h2>
+        <h2 className="gz-head">{isDesk() ? headlineCase(t.headline, [c.name, ...L.leader.split(' ')]) : t.headline}</h2>
         <div className="gz-body">
           <div className="gz-col">{t.lines.map((l, i) => <p key={i} className={i === 0 ? 'lead' : ''}>{l}</p>)}</div>
           <aside className="gz-side"><span className="gz-photo"><Portrait f={leaderFace(s)} size={110} title={L.leader} /><small>{L.title} {L.leader}</small></span><div className="gz-grade">Legacy<br /><b className={`grade g-${grade(t.score)}`}>{grade(t.score)}</b><small>{t.score.toFixed(0)} points</small></div></aside>

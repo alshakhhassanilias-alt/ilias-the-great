@@ -23,6 +23,8 @@ import { AgendaDraft, TermReview } from './Legacy';
 import { CareerEnd, Succession } from './Dynasty';
 import { YearPlanModal } from './YearPlan';
 import { YearPaper, YearWords } from './YearDesk';
+import { CareerWords, Heirs, OathPaper, OathWords } from './Career';
+import { NegoPaper, NegoWords } from './NegoPaper';
 import { WarCouncil, WarStrip } from './WarCouncil';
 import { PopLayer } from './PopLayer';
 import { mainWar } from '../sim/warmode';
@@ -132,17 +134,17 @@ export function App() {
           <BreakingBanner />
           <WarStrip />
           {!desk && <YearReview />}
-          {desk ? <><WarWords /><YearWords /></> : <Splash />}
+          {desk ? <><WarWords /><YearWords /><OathWords /><NegoWords /></> : <Splash />}
           <DangerPulse />
           <CampaignBanner />
           <BillBanner />
         </div>
         <SidePanel />
-        {desk && <><Papers /><WarOrder /><YearPaper /></>}
+        {desk && <><Papers /><WarOrder /><YearPaper /><OathPaper /><NegoPaper /></>}
       </div>
       <Drawers />
       <VictoryBanner />
-      <AgendaDraft />
+      {!desk && <AgendaDraft />}
       {!desk && <YearPlanModal />}
       {!desk && <WarCouncil />}
       <PopLayer />
@@ -150,10 +152,9 @@ export function App() {
       <ElectionNight />
       <TermReview />
       <CommandRoom />
-      <NegotiationTable />
+      {!desk && <NegotiationTable />}
       <WarRoom />
-      <CareerEnd />
-      <Succession />
+      {desk ? <><CareerWords /><Heirs /></> : <><CareerEnd /><Succession /></>}
       <Walkthrough />
       <CineBanner />
       <ImpactLayer />

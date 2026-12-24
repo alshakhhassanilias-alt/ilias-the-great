@@ -15,7 +15,7 @@ import { hash01 } from '../sim/rng';
 import { clamp } from '../sim/util';
 import { burn } from './nightwar';
 
-export const NIGHT_FONT = '"Archivo", "Segoe UI", system-ui, sans-serif';
+export const NIGHT_FONT = '"Archivo", WOIcons, "Segoe UI", system-ui, sans-serif';
 export const DAY_EDGE = '#fffaf0';
 const TEX_W = 1000, TEX_H = 520;
 /** how far the light reaches past your border (CSS px), and how many map units one relief tile covers */

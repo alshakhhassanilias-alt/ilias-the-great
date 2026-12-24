@@ -30,10 +30,10 @@
     --brass-lo: #6b8099;
     --radius: 4px;
     --shadow: 0 16px 44px rgba(3, 9, 16, 0.55);
-    --font: 'Archivo', 'Segoe UI', system-ui, sans-serif;
-    --cond: 'Archivo Cond', 'Archivo', 'Arial Narrow', sans-serif;
-    --display: 'Archivo', 'Segoe UI', system-ui, sans-serif;
-    --serif: 'Archivo', 'Segoe UI', system-ui, sans-serif; /* quotes: slanted, not another face */
+    --font: 'Archivo', WOIcons, 'Segoe UI', system-ui, sans-serif;
+    --cond: 'Archivo Cond', 'Archivo', WOIcons, 'Arial Narrow', sans-serif;
+    --display: 'Archivo', WOIcons, 'Segoe UI', system-ui, sans-serif;
+    --serif: 'Archivo', WOIcons, 'Segoe UI', system-ui, sans-serif; /* quotes: slanted, not another face */
     --grain: linear-gradient(transparent, transparent);
     --walnut: linear-gradient(180deg, #13243a 0%, #0e1b2b 100%);
     --leather: linear-gradient(180deg, rgba(38, 62, 88, 0.62) 0%, rgba(27, 46, 68, 0.62) 100%);

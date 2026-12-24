@@ -191,9 +191,9 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   // diplomacy + war + fronts
   await pg.click('.tabs button:has-text("Diplomacy")');
   await pg.click('button:has-text("Negotiate…")');
-  check('the negotiating table shows what they want, the odds and the factors', (await pg.locator('.modal.nego').count()) === 1 && /%|Refused/.test(await pg.locator('.nego-odds').innerText()) && (await pg.locator('.nego-factors li').count()) >= 2);
-  await pg.click('.nego-actions button:has-text("Walk away")');
-  check('walking away closes the table', (await pg.locator('.modal.nego').count()) === 0);
+  check('the negotiating table shows what they want, the odds and the factors', (await pg.locator('.nego-paper .paper').count()) === 1 && /%|refuse/.test(await pg.locator('.nego-chance').innerText()) && (await pg.locator('.nego-why li').count()) >= 2 && /What they want/.test(await pg.locator('.talks').innerText()));
+  await pg.click('.nego-paper .linkbtn:has-text("Leave the table")');
+  check('walking away closes the table', (await pg.locator('.nego-paper, .talks').count()) === 0);
   await pg.click('button:has-text("Declare war")'); await pg.click('.btnrow button:has-text("Declare war")');
   check('declaring war takes effect immediately', (await S(pg)).wars >= 1);
   await pg.evaluate(() => { window.__store.state.settings.yearPlan = false; }); // the January pause is checked on its own below
@@ -387,11 +387,12 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.fill('input[type=search]', 'Poland'); await pg.click('.picklist button:has-text("Poland")');
   await pg.click('.start-side .foot .btn.primary');
   await pg.waitForSelector('.app');
-  await pg.waitForSelector('.agenda-card');
-  check('Legacy: taking office deals five agenda cards', (await pg.locator('.agenda-card').count()) === 5);
-  await pg.click('.agenda-card >> nth=0'); await pg.click('.agenda-card >> nth=1'); await pg.click('.agenda-card >> nth=3');
-  await pg.click('button:has-text("Swear to this agenda")');
-  check('Legacy: the chosen promises become the agenda', (await pg.evaluate(() => window.__store.state.legacy.agenda.length)) === 3 && (await pg.locator('.agenda-card').count()) === 0);
+  await pg.waitForSelector('.oath-paper');
+  check('Legacy: taking office lays an oath with five promises on the desk', (await pg.locator('.oath-paper [role=checkbox]').count()) === 5 && (await pg.locator('.agenda-draft').count()) === 0);
+  for (const i of [0, 1, 3]) await pg.click(`.oath-paper [role=checkbox] >> nth=${i}`);
+  check('Legacy: no more than three promises', await pg.locator('.oath-paper [role=checkbox] >> nth=2').isDisabled());
+  await pg.click('.oath-go');
+  check('Legacy: the chosen promises become the agenda', (await pg.evaluate(() => window.__store.state.legacy.agenda.length)) === 3 && (await pg.locator('.oath-paper').count()) === 0);
   await pg.click('.legacy-chip');
   const dossier = (await pg.locator('.legacy-modal').innerText()).toLowerCase();
   check('Legacy: the chip opens the legacy dossier', dossier.includes('legacy') && dossier.includes('prosperity'));
@@ -446,14 +447,14 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('Pulse: it never takes a click', (await pg.locator('.cine').evaluate((el) => getComputedStyle(el).pointerEvents)) === 'none');
   check('Pulse: the screen reacts to a blow', (await pg.locator('.impact.hit').count()) === 1);
   await pg.evaluate(() => { const st = window.__store; st.closeCine(); st.election = { seq: 9, share: 52.4, won: true, free: true, term: 1 }; st.notify(); });
-  await pg.waitForSelector('.night');
-  check('Election night: the count starts open', (await pg.locator('.night .btn.primary').count()) === 0);
+  await pg.waitForSelector('.vote');
+  check('Election night: the count starts open', (await pg.locator('.vote .btn.primary').count()) === 0);
   await pg.mouse.click(6, 6); // a click anywhere skips the count
-  await pg.waitForSelector('.night .btn.primary');
-  const night = await pg.locator('.night').innerText();
-  check('Election night: it ends on the real result', night.includes('52.4') && /RE-ELECTED/.test(night));
-  await pg.click('.night .btn.primary');
-  check('Election night: then the morning comes', (await pg.locator('.night').count()) === 0);
+  await pg.waitForSelector('.vote .btn.primary');
+  const night = await pg.locator('.vote').innerText();
+  check('Election night: it ends on the real result', night.includes('52.4') && /You have won the election/.test(night));
+  await pg.click('.vote .btn.primary');
+  check('Election night: then the morning comes', (await pg.locator('.vote').count()) === 0);
   await pg.close();
 }
 // ---------------- scenarios ----------------
@@ -511,9 +512,9 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.evaluate(() => { const s = window.__store.state; const id = s.countries.findIndex((c) => c.name === 'Belarus'); window.__store.select(id, null, false); });
   await pg.click('.tabs button:has-text("Diplomacy")');
   await pg.click('button:has-text("Negotiate…")');
-  check('the negotiating table shows what they want, the odds and the factors', (await pg.locator('.modal.nego').count()) === 1 && /%|Refused/.test(await pg.locator('.nego-odds').innerText()) && (await pg.locator('.nego-factors li').count()) >= 2);
-  await pg.click('.nego-actions button:has-text("Walk away")');
-  check('walking away closes the table', (await pg.locator('.modal.nego').count()) === 0);
+  check('the negotiating table shows what they want, the odds and the factors', (await pg.locator('.nego-paper .paper').count()) === 1 && /%|refuse/.test(await pg.locator('.nego-chance').innerText()) && (await pg.locator('.nego-why li').count()) >= 2 && /What they want/.test(await pg.locator('.talks').innerText()));
+  await pg.click('.nego-paper .linkbtn:has-text("Leave the table")');
+  check('walking away closes the table', (await pg.locator('.nego-paper, .talks').count()) === 0);
   await pg.click('button:has-text("Declare war")'); await pg.click('.btnrow button:has-text("Declare war")');
   // the war begins: one sentence over the map, the general's pencil on it, and his order to sign on the panel
   await pg.waitForSelector('.moment h1');

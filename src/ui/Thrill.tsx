@@ -11,9 +11,10 @@ import { countAt, dangerOf } from '../thrill';
 import { Portrait } from './art/Portrait';
 import { leaderFace } from './LookEditor';
 import { isDesk } from './desk';
+import { VoteNight } from './Career';
 
 /** The desktop does not shout: "World crisis", "Operation Iron Fist". */
-const calm = (t: string) => (/[a-z]/.test(t) ? t : /^OPERATION /.test(t) ? t.toLowerCase().replace(/(^|\s)[a-z]/g, (x) => x.toUpperCase()) : t[0] + t.slice(1).toLowerCase());
+export const calm = (t: string) => (/[a-z]/.test(t) ? t : /^OPERATION /.test(t) ? t.toLowerCase().replace(/(^|\s)[a-z]/g, (x) => x.toUpperCase()) : t[0] + t.slice(1).toLowerCase());
 
 const still = () => prefs.calm || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 let lastShake = -1e9;
@@ -149,6 +150,7 @@ export function ElectionNight() {
   const name = L?.leader ?? 'You';
   const call = done ? (e.won ? (e.free ? 'RE-ELECTED' : 'CONFIRMED IN POWER') : (e.free ? 'DEFEATED' : 'OUSTED')) : close ? 'TOO CLOSE TO CALL' : lead > 0 ? (L?.leader ? `${name.split(' ').slice(-1)[0].toUpperCase()} LEADS` : 'YOU LEAD') : (e.free ? 'THE OPPOSITION LEADS' : 'THE PLOTTERS LEAD');
   const skip = () => { t0.current = -1e9; };
+  if (isDesk()) return <VoteNight key={seq} s={s} p={p} now={now} foe={(s.campaignResult && s.tick - s.campaignResult.tick <= 2 && s.campaignResult.foe) || (e.free ? 'The opposition' : 'The rival faction')} onSkip={skip} />;
   return (
     <div className="scrim night-scrim" role="dialog" aria-label={e.free ? 'Election night' : 'The party congress votes'} onClick={done ? undefined : skip}>
       <div className={`night ${done ? (e.won ? 'won' : 'lost') : close ? 'close' : ''}`} onClick={(ev) => { if (done) ev.stopPropagation(); }}>

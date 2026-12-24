@@ -12,6 +12,8 @@ import { attackCandidates } from '../sim/war';
 import { PlanButton } from '../ui/WarPlan';
 import { isDesk } from '../ui/desk';
 import { orderNow } from '../ui/WarMoment';
+import { yearNow } from '../ui/YearDesk';
+import { sceneAt } from '../ui/scene';
 import { sketchOf } from '../sim/sketch';
 
 let geomSingleton: MapGeometry | null = null;
@@ -142,6 +144,9 @@ export function MapView({ onPick, insetBottom, focusOnMount = true }: Props) {
   // a war begins (desktop): the front comes into view, clear of the words on the left, and the general draws on it
   const lastWar = useRef(-1), begins = isDesk() ? orderNow(s) : null;
   if (r) r.sketch = begins && !begins.aside ? begins.w.id : null;
+  // words over the map (desktop): no names behind them, and for a night of its own (an election, the end of a career, talks) the country in question beside them
+  const scene = isDesk() ? sceneAt(s) : null, lastScene = useRef('');
+  if (r && isDesk()) r.wordsTo = store.preview || store.planDraft || !focusOnMount ? 0 : yearNow(s) === 'open' && s?.plan?.pending ? Math.min(r.w * 0.94, 740) : scene || (begins && !begins.aside) || store.splash ? Math.min(r.w * 0.52, 700) : 0;
   useEffect(() => {
     const rr = rendRef.current, st = store.state;
     if (!isDesk() || !rr || !st) return;
@@ -169,6 +174,16 @@ export function MapView({ onPick, insetBottom, focusOnMount = true }: Props) {
     if (lastFocus.current === store.focusRequest) return;
     lastFocus.current = store.focusRequest;
     rr.focusBox(getGeom().focusBox(store.state, store.selected, isDesk()), insetBottom?.() ?? 0, 0);
+  });
+
+  useEffect(() => {
+    const rr = rendRef.current, st = store.state, key = scene?.key ?? '';
+    if (!rr || !st || key === lastScene.current) return;
+    lastScene.current = key;
+    if (scene) {
+      const [a, b, c, d] = getGeom().focusBox(st, scene.who, true), z = scene.key.startsWith('vote') ? 0.12 : 0; // (closer on election night: every region carries a number)
+      rr.focusBox([a + (c - a) * z, b + (d - b) * z, c - (c - a) * z, d - (d - b) * z], 0, 0, true, rr.w * 0.46);
+    }
   });
 
   // pointer interaction

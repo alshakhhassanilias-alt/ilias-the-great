@@ -22,9 +22,10 @@ for (const [tag, vp, country] of [['desk', { width: 1440, height: 900 }, 'Poland
   await pg.click('.mode-card:has-text("Legacy")');
   await pg.fill('input[type=search]', country); await pg.click(`.picklist button:has-text("${country}")`);
   await pg.click('.start-side .foot .btn.primary');
-  await pg.waitForSelector('.agenda-card');
-  await pg.click('.agenda-card >> nth=0'); await pg.click('.agenda-card >> nth=1'); await pg.click('.agenda-card >> nth=2');
-  await pg.click('button:has-text("Swear to this agenda")');
+  const card = tag === 'phone' ? '.agenda-card' : '.oath-paper [role=checkbox]';
+  await pg.waitForSelector(card);
+  for (const i of [0, 1, 2]) await pg.click(`${card} >> nth=${i}`);
+  await pg.click(tag === 'phone' ? 'button:has-text("Swear to this agenda")' : '.oath-go');
   where = `${tag} aging`;
   // three years on, answering nothing: the later-game screens have something to show
   await pg.evaluate(async () => { const st = window.__store; for (let i = 0; i < 156; i++) { const s = st.state; s.inbox = []; if (s.legacy?.hand?.length) s.legacy.hand = []; if (s.plan?.pending) s.plan.pending = undefined; st.stepOnce(); if (i % 13 === 0) await new Promise((r) => setTimeout(r, 0)); } st.state.inbox = []; st.election = null; st.cine = null; st.splash = null; st.openDrawer('none'); st.notify(); });

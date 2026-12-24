@@ -27,6 +27,7 @@ import { letterhead, peaceArticles } from './letterhead';
 import { pressing, waiting } from './needs';
 import { orderNow } from './WarMoment';
 import { yearNow } from './YearDesk';
+import { oathNow, talksNow } from './scene';
 
 const dot = (t: string) => (/[.!?…]$/.test(t) ? t : `${t}.`);
 /** "This" → “This” */
@@ -161,7 +162,7 @@ function WaitingPill({ s }: { s: GameState }) {
 export function Papers() {
   useStore();
   const s = store.state, seen = useRef({ id: '', at: '' });
-  if (!s || orderNow(s) || yearNow(s) === 'open') return null; // (the orders for a war that has just begun come first)
+  if (!s || orderNow(s) || yearNow(s) === 'open' || talksNow(s) === 'open' || oathNow(s) === 'open') return null; // (the orders for a war that has just begun come first)
   const it = s.inbox.find((x) => x.uid === store.inboxOpen), o = it ? undefined : s.offers.find((x) => x.id === store.offerOpen);
   if (!it && !o) { seen.current = { id: '', at: '' }; return <WaitingPill s={s} />; }
   // you look up a country or another tab while you think: the paper waits at the foot of the panel, and the clock stays held

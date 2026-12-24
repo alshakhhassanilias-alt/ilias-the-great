@@ -43,3 +43,6 @@ export function peaceArticles(s: GameState, geo: Geo, o: GameState['offers'][num
   const first = t.kind === 'restore' ? 'Every occupied town goes back to its owner.' : t.kind === 'surrender' ? `You surrender. All of your land goes to ${inText(s, o.from)}.` : !n ? 'The guns stop, and each keeps what it holds.' : land!.from === s.player ? `You give up ${list}.` : `${them} gives up ${list}.`;
   return [first, ...(t.kind === 'concede' ? [] : t.extras ?? []).map((x) => YOU_OWE[x])];
 }
+
+/** A headline in ordinary letters: "THE PEOPLE HAVE SPOKEN" becomes "The people have spoken"; names keep their capital. */
+export const headlineCase = (t: string, names: string[]) => { const low = t.toLowerCase().replace(/(^|[.:!?] )\S/g, (x) => x.toUpperCase()); return names.reduce((x, n) => (n.length > 2 ? x.replace(new RegExp(`(^|[^\\p{L}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), (_, a) => `${a}${n}`) : x), low); };

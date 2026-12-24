@@ -67,6 +67,22 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 74: the great moments, and the icons
+
+Desktop only. The phone and the rules of the game are the same.
+
+* **Election night is told on the map.** Your country goes dark when the polls close, and every region that votes for you comes back into the
+  light when it reports. One sentence says who is ahead; the list beside the map says how each region voted.
+* **The end of a career** is a sentence, history's verdict and a table of then and now. Your heirs stand under one question, and what you leave
+  them is a list with prices.
+* **Taking office** is an oath to sign: up to three promises, ticked with a pen.
+* **The negotiating table is a draft treaty.** What the other side says, wants and will not accept stands over the map, with why they would say
+  yes or no; what you ask for and what you offer is on the paper. Look at another tab and the draft waits.
+* **No more emoji.** All 249 pictures in the game are thin line drawings in the colour of the text.
+* **Small charts** have their numbers beside the line, not on it.
+* **Nothing shows behind the words.** Where a page of text lies over the map, the map writes no names and shows no armies.
+* Repaired: the record of a career counted its years from 2024, whatever year the game had begun in.
+
 ## Round 73: a new look, step 5: the first screen, the first of January, and the small print
 
 Desktop only, except for the sentence that says who is winning. The rules of the game are the same.

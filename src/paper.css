@@ -19,7 +19,7 @@
   .paper-pile .under { position: absolute; inset: 6px 4px 0 -4px; background: #857f70; transform: rotate(1.5deg); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
   .paper-pile .under.two { inset: 4px -8px 6px 6px; background: #5d5a51; transform: rotate(-1.3deg); }
 
-  .paper { position: relative; min-height: 0; display: flex; flex-direction: column; font-family: Literata, Georgia, serif; color: var(--ink); background: var(--sheet); box-shadow: 0 0 90px rgba(255, 236, 190, 0.16), 0 24px 44px -14px rgba(0, 0, 0, 0.75), 0 2px 3px rgba(0, 0, 0, 0.5); transform: rotate(0.35deg); }
+  .paper { position: relative; min-height: 0; display: flex; flex-direction: column; font-family: Literata, WOIcons, Georgia, serif; color: var(--ink); background: var(--sheet); box-shadow: 0 0 90px rgba(255, 236, 190, 0.16), 0 24px 44px -14px rgba(0, 0, 0, 0.75), 0 2px 3px rgba(0, 0, 0, 0.5); transform: rotate(0.35deg); }
   .paper-in { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 30px 22px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent calc(100% - 4px)); mask-image: linear-gradient(#000 calc(100% - 26px), transparent calc(100% - 4px)); scrollbar-width: thin; scrollbar-color: rgba(38, 49, 58, 0.35) transparent; }
   .paper button { font-family: inherit; color: inherit; text-shadow: none; }
 
@@ -27,7 +27,7 @@
   .paper-head b { display: block; font-weight: 650; }
   .paper-head .r { flex: none; text-align: right; }
   .paper-head em { display: block; font-style: normal; }
-  .paper h2 { margin: 0 0 9px; font: 600 clamp(23px, 1.95vw, 31px)/1.13 Literata, Georgia, serif; color: var(--ink); text-wrap: balance; }
+  .paper h2 { margin: 0 0 9px; font: 600 clamp(23px, 1.95vw, 31px)/1.13 Literata, WOIcons, Georgia, serif; color: var(--ink); text-wrap: balance; }
   .paper p { margin: 0 0 9px; font-size: clamp(15px, 1.04vw, 16.5px); line-height: 1.48; }
   .paper .event-text { color: var(--ink); font-size: clamp(15px, 1.04vw, 16.5px); line-height: 1.48; margin: 0 0 9px; }
   .paper .paper-about, .paper .paper-note { margin: -2px 0 9px; font-size: 14px; line-height: 1.42; color: var(--ink-2); }
@@ -83,7 +83,7 @@
   .paper .tv p { font: 400 14px/1.45 var(--font); } .paper .tv-head b { font-size: 15px; }
   .paper .tv-bar { background: #c98a7d; } .paper .tv-bar i { background: #3f7f52; } .paper .tv-bar::after { background: var(--ink); }
   .paper .tv-felt i { padding: 0; background: none; } .paper .tv .fx-good { color: var(--ink-good); } .paper .tv .fx-bad { color: var(--ink-bad); }
-  .paper .pact { margin: 0 0 12px; color: var(--ink); font-family: var(--font); } .paper .pact h4 { font: 600 16px Literata, serif; color: var(--ink); }
+  .paper .pact { margin: 0 0 12px; color: var(--ink); font-family: var(--font); } .paper .pact h4 { font: 600 16px Literata, WOIcons, serif; color: var(--ink); }
   .paper .pact p { font-size: 13.5px; line-height: 1.4; margin: 1px 0 5px; } .paper .pact-note { color: var(--ink-2); }
   .paper .pact-row { border-bottom-color: var(--rule); }
   .paper .pact-row .btn { min-height: 34px; padding: 6px 10px; font: 600 13.5px/1.3 var(--font); color: #fff; background: #1b2a39; border: 0; border-radius: 3px; box-shadow: none; }
@@ -97,14 +97,14 @@
   .papers-foot .linkbtn:hover { text-decoration-color: var(--brass); }
   .papers-foot span { margin-left: auto; font-size: 13px; }
   .papers.aside { top: auto; padding-bottom: 22px; }
-  .paper-slip { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; padding: 16px 22px 18px; text-align: left; font-family: Literata, serif; color: var(--ink); background: var(--sheet); border: 0; box-shadow: 0 -14px 40px 12px #0a141f, 0 12px 26px rgba(0, 0, 0, 0.5); }
+  .paper-slip { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; padding: 16px 22px 18px; text-align: left; font-family: Literata, WOIcons, serif; color: var(--ink); background: var(--sheet); border: 0; box-shadow: 0 -14px 40px 12px #0a141f, 0 12px 26px rgba(0, 0, 0, 0.5); }
   .paper-slip b { font-size: 17px; font-weight: 600; line-height: 1.25; } .paper-slip span { flex: none; font: 500 14px var(--font); color: var(--pen); }
   .paper-slip:hover span { text-decoration: underline; }
 
   /* ------------------------------------------------------------ on the home list: what waits for your name is paper, the rest is light on the night */
   .needs .desk-item.slip { margin: 0 0 4px; padding: 12px 14px 13px 16px; color: var(--ink); background: linear-gradient(100deg, #fdfaee, #f3ecd6 60%, #dfd6bc); border: 0; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5); }
-  .needs .slip .desk-kind { font: 600 13.5px Literata, serif; color: var(--ink-2); }
-  .needs .slip .desk-title { font: 600 18px/1.25 Literata, serif; color: var(--ink); }
+  .needs .slip .desk-kind { font: 600 13.5px Literata, WOIcons, serif; color: var(--ink-2); }
+  .needs .slip .desk-title { font: 600 18px/1.25 Literata, WOIcons, serif; color: var(--ink); }
   .needs .slip .desk-sub { color: var(--ink-2); } .needs .slip.t-urgent .desk-sub { color: var(--ink-bad); font-weight: 600; }
   .needs .slip .desk-do { color: #fff; background: #1b2a39; }
 
