@@ -1,0 +1,109 @@
+"""Real things, cut out of CC0 scans and re-seated so the shots can use them: a wheelwright's wheel, a felled log, weathered boards."""
+from lib import *
+import assets as A
+_C = {}
+def _parts(src, **k):
+    o = real_model('src', src, **k); me = o.data; n = len(me.vertices); co = np.zeros(n * 3); me.vertices.foreach_get('co', co); return o, co.reshape(-1, 3)
+def _cut(o, co, keep, name):
+    """the faces whose corners are all kept, with their UVs, at the new coordinates"""
+    me = o.data.copy(); me.name = name; me.vertices.foreach_set('co', np.asarray(co, np.float32).ravel()); bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keep[v.index]], context='VERTS'); bm.to_mesh(me); bm.free(); me.update(); return me
+def _new(name, me): o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
+def _done(o): bpy.data.objects.remove(o)
+
+def wheel_mesh(debug=False):
+    """the near wheel of an old gun carriage (Wirtualne Muzea Malopolski, CC0), axle along y, radius 1"""
+    if 'wheel' in _C: return _C['wheel']
+    o, co = _parts(A.objaverse('guncarriage')); z1 = co[:, 2]; body = z1 > -.86; top = co[body & (z1 > .86) & (co[:, 1] < 9.2)]
+    m = top.mean(0); a = top[np.argmin(np.abs(top[:, 0] - top[:, 0].min()))]; best = None
+    P = co[body]
+    for th in np.radians(np.arange(0, 180, 1.)):               # the axle direction: seen along it both rims are thin discs
+        w = P[:, 0] * math.cos(th) + P[:, 1] * math.sin(th); h, e = np.histogram(w, 160); s = np.sort(h)[-14:].sum()
+        if best is None or s > best[0]: best = (s, th)
+    th = best[1]; w = co[:, 0] * math.cos(th) + co[:, 1] * math.sin(th); u = -co[:, 0] * math.sin(th) + co[:, 1] * math.cos(th)
+    hi = body & (z1 > .80); W0 = w[hi]; mid = (W0.min() + W0.max()) / 2; side = W0 < mid; wc = np.median(W0[side]); sel = body & (np.abs(w - wc) < .20); R = (z1[sel].max() - z1[sel].min()) / 2; zc = (z1[sel].max() + z1[sel].min()) / 2; rim = sel & (np.abs(z1 - zc) < .1 * R); us = u[sel & (np.abs(w - wc) < .07)]; uc = np.median(u[hi & (np.abs(w - wc) < .15)]) if 1 else 0
+    for _ in range(6): q = np.hypot(u - uc, z1 - zc); rr = sel & (q > .84 * R) & (q < 1.06 * R); A_ = np.stack([u[rr], z1[rr], np.ones(rr.sum())], 1); s = np.linalg.lstsq(A_, u[rr] ** 2 + z1[rr] ** 2, rcond=None)[0]; uc, zc = s[0] / 2, s[1] / 2
+    X = np.stack([u - uc, w - wc, z1 - zc], 1); E3 = np.eye(3); c0 = np.zeros(3); n = np.array([0, 1., 0]); R = 1.
+    for it in range(14):                                       # the old wheel leans: find its true plane, centre and radius
+        d = (X - c0) @ n; e1 = np.cross(n, [0, 0, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(n, e1) * -1; a = (X - c0) @ e1; b = (X - c0) @ e2; q = np.hypot(a, b); tol = max(.09, .22 - .02 * it); rr = body & (q > .86 * R) & (q < 1.05 * R) & (np.abs(d) < tol); Y = X[rr]; bn = ((np.arctan2(b[rr], a[rr]) + math.pi) / 6.2832 * 36).astype(int) % 36
+        mids = np.array([(Y[bn == k][np.argmin(d[rr][bn == k])] + Y[bn == k][np.argmax(d[rr][bn == k])]) / 2 for k in range(36) if (bn == k).sum() > 5]); g = mids.mean(0); n1 = np.linalg.svd(mids - g)[2][2]; n = n1 * np.sign(n1[1]); c0 = c0 + n * ((g - c0) @ n)
+        A_ = np.stack([a[rr], b[rr], np.ones(rr.sum())], 1); t = np.linalg.lstsq(A_, a[rr] ** 2 + b[rr] ** 2, rcond=None)[0]; c0 = c0 + e1 * t[0] / 2 + e2 * t[1] / 2; R = 1.0 * np.percentile(np.hypot(a[rr] - t[0] / 2, b[rr] - t[1] / 2), 97)
+    d = (X - c0) @ n; e1 = np.cross(n, [0, 0, 1.]); e1 /= np.linalg.norm(e1); e2 = np.cross(e1, n); a = (X - c0) @ e1; b = (X - c0) @ e2; q = np.hypot(a, b); keep = body & (q < 1.03 * R) & (q > .098 * R) & ((np.abs(d) < .125 * R) | ((q < .24 * R) & (np.abs(d) < .30 * R)))
+    me = _cut(o, np.stack([a / R, d / R, b / R], 1), keep, 'wheel'); _done(o); _C['wheel'] = me; return me
+
+def wheel_mat(name, tint=(.8, .7, .6), val=1.):
+    """the paint of the scan is taken off: bare wood whose grain runs along the spokes and round the rim, iron on the tread"""
+    m, nt, b, out = material(name); g = nt.add('ShaderNodeTexCoord').outputs['Object']; s = nt.add('ShaderNodeSeparateXYZ', {0: g}); r = nt.math('SQRT', nt.math('ADD', nt.math('MULTIPLY', s.outputs[0], s.outputs[0]), nt.math('MULTIPLY', s.outputs[2], s.outputs[2]))); a = nt.math('ARCTAN2', s.outputs[2], s.outputs[0])
+    rim = nt.maprange(r, .815, .825, 0, 1); hub = nt.maprange(r, .20, .21, 1, 0); tex = A.ph_tex('rough_wood')
+    al = nt.math('ADD', nt.math('MULTIPLY', a, nt.maprange(rim, 0, 1, .16, .9)), 0.); seg = nt.math('MULTIPLY', nt.math('FLOOR', nt.math('MULTIPLY', a, 6 / 6.28318)), .37); v1 = nt.add('ShaderNodeCombineXYZ', {1: nt.math('ADD', al, seg), 0: nt.math('ADD', r, s.outputs[1]), 2: 0.}).outputs[0]; sp = nt.math('MULTIPLY', nt.math('FLOOR', nt.math('MULTIPLY', a, 12 / 6.28318)), .29); v2 = nt.add('ShaderNodeCombineXYZ', {1: nt.math('ADD', r, sp), 0: nt.math('ADD', nt.math('MULTIPLY', a, .5), s.outputs[1]), 2: 0.}).outputs[0]
+    v = nt.mix(nt.math('MAXIMUM', rim, 0.), v2, v1); v = nt.add('ShaderNodeVectorMath', {0: v, 1: (1., 1., 1.)}).outputs[0]
+    def im(k, nc=False): t = nt.add('ShaderNodeTexImage', {0: v}); t.image = bpy.data.images.load(tex[k], check_existing=True); t.image.colorspace_settings.name = 'Non-Color' if nc else 'sRGB'; return t.outputs[0]
+    n = nt.noise(g, 3., 6, .65); c = nt.mix(1., im('diff'), (*[q * val for q in tint], 1), 'MULTIPLY'); f = nt.maprange(n, .3, .7, .55, 1.25); c = nt.mix(1., c, nt.add('ShaderNodeCombineColor', {0: f, 1: f, 2: f}).outputs[0], 'MULTIPLY'); mud = nt.math('MULTIPLY', nt.maprange(r, .72, 1., 0, .75), nt.maprange(nt.noise(g, 7., 6, .7), .35, .6, 0, 1)); c = nt.mix(mud, c, (.20, .15, .10, 1)); ir = nt.maprange(r, .985, .992, 0, 1); c = nt.mix(ir, c, (.13, .10, .08, 1))
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', nt.maprange(ir, 0, 1, .85, .5)); nt.set(b, 'Specular IOR Level', .3); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': im('disp', True), 'Strength': .9, 'Distance': .008}).outputs[0]); return m
+
+def cartwheel(name, R, mat, wide=1.):
+    me = wheel_mesh().copy(); me.materials.clear(); me.materials.append(mat); me.polygons.foreach_set('material_index', [0] * len(me.polygons)); me.shade_smooth(); o = _new(name, me); o.scale = (R, R * wide, R); return o
+
+def log(name, r, L, turn=0.):
+    """a piece of a fallen tree (Poly Haven), straightened and evened out so that it can roll; it lies along z"""
+    if 'log' not in _C:
+        o, co = _parts('dead_tree_trunk_02'); ax = int(np.argmax(np.ptp(co, axis=0))); x = co[:, ax]; o_ = [i for i in range(3) if i != ax]; best = None
+        for x0 in np.linspace(x.min(), x.max() - 1.2, 30):                                     # the straightest, evenest stretch
+            rs = []; cs = []
+            for k in range(12):
+                q = co[(x >= x0 + k * .1) & (x < x0 + k * .1 + .1)][:, o_]
+                if len(q) < 30: rs = [9, 0]; break
+                c = (q.max(0) + q.min(0)) / 2; cs.append(c); rs.append(np.percentile(np.linalg.norm(q - c, axis=1), 60))
+            v = np.std(rs) / np.mean(rs)
+            if best is None or v < best[0]: best = (v, x0)
+        x0 = best[1]; keep = (x >= x0) & (x <= x0 + 1.2); X = np.linspace(x0, x0 + 1.2, 13); C = []; Rr = []
+        for k in X: q = co[np.abs(x - k) < .06][:, o_]; c = (q.max(0) + q.min(0)) / 2; C.append(c); Rr.append(np.percentile(np.linalg.norm(q - c, axis=1), 80))
+        C = np.array(C); p = np.stack([co[:, o_[0]] - np.interp(x, X, C[:, 0]), co[:, o_[1]] - np.interp(x, X, C[:, 1])], 1) / np.interp(x, X, Rr)[:, None]; d = np.linalg.norm(p, axis=1); f = np.where(d > 1.10, (1.10 + (d - 1.10) * .1) / np.maximum(d, 1e-6), 1.); f = np.where((d < .9) & (d > .5), (.9 - (.9 - d) * .45) / np.maximum(d, 1e-6), f); p *= f[:, None]
+        me = _cut(o, np.stack([p[:, 0], p[:, 1], (x - x0) / 1.2 - .5], 1), keep, 'log'); _done(o)
+        bm = bmesh.new(); bm.from_mesh(me); e = [q for q in bm.edges if q.is_boundary]; bmesh.ops.holes_fill(bm, edges=e, sides=0); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 8]); bm.to_mesh(me); bm.free(); _C['log'] = me
+    me = _C['log'].copy(); a = math.radians(turn); c_, s_ = math.cos(a), math.sin(a); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); me.vertices.foreach_set('co', np.stack([(co[:, 0] * c_ - co[:, 1] * s_) * r, (co[:, 0] * s_ + co[:, 1] * c_) * r, co[:, 2] * L], 1).astype(np.float32).ravel()); me.update(); return _new(name, me)
+
+def boards():
+    """the separate boards of a weathered table (Poly Haven): unit boxes, longest side along x, thinnest along z"""
+    if 'boards' in _C: return _C['boards']
+    o, co = _parts('wooden_picnic_table'); bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); lab = -np.ones(len(co), int); k = 0; B = []
+    for s in bm.verts:
+        if lab[s.index] >= 0: continue
+        st = [s]; lab[s.index] = k
+        while st:
+            for e in st.pop().link_edges:
+                for n in e.verts:
+                    if lab[n.index] < 0: lab[n.index] = k; st.append(n)
+        k += 1
+    bm.free()
+    for i in range(k):
+        q = co[lab == i]; s = np.ptp(q, axis=0); od = np.argsort(-s)
+        if s[od[0]] > 1.2 and s[od[2]] > .005 and (np.sort(s)[0] < .12) and od[0] in (0, 1): B.append((i, od, q.min(0), s))
+    out = []
+    for i, od, lo, s in B:
+        p = (co - lo) / np.maximum(s, 1e-6) - .5; p = p[:, od]; f = 1 if np.linalg.det(np.eye(3)[:, od]) > 0 else -1; p[:, 1] *= f; out.append((_cut(o, p, lab == i, f'board{i}'), s[od]))
+    for m in o.data.materials:                                  # greyed by weather
+        nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); l = b.inputs['Base Color'].links
+        if l: h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = .62; h.inputs['Value'].default_value = 1.05; f = l[0].from_socket; nt.links.new(f, h.inputs['Color']); nt.links.new(h.outputs[0], b.inputs['Base Color'])
+    _done(o); _C['boards'] = out; return out
+
+def board(name, lo, hi, k=0, worn=.004):
+    """a real board, brought to size between two corners; long ones keep their grain"""
+    B = boards(); me = B[k % len(B)][0].copy(); lo, hi = Vector(lo), Vector(hi); s = hi - lo; od = sorted(range(3), key=lambda i: -s[i]); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); out = np.zeros_like(co)
+    for a, i in enumerate(od): out[:, i] = co[:, a] * s[i] * (-1 if (k >> a) & 1 and a < 2 else 1)
+    if (np.linalg.det(np.eye(3)[:, od]) < 0) ^ bool(k & 1) ^ bool((k >> 1) & 1): me.flip_normals()
+    me.vertices.foreach_set('co', out.astype(np.float32).ravel()); me.update(); o = _new(name, me); o.location = (lo + hi) / 2; m = o.modifiers.new('s', 'SUBSURF'); m.subdivision_type = 'SIMPLE'; m.levels = m.render_levels = 3; t = bpy.data.textures.get('worn') or bpy.data.textures.new('worn', 'CLOUDS'); t.noise_scale = .16; d = o.modifiers.new('d', 'DISPLACE'); d.texture = t; d.texture_coords = 'GLOBAL'; d.strength = worn; d.mid_level = .5; return o
+
+ROCKS = ('namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_06')
+def pale(mats, sat=.62, val=1.28, tint=(1.05, 1., .86)):
+    """a brown boulder becomes travertine: same relief, same stains, paler stone"""
+    for m in mats:
+        nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); l = b.inputs['Base Color'].links
+        if l: f = l[0].from_socket; g = nt.nodes.new('ShaderNodeGamma'); g.inputs[1].default_value = .62; h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = sat; h.inputs['Value'].default_value = val; x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1.; x.inputs[7].default_value = (*tint, 1); nt.links.new(f, g.inputs[0]); nt.links.new(g.outputs[0], h.inputs['Color']); nt.links.new(h.outputs[0], x.inputs[6]); nt.links.new(x.outputs[2], b.inputs['Base Color'])
+
+def hewn(name, k, size, square=.66, mats=None):
+    """a scanned boulder, and the same boulder knocked square with a pick: (block of the given size, loose rock about 1 across). Meshes only."""
+    o = real_model('rk', ROCKS[k % len(ROCKS)], res='1k'); me = o.data; co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); lo, hi = np.percentile(co, 1, axis=0), np.percentile(co, 99, axis=0); p = (co - (lo + hi) / 2) / ((hi - lo) / 2); od = np.argsort(np.argsort(-(hi - lo))); want = np.argsort(np.argsort(-np.array(size))); P = [int(np.where(od == q)[0][0]) for q in want]; p = p[:, P]
+    if np.linalg.det(np.eye(3)[:, P]) < 0: p[:, 0] *= -1
+    pale(me.materials); me.materials  # one paler stone for both
+    d = np.linalg.norm(p, axis=1, keepdims=True); u = p / np.maximum(d, 1e-6); box = u / np.abs(u).max(1, keepdims=True); q = 22.; sup = u / (np.abs(u) ** q).sum(1, keepdims=True) ** (1 / q); from_ = np.clip(d / np.maximum((np.linalg.norm(sup, axis=1, keepdims=True)), 1e-6), .72, 1.06); b = sup * (square + (1 - square) * from_); blk = me.copy(); blk.name = name; blk.vertices.foreach_set('co', (b * np.array(size) / 2).astype(np.float32).ravel()); blk.update(); blk.shade_smooth()
+    raw = me.copy(); raw.name = name + 'raw'; raw.vertices.foreach_set('co', ((co - (lo + hi) / 2) / (hi - lo).max()).astype(np.float32).ravel()); raw.update(); _done(o); return blk, raw

@@ -172,3 +172,89 @@ def orient_hand(ar, side, D, n):
 def grasp(ar, side, tgt, at, ip, away, fd):
     """bring a closed fist to a bar and lay it round it: at = point on the bar, ip = its direction on the thumb side, away = roughly where the forearm comes from (all world)"""
     ip = ip.normalized(); D = -(away - ip * away.dot(ip)).normalized(); n = D.cross(ip) * (1 if side == 'L' else -1); tgt.location = at - D * fd[0] - n * fd[1]; bpy.context.view_layer.update(); orient_hand(ar, side, D, n)
+
+# ------------------------------------------------------------------ walking: a foot that is down stays where it is
+def _rq(ar, bone): return ar.pose.bones[bone].bone.matrix_local.to_quaternion()
+def legik(ar, side, ankle, R3):
+    """put an ankle somewhere (figure space) with the foot turned by R3 (3x3, figure space); the knee bends forward. The pelvis must not be posed."""
+    B = ar.data.bones; H = B['thigh.' + side].head_local; K = B['shin.' + side].head_local; F = B['foot.' + side].head_local; L1 = (K - H).length; L2 = (F - K).length; d = Vector(ankle) - H; D = min(d.length, .9985 * (L1 + L2)); u = d.normalized()
+    f = Vector((.10 if side == 'L' else -.10, -1, 0)); f = f @ Matrix.Identity(3); f = (R3 @ Vector((0, -1, 0))) * .35 + f; p = (f - u * f.dot(u)).normalized(); a = (L1 * L1 - L2 * L2 + D * D) / (2 * D); h = math.sqrt(max(0, L1 * L1 - a * a)); K2 = H + u * a + p * h; A2 = H + u * D
+    def fr(y, fwd): y = y.normalized(); z = (fwd - y * fwd.dot(y)).normalized(); return Matrix((y.cross(z), y, z)).transposed()
+    f0 = Vector((0, -1, 0)); R1 = fr(K2 - H, p) @ fr(K - H, f0).transposed(); R2 = fr(A2 - K2, p) @ fr(F - K, f0).transposed(); par = Matrix.Identity(3)
+    for n, R in (('thigh.', R1), ('shin.', R2), ('foot.', R3)): r = _rq(ar, n + side); q = (par.transposed() @ R).to_quaternion(); ar.pose.bones[n + side].rotation_quaternion = r.inverted() @ q @ r; par = R
+
+def _foot(q, S, duty, lift, strike, off):
+    """where a foot is at phase q of its stride: (how far ahead of its mean place, height, pitch, pivot 0 heel .. 1 ball). q = 0 is the heel coming down."""
+    A_ = S * duty / 2
+    if q < duty:
+        b = S * (duty / 2 - q); e = smooth((q / duty - .60) / .40); return b, 0., strike * (1 - smooth(q / (duty * .20))) - off * e ** 1.3, 0. if q < duty * .4 else 1.
+    u = (q - duty) / (1 - duty); m = -S * (1 - duty); h = (2 * u ** 3 - 3 * u * u + 1) * -A_ + (u ** 3 - 2 * u * u + u) * m + (-2 * u ** 3 + 3 * u * u) * A_ + (u ** 3 - u * u) * m
+    return h, lift * math.sin(math.pi * u) ** 1.5, -off + (strike + off) * smooth(u / .85), 1 - smooth(u / .7)
+
+def _ankle(ar, side, b, z, pitch, piv, back):
+    B = ar.data.bones; F = B['foot.' + side].head_local; T = B['foot.' + side].tail_local; R = Euler((-math.radians(pitch), 0, 0)).to_matrix(); g = Vector((0, -b + back, z)); out = None
+    for y, w in ((F.y + .045, 1 - piv), (T.y - .042, piv)): P = Vector((F.x, y, 0)); q = P + R @ (F - P); out = q * w if out is None else out + q * w
+    return out + g, R
+
+_DROP = {}
+def stride(ar, x, S=1.2, duty=.62, back=0., lift=.055, strike=17., off=30., arms=20., lean=3., twist=5.):
+    """pose a figure that has come x metres along its way. The feet that are down do not move over the ground. Returns how far the hips sink: add it to the figure's height."""
+    B = ar.data.bones; k = (ar.name, S, duty, back, lift, strike, off)
+    if k not in _DROP:
+        N = 96; dr = np.zeros(N)
+        for i in range(N):
+            m = 9.
+            for s, o in (('L', 0.), ('R', .5)):
+                a, _ = _ankle(ar, s, *_foot((i / N + o) % 1, S, duty, lift, strike, off), back); H = B['thigh.' + s].head_local; L = (B['shin.' + s].head_local - H).length + (B['foot.' + s].head_local - B['shin.' + s].head_local).length; r2 = (a.x - H.x) ** 2 + (a.y - H.y) ** 2; m = min(m, a.z + math.sqrt(max(1e-4, (.988 * L) ** 2 - r2)) - H.z)
+            dr[i] = min(m, -.004)
+        g = np.exp(-.5 * (np.arange(-12, 13) / 4.) ** 2); g /= g.sum(); sm = np.convolve(np.concatenate([dr[-12:], dr, dr[:12]]), g, 'valid'); _DROP[k] = sm - max(0, (sm - dr).max())
+    p = (x / S) % 1; t = _DROP[k]; j = p * len(t); i = int(j); dz = float(t[i % len(t)] * (1 - j + i) + t[(i + 1) % len(t)] * (j - i)); sn, cs = math.sin(6.2832 * p), math.cos(6.2832 * p)
+    pose(ar, {'spine': (lean, 0, twist * .4 * cs), 'chest': (lean * .4, 0, -twist * 1.2 * cs), 'head': (-lean * .95, 0, twist * .6 * cs)})
+    if arms:
+        for s, sg in (('.L', 1), ('.R', -1)): a = cs * sg; pose(ar, {'uarm' + s: (arms * a, 9 * sg, 0), 'farm' + s: (-18 - 14 * max(0, -a), 0, 0)})
+    for s, o in (('L', 0.), ('R', .5)): a, R = _ankle(ar, s, *_foot((p + o) % 1, S, duty, lift, strike, off), back); legik(ar, s, a - Vector((0, 0, dz)), R)
+    return dz
+
+def stand(ar, side, xy, yaw, z=0., pitch=0.):
+    """world-space: the foot flat on the ground at xy (under the ankle), pointing along yaw (radians, 0 = -y)"""
+    M = ar.matrix_basis if ar.parent is None else ar.matrix_world; F = ar.data.bones['foot.' + side].head_local; T = ar.data.bones['foot.' + side].tail_local; R = Euler((0, 0, yaw)).to_matrix() @ Euler((-math.radians(pitch), 0, 0)).to_matrix(); P = Vector((0, T.y - F.y - .042, -F.z)); a = Vector((xy[0], xy[1], z + F.z)) + Euler((0, 0, yaw)).to_matrix() @ (P - Euler((-math.radians(pitch), 0, 0)).to_matrix() @ P)
+    I = M.inverted(); legik(ar, side, I @ a, I.to_3x3().normalized() @ R)
+
+def plant(ar, f0, f1, ground=0., reach=.20, dur=7, until=None):
+    """an animated figure whose feet slid: find where they wanted to be, let them stay put, and step when they must. Bakes the legs."""
+    sc = bpy.context.scene; hid = [c for c in sc.objects if c.type != 'ARMATURE' and not c.hide_viewport]          # only the skeletons are needed here
+    raw = {s: [] for s in 'LR'}; yw = []; M = []
+    for c in hid: c.hide_viewport = True
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f); W = ar.matrix_world.copy(); M.append(W); d = W.to_3x3() @ Vector((0, -1, 0)); yw.append(math.atan2(d.x, -d.y))
+        for s in 'LR': raw[s].append((W @ ar.pose.bones['foot.' + s].head).copy())
+    n = len(M); g = lambda s, i: raw[s][max(0, min(n - 1, i))]; st = {s: dict(P=g(s, 0).xy, yaw=yw[0], sw=None) for s in 'LR'}; out = []
+    for i in range(n):
+        row = {}
+        for s in sorted('LR', key=lambda s: -(g(s, i + dur).xy - st[s]['P']).length):
+            q = st[s]; o = st['R' if s == 'L' else 'L']; e = (g(s, i + dur).xy - q['P']).length
+            if q['sw'] is None and ((e > reach and o['sw'] is None) or e > 2.4 * reach): q['sw'] = (i, q['P'].copy(), q['yaw'])
+            if q['sw']:
+                a, P0, y0 = q['sw']; u = (i - a) / dur; P1 = g(s, a + dur + 3).xy; y1 = yw[min(n - 1, a + dur + 3)]; w = smooth(u); q['P'] = P0.lerp(P1, w); q['yaw'] = y0 + (y1 - y0) * w; row[s] = (q['P'].copy(), q['yaw'], .07 * math.sin(math.pi * min(1, u)) ** 1.3, -22 * math.sin(math.pi * min(1, u * 1.5)) * (u < .667))
+                if u >= 1: q['sw'] = None
+            else: row[s] = (q['P'].copy(), q['yaw'], 0., 0.)
+        out.append(row)
+    # the hips come down until the legs can reach the ground
+    B = ar.data.bones; F = lambda b: B[b].head_local; LL = {s: ((F('shin.' + s) - F('thigh.' + s)).length + (F('foot.' + s) - F('shin.' + s)).length) * .985 for s in 'LR'}; dr = np.zeros(n)
+    for i in range(n):
+        for s in 'LR':
+            H = M[i] @ F('thigh.' + s); P = out[i][s]; h = min((H.xy - P[0]).length, .62 * LL[s]); dr[i] = min(dr[i], ground + P[2] + F('foot.' + s).z + math.sqrt(LL[s] ** 2 - h * h) - H.z)
+    lo = np.array([dr[max(0, i - 4):i + 5].min() for i in range(n)]); g_ = np.exp(-.5 * (np.arange(-6, 7) / 2.5) ** 2); lo = np.convolve(np.concatenate([[lo[0]] * 6, lo, [lo[-1]] * 6]), g_ / g_.sum(), 'valid'); zs = []
+    for i in range(n): sc.frame_set(f0 + i); zs.append(ar.location.z + lo[i] * (1. if until is None else 1 - smooth((f0 + i - until) / 8.)))
+    for i in range(n): ar.location.z = zs[i]; ar.keyframe_insert('location', index=2, frame=f0 + i)
+    for i in range(n):
+        f = f0 + i; sc.frame_set(f); w = 1. if until is None else 1 - smooth((f - until) / 8.)
+        for s in 'LR':
+            q0 = {b: ar.pose.bones[b + s].rotation_quaternion.copy() for b in ('thigh.', 'shin.', 'foot.')}
+            if w > 0: stand(ar, s, *out[i][s][:2], ground + out[i][s][2], out[i][s][3])
+            for b, q in q0.items(): pb = ar.pose.bones[b + s]; k = pb.rotation_quaternion.copy(); k = -k if k.dot(q) < 0 else k; out[i][b + s] = q.slerp(k, w)
+    for i in range(n):
+        for s in 'LR':
+            for b in ('thigh.', 'shin.', 'foot.'): pb = ar.pose.bones[b + s]; q = out[i][b + s]; p = out[i - 1][b + s] if i else q; q = -q if q.dot(p) < 0 else q; out[i][b + s] = q; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f0 + i)
+    for c in hid: c.hide_viewport = False
+    return out

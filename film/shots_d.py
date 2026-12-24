@@ -5,7 +5,7 @@ from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _ree
 from shots_b import beam, wheel, attach, put
 from shots_c import blades, leafmat, DRYG, GREEN
 from colosseum import set_mesh
-from people import figure, pose, curl, ik, orient_hand, fist, in_fist
+from people import figure, pose, curl, ik, orient_hand, fist, in_fist, stride, legik, stand, plant
 import stone as ST
 
 # ------------------------------------------------------------------ water

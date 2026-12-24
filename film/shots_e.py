@@ -5,7 +5,7 @@ from shots_b import beam, wheel, attach, put, crowd_of
 from shots_c import leafmat, GREEN, ivy, ivy_mesh
 from shots_d import _fountain, water_mat, Film, Pool, Jet, MOUTH, GZ, _box, setattr_, verts
 from colosseum import *
-from people import figure, pose, curl
+from people import figure, pose, curl, stride, legik, stand, plant
 import shots_const as K
 
 # ------------------------------------------------------------------ 05  the title is cut in stone
@@ -110,7 +110,11 @@ def s19():
             if night: lan.location = (x - .55 + .04 * math.sin(t * 3), -6.2, GZ + 1.02 + .03 * math.sin(t * 6)); z = GZ
             else: dy = .3 - y; z = GZ - .02 + math.tan(math.radians(el)) * dy; x -= base.x / base.y * dy
             s = math.sin(u * 5.6 * d['walk'] + d['ph']); c = math.cos(u * 5.6 * d['walk'] + d['ph']); o.location = (x, y, z + (.02 * abs(c) if d['walk'] else .006 * math.sin(u * 40))); o.rotation_euler = (0, 0, math.radians(d['face']))
-            if d['walk'] and o.type == 'ARMATURE': g_ = 24 if e == 2 else 15; pose(o, {'thigh.L': (-g_ * s - 3, 0, 0), 'thigh.R': (g_ * s - 3, 0, 0), 'shin.L': (g_ * max(0, c) + 4, 0, 0), 'shin.R': (g_ * max(0, -c) + 4, 0, 0)} | ({'uarm.L': (g_ * s, 0, 0)} if e == 2 else {}))
+            if d['walk'] and o.type == 'ARMATURE':                      # the feet of a shadow keep to the ground as well
+                S_ = 1.34 if e == 2 else .92; X_ = abs(d['v']) * u + d['ph'] / 6.2832 * S_
+                keep = {b: o.pose.bones[b].rotation_quaternion.copy() for b in ('spine', 'chest', 'head', 'uarm.L', 'farm.L', 'uarm.R', 'farm.R')}; o.location.z = z + stride(o, X_, S_, lift=.07 if e == 2 else .04, arms=24. if e == 2 else 0.)
+                for b, q_ in keep.items():
+                    if e != 2 or b not in ('spine', 'chest', 'uarm.L', 'farm.L'): o.pose.bones[b].rotation_quaternion = q_
         jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9)
     camera([(0, -7.0, .72), (0, -7.0, .72)], [(0, .4, .62), (0, .4, .62)], [36, 36])
     return dict(update=upd, spp=16)

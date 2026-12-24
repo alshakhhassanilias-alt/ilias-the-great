@@ -4,7 +4,8 @@ from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, _leaf
 from shots_b import ropeline, taut, plank, _wall_set, beam, wheel, crowd_of, put, WORK_POSES, attach
 from colosseum import *
-from people import figure, pose, curl, ik, fist, grasp
+import props as PR
+from people import figure, pose, curl, ik, fist, grasp, stride, legik, stand, plant
 import shots_const as K
 
 # ------------------------------------------------------------------ growing things
@@ -309,7 +310,8 @@ def s15():
         L5.data.energy = 60 * n1; L5.location.z = .85 + .05 * mnoise.noise((t * 7, 2, 1))
         # he rakes the embers at the mouth: a long pull, a push back in
         g_ = .5 - .5 * math.cos(t * 1.7); a_ = .5 - .5 * math.cos(t * 1.7 - .5)
-        ar.location.x = 1.62 + .03 * a_; pose(ar, {'spine': (20 - 10 * a_, 0, 5 * a_), 'chest': (10 - 5 * a_, 0, 6 - 8 * a_), 'head': (4 + 3 * a_, 0, -4), 'thigh.L': (-26 + 6 * a_, 0, 0), 'shin.L': (22 - 4 * a_, 0, 0), 'thigh.R': (14 + 6 * a_, 0, 0), 'shin.R': (6, 0, 0)})
+        ar.location.x = 1.62 + .03 * a_; ar.location.z = -.055; pose(ar, {'spine': (20 - 10 * a_, 0, 5 * a_), 'chest': (10 - 5 * a_, 0, 6 - 8 * a_), 'head': (4 + 3 * a_, 0, -4), 'thigh.L': (-26 + 6 * a_, 0, 0), 'shin.L': (22 - 4 * a_, 0, 0), 'thigh.R': (14 + 6 * a_, 0, 0), 'shin.R': (6, 0, 0)})
+        for s_, a__ in (('L', .24), ('R', -.20)): sd = .11 if s_ == 'L' else -.11; stand(ar, s_, (1.635 - .99 * a__ - .139 * sd, 1.86 + .139 * a__ - .99 * sd), math.radians(-98 + (8 if s_ == 'L' else -14)), -.02, 0 if s_ == 'L' else -14)      # his weight goes to and fro over feet that stay put
         tip = Vector((.10 + .34 * g_, 1.52, .16 + .10 * (1 - g_))); hd = Vector((1.13 + .22 * a_, 1.66, .98 + .03 * a_)); d = (hd - tip).normalized(); pk.location = tip + d * .75; pk.rotation_quaternion = d.to_track_quat('Z', 'Y')
         bpy.context.view_layer.update(); sh = ar.location + Vector((0, 0, 1.38)); L0 = (hd - tip).length
         grasp(ar, 'L', tg['L'], tip + d * (L0 - .20), -d, sh - hd, fd['L']); grasp(ar, 'R', tg['R'], tip + d * (L0 + .22), -d, sh - hd, fd['R'])
@@ -327,14 +329,15 @@ def s16():
     tw = flat('trunk', (.10, .07, .05), .9)                                         # cypresses, only as passing shade
     for i in range(16): tx = -8 + i * 3.4 + r.uniform(-.5, .5); c_ = mesh('cy', *cyl(.55, 7, 14, .05), tw, True); c_.location = (tx - 2.2, -5.4, 4.2); q = mesh('ct', *cyl(.12, 1.5, 8), tw); q.location = (tx - 2.2, -5.4, .4)
     wd = pbr('wood', A.ph_tex('weathered_planks') if False else A.ph_tex('rough_wood'), .9, .02, tint=(.75, .66, .56)); par = obj('cart', None); hero = load_stone('old', stone_mat('m', age=.35)); hero.location = (.48, -.67, 1.42); hero.rotation_euler = (0, 0, .02); kids = [hero]
-    for k in range(6): kids.append(plank('bed', (-1.5 + .03 * (k * 7 % 3), -1.215 + k * .186, .950), (1.72 - .04 * (k * 5 % 3), -1.215 + k * .186 + .176, .990 + .004 * (k % 2)), wd))
-    for y_ in (-1.18, -.16): kids.append(plank('rail', (-1.7, y_ - .06, .82), (3.9, y_ + .06, .950), wd))
+    for k in range(6): kids.append(PR.board('bed', (-1.5 + .03 * (k * 7 % 3), -1.215 + k * .186, .950), (1.72 - .04 * (k * 5 % 3), -1.215 + k * .186 + .176, .990 + .004 * (k % 2)), 7 + k * 3))
+    for y_ in (-1.18, -.16): kids.append(PR.board('rail', (-1.7, y_ - .06, .82), (3.9, y_ + .06, .950), 8 if y_ < -1 else 14, .007))
     # the stone lies on two bearers, let into its underside
     bpy.context.view_layer.update(); mi = hero.matrix_world.inverted(); under = lambda x_: min((hero.matrix_world @ q[1]).z for q in (hero.ray_cast(mi @ Vector((x_ + a, -.67 + b, 0)), mi.to_3x3() @ Vector((0, 0, 1))) for a in np.linspace(-.05, .05, 5) for b in np.linspace(-.36, .36, 15)) if q[0])
     u0 = max(under(.0), under(.92)); hero.location.z += 1.068 - u0; hero.location.z = round(hero.location.z, 4); bpy.context.view_layer.update()
-    for x_ in (.0, .92): mi = hero.matrix_world.inverted(); kids.append(plank('bearer', (x_ - .06, -1.17, .985), (x_ + .06, -.17, under(x_) + .008), wd))
-    kids.append(beam('axle', (-.38, -1.55, .72), (-.38, .2, .72), .07, wd)); W = []
-    for y_ in (-1.42, .08): q = wheel('wh', .72, wd, 10, .10); q.location = (-.38, y_, .72); W.append(q); kids.append(q)
+    for x_ in (.0, .92): mi = hero.matrix_world.inverted(); kids.append(PR.board('bearer', (x_ - .06, -1.17, .985), (x_ + .06, -.17, under(x_) + .008), 11, .003))
+    kids.append(beam('axle', (-.38, -1.66, .72), (-.38, .32, .72), .055, wd)); W = []
+    wm = PR.wheel_mat('wm', (1.0, .86, .72), 1.15)
+    for y_ in (-1.42, .08): q = PR.cartwheel('wh', .72, wm, 1.1); q.data = q.data; q.location = (-.38, y_, .72); q.rotation_mode = 'XYZ'; W.append(q); kids.append(q)
     rp = flat('rope', (.38, .29, .16), .95)
     for x_ in (-.12, 1.10): kids += [ropeline('rp', [(x_, -1.20, .80), (x_, -1.262, .86)] + sorted_ + [(x_, -.078, .86), (x_, -.14, .80)], .013, rp) for sorted_ in ([p for p in (lambda q: q if q[0][1] < q[-1][1] else q[::-1])(taut(hero, x_, .013, [(-1.262, .93), (-.078, .93)]))],)]
     for k in kids: k.parent = par
@@ -343,7 +346,7 @@ def s16():
     def upd(f):
         t = f / FPS; d = 1.15 * t; b = .012 * mnoise.noise((d * 3, 0, 0)) + .007 * mnoise.noise((d * 9, 2, 0)); par.location = (d, 0, b - .03); par.rotation_euler = (.012 * mnoise.noise((d * 2.2, 5, 0)), .010 * mnoise.noise((d * 2.7, 7, 0)), 0)
         for q in W: q.rotation_euler = (0, d / .72, 0)
-        ar.location = (d - .55, -2.45, 0); ar.rotation_euler = (0, 0, math.radians(90)); s = math.sin(t * 4.6); pose(ar, {'thigh.L': (-26 * s - 4, 0, 0), 'thigh.R': (26 * s - 4, 0, 0), 'shin.L': (22 * max(0, math.cos(t * 4.6)) + 6, 0, 0), 'shin.R': (22 * max(0, -math.cos(t * 4.6)) + 6, 0, 0), 'uarm.L': (24 * s, 0, 0), 'uarm.R': (-24 * s, 0, 0), 'farm': (-22, 0, 0), 'spine': (7, 0, 0)})
+        ar.location = (d - .55, -2.45, 0); ar.rotation_euler = (0, 0, math.radians(90)); ar.location.z = stride(ar, d, 1.22, lean=6.)
         c = bpy.context.scene.camera
     camera([(-.75, -3.95, .92), (1.15 * 7 - .25, -3.55, 1.08)], [(.12, -.9, 1.22), (1.15 * 7 + .22, -.9, 1.27)], [31, 33], ease=lambda t: t, fstop=4., focus=[(0, -1.12, 1.4), (1.15 * 7, -1.12, 1.4)], shake=.008)
     return dict(update=upd, spp=14)
