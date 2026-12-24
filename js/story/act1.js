@@ -7,6 +7,13 @@ tamaz: Three! In my day we slept two and shared them. Your car is outside. I fix
 misha: What was it?
 tamaz: The engine. Go, earn, we talk later.`, stages: [
   { at: 'home', hour: 21.2, weather: 'rain', run: async m => {
+    if (!m.flags.open) { // the opening: the city, a voice, then the front door
+      let said = 0; m.T.lock = 1; m.bg(`
+misha: There's a road in Moscow that goes round in a circle. The Garden Ring. Fifteen and a half kilometres, no beginning, no end.
+misha: My brother used to say that if you've driven round it once, you've seen everything. Then one night he was standing on a bridge, and somebody didn't stop.
+misha: My name's Misha. I drive a taxi. People get in, people get out. And at six forty in the morning I go home.`).then(() => said = 1, () => said = 1);
+      await m.view([-560, 150, 560], [-850, 175, 715], 9, .85, { to: [-700, 178, 420], stay: 1 }); await m.view([330, 172, -330], [150, 176, -190], 9, .85, { to: [60, 178, -40], stay: 1 }); await m.view([96, 157, -420], [250, 168, -160], 7, .85, { to: [150, 154, -250], stay: 1 }); await m.until(() => said || m.T.skip); await m.black(() => { m.g.cine = null; m.endScene(); }); m.flags.open = 1;
+    }
     const v = m.taxi(); await m.getIn(v, 'Get in your taxi: walk up to it and press E'); m.bg(`
 misha: Eight months. Eight months I've been driving nights to pay for a car I don't own and a brother I don't have.
 misha: Come on, old girl. One more shift.`); const k = m.at('mama', 3, 2); m.cast('lida', ...k); await m.go('mama', 'Pick up your first passenger', { car: 1, r: 14 }); await m.ride('lida', 'Stop next to the passenger'); m.flags.lida = 1; } },

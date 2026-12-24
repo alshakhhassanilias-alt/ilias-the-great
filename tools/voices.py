@@ -97,7 +97,8 @@ def check(a,b):
     J=json.load(open(W+'/lines.json'));m=WhisperModel(T+'/wh',device='cpu',compute_type='int8',cpu_threads=1);o=[];t0=time.time();C=f'{W}/check{a}.json';D={x[0]:x for x in json.load(open(C))} if os.path.exists(C) else {}
     for l in J['story'][a::b]:
         f=f"{W}/{l['k']}.ogg"
+        if not os.path.exists(f): continue
         if l['k'] in D and D[l['k']][4]==os.path.getmtime(f): o.append(D[l['k']]);continue
-        s,_=m.transcribe(f,language='en',beam_size=1);x=' '.join(q.text for q in s).strip();o.append([l['k'],round(float(wer(l['t'],x)),2),l['t'],x,os.path.getmtime(f)])
+        a=np.frombuffer(subprocess.run(['ffmpeg','-loglevel','error','-i',f,'-ar','16000','-ac','1','-f','f32le','-'],capture_output=True,check=True).stdout,np.float32);s,_=m.transcribe(a,language='en',beam_size=1);x=' '.join(q.text for q in s).strip();o.append([l['k'],round(float(wer(l['t'],x)),2),l['t'],x,os.path.getmtime(f)])
     json.dump(o,open(C,'w'),ensure_ascii=False);print('part',a,len(o),round(time.time()-t0),'s')
 c=sys.argv[1];{'lines':lines,'pack':pack}[c]() if len(sys.argv)<3 else {'say':say,'check':check}[c](int(sys.argv[2]),int(sys.argv[3]))
