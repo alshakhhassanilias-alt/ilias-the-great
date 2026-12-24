@@ -23,7 +23,7 @@ yy, xx = np.mgrid[-1:1:H * 1j, -1:1:W * 1j].astype(np.float32); GLOW = (np.exp(-
 INK = np.array([.93, .89, .81], np.float32)
 E1 = text([('spolia', 'garamond-i', 74, 'm', W / 2, H / 2 - 62, 0)]); E2 = text([('Latin, plural noun', 'garamond', 25, 'm', W / 2, H / 2 - 16, 2.4)]); E3 = text([('stones taken from one building', 'garamond', 40, 'm', W / 2, H / 2 + 62, 0), ('to make another', 'garamond', 40, 'm', W / 2, H / 2 + 114, 0)])
 CR = text([('SPOLIA', 'cinzel', 46, 'm', W / 2, 262, 16), ('Written, modelled, lit, scored and cut by Claude', 'garamond', 29, 'm', W / 2, 338, 0), ('The voice is synthesised. The block, its mark and its fountain are invented.', 'garamond-i', 27, 'm', W / 2, 384, 0),
-           ('Made with Blender. Scanned materials, skies and models from Poly Haven, ambientCG, OpenGameArt, Blender Studio and museum collections (CC0).', 'garamond', 21, 'm', W / 2, 474, 0), ('Voice: Qwen3-TTS.  In-betweens: RIFE.  Instruments: MuseScore General.  Lettering: Cinzel, EB Garamond.', 'garamond', 21, 'm', W / 2, 506, 0)])
+           ('Made with Blender. Scanned materials, skies and models from Poly Haven, ambientCG, OpenGameArt, Blender Studio and museum collections (CC0).', 'garamond', 21, 'm', W / 2, 474, 0), ('Voice: Qwen3-TTS.  In-betweens: RIFE.  Instruments: MuseScore General.  Lettering: Cinzel, EB Garamond.', 'garamond', 21, 'm', W / 2, 506, 0), ('Walks recorded from real people: CMU Graphics Lab Motion Capture Database.', 'garamond', 21, 'm', W / 2, 538, 0)])
 def card(s, t, gf):
     o = GLOW.copy(); P = [(E1, .8, 1.6), (E2, 1.9, 1.4), (E3, 3.4, 1.8)] if s == 'end' else [(CR, .5, 1.2)]; L = LEN[s]
     for m, a, d in P: k = ss((t - a) / d) * (1 - ss((t - (L - 1.3)) / 1.1)); o = o * (1 - (m * k)[..., None]) + INK * (m * k)[..., None]

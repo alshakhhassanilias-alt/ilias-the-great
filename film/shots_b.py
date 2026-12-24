@@ -130,7 +130,9 @@ def cycle(name, cloth, posefn, n=24, prop=None, level=0, who=0, fine=.14):
 
 STRIDE = 1.22
 MEN = [((.33, .185, .115), (.012, .008, .005), .45), ((.42, .25, .16), (.040, .022, .011), 0.), ((.24, .13, .080), (.008, .006, .005), .8), ((.38, .22, .14), (.018, .012, .008), .25), ((.44, .27, .185), (.075, .045, .022), .5), ((.30, .165, .10), (.10, .092, .085), .6)]     # skin, hair, beard
-def gait(ar, p): stride(ar, p * STRIDE, STRIDE)
+def gait(ar, p):
+    stride(ar, p * STRIDE, STRIDE)
+    for s in 'LR': curl(ar, s, {k: (22 + 6 * i, 34, 20) for i, k in enumerate(('index', 'middle', 'ring', 'pinky'))} | {'thumb': (8, 10, 8)})          # a hand at rest is half closed
 HEAVE = .60                                                     # short driving steps, all from behind
 def heave(ar, p): stride(ar, p * HEAVE, HEAVE, .66, .27, .045, 4., 26., 0, 30., 3.); return (.13, -.74, 1.02), (-.13, -.74, .98), None
 def picking(ar, p):

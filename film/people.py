@@ -1,6 +1,7 @@
 """People, mostly shadows, silhouettes and hands; their faces are in faces.py. Rigged automatically from the CC0 Blender Studio base meshes."""
 from lib import *
-import heapq
+import heapq, os
+from mathutils import Quaternion
 SRC = f'{A.WORK}/dl/hbm/human-base-meshes-bundle-v1.4.1/human_base_meshes_bundle.blend'
 
 def _geo(adj, co, src):
@@ -234,22 +235,60 @@ def _ankle(ar, side, b, z, pitch, piv, back):
     return out + g, R
 
 _DROP = {}
-def stride(ar, x, S=1.2, duty=.62, back=0., lift=.055, strike=17., off=30., arms=20., lean=3., twist=5.):
-    """pose a figure that has come x metres along its way. The feet that are down do not move over the ground. Returns how far the hips sink: add it to the figure's height."""
-    B = ar.data.bones; k = (ar.name, S, duty, back, lift, strike, off)
+_WALK = {}
+def _walks():
+    if 'all' not in _WALK: import json; _WALK['all'] = [{k: np.array(v) if isinstance(v, list) else v for k, v in w.items()} for w in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walks.json')))]
+    return _WALK['all']
+
+def _steps(who, S):
+    """the feet of a recorded walk, over one stride of length S: for each side (how far ahead, lift, pitch) at 96 moments. While a foot is down it is nailed to the ground."""
+    if (who, S) in _WALK: return _WALK[who, S]
+    w = _walks()[who]; n = 96; out = {}; ph = np.arange(n) / n
+    for s, o in (('L', 0.), ('R', .5)):
+        dn = w['down.' + s] > .5; best = max(((k, next(m for m in range(1, n + 1) if m == n or not dn[(k + m) % n])) for k in range(n) if dn[k] and not dn[k - 1]), key=lambda q: q[1]); k0, m = best; m = max(m, int(.56 * n)) if m < .56 * n else min(m, int(.66 * n)); ix = (k0 + np.arange(n)) % n
+        A = w['ahead.' + s][ix] * S / w['S']; q = np.arange(n) / n; d = m / n; line = S * (d / 2 - q); c = np.mean(A[:m] - line[:m]); b = line + c; e0, e1 = b[m - 1] - A[m - 1], b[0] - A[0]; u = np.clip((np.arange(n) - m + 1) / (n - m + 1), 0, 1); b = np.where(np.arange(n) < m, b, A + e0 * (1 - u) + e1 * u)
+        pit = w['pitch.' + s][ix]; pit = np.where(pit < 0, -44 * np.tanh(-pit / 50), 26 * np.tanh(pit / 30)); lift = w['lift.' + s][ix] * .86 * np.sin(np.pi * u) ** .5 + .02 * np.sin(np.pi * u) ** .5; lift[:m] = 0
+        inv = np.empty(n, int); inv[ix] = np.arange(n); out[s] = np.stack([b, lift, pit], 1)[inv]
+    _WALK[who, S] = out; return out
+
+def _turned(ar, Q):
+    """set bones by how far each is turned from its rest, in the figure's own space; bones between them follow along"""
+    done = {}
+    for b in ar.data.bones:
+        P = done.get(b.parent.name, Quaternion()) if b.parent else Quaternion(); done[b.name] = Q.get(b.name, P)
+        if b.name in Q: r = b.matrix_local.to_quaternion(); ar.pose.bones[b.name].rotation_quaternion = r.inverted() @ P.inverted() @ Q[b.name] @ r
+
+def stride(ar, x, S=1.2, duty=.62, back=0., lift=.055, strike=17., off=30., arms=20., lean=3., twist=5., who=None):
+    """pose a figure that has come x metres along its way. The feet that are down do not move over the ground. Returns how far the hips sink: add it to the figure's height.
+    An upright walk is a real one, recorded from somebody (mocap.py); who picks the walker. A man bent to a load (back, or a deep lean) is worked out."""
+    B = ar.data.bones; real = back == 0 and lean < 12
+    if real: W_ = _walks(); who = sum(map(ord, ar.name)) % len(W_) if who is None else who % len(W_); st = _steps(who, S)
+    def feet(p):
+        r = []
+        for s, o in (('L', 0.), ('R', .5)):
+            if real: j = (p % 1) * 96; i = int(j); a, b_ = st[s][i % 96], st[s][(i + 1) % 96]; b, z, pt = a + (b_ - a) * (j - i) if abs(a[0] - b_[0]) < S / 2 else a; r.append((s, *_ankle(ar, s, b, z, pt, float(pt < 0), 0.)))
+            else: r.append((s, *_ankle(ar, s, *_foot((p + o) % 1, S, duty, lift, strike, off), back)))
+        return r
+    k = (ar.name, S, duty, back, lift, strike, off, who)
     if k not in _DROP:
         N = 96; dr = np.zeros(N)
         for i in range(N):
             m = 9.
-            for s, o in (('L', 0.), ('R', .5)):
-                a, _ = _ankle(ar, s, *_foot((i / N + o) % 1, S, duty, lift, strike, off), back); H = B['thigh.' + s].head_local; L = (B['shin.' + s].head_local - H).length + (B['foot.' + s].head_local - B['shin.' + s].head_local).length; r2 = (a.x - H.x) ** 2 + (a.y - H.y) ** 2; m = min(m, a.z + math.sqrt(max(1e-4, (.988 * L) ** 2 - r2)) - H.z)
+            for s, a, _ in feet(i / N): H = B['thigh.' + s].head_local; L = (B['shin.' + s].head_local - H).length + (B['foot.' + s].head_local - B['shin.' + s].head_local).length; r2 = (a.x - H.x) ** 2 + (a.y - H.y) ** 2; m = min(m, a.z + math.sqrt(max(.01, (.993 * L) ** 2 - r2)) - H.z)
             dr[i] = min(m, -.004)
         g = np.exp(-.5 * (np.arange(-12, 13) / 4.) ** 2); g /= g.sum(); sm = np.convolve(np.concatenate([dr[-12:], dr, dr[:12]]), g, 'valid'); _DROP[k] = sm - max(0, (sm - dr).max())
     p = (x / S) % 1; t = _DROP[k]; j = p * len(t); i = int(j); dz = float(t[i % len(t)] * (1 - j + i) + t[(i + 1) % len(t)] * (j - i)); sn, cs = math.sin(6.2832 * p), math.cos(6.2832 * p)
-    pose(ar, {'spine': (lean, 0, twist * .4 * cs), 'chest': (lean * .4, 0, -twist * 1.2 * cs), 'head': (-lean * .95, 0, twist * .6 * cs)})
-    if arms:
-        for s, sg in (('.L', 1), ('.R', -1)): a = cs * sg; pose(ar, {'uarm' + s: (arms * a, 9 * sg, 0), 'farm' + s: (-18 - 14 * max(0, -a), 0, 0)})
-    for s, o in (('L', 0.), ('R', .5)): a, R = _ankle(ar, s, *_foot((p + o) % 1, S, duty, lift, strike, off), back); legik(ar, s, a - Vector((0, 0, dz)), R)
+    if real:
+        w = W_[who]; at = lambda q: q[i % 96] * (1 - j + i) + q[(i + 1) % 96] * (j - i); Q = {}
+        for b, l_ in (('spine', lean), ('chest', lean * 1.3), ('head', lean * .3 + 2)): e = at(w[b]) - w[b].mean(0); Q[b] = Euler([math.radians(v) for v in (e[0] + l_, e[1], e[2])]).to_quaternion()
+        for s, sg in (('.L', 1), ('.R', -1)) if arms else ():
+            for b, o_ in (('uarm', .10), ('farm', .06)): d = Vector(at(w[b + s])) + Vector((sg * o_, 0, 0)); Q[b + s] = (B[b + s].tail_local - B[b + s].head_local).rotation_difference(d)
+        _turned(ar, Q)
+    else:
+        pose(ar, {'spine': (lean, 0, twist * .4 * cs), 'chest': (lean * .4, 0, -twist * 1.2 * cs), 'head': (-lean * .95, 0, twist * .6 * cs)})
+        if arms:
+            for s, sg in (('.L', 1), ('.R', -1)): a = cs * sg; pose(ar, {'uarm' + s: (arms * a, 9 * sg, 0), 'farm' + s: (-18 - 14 * max(0, -a), 0, 0)})
+    for s, a, R in feet(p): legik(ar, s, a - Vector((0, 0, dz)), R)
     return dz
 
 def stand(ar, side, xy, yaw, z=0., pitch=0.):
