@@ -39,16 +39,20 @@ def s03(img, Z, cam, f, t, N):
     return img, dict(exp=.88, vig=.45, contrast=1.08)
 
 def s04(img, Z, cam, f, t, N):
-    from shots_const import BLOWS04
+    from shots_const import BLOWS04, crack04
     out = max(0, (t - 6.15) / .7); g = dict(exp=.95 + 5 * out ** 2, bloom=dict(thr=.8, amt=.30, hal=.22), contrast=1.05)
-    P = []; D = []; R = []
+    P = []; D = []; R = []; G = []; GR = []
+    lit = [.16, .22, .32, .5, .8, 1., 1.]          # dust shows only as brightly as the crack that lights it
     for i, b in enumerate(BLOWS04):
         a = t - b
         if 0 <= a < 2.2:
-            r = np.random.default_rng(i); n = 26 + 10 * i; p = np.stack([r.normal(0, .05, n), r.uniform(-.25, 0, n), r.uniform(-.5 + .8 - i * .12, 1., n)], 1); v = np.stack([r.normal(0, .10, n), r.uniform(-.35, -.05, n), r.uniform(-.1, .05, n)], 1)
-            P.append(p + v * a * np.exp(-a * .6)); R.append(r.uniform(.03, .11, n) * (1 + a)); D.append(np.full(n, .10 * np.exp(-a * 1.3)))
-    if P: 
+            r = np.random.default_rng(i); n = 26 + 10 * i; z = r.uniform(.45 - i * .13, .95, n); p = np.stack([crack04(z) + r.normal(0, .022, n), r.uniform(-.12, 0, n), z], 1); v = np.stack([r.normal(0, .11, n), r.uniform(-.35, -.05, n), r.uniform(-.16, .02, n)], 1)
+            P.append(p + v * a * np.exp(-a * .6)); R.append(r.uniform(.02, .075, n) * (1 + 1.2 * a)); D.append(np.full(n, .11 * lit[i] * np.exp(-a * 1.5)))
+            n = 34 + 22 * i; z = r.uniform(.5 - i * .15, .9, n); x = r.normal(0, 1, n); v = np.stack([x * .16, -r.uniform(.1, .6, n), r.uniform(-.2, .35, n)], 1)          # grit, thrown out and falling through the light
+            q = np.stack([crack04(z), z * 0 - .01, z], 1) + v * a; q[:, 2] -= 4.9 * a * a; G.append(q); GR.append(r.uniform(.0007, .0024, n) * np.clip(1.15 - a, 0, 1))
+    if P:
         P = np.concatenate(P); img = splat(img, Z, cam, P, np.concatenate(R), (1.1, .78, .45), np.concatenate(D), np.arange(len(P)))
+        G = np.concatenate(G); near = np.exp(-np.abs(G[:, 0] - crack04(G[:, 2])) / .10)[:, None]; img = splat(img, Z, cam, G, np.concatenate(GR), np.array([1.5, 1.0, .5]) * near, .9, sprite='dot', soft=2)
     return img, g
 
 def s07(img, Z, cam, f, t, N):

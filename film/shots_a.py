@@ -1,6 +1,7 @@
 """Act I: water, sediment, iron, light, the mark."""
 from lib import *
 import stone as ST, props as PR
+from shots_const import np_fbm
 
 def update_mesh(o, v, f=None):
     """replace geometry in place (numpy)"""
@@ -19,16 +20,6 @@ def verts_(o): v = np.zeros(len(o.data.vertices) * 3, np.float32); o.data.vertic
 def gridfaces(nx, ny, flip=False):
     i, j = np.meshgrid(np.arange(nx - 1), np.arange(ny - 1), indexing='ij'); a = (i * ny + j).ravel()
     f = np.stack([a, a + ny, a + ny + 1, a + 1], 1); return f[:, ::-1] if flip else f
-
-def np_fbm(x, y, seed=0, oct=5, base=1.):
-    """vectorised value noise"""
-    r = np.random.default_rng(seed); o = 0; a = 1.
-    for k in range(oct):
-        T = r.uniform(-1, 1, (256, 256)); X = np.asarray(x) * base + 71.3 * k; Y = np.asarray(y) * base + 13.7 * k
-        i = np.floor(X).astype(int); j = np.floor(Y).astype(int); u = X - i; v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v)
-        g = lambda p, q: T[(i + p) % 256, (j + q) % 256]
-        o = o + a * ((g(0, 0) * (1 - u) + g(1, 0) * u) * (1 - v) + (g(0, 1) * (1 - u) + g(1, 1) * u) * v); a *= .5; base *= 2.03
-    return o
 
 # ------------------------------------------------------------------ 02 / 23  under the surface
 def _bed(seed=0, focus=None):
@@ -239,23 +230,24 @@ def s04():
     bk = mesh('sky', [(-6, 2.6, -5), (6, 2.6, -5), (6, 2.6, 5), (-6, 2.6, 5)], [(0, 1, 2, 3)], emit('sky', (1., .72, .38), 9.))
     s = sun(20, 0, 30, (1, .70, .36), 1.5); s.rotation_euler = Vector((.10, -1, -.35)).to_track_quat('-Z', 'Y').to_euler()
     bk.visible_shadow = False
+    lamp('AREA', (-2.3, -1.0, 1.7), 9, (.62, .74, 1), .8, (.1, 0, .1))          # just enough to know that the dark is stone
     tm = A.acg('Travertine009'); m = pbr('rock', tm, 1.1, .02, 'World', tint=(.95, .86, .72), var=.3, rough=.85)
-    nz, nd, nx = 500, 34, 110; z = np.linspace(-1.5, 1.5, nz)
-    crack = np_fbm(z, z * 0 + .3, 14, 6, 1.3) * .16
+    nz, nd, nx = 900, 90, 220; z = np.linspace(-1.5, 1.5, nz)
+    from shots_const import crack04; crack = crack04(z)
     L = mesh('L', [(0, 0, 0)], [], m); R = mesh('R', [(0, 0, 0)], [], m)
     def gap(t):
         g = np.zeros(nz)
         for i, b in enumerate(BLOWS04):
             if t < b: continue
-            a = 1 - math.exp(-(t - b) * 26); reach = [1.0, 1.25, 1.5, 1.85, 2.3, 3.2, 4][i]; w = [.0035, .0045, .007, .011, .018, .034, .10][i]
+            a = 1 - math.exp(-(t - b) * 26); reach = [1.2, 1.38, 1.58, 1.85, 2.3, 3.2, 4][i]; w = [.0042, .0036, .005, .009, .018, .034, .10][i]
             g += a * w * np.clip((z - (1.5 - reach)) / .5, 0, 1) ** 1.3
         if t > BLOWS04[-1]: g += (t - BLOWS04[-1]) ** 2 * .55
         return g
-    dep = np.linspace(0, 1, nd) * .9
+    dep0 = np.linspace(0, 1, nd) ** 1.3
     def side(sg, t):
-        g = gap(t); 
-        edge = crack[:, None] + np_fbm(np.repeat(z[:, None], nd, 1), np.repeat(dep[None], nz, 0), 15, 5, 5.) * .028 * np.clip(dep[None] * 6, .15, 1)
-        XI = edge + sg * g[:, None] * (1 + .0 * dep[None]); YI = np.broadcast_to(dep[None], XI.shape); ZI = np.broadcast_to(z[:, None], XI.shape)
+        g = gap(t); dep = dep0[None] * np.clip(.02 + 11 * g, .02, .9)[:, None]          # daylight has only worked its way as deep as the crack is wide: the first hairline already glows
+        edge = crack[:, None] + np_fbm(np.repeat(z[:, None], nd, 1), dep, 15, 5, 5.) * .028 * np.clip(dep * 2.6, .02, 1)
+        XI = edge + sg * g[:, None]; YI = dep; ZI = np.broadcast_to(z[:, None], XI.shape)
         s = (np.linspace(0, 1, nx)[1:] ** 1.8) * 2.6; XF = XI[:, :1] + sg * s[None]; ZF = np.broadcast_to(z[:, None], XF.shape)
         YF = -np_fbm(XF - sg * g[:, None], ZF, 16, 6, 1.7) * .10 * np.minimum(s * 9, 1)[None]
         V = np.stack([np.concatenate([XI[:, ::-1], XF], 1), np.concatenate([YI[:, ::-1], YF], 1), np.concatenate([ZI[:, ::-1], ZF], 1)], -1)
