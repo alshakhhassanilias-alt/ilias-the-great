@@ -130,7 +130,10 @@ vec3 interior(vec2 q,vec2 sz,vec3 rd,int s,int k,bool shop,out float glow){
   else{c=w*.85;if(shop&&p.y<sz.y*.78){c=goods(vec2(p.z,p.y),s+4);}}
   vec3 lp=vec3(.5*sz.x,sz.y-.3,dep*.5);float ld=length(p-lp);float a=1.6/(.35+ld*ld*.42);if(r.y>0.&&d==t.y&&length(p.xz-lp.xz)<.32)a=9.;
   glow=a;return c;}
+uniform vec4 uDoA,uDoB; // the doorway of the open room: place, on | axis along the wall
 void main(){
+ if(uDoA.w>0.){vec3 q=vW-uDoA.xyz;float u=dot(q.xz,uDoB.xy),v=dot(q.xz,vec2(uDoB.y,-uDoB.x));if(abs(u)<.655&&q.y>-.02&&q.y<2.24&&v>-.9&&v<.8)discard;}
+
   vec3 N=normalize(vK==1?vNs:vN),wc=lin(vC.rgb),alb=wc,rd=normalize(vW-cam.xyz);float ro=.85,me=0.,sp=1.,ao=1.,em=0.,ss=0.;int sd=int(vB.x);float dist=length(vW-cam.xyz);
   if(vK==0){
     int st=min(vA.x,12),nb=max(vA.y,1),nf=max(vA.z,1),fl=vA.w&3,eid=(vA.w>>2)&31;float fh=vB.z/float(nf),bw=vB.y/float(nb);
@@ -240,11 +243,12 @@ gl_Position=VP*vec4(p,1);
 export const gndFS = `
 #include <frame>
 #include <gout>
-uniform sampler2DArray gC,gN;uniform sampler2D noiseT;uniform vec4 rsq;
+uniform sampler2DArray gC,gN;uniform sampler2D noiseT;uniform vec4 rsq,rmA,rmB; // rm: no pavement inside the open room
 in vec3 vW;in vec3 vN;flat in ivec2 vL;
 void samp(vec2 p,float l,out vec4 c,out vec4 n){c=texture(gC,vec3(p,l));n=texture(gN,vec3(p,l));vec2 p2=mat2(.8,.6,-.6,.8)*p*.71+.37;float k=smoothstep(.35,.65,texture(noiseT,p*.11).r);vec4 c2=texture(gC,vec3(p2,l)),n2=texture(gN,vec3(p2,l));n2.xy=(transpose(mat2(.8,.6,-.6,.8))*(n2.xy*2.-1.))*.5+.5;c=mix(c,c2,k);n=mix(n,n2,k);}
 vec2 ripple(vec2 p,float t){vec2 o=vec2(0);for(int i=0;i<2;i++){vec2 q=p*(3.1+float(i)*1.7)+float(i)*7.3;vec2 c=floor(q),f=fract(q)-.5;float h=hash12(c+float(i)*31.);float ph=fract(t*1.3+h);vec2 o2=(hash22(c)-.5)*.5;float d=length(f-o2);float w=sin((d-ph*.45)*42.)*exp(-abs(d-ph*.45)*18.)*(1.-ph);o+=normalize(f-o2+1e-4)*w;}return o;}
 void main(){
+  if(rmB.w>0.){vec2 q=vW.xz-rmA.xy;float v=dot(q,vec2(rmA.w,-rmA.z)),u=dot(q,rmA.zw);if(v>.02&&v<rmB.z&&u>rmB.x&&u<rmB.y&&abs(vW.y-rmB.w)<3.)discard;}
   int l=vL.x;vec3 N=normalize(vN);float ro,ao=1.,me=0.,sp=1.,ss=0.;vec3 a;vec4 c,n;vec2 p=vW.xz;float dist=length(vW-cam.xyz);
   float mac=texture(noiseT,p*.0043).r,mid=texture(noiseT,p*.031).g;
   if(vL.y==1&&l!=6){vec2 q=abs(N.x)>abs(N.z)?vW.zy:vW.xy;c=texture(gC,vec3(q*.4,1.));a=c.rgb*.75;ro=.8;G(a,.7,N,ro,0.,1.,0.,0.,VSTAT);return;}
@@ -329,15 +333,27 @@ export const propFS = `
 #include <lin>
 uniform sampler2DArray pC,pN;uniform float uFl;in vec3 vW,vN;in vec4 vC;in vec2 vU;flat in vec4 vM;flat in float vL;flat in vec4 vI;
 void main(){vec3 a=lin(vC.rgb);if(vC.a>.5)a*=vI.rgb;float r=vM.x,m=vM.y,e=0.;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int k=int(vM.z+.5);bool tx=vL<255.;vec3 T=vec3(1);
- if(tx){vec3 u=vec3(vU,floor(vL));T=texture(pC,u).rgb;a*=T;vec3 q=texture(pN,u).rgb;r*=q.b;vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vU),u2=dFdy(vU);vec3 c1=cross(p2,N),c2=cross(N,p1),t=c1*u1.x+c2*u2.x,b=c1*u1.y+c2*u2.y;float s=inversesqrt(max(max(dot(t,t),dot(b,b)),1e-20));vec2 n=q.xy*2.-1.;n*=step(.02,dot(n,n)+.0201);N=normalize(N+(t*n.x-b*n.y)*s);r=clamp(r,.08,1.);}
+ if(tx){vec3 u=vec3(vU,floor(vL));T=texture(pC,u).rgb;vec4 q=texture(pN,u);
+ #ifdef ROOM
+ if(vC.a>.1&&vC.a<.4)T=clamp(T/max(textureLod(pC,u,12.).rgb,vec3(.004)),0.,2.4);
+ if(q.a<.42)discard;
+ #endif
+ a*=T;r*=q.b;vec3 p1=dFdx(vW),p2=dFdy(vW);vec2 u1=dFdx(vU),u2=dFdy(vU);vec3 c1=cross(p2,N),c2=cross(N,p1),t=c1*u1.x+c2*u2.x,b=c1*u1.y+c2*u2.y;float s=inversesqrt(max(max(dot(t,t),dot(b,b)),1e-20));vec2 n=q.xy*2.-1.;n*=step(.02,dot(n,n)+.0201);N=normalize(N+(t*n.x-b*n.y)*s);r=clamp(r,.08,1.);}
  if(k==1){e=LAMPS*22.;a=vC.a>.5?vI.rgb:vec3(1.,.84,.6);if(LAMPS<.01)a=vec3(.6);}      // lamp glass
  else if(k==2)e=mix(1.5,3.,NIGHT);                                                       // screens, always on
  else if(k>=10&&k<20){int s=int(vI.r*255.+.5);bool on=k==10?(s==0||s==3):k==11?(s==1||s==3):k==12?s==2:k==13?s!=2:s==2;vec3 c=k==10||k==13?vec3(1.,.05,.02):k==11?vec3(1.,.55,.03):vec3(.05,1.,.35);float g=tx?.35+1.3*lum(T):1.;if(on){a=c*g;e=mix(26.,9.,NIGHT);}else a=c*.06*g;}
  else if(k==3)e=LAMPS*NIGHT*3.;
+ #ifdef ROOM
+ else if(k==6){a=vec3(1.,.8,.55);e=9.;}
+ else if(k==7){a=lin(vC.rgb);e=7.;}
+ #endif
  else if(k==5){r=.12;e=.25+LAMPS*2.2;}                                                       // kiosk window, goods lit from inside
  else if(tx){}
  else a*=.85+.25*vn(vW.xz*3.+vW.y*2.);
- if(e==0.)weather(vW,N,a,r,m,.4);if(uFl>0.&&e==0.){e=LAMPS*NIGHT*uFl*(.55+.45*sat(.4-N.y));a*=mix(vec3(1),vec3(1.05,.9,.7),NIGHT);}G(a,1.,N,r,m,1.,0.,e,VSTAT);}`;
+ #ifndef ROOM
+ if(e==0.)weather(vW,N,a,r,m,.4);
+ #endif
+ if(uFl>0.&&e==0.){e=LAMPS*NIGHT*uFl*(.55+.45*sat(.4-N.y));a*=mix(vec3(1),vec3(1.05,.9,.7),NIGHT);}G(a,1.,N,r,m,1.,0.,e,VSTAT);}`;
 export const treeVS = `
 #include <frame>
 layout(location=0) in vec3 aP;layout(location=1) in vec4 aN;layout(location=2) in vec2 aU;layout(location=3) in vec4 aK; // normal+occlusion | uv·512 | layer, kind (0 bark 1 leaf 2+ far picture), sway

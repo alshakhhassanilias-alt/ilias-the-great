@@ -36,7 +36,7 @@ export class Player {
     // weapons
     const G = this.gun && GUNS[this.gun]; this.rel = Math.max(0, this.rel - dt); if (G && this.relP && this.rel === 0) { const m = this.ammo[this.gun], n = Math.min(G.mag - m[0], m[1]); m[0] += n; m[1] -= n; this.relP = 0; } if (I.fire && !wet) { if (!G) { if (this.cd < 0 && !this.fl) { this.punch(I); this.fl = 1; return; } } else if ((G.auto || !this.fl) && this.cd < 0 && this.rel === 0 && this.aimw > .6) this.shoot(G); } this.fl = I.fire; if (I.reload && G && this.rel === 0 && this.ammo[this.gun][0] < G.mag && this.ammo[this.gun][1] > 0) this.reload(); this.aimw += ((aim || G && this.rel > 0 ? 1 : 0) - this.aimw) * Math.min(1, dt * 12);
     if (this.landed) { this.landed = 0; if (this.v < 2.5) a.act('x_land', { fade: .06, rate: 1.7, k: 'land' }); else if (this.vyl < -8) a.act('x_roll', { fade: .08, from: .28, rate: 1.35, rs: .75, k: 'land' }); } this.vyl = this.vy;
-    if (I.use && !this.ul) this.tryEnter(); this.ul = I.use;
+    if (I.use && !this.ul && !g.rooms.use() && !g.story?.use()) this.tryEnter(); this.ul = I.use;
   }
   nudge(dx, dz) { this.g.world.push(this.x + dx, this.z + dz, .32, this.y + .42, this.y + 1.7, T5); this.x = T5[0]; this.z = T5[1]; }
   // while a move plays: steer onto the target, chain the next blow, let the player break out of the tail

@@ -116,30 +116,35 @@ export const litFS = `
 #include <skycol>
 uniform samplerCube env;uniform sampler2D aoT,ssT,vlT;uniform float uCover;uniform vec2 uWindK;uniform sampler2D noiseT;in vec2 uv;out vec4 o;
 #include <cloudcov>
+uniform vec4 rmA,rmB,rmC,rmL; // the open room: door point and wall axis | u0,u1,depth,on | floor,height,windows | light
+bool inRoom(vec3 p,out float v){vec2 q=p.xz-rmA.xy;v=dot(q,vec2(rmA.w,-rmA.z));float u=dot(q,rmA.zw);return rmB.w>0.&&v>.02&&v<rmB.z+.06&&u>rmB.x-.06&&u<rmB.y+.06&&p.y>rmC.x-.1&&p.y<rmC.x+rmC.y+.1;}
 void main(){ivec2 P=ivec2(gl_FragCoord.xy),E=ivec2(res.xy)-1;float d=texelFetch(dT,P,0).r;
  vec3 wp=wpos(uv,d),V0=wp-cam.xyz;float dist=length(V0);vec3 rd=V0/dist;
  if(d>=1.){vec3 far=wpos(uv,.9999);rd=normalize(far-cam.xyz);vec3 c=skyFull(rd,true);float f=1.-exp(-fog.x*9000.*exp(-max(rd.y,0.)*22.));c=mix(c,skyBase(normalize(vec3(rd.x,.06,rd.z)))*.95+fogC.rgb,f*fog.z);o=vec4(c,1);return;}
  vec4 a0=texelFetch(g0,P,0),a1=texelFetch(g1,P,0),a2=texelFetch(g2,P,0);vec3 alb=a0.rgb*a0.rgb,N=octD(up24(a1.rgb)),Vv=-rd;float r=a1.a,m=a2.r,s=a2.g*4.,t=a2.b,e=a2.a*a2.a*64.;
  float ao=a0.a,sao=1.;{vec2 px=1./vec2(textureSize(aoT,0));sao=textureLod(aoT,uv,0.).r;}ao=min(ao,1.)*sao;float nv=max(dot(N,Vv),.02);vec3 f0=mix(vec3(min(.04*s,.3)),alb,m),dif=alb*(1.-m);float rnd=ign(gl_FragCoord.xy+5.588238*mod(misc.x,64.));
  vec3 c=alb*e;
+ float rv;bool rm=inRoom(wp,rv);
  // key light: sun by day, moon by night
- float nl=dot(N,sunD.xyz),nls=sat(nl);float sh=0.;if(nl>-.3||t>0.){sh=shadowAt(wp,N,nls,SHTAPS);
+ float nl=dot(N,sunD.xyz),nls=sat(nl);float sh=0.;if(!rm&&(nl>-.3||t>0.)){sh=shadowAt(wp,N,nls,SHTAPS);
   #ifdef CONTACT
   if(sh>0.&&dist<70.&&nl>0.){vec3 q=wp+N*(.01+dist*.0012);float st=.035+dist*.0045;for(int i=0;i<7;i++){vec3 k=q+sunD.xyz*st*(float(i)+rnd);vec4 h=uVP*vec4(k,1);vec2 u=h.xy/h.w*.5+.5;float z=linz(textureLod(dT,u,0.).r);if(h.w>z+.012&&h.w-z<st*2.5+.05){sh*=.15;break;}}}
   #endif
   if(sunD.w>0.)sh*=1.-.86*cloudCov((wp.xz+sunD.xz/max(sunD.y,.1)*(1700.-wp.y))*.001,noiseT)*min(1.,uCover*1.3);}
  vec3 sc=sunC.rgb*sh;float wr=t>0.&&t<.99?t:0.;c+=sc*(dif/PI*(nls*(1.-.3*wr)+wr*.4*mix(vec3(1),vec3(1.05,1.,.45),sat(wr*2.))*(sat(-nl)*.8+pow(sat(dot(-Vv,sunD.xyz)),6.)*.7*sat(-nl*3.+.4)+.1)));if(nl>0.)c+=sc*spec(N,Vv,sunD.xyz,max(r,.05),f0,nv,nls);
  // ambient from the live reflection probe
- vec3 irr=textureLod(env,N,5.).rgb*.55+textureLod(env,normalize(N+vec3(0,.6,0)),6.).rgb*.45;vec3 mb=max(vec3(ao),((ao*2.0404*alb-.3324)*ao+(-4.7951*alb+.6417))*ao*ao+(2.7552*alb+.6903)*ao);irr=mix(vec3(lum(irr)),irr,mix(.42,.22,sat(N.y)))*vec3(1.56,1.47,1.35)*mix(1.,1.22,sat(N.y));{float bn=sat(.62-N.y*.62);irr+=sunC.rgb*max(sunD.y,0.)*(1.-.86*min(1.,uCover*uCover*1.1))*bn*vec3(.034,.0305,.0255);}irr=mix(irr,irr*2.2+vec3(.032,.031,.036),NIGHT);c+=dif*irr*mb;
- vec3 R=reflect(rd,N);vec3 eb=envB(f0,r,nv);float so=sat(pow(nv+ao,exp2(-16.*r-1.))-1.+ao);vec3 rf=textureLod(env,R,sqrt(r)*6.2-.4).rgb;
+ vec3 irr=textureLod(env,N,5.).rgb*.55+textureLod(env,normalize(N+vec3(0,.6,0)),6.).rgb*.45;vec3 mb=max(vec3(ao),((ao*2.0404*alb-.3324)*ao+(-4.7951*alb+.6417))*ao*ao+(2.7552*alb+.6903)*ao);irr=mix(vec3(lum(irr)),irr,mix(.42,.22,sat(N.y)))*vec3(1.56,1.47,1.35)*mix(1.,1.22,sat(N.y));{float bn=sat(.62-N.y*.62);irr+=sunC.rgb*max(sunD.y,0.)*(1.-.86*min(1.,uCover*uCover*1.1))*bn*vec3(.034,.0305,.0255);}irr=mix(irr,irr*2.2+vec3(.032,.031,.036),NIGHT);
+ vec3 inn=vec3(0);if(rm){vec3 od=vec3(-rmA.w,0.,rmA.z);inn=rmL.rgb*(N.y<-.5?1.25:.9+.2*N.y);irr=inn+irr*rmC.z*.5*exp(-max(rv-.3,0.)*.3)*(.25+.75*sat(dot(N,od)*.6+.4));}
+ c+=dif*irr*mb;
+ vec3 R=reflect(rd,N);vec3 eb=envB(f0,r,nv);float so=sat(pow(nv+ao,exp2(-16.*r-1.))-1.+ao);vec3 rf=textureLod(env,R,sqrt(r)*6.2-.4).rgb;if(rm)rf=inn*(.75+.35*R.y)+rf*rmC.z*.22*sat(dot(R,vec3(-rmA.w,0.,rmA.z)));
  #ifdef SSR
  vec4 sr=textureLod(ssT,uv,0.);{vec2 px=1./vec2(textureSize(ssT,0));float k=smoothstep(.02,.2,r);vec4 q=vec4(0);for(int i=0;i<4;i++)q+=textureLod(ssT,uv+px*(1.+2.*k)*(vec2(i&1,i>>1)*2.-1.),0.);sr=mix(sr,sr*.2+q*.2,.35+.65*k);}rf=mix(rf,sr.rgb/max(sr.a,1e-3),sr.a);
  #endif
  c+=rf*eb*mix(so,1.,.25);
  // street lamps, headlights, muzzle flashes: world-space light grid
  vec2 g=(wp.xz-lgO.xy)/lgO.z;if(g.x>=0.&&g.y>=0.&&g.x<lgO.w&&g.y<lgO.w){ivec2 gc=ivec2(g)*ivec2(3,1);for(int i=0;i<3;i++){uvec4 id=texelFetch(lgT,gc+ivec2(i,0),0);for(int k=0;k<4;k++){uint q=id[k];if(q==0u){i=9;break;}int li=int(q)-1;vec4 p0=texelFetch(liT,ivec2(li%256*3,li/256),0),p1=texelFetch(liT,ivec2(li%256*3+1,li/256),0),p2=texelFetch(liT,ivec2(li%256*3+2,li/256),0);
-   vec3 l=p0.xyz-wp;float d2=dot(l,l);if(d2>p0.w*p0.w)continue;float dl=sqrt(d2);l/=dl;float at=sq(sat(1.-sq(d2/(p0.w*p0.w))))/(d2+.6);if(float(q)<=lgS)at*=LAMPS;float cn=dot(-l,p2.xyz);at*=smoothstep(p2.w,mix(p2.w,1.,p1.w),cn);float n2=dot(N,l);float dn=sat(n2)+wr*.4*sat(-n2);c+=p1.rgb*at*(dif/PI*dn+(n2>0.?spec(N,Vv,l,max(r,.12),f0,nv,n2):vec3(0)));}}}
- {float far=smoothstep(380.,500.,max(abs(wp.x-cam.x),abs(wp.z-cam.z)));vec3 la=lampAmb(wp);float hh=wp.y-fogC.w;c+=la*LAMPS*dif*(far*.8*sat(N.y*.7+.45)+.22)*exp(-max(hh,0.)*.045);}
+   if(p0.w<0.!=rm&&(rm?float(q)<=lgS:true))continue;vec3 l=p0.xyz-wp;float d2=dot(l,l);if(d2>p0.w*p0.w)continue;float dl=sqrt(d2);l/=dl;float at=sq(sat(1.-sq(d2/(p0.w*p0.w))))/(d2+.6);if(float(q)<=lgS)at*=LAMPS;float cn=dot(-l,p2.xyz);at*=smoothstep(p2.w,mix(p2.w,1.,p1.w),cn);float n2=dot(N,l);float dn=sat(n2)+wr*.4*sat(-n2);c+=p1.rgb*at*(dif/PI*dn+(n2>0.?spec(N,Vv,l,max(r,.12),f0,nv,n2):vec3(0)));}}}
+ if(!rm){float far=smoothstep(380.,500.,max(abs(wp.x-cam.x),abs(wp.z-cam.z)));vec3 la=lampAmb(wp);float hh=wp.y-fogC.w;c+=la*LAMPS*dif*(far*.8*sat(N.y*.7+.45)+.22)*exp(-max(hh,0.)*.045);}
  // haze with volumetric sun shafts
  float hb=max(fog.y,1e-4),dy=rd.y;float fa=fog.x*exp(-(cam.y-120.)*hb);float od=abs(dy*hb*dist)>1e-3?fa*(1.-exp(-dy*hb*dist))/(dy*hb):fa*dist;float ft=exp(-od);vec3 fc=skyBase(normalize(vec3(rd.x,max(rd.y,0.)*.5+.05,rd.z)))*.9+fogC.rgb;float vs=1.;
  #ifdef VOL
