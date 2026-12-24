@@ -161,13 +161,24 @@ def _pines():
         a = i * 2.1; c[:, :2] = c[:, :2] @ np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]], np.float32); me_.vertices.foreach_set('co', c.ravel()); me_.update(); e = obj('pine', None); q.parent = e; out.append(e)
     return out
 
+def _oldwall():
+    m, nt, b, out = material('oldwall'); w = coords(nt, 'World'); P, Q = A.ph_tex('peeling_painted_wall'), A.ph_tex('red_plaster_weathered'); wp = nt.add('ShaderNodeVectorMath', {0: nt.add('ShaderNodeTexNoise', {'Vector': w, 'Scale': .21, 'Detail': 1.}).outputs['Color'], 1: (1.5, 1.5, 1.5)}, operation='MULTIPLY').outputs[0]; vp = nt.add('ShaderNodeVectorMath', {0: coords(nt, 'World', 1 / 2.3), 1: wp}).outputs[0]; vq = coords(nt, 'World', 1 / 2.6)
+    k = nt.maprange(nt.math('ADD', nt.noise(w, .42, 5, .62), nt.math('MULTIPLY', nt.noise(w, 6., 5, .7), .10)), .55, .62, 0, 1)                       # where it peels
+    def tone(tex, v, sat, val, tint): return nt.mix(1., nt.add('ShaderNodeHueSaturation', {'Saturation': sat, 'Value': val, 'Color': boximg(nt, tex['diff'], v)}).outputs[0], (*tint, 1), 'MULTIPLY')
+    c = nt.mix(k, tone(Q, vq, .80, 1.35, (1.02, .98, .66)), tone(P, vp, .74, 1.24, (1.10, .88, .62)))
+    f = nt.maprange(nt.noise(w, .30, 5, .6), .3, .7, .76, 1.22); c = nt.mix(1., c, nt.add('ShaderNodeCombineColor', {0: f, 1: f, 2: nt.math('MULTIPLY', f, .97)}).outputs[0], 'MULTIPLY')
+    s = nt.add('ShaderNodeVectorMath', {0: w, 1: (3.2, 3.2, .16)}, operation='MULTIPLY').outputs[0]; r = nt.maprange(nt.noise(s, 1., 6, .65), .52, .78, 0, .55); c = nt.mix(r, c, (.10, .075, .052, 1))                                         # rain has run down it for a long time
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .9); nt.set(b, 'Specular IOR Level', .25)
+    h = nt.mix(k, boximg(nt, Q['disp'], vq, True), boximg(nt, P['disp'], vp, True)); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': h, 'Strength': 1., 'Distance': .05}).outputs[0]); m['_b'] = b.name; return m
+
 def s21():
     frames(int(15.5 * FPS)); N = bpy.context.scene.frame_end
     w = world_hdri('qwantani_sunrise_puresky', .85, math.radians(-90 + 62), sat=1.05); sn = sun(7.5, 0, 6.2, (1, .60, .32), .7); sd = Vector((-.62, -.78, -.135)); sn.rotation_euler = sd.to_track_quat('-Z', 'Y').to_euler()
     b, wl0, st, lion, g = _fountain((1.0, .62, .36), .7, stone_age=.45, wide=5.2); jet = Jet(water_mat('jet', refr=True), MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); V = verts(b); setattr_(b, 'wetm', np.where(V[:, 2] > -.38, .8, 0))
     bpy.data.objects.remove(bpy.data.objects['wall']); bpy.data.objects['ground'].location.z = -.01
-    tm = _tilemat(); cols = [(1.02, .66, .40), (1.06, .74, .50), (.98, .55, .36), (1.08, .84, .62), (.92, .50, .34), (1.05, .80, .66)]; wm = [pbr(f'w{i}', A.ph_tex(('plastered_wall_04', 'plastered_wall_02', 'painted_plaster_wall')[i % 3]), 4.5, .02, 'World', tint=c, var=.3, dirt=.35, val=.95) for i, c in enumerate(cols)]
-    gl = flat('glass', (.02, .022, .028), .12); fr = flat('frame', (.55, .47, .36), .8); shm = [flat('sg', (.045, .10, .06), .6), flat('sb', (.16, .085, .045), .6), flat('sgr', (.10, .12, .12), .6)]; rng = np.random.default_rng(12); dk = flat('dk', (.03, .03, .03), .6)
+    tm = _tilemat(); cols = [(1.02, .66, .40), (1.06, .74, .50), (.98, .55, .36), (1.08, .84, .62), (.92, .50, .34), (1.05, .80, .66)]; wm = [pbr(f'w{i}', A.ph_tex(('plastered_wall_04', 'red_plaster_weathered', 'white_stucco')[i % 3]), 4.5, .02, 'World', tint=(c[0], c[1] * (1.22 if i % 3 == 1 else 1), c[2] * (1.18 if i % 3 == 1 else 1)), var=.3, dirt=.35, val=1.12 if i % 3 == 1 else .95, sat=.52 if i % 3 == 1 else 1.) for i, c in enumerate(cols)]
+    wm[0] = _oldwall()                                    # the wall the camera climbs: two scanned plasters, one sound, one letting go
+    gl = flat('glass', (.02, .022, .028), .12); fr = pbr('frame', A.acg('Travertine009'), 1.6, .006, 'World', tint=(1.0, .92, .80), sat=.7, val=.95, var=.2, dirt=.45); gp_ = A.ph_tex('green_rough_planks'); shm = [pbr(n_, gp_, .9, .006, 'World', sat=s_, val=v_, tint=t_, var=.2, dirt=.25, rough=.62) for n_, s_, v_, t_ in (('sg', 1.05, .95, (.85, 1., .80)), ('sb', .15, .95, (1.25, .70, .42)), ('sgr', .3, 1., (.85, 1., 1.05)))]; rng = np.random.default_rng(12); dk = flat('dk', (.03, .03, .03), .6)
     lit = emit('lit', (1., .55, .20), 3.2)
     BX = {}                                              # batches: material -> verts, faces
     def bx(mat, a, b_, M=None):
@@ -191,11 +202,28 @@ def s21():
         if rich and op and r5.random() < .55:                   # a box of geraniums on the sill
             bx(terra, (cx - .42, -.34, cz - h), (cx + .42, -.17, cz - h + .16), M); c0 = M @ Vector((cx, -.26, cz - h + .16)); n_ = 420; p = np.stack([r5.uniform(-.44, .44, n_), r5.normal(-.02, .075, n_), np.abs(r5.normal(.05, .08, n_)) - .06 * r5.random(n_)], 1); p[:, 2] = np.minimum(p[:, 2], .17 + .03 * r5.random(n_)); p[:, 1] -= np.clip(-p[:, 2], 0, 1); red = p[:, 2] > np.quantile(p[:, 2], .72)
             for q, rd in zip(p, red): FLW[0].append(np.array(c0) + q); FLW[1].append(1. if rd else 0.); FLW[2].append(r5.uniform(.018, .036) * (.8 if rd else 1.1))
+    PLN = [real_model('pl0', 'potted_plant_01', res='1k'), real_model('pl1', 'potted_plant_02', res='1k'), real_model('tab', 'outdoor_table_chair_set_01', res='1k')]; r8 = np.random.default_rng(31)
+    for o in PLN: o.location.z = -200
+    def terrace(M, wx, wy, h, mi, y):
+        """a roof somebody lives on: a tiled room, plants along the parapet, a table outside"""
+        x0, x1, y0, y1 = -wx * .22, wx * .22, -wy * .12, wy * .5 - .25; m = wm[(mi + 1) % 6]; bx(m, (x0, y0, h), (x1, y1, h + 2.7), M); bx(fr, (x0 - .18, y0 - .18, h + 2.56), (x1 + .18, y1 + .1, h + 2.70), M); L, D = x1 - x0, y1 - y0; ym = (y0 + y1) / 2; ri = .9
+        o = bpy.data.objects.new('roof', SR[int(r8.integers(0, 5))].data); bpy.context.scene.collection.objects.link(o); o.matrix_world = M @ Matrix.Translation(((x0 + x1) / 2, ym, h + 2.7)) @ Matrix.Diagonal((L / 12, D / 9, ri / 1.6, 1)); d = BX.setdefault(m.name, [m, [], []])
+        for x_ in (x0, x1): k = len(d[1]); d[1] += [tuple(M @ Vector(p)) for p in ((x_, y0, h + 2.65), (x_, y1, h + 2.65), (x_, ym, h + 2.7 + ri))]; d[2].append((k, k + 1, k + 2))
+        if y > 150: return
+        s = shm[mi % 3]; Mf = M @ Matrix.Translation((0, y0, 0)); [window(Mf, cx, h + 1.45, s, r8.random() < .2, True, False) for cx in ((-L * .25, L * .25) if L > 3.4 else (0,))]
+        for face, (px, ln) in (((1, (x1, D))), (3, (x0, D))): window(M @ Matrix.Translation((px, ym, 0)) @ Matrix.Rotation(face * math.pi / 2, 4, 'Z'), 0, h + 1.45, s, False, True, False)
+        def put(o, px, py, sc_, rz): q = bpy.data.objects.new('pp', o.data); bpy.context.scene.collection.objects.link(q); q.matrix_world = M @ Matrix.Translation((px, py, h)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Scale(sc_, 4)
+        for u in np.arange(-wx / 2 + .7, wx / 2 - .5, .95):
+            if r8.random() < .72: put(PLN[int(r8.random() < .5)], u + r8.uniform(-.2, .2), -wy / 2 + .62, r8.uniform(.95, 1.7), r8.uniform(0, 6))
+        for sg in (-1, 1):
+            for v in np.arange(-wy / 2 + 1.5, wy / 2 - .6, 1.15):
+                if r8.random() < .5: put(PLN[int(r8.random() < .5)], sg * (wx / 2 - .65), v, r8.uniform(.95, 1.7), r8.uniform(0, 6))
+        put(PLN[2], r8.uniform(-1, 1), (-wy / 2 + y0) / 2, 1., r8.uniform(0, 6))
     def house(x, y, wx, wy, h, rz, near, mi, skip=False):
         M = Matrix.Translation((x, y, GZ)) @ Matrix.Rotation(rz, 4, 'Z'); m = wm[mi % 6]; bx(m, (-wx / 2, -wy / 2, 0), (wx / 2, wy / 2, h), M); al = wx >= wy; L, D = (wx, wy) if al else (wy, wx); rise = D / 2 * rng.uniform(.30, .40); flat_ = rng.random() < .16 and not near
         bx(fr, (-wx / 2 - .28, -wy / 2 - .28, h - .30), (wx / 2 + .28, wy / 2 + .28, h - .02), M)
         if flat_:
-            bx(m, (-wx / 2, -wy / 2, h), (wx / 2, -wy / 2 + .25, h + .95), M); bx(m, (-wx / 2, wy / 2 - .25, h), (wx / 2, wy / 2, h + .95), M); bx(m, (-wx / 2, -wy / 2, h), (-wx / 2 + .25, wy / 2, h + .95), M); bx(m, (wx / 2 - .25, -wy / 2, h), (wx / 2, wy / 2, h + .95), M); bx(wm[(mi + 1) % 6], (-wx * .2, -wy * .2, h), (wx * .2, wy * .25, h + 2.6), M)
+            bx(m, (-wx / 2, -wy / 2, h), (wx / 2, -wy / 2 + .25, h + .95), M); bx(m, (-wx / 2, wy / 2 - .25, h), (wx / 2, wy / 2, h + .95), M); bx(m, (-wx / 2, -wy / 2, h), (-wx / 2 + .25, wy / 2, h + .95), M); bx(m, (wx / 2 - .25, -wy / 2, h), (wx / 2, wy / 2, h + .95), M); terrace(M, wx, wy, h, mi, y)
         else:
             if near: o = _tileroof('roof', L, D, rise, tm)
             else: o = SR[int(rng.integers(0, 5))]; o = bpy.data.objects.new('roof', o.data); bpy.context.scene.collection.objects.link(o); o.scale = (L / 12, D / 9, rise / 1.6)
@@ -289,7 +317,18 @@ def s21():
     for x, y, s_, h in ((-46, 118, 5.2, 34), (24, 74, 4.2, 26), (102, 190, 6, 38)):                      # brick bell towers
         bx(wm[4], (x - s_ / 2, y - s_ / 2, GZ - 4), (x + s_ / 2, y + s_ / 2, h)); 
         for j in range(int(h / 6), int(h / 4.2) + 1):
-            z = j * 4.2; bx(fr, (x - s_ / 2 - .25, y - s_ / 2 - .25, z), (x + s_ / 2 + .25, y + s_ / 2 + .25, z + .3)); [bx(gl, (x + u - .42, y - s_ / 2 - .04, z + 1.1), (x + u + .42, y - s_ / 2 + .3, z + 3.2)) for u in (-1.1, 1.1)]; [bx(gl, (x - s_ / 2 - .04, y + u - .42, z + 1.1), (x - s_ / 2 + .3, y + u + .42, z + 3.2)) for u in (-1.1, 1.1)]
+            z = j * 4.2
+            if z > h: break
+            bx(fr, (x - s_ / 2 - .25, y - s_ / 2 - .25, z), (x + s_ / 2 + .25, y + s_ / 2 + .25, z + .3))
+            if z + 3.5 > h: continue
+            for q in range(4):                                  # on every side a pair of round-headed openings with a little column between
+                Mt = Matrix.Translation((x, y, z)) @ Matrix.Rotation(q * math.pi / 2, 4, 'Z') @ Matrix.Translation((0, -s_ / 2, 0)); rw = s_ * .125
+                for sg in (-1, 1):
+                    cx = sg * (rw + .13); arc = [(math.cos(t) * rw, math.sin(t) * rw) for t in np.linspace(0, math.pi, 13)]; pts = [(-rw, .9), (rw, .9)] + [(u, 2.3 + v) for u, v in arc]; d = BX.setdefault(gl.name, [gl, [], []]); m = len(d[1]); d[1] += [tuple(Mt @ Vector((cx + u, -.02, v))) for u, v in pts]; d[2].append(tuple(range(m, m + len(pts))))
+                    d = BX.setdefault(fr.name, [fr, [], []]); m = len(d[1]); o_ = 1 + .16 / rw
+                    for u, v in arc: d[1] += [tuple(Mt @ Vector((cx + u * k_, w_, 2.3 + v * k_))) for k_, w_ in ((1, .0), (1, -.10), (o_, -.10), (o_, .0))]
+                    d[2] += [(m + i * 4 + e, m + i * 4 + e + 1, m + i * 4 + e + 5, m + i * 4 + e + 4) for i in range(12) for e in range(3)]
+                bx(fr, (-2 * rw - .32, -.16, .76), (2 * rw + .32, .05, .9), Mt); bx(fr, (-.17, -.13, 2.14), (.17, .02, 2.32), Mt); q_ = mesh('colonnette', *cyl(.085, 1.26, 12), fr, True); q_.matrix_world = Mt @ Matrix.Translation((0, -.06, 1.52))
         p = mesh('cap', *cyl(s_ * .78, 3.2, 4, .05), tm); p.location = (x, y, h + 1.6); p.rotation_euler = (0, 0, math.pi / 4)
     for m, v, f in BX.values(): mesh('batch2', v, f, m)
     PS = _pines(); hold = []
