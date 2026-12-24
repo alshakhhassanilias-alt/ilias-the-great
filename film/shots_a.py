@@ -224,17 +224,37 @@ def s03():
 
 # ------------------------------------------------------------------ 04  iron, then light
 BLOWS04 = [2.0, 2.75, 3.5, 4.2, 4.85, 5.4, 5.85]           # seconds; sound design hangs off these
+def _height(path, blur=0):
+    import cv2
+    h = cv2.imread(path, -1); h = (h if h.ndim == 2 else h[..., 0]).astype(np.float32); h = (h - h.min()) / np.ptp(h)
+    return cv2.GaussianBlur(h, (0, 0), blur, borderType=cv2.BORDER_REFLECT) if blur else h          # eight-bit steps melt away; the bump map puts the edge back
+def _sample(h, u, v):
+    from scipy.ndimage import map_coordinates
+    n, k = h.shape; return map_coordinates(h, [(-v % 1) * n, (u % 1) * k], order=1, mode='grid-wrap')
+def _splitrock(name, tm):
+    """travertine as it breaks: scanned colour, scanned fracture, crystal grain that catches a raking light"""
+    m, nt, b, out = material(name); w = coords(nt, 'World'); rf, rs = A.ph_tex('rock_face_03'), A.ph_tex('rock_surface')
+    c = nt.mix(1., boximg(nt, tm['diff'], coords(nt, 'World', 1 / 1.1)), (.95, .86, .72, 1), 'MULTIPLY')
+    k = nt.add('ShaderNodeRGBToBW', {'Color': boximg(nt, rf['diff'], coords(nt, 'World', 1 / 1.7, loc=(.30, 0, .42)))}).outputs[0]
+    c = nt.mix(nt.maprange(k, .10, .30, .62, 0), c, (.17, .12, .075, 1))          # earth in the seams
+    g1 = nt.noise(w, 520., 3, .75); g2 = nt.maprange(nt.noise(w, 170., 4, .7), .50, .72, 0, 1); c = nt.mix(nt.maprange(g1, .56, .74, 0, .35), c, (.93, .88, .78, 1)); c = nt.mix(nt.math('MULTIPLY', g2, .35), c, (.28, .21, .13, 1))
+    h1 = boximg(nt, rf['disp'], coords(nt, 'World', 1 / 1.7, loc=(.30, 0, .42)), True); h2 = boximg(nt, rs['disp'], coords(nt, 'World', 1 / .55), True)
+    b1 = nt.add('ShaderNodeBump', {'Height': h1, 'Strength': .7, 'Distance': .10}); b2 = nt.add('ShaderNodeBump', {'Height': h2, 'Strength': .9, 'Distance': .022, 'Normal': b1.outputs[0]})
+    b3 = nt.add('ShaderNodeBump', {'Height': nt.math('ADD', nt.math('MULTIPLY', g1, .55), nt.math('MULTIPLY', g2, -.5)), 'Strength': .9, 'Distance': .0028, 'Normal': b2.outputs[0]})
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .8); nt.set(b, 'Specular IOR Level', .4); nt.set(b, 'Normal', b3.outputs[0]); return m
 def s04():
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
     world_flat((.012, .011, .012), 1.)
     bk = mesh('sky', [(-6, 2.6, -5), (6, 2.6, -5), (6, 2.6, 5), (-6, 2.6, 5)], [(0, 1, 2, 3)], emit('sky', (1., .72, .38), 9.))
     s = sun(20, 0, 30, (1, .70, .36), 1.5); s.rotation_euler = Vector((.10, -1, -.35)).to_track_quat('-Z', 'Y').to_euler()
     bk.visible_shadow = False
-    lamp('AREA', (-2.3, -1.0, 1.7), 9, (.62, .74, 1), .8, (.1, 0, .1))          # just enough to know that the dark is stone
-    tm = A.acg('Travertine009'); m = pbr('rock', tm, 1.1, .02, 'World', tint=(.95, .86, .72), var=.3, rough=.85)
-    nz, nd, nx = 900, 90, 220; z = np.linspace(-1.5, 1.5, nz)
+    lamp('AREA', (-2.3, -1.0, 1.7), 21, (.62, .74, 1), .8, (.1, 0, .1))          # just enough to know that the dark is stone
+    tm = A.acg('Travertine009'); m = _splitrock('rock', tm)
+    nd, nx = 90, 430; z = np.concatenate([np.linspace(-1.5, -.62, 60)[:-1], np.linspace(-.62, .92, 900), np.linspace(.92, 1.5, 40)[1:]]); nz = len(z)
+    big, fine = _height(A.ph_tex('rock_face_03')['disp'], 2), _height(A.ph_tex('rock_surface')['disp'], 1)          # the scans' own relief, as real geometry
     from shots_const import crack04; crack = crack04(z)
-    L = mesh('L', [(0, 0, 0)], [], m); R = mesh('R', [(0, 0, 0)], [], m)
+    L, R, LF, RF = [mesh(n, [(0, 0, 0)], [], m) for n in ('L', 'R', 'LF', 'RF')]          # walls of the crack, and the dark face on either side of it
+    walls = bpy.data.collections.new('walls'); walls.objects.link(L); walls.objects.link(R); s.light_linking.receiver_collection = walls; bk.light_linking.receiver_collection = walls          # sun and sky are behind the rock: they may touch the walls, never the face
     def gap(t):
         g = np.zeros(nz)
         for i, b in enumerate(BLOWS04):
@@ -248,13 +268,13 @@ def s04():
         g = gap(t); dep = dep0[None] * np.clip(.02 + 11 * g, .02, .9)[:, None]          # daylight has only worked its way as deep as the crack is wide: the first hairline already glows
         edge = crack[:, None] + np_fbm(np.repeat(z[:, None], nd, 1), dep, 15, 5, 5.) * .028 * np.clip(dep * 2.6, .02, 1)
         XI = edge + sg * g[:, None]; YI = dep; ZI = np.broadcast_to(z[:, None], XI.shape)
-        s = (np.linspace(0, 1, nx)[1:] ** 1.8) * 2.6; XF = XI[:, :1] + sg * s[None]; ZF = np.broadcast_to(z[:, None], XF.shape)
-        YF = -np_fbm(XF - sg * g[:, None], ZF, 16, 6, 1.7) * .10 * np.minimum(s * 9, 1)[None]
-        V = np.stack([np.concatenate([XI[:, ::-1], XF], 1), np.concatenate([YI[:, ::-1], YF], 1), np.concatenate([ZI[:, ::-1], ZF], 1)], -1)
-        return V.reshape(-1, 3), gridfaces(nz, nd + nx - 1, sg < 0)
+        s = np.concatenate([np.linspace(0, 1, nx - 20)[1:] ** 1.25 * 1.35, np.linspace(1.35, 2.6, 21)[1:]]); XF = XI[:, :1] + sg * s[None]; ZF = np.broadcast_to(z[:, None], XF.shape)
+        XR = XF - sg * g[:, None]; YF = -(np_fbm(XR, ZF, 16, 3, 1.2) * .06 + (_sample(big, XR / 1.7 + .30, ZF / 1.7 + .42) - .5) * .20 + (_sample(fine, XR / .9 + .1, ZF / .9 + .6) - .5) * .022) * np.minimum(s * 9, 1)[None]
+        XF, YF, ZF = [np.concatenate([a[:, :1], b], 1) for a, b in ((XI, XF), (YI, YF), (ZI, ZF))]
+        return (np.stack([XI[:, ::-1], YI[:, ::-1], ZI[:, ::-1]], -1).reshape(-1, 3), gridfaces(nz, nd, sg < 0)), (np.stack([XF, YF, ZF], -1).reshape(-1, 3), gridfaces(nz, nx, sg < 0))
     def upd(f):
         t = (f - 1) / FPS
-        for o, sg in ((L, -1), (R, 1)): update_mesh(o, *side(sg, t))
+        for o, of, sg in ((L, LF, -1), (R, RF, 1)): a, b = side(sg, t); update_mesh(o, *a); update_mesh(of, *b)
     camera([(.14, -1.75, .10), (.02, -1.25, .05)], [(0, 0, .28), (0, 0, .05)], 32, ease=lambda t: t ** 1.4)
     return dict(update=upd, spp=16)
 

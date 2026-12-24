@@ -89,8 +89,8 @@ def haze(img, Z, cam, col, dens, h0=None, hfall=None, start=0., sun=None, suncol
         g = np.clip(dd @ s, 0, 1) ** sunp; c = c + g[..., None] * np.asarray(suncol, np.float32) * sunamt
     return img * (1 - a) + a * c
 
-def bloom(img, thr=1., amt=.12, tint=(1, .55, .28), hal=.10):
-    s = cv2.resize(img, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); b = np.maximum(s - thr, 0); b = np.minimum(b, 12)
+def bloom(img, thr=1., amt=.12, tint=(1, .55, .28), hal=.10, hue=0.):
+    s = cv2.resize(img, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA); x = s.max(-1, keepdims=True); b = np.maximum(s - thr, 0); b = b * (1 - hue) + hue * s * np.maximum(1 - thr / np.maximum(x, 1e-4), 0) if hue else b; b = np.minimum(b, 12)          # hue: a glow keeps the colour of the light that made it
     o = sum(w * cv2.GaussianBlur(b, (0, 0), r) for r, w in ((3, .5), (12, .3), (40, .2)))
     h = cv2.GaussianBlur(b, (0, 0), 6) * np.array(tint, np.float32)
     return img + cv2.resize(o * amt * 4 + h * hal * 3, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_LINEAR)
@@ -98,8 +98,9 @@ def bloom(img, thr=1., amt=.12, tint=(1, .55, .28), hal=.10):
 def curve(x):       # filmic shoulder and toe
     x = np.maximum(x, 0); return np.clip((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0, 1)
 
-def grade(img, exp=1., sat=1., temp=0., lift=(0, 0, 0), gain=(1, 1, 1), gamma=1., contrast=1., vig=.22, fade=0.):
+def grade(img, exp=1., sat=1., temp=0., lift=(0, 0, 0), gain=(1, 1, 1), gamma=1., contrast=1., vig=.22, fade=0., white=0.):
     img = img * exp * np.array([1 + temp, 1, 1 - temp], np.float32) * np.array(gain, np.float32)
+    if white: x = img.max(-1, keepdims=True); k = white * np.clip((x - .8) / (x + 1.2), 0, 1); img = img * (1 - k) + x * k          # overexposed film runs out of colour on its way to white
     if contrast != 1: img = .18 * np.power(np.maximum(img, 1e-6) / .18, contrast)
     H, W = img.shape[:2]; y, x = np.mgrid[-1:1:H * 1j, -1:1:W * 1j]; img = img * (1 - vig * np.clip((x ** 2 * .75 + y ** 2 * .45), 0, 1.4))[..., None].astype(np.float32)
     o = curve(img * .62); L = o @ np.array([.2126, .7152, .0722], np.float32); o = L[..., None] + (o - L[..., None]) * sat

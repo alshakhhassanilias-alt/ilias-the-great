@@ -40,7 +40,7 @@ def s03(img, Z, cam, f, t, N):
 
 def s04(img, Z, cam, f, t, N):
     from shots_const import BLOWS04, crack04
-    out = max(0, (t - 6.15) / .7); g = dict(exp=.95 + 5 * out ** 2, bloom=dict(thr=.8, amt=.30, hal=.22), contrast=1.05)
+    out = max(0, (t - 6.15) / .7); lit_ = float(np.clip((t - 5.5) / .7, 0, 1)); g = dict(exp=.95 + 5 * out ** 2, bloom=dict(thr=.8, amt=.30, hal=.22 * (1 - .7 * min(1, out)), hue=.25 + .40 * lit_), contrast=1.05, white=.25 + .55 * lit_)
     P = []; D = []; R = []; G = []; GR = []
     lit = [.16, .22, .32, .5, .8, 1., 1.]          # dust shows only as brightly as the crack that lights it
     for i, b in enumerate(BLOWS04):
