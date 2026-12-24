@@ -53,7 +53,7 @@ def oga(page, fn):
     """A CC0 model from opengameart.org/content/<page>."""
     return _get('https://opengameart.org/sites/default/files/' + fn, f'{CACHE}/oga/{fn}')
 
-OBJV = dict(calcite='858c88', sword='5ac9bf', sallet='c1d459', yetholm='4de8ad', guncarriage='f9038ced', capital='1b61fd19', javelin='727cd01b', boss='6f5b9cf1')          # Objaverse, CC0 only: Digital Atlas of Ancient Life; Wirtualne Muzea Malopolski and others
+OBJV = dict(beardedman='60947a18', eye='417cbd1a', calcite='858c88', sword='5ac9bf', sallet='c1d459', yetholm='4de8ad', guncarriage='f9038ced', capital='1b61fd19', javelin='727cd01b', boss='6f5b9cf1')          # Objaverse, CC0 only: Digital Atlas of Ancient Life; Wirtualne Muzea Malopolski and others
 def objaverse(key):
     """A CC0 museum scan from the Objaverse set on Hugging Face."""
     import gzip
