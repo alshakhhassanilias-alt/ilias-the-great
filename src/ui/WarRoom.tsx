@@ -2,6 +2,7 @@
  * The war room: everything about one war on one screen. The toll (soldiers killed and wounded, civilians,
  * refugees), who is winning and how that changed, each side country by country, the fronts, and the war's story.
  */
+import { isDesk } from './desk';
 import { useEffect, useState } from 'react';
 import { store, useStore } from '../state/store';
 import { warScore } from '../sim/war';
@@ -94,7 +95,7 @@ export function WarRoom() {
   return (
     <div className="scrim" role="presentation" onClick={close}>
       <div className="modal warroom" role="dialog" aria-label={`War room: ${w?.name ?? rec!.name}`} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head"><h2>⚔ {w?.name ?? rec!.name}</h2><button className="iconbtn" aria-label="Close" onClick={close}>✕</button></div>
+        <div className="modal-head"><h2>{isDesk() ? '' : '⚔ '}{w?.name ?? rec!.name}</h2><button className="iconbtn" aria-label="Close" onClick={close}>✕</button></div>
         <div className="modal-body">
           <div className="wr-top">
             <span>{dateLabel(start)} – {w ? 'today' : dateLabel(end)} · {dur(end - start)}{w ? ` · ${joint.length} battle${joint.length === 1 ? '' : 's'}` : ` · ended: ${rec!.terms.replace('_', ' ')}`}</span>

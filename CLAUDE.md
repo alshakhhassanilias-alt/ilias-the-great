@@ -315,7 +315,7 @@ The desktop's map is `src/map/night.ts` (`renderer.night`, set from `isDesk()` i
 country chosen on the start screen) in daylight. `nightSheet` and the city lights (`Lights`) are painted into the terrain cache, never per frame;
 `paintNight` replaces the body of `paintMap`, and `drawNightLabels` the names. The phone's atlas is everything else in `paintMap` and `drawLabels`:
 do not change it. In the political mode countries have no colour at night, so use `flashColor`, not `colorFor`, for effects. Anything that reaches
-past the border must stay within `GLOW_REACH`, or `repaintDirty` leaves an edge. New desktop styles go into `night.css` (loaded last).
+past the border must stay within `GLOW_REACH`, or `repaintDirty` leaves an edge. New desktop styles go into `night.css`.
 The frame around it (round 70, `night.css`): on the desktop `.map-wrap` reaches up out of its grid cell (`--top`) and runs to the
 window's edges and the panel (`--side`), darkening towards it; the name, numbers, clock and order line lie on it. It does not go on under the panel:
 that costs a third more pixels for nothing. In the game `renderer.framed` is set, and `drawNightLabels` (`clear`) fades names near the numbers and the orders. The country's name and the date are `Who` in `TopBar.tsx`; the desktop's
@@ -326,6 +326,12 @@ Paper is only for what the player signs (round 71, desktop: `ui/Paper.tsx`, `pap
 official is only the subject, and nobody signs a paper about themselves. `Papers` lies on the panel (`.papers`); when the player looks at another tab or
 country it becomes a slip (`.aside`) and `store.inboxOpen` stays, so the clock stays held. The answer is applied at once: what flies off (`takeAway`) is a
 copy. `peaceArticles` must name what `makePeace` does (tested in "round 71"). In the home list a `DeskItem` with `from` is drawn as a slip of paper.
+
+War on the desktop (round 72): `ui/WarMoment.tsx` is the sentence over the map (`WarWords`, also for a peace) and the general staff's order
+(`WarOrder`, with `orderNow`), which replace `Splash` and `WarCouncil`; the phone keeps those. `sim/sketch.ts` (`sketchOf`) picks the attacks the general draws, from
+`attackCandidates`, and must change no state (tested in "round 72"). The pencil, the embers, the army marks and the burning land are in `map/nightwar.ts`;
+`PlanLayer.pencil` switches the plan to pencil. While `renderer.sketch` is set the armies are hidden. Every mark asks `spotFor` for a place that covers no name.
+At night nothing changes colour when a war starts, so `sideKey` tells `sync` to repaint. Styles: `war.css`, loaded last.
 
 Desktop (from 901 px, `isDesk()` in `ui/desk.ts`) and phone differ on purpose; the phone layout must not change. On the
 desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/needs.ts`) ranks everything that needs the

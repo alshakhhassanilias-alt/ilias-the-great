@@ -18,7 +18,7 @@ export type OpKindW = 'naval' | 'airborne';
 export interface SpecOp { prov: ProvId; kind: OpKindW; until: number }
 
 export const opsOf = (c: Country): SpecOp[] => (c.mil.ops ??= []);
-export const activeOp = (s: GameState, c: Country, p: ProvId) => opsOf(c).find((o) => o.prov === p && o.until > s.tick);
+export const activeOp = (s: GameState, c: Country, p: ProvId) => (c.mil.ops ?? []).find((o) => o.prov === p && o.until > s.tick);
 
 function seaDistance(s: GameState, geo: Geo, c: Country, p: ProvId): number {
   let d = Infinity;
@@ -43,7 +43,7 @@ export function canLaunch(s: GameState, geo: Geo, cid: CountryId, p: ProvId, kin
   const c = s.countries[cid], o = s.owner[p];
   if (!areAtWar(s, cid, o)) return 'Only against a country you are at war with';
   if (activeOp(s, c, p)) return 'An operation is already under way there';
-  if (opsOf(c).filter((x) => x.until > s.tick).length >= 3) return 'At most three special operations at once';
+  if ((c.mil.ops ?? []).filter((x) => x.until > s.tick).length >= 3) return 'At most three special operations at once';
   if (kind === 'naval') {
     if (geo.provinces[p].coast < 0.15) return 'Needs a coastline to land on';
     const np = navalPower(c.mil);

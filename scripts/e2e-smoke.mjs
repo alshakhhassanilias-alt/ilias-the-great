@@ -45,7 +45,7 @@ async function answerEvent(pg) {
 const sotn = { n: 0, ok: true };
 const clearSotn = async (pg) => {
   // a war that escalates calls the war council, which wears the same frame: take its default plan
-  if (await pg.locator('.wc-go').count()) { await pg.click('.wc-go'); await new Promise((r) => setTimeout(r, 200)); }
+  if (await pg.locator('.order-go, .wc-go').count()) { await pg.click('.order-go, .wc-go'); await new Promise((r) => setTimeout(r, 200)); }
   if (!(await pg.locator('.sotn').count())) return false;
   // a situation that just arrived may be open over the plan: fold the inbox first
   await pg.evaluate(() => window.__store.openInbox(null)); await new Promise((r) => setTimeout(r, 100));
@@ -441,7 +441,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.evaluate(() => { const st = window.__store; st.select(st.state.player, null, false); st.setTab('overview'); });
   // the pulse of the game: a big moment takes the screen without taking a click; an election is a night of counting
   await pg.evaluate(() => { const st = window.__store; st.showCine({ kicker: 'A test', title: 'TEST MOMENT', sub: 'It lands.', tone: 'gold' }); st.shake('hit', 1); st.notify(); });
-  check('Pulse: a big moment takes the screen', (await pg.locator('.cine-title').innerText()) === 'TEST MOMENT');
+  check('Pulse: a big moment takes the screen', (await pg.locator('.cine-title').innerText()).toUpperCase() === 'TEST MOMENT');
   check('Pulse: it never takes a click', (await pg.locator('.cine').evaluate((el) => getComputedStyle(el).pointerEvents)) === 'none');
   check('Pulse: the screen reacts to a blow', (await pg.locator('.impact.hit').count()) === 1);
   await pg.evaluate(() => { const st = window.__store; st.closeCine(); st.election = { seq: 9, share: 52.4, won: true, free: true, term: 1 }; st.notify(); });
@@ -514,6 +514,22 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.click('.nego-actions button:has-text("Walk away")');
   check('walking away closes the table', (await pg.locator('.modal.nego').count()) === 0);
   await pg.click('button:has-text("Declare war")'); await pg.click('.btnrow button:has-text("Declare war")');
+  // the war begins: one sentence over the map, the general's pencil on it, and his order to sign on the panel
+  await pg.waitForSelector('.moment h1');
+  // a war this small needs no war council: the sentence has its own button. Then the same war, big enough for one
+  check('war: a small war is one sentence and a button', await pg.evaluate(() => !!Object.values(window.__store.state.warx).at(-1).council) || (await pg.locator('.moment .btn.primary').count()) === 1);
+  await pg.evaluate(() => { const st = window.__store; Object.values(st.state.warx).at(-1).council = true; st.notify(); });
+  await pg.waitForSelector('.war-order .order-go');
+  check('war: one sentence says what happened, and the map stays', /^You have declared war on Belarus\.$/.test(await pg.locator('.moment h1').innerText()) && (await pg.locator('.splash, .war-council').count()) === 0);
+  check('war: the general draws what he expects, and writes it down', (await pg.evaluate(() => window.__renderer.sketch !== null)) && /soldiers/.test(await pg.locator('.war-order').innerText()) && /In (red|blue)/.test(await pg.locator('.war-order').innerText()));
+  check('war: the line to sign is on the screen without scrolling', await pg.evaluate(() => { const r = document.querySelector('.order-go').getBoundingClientRect(); return r.bottom <= innerHeight && document.elementFromPoint(r.x + 20, r.y + 10)?.closest('.order-go') !== null; }));
+  await pg.click('.tabs button:has-text("Economy")');
+  check('war: looking at another tab folds the order to a slip', (await pg.locator('.papers.aside .paper-slip').count()) === 1 && (await pg.locator('.moment').count()) === 0);
+  await pg.click('.paper-slip');
+  await pg.click('.order-opts [role=radio]:has-text("Total war")'); await pg.click('.order-opts [role=radio]:has-text("Attrition")');
+  await pg.click('.order-go'); await sleep(200);
+  check('war: signing gives exactly the orders that were circled', await pg.evaluate(() => { const st = window.__store, x = Object.values(st.state.warx).find((q) => q.name.includes('Belarus')); const c = st.state.countries[st.state.player]; return !x.council && c.strat === 'attrition' && window.__renderer.sketch === null; }) && (await pg.locator('.war-order').count()) === 0);
+  await pg.evaluate(() => window.__store.setSpeed(0));
   await pg.evaluate(() => { const st = window.__store; st.closeSplash(); for (let i = 0; i < 3; i++) st.stepOnce(); st.select(st.state.player, null, false); st.toasts = []; st.breaking = null; st.notify(); });
   await pg.evaluate(() => { const r = window.__renderer; const s = window.__store.state; const geo = window.__store.geo; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const n of ['Poland', 'Belarus']) for (const p of s.countries.find((c) => c.name === n).provinces) { const bb = geo.provinces[p].bbox; x0 = Math.min(x0, bb[0]); y0 = Math.min(y0, bb[1]); x1 = Math.max(x1, bb[2]); y1 = Math.max(y1, bb[3]); } r.focusBox([x0, y0, x1, y1], 0, 470, false); });
   await sleep(800);
@@ -527,6 +543,8 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.click('.op-go');
   check('operations: approving the plan puts an operation under way', await pg.evaluate(() => !!window.__store.state.operations?.some((o) => o.status === 'running' || o.status === 'preparing')));
   await pg.evaluate(() => { const s = window.__store.state; for (const o of s.operations ?? []) o.status = 'cancelled'; for (const g of s.countries[s.player].generals ?? []) g.pinned = false; window.__store.notify(); });
+  // the marks glide to a free place: wait until this one stands still before taking hold of it
+  for (let i = 0, was = ''; i < 20 && info.h; i++) { const h = await pg.evaluate((id) => { const q = window.__renderer.armyHits.find((x) => x.id === id); return q && { ...q }; }, info.h.id); if (h) info.h = h; const now = JSON.stringify(h); if (h && now === was) break; was = now; await sleep(250); }
   if (info.h) {
     const box = await pg.locator('.map-wrap').boundingBox();
     await pg.mouse.move(box.x + info.h.x, box.y + info.h.y); await pg.mouse.down();
@@ -594,6 +612,9 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.evaluate(() => { const st = window.__store, s = st.state; s.inbox.push({ uid: 96, id: 'tax_demand', tick: s.tick, expires: s.tick + 9, urgent: false, data: {} }); st.openInbox(96); }); await sleep(200);
   check('mobile: decisions stay cards, no paper', (await pg.locator('.papers, .paper').count()) === 0 && (await pg.locator('.inbox-item.open .event-opt').count()) >= 2);
   await pg.evaluate(() => { const st = window.__store; st.state.inbox = st.state.inbox.filter((x) => x.uid !== 96); st.openInbox(null); });
+  await pg.evaluate(() => { const st = window.__store, s = st.state; st.splash = { kind: 'war', a: s.player, d: s.countries.findIndex((c) => c.name === 'Belarus') }; st.notify(); }); await sleep(200);
+  check('mobile: a war keeps its own card', (await pg.locator('.splash').count()) === 1 && (await pg.locator('.moment').count()) === 0);
+  await pg.evaluate(() => window.__store.closeSplash());
   check('mobile: country details are a bottom sheet', layout.side.bottom >= layout.vh - 2 && layout.side.top > layout.vh * 0.3);
   const btn = await pg.locator('.speedrow button').first().boundingBox();
   check('mobile: touch targets are at least 40px', btn.height >= 40 && btn.width >= 40, `(${btn.width}x${btn.height})`);

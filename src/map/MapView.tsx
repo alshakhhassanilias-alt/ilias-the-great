@@ -11,6 +11,8 @@ import { readStroke } from '../sim/warplan';
 import { attackCandidates } from '../sim/war';
 import { PlanButton } from '../ui/WarPlan';
 import { isDesk } from '../ui/desk';
+import { orderNow } from '../ui/WarMoment';
+import { sketchOf } from '../sim/sketch';
 
 let geomSingleton: MapGeometry | null = null;
 const getGeom = () => (geomSingleton ??= new MapGeometry(store.geo));
@@ -136,6 +138,23 @@ export function MapView({ onPick, insetBottom, focusOnMount = true }: Props) {
     if (seen >= Math.min(3, front.length) && rr.view.k > rr.fitK * 3) return;
     const xs = front.map((p) => store.geo.provinces[p].seed[0]), ys = front.map((p) => store.geo.provinces[p].seed[1]), pad = 5;
     rr.focusBox([Math.min(...xs) - pad, Math.min(...ys) - pad, Math.max(...xs) + pad, Math.max(...ys) + pad], low, 0);
+  });
+  // a war begins (desktop): the front comes into view, clear of the words on the left, and the general draws on it
+  const lastWar = useRef(-1), begins = isDesk() ? orderNow(s) : null;
+  if (r) r.sketch = begins && !begins.aside ? begins.w.id : null;
+  useEffect(() => {
+    const rr = rendRef.current, st = store.state;
+    if (!isDesk() || !rr || !st) return;
+    const o = orderNow(st), sp = store.splash, w = o?.w ?? (sp?.kind === 'war' ? st.wars.find((x) => x.attackers.includes(sp.a) && x.defenders.includes(sp.d)) : undefined), over = !w && sp?.kind === 'peace', id = store.preview ? -1 : w ? w.id * 1000 + st.player : over ? -2 - sp.rec.id * 1000 - st.player : -1;
+    if (id === lastWar.current) return;
+    lastWar.current = id;
+    if (id === -1) return;
+    const S = w ? sketchOf(st, store.geo, w) : { theirs: [], ours: [], hold: [] }, at = [...S.theirs.map((b) => b.prov), ...S.ours.map((b) => (b.sea ? b.prov : b.from))].map((p) => store.geo.provinces[p].seed), home = getGeom().focusBox(st, st.player, true);
+    // a big country does not fit beside the words: then only the part that is at war
+    const box: [number, number, number, number] = !at.length || Math.max(...[home, ...at.map((q) => [q[0], q[1], q[0], q[1]])].map((b) => b[2])) - Math.min(home[0], ...at.map((q) => q[0])) < 75 && home[3] - home[1] < 55 ? home : [Infinity, Infinity, -Infinity, -Infinity];
+    for (const q of S.hold.length && S.hold.length < 40 ? [...at, ...S.hold.map((p) => store.geo.provinces[p].seed)] : at) { box[0] = Math.min(box[0], q[0] - 4); box[1] = Math.min(box[1], q[1] - 4); box[2] = Math.max(box[2], q[0] + 4); box[3] = Math.max(box[3], q[1] + 4); }
+    const mx = (box[0] + box[2]) / 2, my = (box[1] + box[3]) / 2, tight = (v: number, m: number) => m + (v - m) * 0.74;
+    rr.focusBox([tight(box[0], mx), tight(box[1], my), tight(box[2], mx), tight(box[3], my)], 0, 0, true, rr.w * 0.4);
   });
   const lastPing = useRef(store.pingSeq);
   useEffect(() => {

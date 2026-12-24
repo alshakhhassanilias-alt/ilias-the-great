@@ -40,7 +40,6 @@ import { fortBonus, transferBuildings } from './buildings';
 import { addGrudge } from './leaders';
 import { isBigNews, MILESTONES } from './drama';
 import { bumpSupply, isPocket, landSupply, neighbours, supplyNet, supplyReach } from './supply';
-import { opsOf } from './specops';
 import { armiesActive, armyStrikes, generalsDecide, holdBonus } from './armies';
 import { drive, offMult, offTempo, freshMult, spentMult, surprised } from './offensives';
 import { lineDefence, lineWeight, mainTarget, planAttackMult, planStrikes, planTempo } from './warplan';
@@ -563,7 +562,7 @@ export function attackCandidates(s: GameState, geo: Geo, c: Country, w: War): Ca
     }
   }
   // special operations: an ordered landing or airdrop becomes a target even far from the lines
-  for (const op of opsOf(c)) {
+  for (const op of c.mil.ops ?? []) {
     if (op.until <= s.tick || !enemies.has(s.owner[op.prov])) continue;
     const prev = out.get(op.prov);
     const supply = op.kind === 'naval' ? Math.max(prev?.supply ?? 0, 0.62 * (0.72 + 0.28 * net.capacity)) : Math.max(prev?.supply ?? 0, 0.5);

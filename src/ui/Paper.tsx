@@ -25,6 +25,7 @@ import { LeagueSum } from './LeagueSum';
 import { fullDate } from './format';
 import { letterhead, peaceArticles } from './letterhead';
 import { pressing, waiting } from './needs';
+import { orderNow } from './WarMoment';
 
 const dot = (t: string) => (/[.!?…]$/.test(t) ? t : `${t}.`);
 /** "This" → “This” */
@@ -33,7 +34,7 @@ const quotes = (t: string) => t.replace(/"([^"]*)"/g, '“$1”');
 const dayOf = (tick: number) => fullDate(tick).replace(/ \d+$/, '');
 
 /** You have signed (or sent it back): the paper stays a moment with your word on it, then goes off the desk. Only a picture: the game has already moved on. */
-function takeAway(row: HTMLElement | null) {
+export function takeAway(row: HTMLElement | null) {
   const paper = row?.closest<HTMLElement>('.paper'), app = row?.closest('.app');
   if (!paper || !app || document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = paper.parentElement!.getBoundingClientRect(), at = paper.querySelector('.paper-in')!.scrollTop;
@@ -159,7 +160,7 @@ function WaitingPill({ s }: { s: GameState }) {
 export function Papers() {
   useStore();
   const s = store.state, seen = useRef({ id: '', at: '' });
-  if (!s) return null;
+  if (!s || orderNow(s)) return null; // (the orders for a war that has just begun come first)
   const it = s.inbox.find((x) => x.uid === store.inboxOpen), o = it ? undefined : s.offers.find((x) => x.id === store.offerOpen);
   if (!it && !o) { seen.current = { id: '', at: '' }; return <WaitingPill s={s} />; }
   // you look up a country or another tab while you think: the paper waits at the foot of the panel, and the clock stays held

@@ -7,6 +7,9 @@ import { fighters, leagueOf } from '../sim/league';
 import { warFor } from '../sim/warplan';
 import { feudsOf } from '../sim/feuds';
 import { areAtWar } from '../sim/relations';
+import { clamp } from '../sim/util';
+import { sketchOf, type Blow } from '../sim/sketch';
+import { PENCIL, pencilArrow, pencilLine, pencilNote, pencilRing } from './nightwar';
 
 export interface PlanView {
   arrows: { id: number; path: ProvId[] }[];
@@ -17,6 +20,8 @@ export interface PlanView {
 export interface StrokeView { pts: [number, number][]; kind: 'attack' | 'hold' | 'none' }
 
 const GOLD = ['#ffe6a0', '#e8a92e', '#3a2406'], BRONZE = ['#f3cfa0', '#c07a3c', '#2e1606'], RED = ['#ff9a86', '#d23a26', '#2e0804'];
+
+const calmly = () => document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Catmull-Rom through the points, so an arrow bends like a pencil line and not like a railway map. */
 function smooth(p: [number, number][], n = 14): [number, number][] {
@@ -39,6 +44,8 @@ function smooth(p: [number, number][], n = 14): [number, number][] {
 }
 
 export class PlanLayer {
+  /** the desktop's map: everything here is drawn by the general, in blue and red pencil (nightwar.ts) */
+  pencil = false;
   private line: { key: string; edges: { pts: [number, number][]; to: [number, number] }[]; fill: Path2D } = { key: '', edges: [], fill: new Path2D() };
   constructor(private geom: MapGeometry) {}
 
@@ -87,11 +94,75 @@ export class PlanLayer {
     return pts;
   }
 
+  private shores = new Map<string, [number, number][]>();
+  private sketchAt: { id: string; t0: number; line: PlanLayer['line']['edges'] } = { id: '', t0: 0, line: [] };
+  /** From one region into the next: over the border they share (the middle of a region may lie far from it), or in from the sea. */
+  private blow(b: Blow, k: number, side: 'us' | 'them'): [number, number][] {
+    const geo = this.geom.geo, A = geo.provinces[b.from].seed, B = geo.provinces[b.prov].seed, runs: [number, number][][] = [];
+    if (!b.sea) for (const [x, y] of [[b.from, b.prov], [b.prov, b.from]]) for (const e of geo.provinces[x].edges) if (e.n === y) { const r: [number, number][] = []; for (let i = 0; i + 1 < e.pts.length; i += 2) r.push([e.pts[i] / 10, e.pts[i + 1] / 10]); runs.push(r); }
+    const pts = runs.sort((a, c) => c.length - a.length)[0] ?? [];
+    const at = (x: number, y: number) => this.geom.pick(x, y, 0), M = pts.length ? pts[Math.floor((pts.length - 1) * (side === 'us' ? 0.3 : 0.65))] : null, from = M ?? A, d = Math.hypot(B[0] - from[0], B[1] - from[1]) || 1;
+    let ux = (B[0] - from[0]) / d, uy = (B[1] - from[1]) / d;
+    if (M) {
+      let on = clamp(d * 0.75, 26 / k, 62 / k);
+      // the middle of the region is somewhere else altogether: then straight across the border
+      if (at(M[0] + ux * on, M[1] + uy * on) !== b.prov || at(M[0] - (ux * 30) / k, M[1] - (uy * 30) / k) !== b.from) {
+        const E = pts[pts.length - 1], l = Math.hypot(E[0] - pts[0][0], E[1] - pts[0][1]) || 1, nx = -(E[1] - pts[0][1]) / l, ny = (E[0] - pts[0][0]) / l, s = at(M[0] + (nx * 14) / k, M[1] + (ny * 14) / k) === b.prov ? 1 : -1;
+        ux = nx * s; uy = ny * s;
+      }
+      while (on > 16 / k && at(M[0] + ux * on, M[1] + uy * on) !== b.prov) on *= 0.8;
+      return [[M[0] - (ux * 62) / k, M[1] - (uy * 62) / k], [M[0] + ux * on, M[1] + uy * on]];
+    }
+    // a landing: over the water, to the piece of coast nearest to where they come from
+    const key = `${b.prov}<${b.from}/${k.toFixed(2)}`, was = this.shores.get(key);
+    if (was) return was;
+    const a = Math.atan2(uy, ux), step = 3 / k;
+    let best = Infinity, hit: [number, number] = [B[0], B[1]];
+    for (let n = 0; n < 16; n++) {
+      const turn = ((n + 1) >> 1) * (n % 2 ? 0.39 : -0.39), x = Math.cos(a + turn), y = Math.sin(a + turn);
+      let r = 0;
+      while (r < 500 / k && at(B[0] - x * r, B[1] - y * r) !== null) r += step;
+      // a bay is not the open sea
+      if (r >= 500 / k || at(B[0] - x * (r + 45 / k), B[1] - y * (r + 45 / k)) !== null) continue;
+      const far = (r + 40 / k) * (1 + Math.abs(turn) * 0.5);
+      if (far < best) { best = far; hit = [B[0] - x * r, B[1] - y * r]; ux = x; uy = y; }
+    }
+    const line: [number, number][] = [[hit[0] - (ux * 118) / k, hit[1] - (uy * 118) / k], [hit[0] + (ux * 8) / k, hit[1] + (uy * 8) / k]];
+    if (this.shores.size > 40) this.shores.clear();
+    this.shores.set(key, line);
+    return line;
+  }
+  /** The first day of a war: what the general expects, drawn while you look. True while the pencil still moves. */
+  sketch(ctx: CanvasRenderingContext2D, state: GameState, war: number, k: number, now: number): boolean {
+    const w = state.wars.find((x) => x.id === war), geo = this.geom.geo;
+    if (!w) return false;
+    const S = sketchOf(state, geo, w), id = `${state.settings.seed}/${state.player}/${w.start}/${war}`, defends = w.defenders.includes(state.player);
+    if (this.sketchAt.id !== id) {
+      // one of your regions on the border holds the line: the ones they are most likely to come for
+      const was = this.line;
+      this.sketchAt = { id, t0: now, line: defends ? this.lineEdges(state, S.theirs.filter((b) => !b.sea).map((b) => b.prov), -1).edges : [] };
+      this.line = was;
+    }
+    const t = calmly() ? 99 : (now - this.sketchAt.t0) / 1000 - 0.7;
+    const run = (b: Blow, side: 'us' | 'them', main: boolean, at: number) => { const u = (t - at) / 0.7; if (u > 0) pencilArrow(ctx, smooth(this.blow(b, k, side)), k, { side, main, seed: b.prov, shown: Math.min(1, u) }); };
+    const turns: [Blow[], 'us' | 'them'][] = defends ? [[S.theirs, 'them'], [S.ours, 'us']] : [[S.ours, 'us'], [S.theirs, 'them']];
+    let at = 0;
+    for (const [list, side] of turns) list.forEach((b, i) => { run(b, side, i === 0, at); at += 0.45; });
+    if (this.sketchAt.line.length && t > at) pencilLine(ctx, this.sketchAt.line, k, 'us', Math.min(1, (t - at) / 0.8));
+    at += this.sketchAt.line.length ? 0.6 : 0;
+    // the place he cannot afford to lose
+    const cap = state.countries[state.player].capital, near = S.theirs.some((b) => b.prov === cap || geo.adj[b.prov].includes(cap)), ring = near ? cap : S.theirs[0]?.prov;
+    if (defends && ring !== undefined && t > at) { const q = geo.provinces[ring].seed; pencilRing(ctx, q[0], q[1], 27, k, 'us', Math.min(1, (t - at) / 0.7)); }
+    return t < at + 1;
+  }
+
   draw(ctx: CanvasRenderingContext2D, state: GameState, plan: PlanView | null, stroke: StrokeView | null, k: number, now: number, version: number, moving: boolean, font: string) {
     if (plan?.hold.length) {
       const L = this.lineEdges(state, plan.hold, version);
-      ctx.fillStyle = 'rgba(110,180,255,0.16)'; ctx.fill(L.fill, 'evenodd');
+      ctx.fillStyle = `rgba(110,180,255,${this.pencil ? 0.1 : 0.16})`; ctx.fill(L.fill, 'evenodd');
+      if (this.pencil) pencilLine(ctx, L.edges, k);
       // the border drawn in even strides, so the line is as clean over a jagged river as over a straight one
+      if (!this.pencil) {
       const run = new Path2D(), teeth = new Path2D(), gap = 10 / k, h = 7 / k, b = 0.36;
       for (const e of L.edges) {
         const line: [number, number][] = [e.pts[0]];
@@ -112,6 +183,7 @@ export class PlanLayer {
       ctx.fillStyle = '#8cc8ff'; ctx.strokeStyle = 'rgba(6,14,26,0.9)'; ctx.lineWidth = 2 / k; ctx.stroke(teeth); ctx.fill(teeth);
       ctx.lineWidth = 6 / k; ctx.stroke(run);
       ctx.strokeStyle = '#8cc8ff'; ctx.lineWidth = 3.2 / k; ctx.stroke(run);
+      }
     }
     // the main attack last, so it lies on top
     if (plan) for (let i = plan.arrows.length - 1; i >= 0; i--) {
@@ -119,6 +191,7 @@ export class PlanLayer {
       if (pts) this.arrow(ctx, smooth(pts), i === 0, plan.mode, k, now, moving);
       if (pts && plan.mode === 'draft' && plan.arrows.length > 1) {
         const [x, y] = pts[pts.length - 1];
+        if (this.pencil) { pencilNote(ctx, String(i + 1), x, y - 22 / k, k, 'us', 19); continue; }
         ctx.beginPath(); ctx.arc(x, y - 16 / k, 9 / k, 0, 6.283); ctx.fillStyle = i === 0 ? GOLD[1] : BRONZE[1]; ctx.fill(); ctx.strokeStyle = '#1b1006'; ctx.lineWidth = 1.4 / k; ctx.stroke();
         ctx.fillStyle = '#1b1006'; ctx.font = `800 ${12 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), x, y - 15.6 / k);
       }
@@ -126,7 +199,7 @@ export class PlanLayer {
     if (stroke && stroke.pts.length > 1) {
       const p = new Path2D(); stroke.pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
       ctx.strokeStyle = 'rgba(8,6,4,0.75)'; ctx.lineWidth = 8 / k; ctx.stroke(p);
-      ctx.strokeStyle = stroke.kind === 'attack' ? '#ffcf5a' : stroke.kind === 'hold' ? '#8cc8ff' : '#cfc6b4'; ctx.lineWidth = 4 / k; ctx.stroke(p);
+      ctx.strokeStyle = this.pencil ? PENCIL[stroke.kind === 'none' ? 'other' : 'us'] : stroke.kind === 'attack' ? '#ffcf5a' : stroke.kind === 'hold' ? '#8cc8ff' : '#cfc6b4'; ctx.lineWidth = 4 / k; ctx.stroke(p);
     }
   }
 
@@ -142,6 +215,7 @@ export class PlanLayer {
       const A: [number, number] = [T[0] - ux * l, T[1] - uy * l];
       this.arrow(ctx, smooth([A, [T[0], T[1]]]), true, 'ready', k, now, moving, RED);
       const x = A[0], y = A[1] - (uy < -0.3 ? -20 : 20) / k, text = `${t === plan ? 'Planned attack' : 'Attack'} ${t.weeks === 1 ? 'next week' : `in about ${t.weeks} weeks`}`;
+      if (this.pencil) { pencilNote(ctx, text, x, y, k, 'them'); continue; }
       ctx.font = `700 ${12.5 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const wd = ctx.measureText(text).width / 2 + 8 / k;
       ctx.fillStyle = 'rgba(58,10,5,0.95)'; ctx.strokeStyle = '#ff9a86'; ctx.lineWidth = 1 / k;
@@ -169,6 +243,7 @@ export class PlanLayer {
       let y = m[1];
       while (put.some((q) => Math.abs(q[0] - m[0]) < 150 / k && Math.abs(q[1] - y) < 23 / k)) y += 24 / k;
       put.push([m[0], y]);
+      if (this.pencil) { pencilNote(ctx, text, m[0], y, k, 'them', 14.5); continue; }
       ctx.font = `600 ${12 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const wd = ctx.measureText(text).width / 2 + 7 / k;
       ctx.fillStyle = 'rgba(40,10,6,0.92)'; ctx.strokeStyle = 'rgba(255,154,134,0.8)'; ctx.lineWidth = 1 / k;
@@ -201,6 +276,7 @@ export class PlanLayer {
       let y = M[1] - 17 / k;
       while (put.some((q) => Math.abs(q[0] - M[0]) < 120 / k && Math.abs(q[1] - y) < 23 / k)) y -= 24 / k;
       put.push([M[0], y]);
+      if (this.pencil) { pencilNote(ctx, text, M[0], y, k, 'them', c === L.lead ? 17 : 14.5); continue; }
       ctx.font = `${c === L.lead ? 700 : 600} ${12 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const wd = ctx.measureText(text).width / 2 + 7 / k;
       ctx.fillStyle = 'rgba(58,10,5,0.95)'; ctx.strokeStyle = '#ff9a86'; ctx.lineWidth = 1 / k;
@@ -217,6 +293,7 @@ export class PlanLayer {
     const d = Math.hypot(T[0] - M[0], T[1] - M[1]) || 1, l = Math.max(60 / k, Math.min(d, 260 / k)), mine = q.a === state.player;
     this.arrow(ctx, smooth([[T[0] - ((T[0] - M[0]) / d) * l, T[1] - ((T[1] - M[1]) / d) * l], [T[0], T[1]]]), true, 'ready', k, now, moving, mine ? BRONZE : RED);
     const w = Math.max(1, q.next - state.tick), text = `${q.ask?.k === 'land' ? geo.provinces[at].name || state.countries[q.b].name : state.countries[q.b].name}${q.stage === 3 && !mine ? `: ${w === 1 ? 'next week' : `in ${w} weeks`}` : ''}`, y = T[1] + (M[1] < T[1] ? 24 : -24) / k;
+    if (this.pencil) { pencilNote(ctx, text, T[0], y, k, mine ? 'us' : 'them'); return; }
     ctx.font = `700 ${12.5 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const wd = ctx.measureText(text).width / 2 + 8 / k;
     ctx.fillStyle = 'rgba(58,10,5,0.95)'; ctx.strokeStyle = '#ff9a86'; ctx.lineWidth = 1 / k;
@@ -244,6 +321,7 @@ export class PlanLayer {
           y += (T[1] - S[1] < 0 ? 20 : -20) / k;
         }
         const n = Math.max(1, b.go - state.tick), text = `${state.countries[b.c].name}: ${us ? 'joins you' : 'joins them'} in ${n} week${n === 1 ? '' : 's'}`;
+        if (this.pencil) { pencilNote(ctx, text, x, y, k, us ? 'us' : 'them'); continue; }
         ctx.font = `700 ${12.5 / k}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const wd = ctx.measureText(text).width / 2 + 8 / k;
         ctx.fillStyle = us ? 'rgba(20,34,20,0.95)' : 'rgba(58,10,5,0.95)'; ctx.strokeStyle = us ? '#a8d8a0' : '#ff9a86'; ctx.lineWidth = 1 / k;
@@ -254,6 +332,7 @@ export class PlanLayer {
   }
 
   private arrow(ctx: CanvasRenderingContext2D, sp: [number, number][], main: boolean, mode: PlanView['mode'], k: number, now: number, moving: boolean, tint?: string[]) {
+    if (this.pencil) { pencilArrow(ctx, sp, k, { side: tint === RED ? 'them' : 'us', main, waits: mode !== 'go', seed: Math.round(sp[sp.length - 1][0] * 10) }); return; }
     const col = tint ?? (main ? GOLD : BRONZE);
     const len: number[] = [0];
     for (let i = 1; i < sp.length; i++) len.push(len[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));

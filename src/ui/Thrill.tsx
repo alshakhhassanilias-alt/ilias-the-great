@@ -10,6 +10,10 @@ import { sfx } from '../audio';
 import { countAt, dangerOf } from '../thrill';
 import { Portrait } from './art/Portrait';
 import { leaderFace } from './LookEditor';
+import { isDesk } from './desk';
+
+/** The desktop does not shout: "World crisis", "Operation Iron Fist". */
+const calm = (t: string) => (/[a-z]/.test(t) ? t : /^OPERATION /.test(t) ? t.toLowerCase().replace(/(^|\s)[a-z]/g, (x) => x.toUpperCase()) : t[0] + t.slice(1).toLowerCase());
 
 const still = () => prefs.calm || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 let lastShake = -1e9;
@@ -72,7 +76,7 @@ export function CineBanner() {
       <i className="cine-bar top" /><i className="cine-bar bot" />
       <div className="cine-mid">
         <div className="cine-kicker">{c.kicker}</div>
-        <div className="cine-title" data-t={c.title}>{c.title}</div>
+        <div className="cine-title" data-t={c.title}>{isDesk() ? calm(c.title) : c.title}</div>
         {c.sub && <div className="cine-sub">{c.sub.length > 150 ? `${c.sub.slice(0, 148)}…` : c.sub}</div>}
       </div>
     </div>

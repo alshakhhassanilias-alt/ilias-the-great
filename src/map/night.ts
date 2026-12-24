@@ -13,6 +13,7 @@ import type { GameState } from '../sim/types';
 import type { MapGeometry } from './geometry';
 import { hash01 } from '../sim/rng';
 import { clamp } from '../sim/util';
+import { burn } from './nightwar';
 
 export const NIGHT_FONT = '"Archivo", "Segoe UI", system-ui, sans-serif';
 export const DAY_EDGE = '#fffaf0';
@@ -81,14 +82,14 @@ export function reliefTile(size = 512): HTMLCanvasElement {
 /** The light that spills over your border, drawn small and stretched: soft without a blur, and a tenth of the work. */
 const GLOW = 0.125;
 let glowSheet: HTMLCanvasElement | null = null;
-function spill(ctx: Ctx, path: Path2D, px: number) {
+function spill(ctx: Ctx, path: Path2D, px: number, war = false) {
   const m = ctx.getTransform(), w = ctx.canvas.width, h = ctx.canvas.height, sw = Math.ceil(w * GLOW) + 1, sh = Math.ceil(h * GLOW) + 1;
   glowSheet ??= document.createElement('canvas');
   if (glowSheet.width < sw || glowSheet.height < sh) { glowSheet.width = Math.max(sw, glowSheet.width); glowSheet.height = Math.max(sh, glowSheet.height); }
   const g = glowSheet.getContext('2d')!;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, glowSheet.width, glowSheet.height);
   g.setTransform(m.a * GLOW, 0, 0, m.d * GLOW, m.e * GLOW, m.f * GLOW);
-  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = 'rgba(255,238,200,0.034)';
+  g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = war ? 'rgba(255,128,92,0.036)' : 'rgba(255,238,200,0.034)';
   const N = 13;
   for (let i = N; i > 0; i--) { g.lineWidth = (px * 2 * Math.pow(i / N, 1.35)) / m.a; g.stroke(path); }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -161,6 +162,9 @@ export interface NightPaint {
   litPath: Path2D | null;
   /** countries at war with you */
   enemies: Set<number>;
+  /** where the enemy stands on your border, and how far the red reaches into your land from there (map units) */
+  front: Path2D | null;
+  reach: number;
   /** the political map: no country colours, only light. The data maps keep theirs. */
   political: boolean;
   colors: string[];
@@ -180,7 +184,7 @@ export function paintNight(ctx: Ctx, state: GameState, k: number, zoomIn: number
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
   if (o.political) {
-    if (o.enemies.size) { ctx.fillStyle = 'rgba(196,48,34,0.27)'; for (const p of provs) if (o.enemies.has(own[p])) ctx.fill(land[p], 'evenodd'); }
+    if (o.enemies.size) { ctx.fillStyle = 'rgba(190,44,32,0.17)'; for (const p of provs) if (o.enemies.has(own[p])) ctx.fill(land[p], 'evenodd'); }
   } else {
     ctx.globalAlpha = 0.6;
     for (const p of provs) { ctx.fillStyle = o.colors[own[p]] || '#555'; ctx.fill(land[p], 'evenodd'); }
@@ -196,7 +200,13 @@ export function paintNight(ctx: Ctx, state: GameState, k: number, zoomIn: number
     ctx.globalAlpha = 1;
   };
   const taken = provs.filter((p) => own[p] !== state.core[p] && state.countries[state.core[p]].alive);
-  for (const p of taken) if (own[p] !== o.lit) hatch(p, state.core[p] === o.lit ? 'rgba(255,214,180,0.95)' : o.colors[state.core[p]]);
+  for (const p of taken) if (own[p] !== o.lit && state.core[p] !== o.lit) hatch(p, o.colors[state.core[p]]);
+  // what was yours has gone dark
+  for (const p of taken) if (state.core[p] === o.lit) {
+    ctx.fillStyle = 'rgba(34,7,7,0.74)'; ctx.fill(land[p], 'evenodd');
+    const pat = o.stripe('rgba(255,92,66,0.95)'); pat.setTransform(new DOMMatrix().scale(1 / k));
+    ctx.globalAlpha = 0.46; ctx.fillStyle = pat; ctx.fill(land[p], 'evenodd'); ctx.globalAlpha = 1;
+  }
 
   ctx.fillStyle = '#0d1b2a'; ctx.fill(o.lakes, 'evenodd');
   if (zoomIn > 3.5) { ctx.strokeStyle = 'rgba(13,27,42,0.8)'; ctx.lineWidth = 1.1 / k; ctx.stroke(o.rivers[0]); ctx.stroke(o.rivers[1]); }
@@ -215,7 +225,7 @@ export function paintNight(ctx: Ctx, state: GameState, k: number, zoomIn: number
   // your country, in daylight
   if (paths.player && o.litPath) {
     if (o.rich && !o.draft) {
-      spill(ctx, paths.player, clamp(10 + zoomIn * 4.4, 12, GLOW_REACH) * o.dpr);
+      spill(ctx, paths.player, clamp(10 + zoomIn * 4.4, 12, GLOW_REACH) * o.dpr, o.political && o.enemies.size > 0);
     }
     ctx.save();
     ctx.clip(o.litPath, 'evenodd');
@@ -237,6 +247,7 @@ export function paintNight(ctx: Ctx, state: GameState, k: number, zoomIn: number
       ctx.fillStyle = 'rgba(84,122,146,0.85)'; ctx.fill(o.lakes, 'evenodd');
     } else if (o.lit !== null) { ctx.fillStyle = o.colors[o.lit] || '#ddb'; ctx.fillRect(0, 0, TEX_W, TEX_H); }
     ctx.restore();
+    if (o.front && o.political && o.rich) burn(ctx, o.litPath, o.front, o.reach);
     for (const p of taken) if (own[p] === o.lit) hatch(p, 'rgba(70,58,40,0.9)');
     if (zoomIn >= 2) {
       ctx.save(); ctx.clip(o.litPath, 'evenodd');
@@ -244,11 +255,12 @@ export function paintNight(ctx: Ctx, state: GameState, k: number, zoomIn: number
       ctx.setLineDash([3 / k, 3 / k]); ctx.stroke(paths.inner); ctx.setLineDash([]);
       ctx.restore();
     }
-    ctx.strokeStyle = DAY_EDGE; ctx.lineWidth = clamp(1.1 + zoomIn * 0.09, 1.1, 2.1) / k; ctx.stroke(paths.player);
+    ctx.strokeStyle = o.political && o.enemies.size ? '#ffe2d5' : DAY_EDGE; ctx.lineWidth = clamp(1.1 + zoomIn * 0.09, 1.1, 2.1) / k; ctx.stroke(paths.player);
   }
   if (paths.front) {
-    ctx.strokeStyle = 'rgba(255,70,45,0.3)'; ctx.lineWidth = 8 / k; ctx.stroke(paths.front);
-    ctx.strokeStyle = 'rgba(255,92,62,0.95)'; ctx.lineWidth = 2.4 / k; ctx.stroke(paths.front);
-    ctx.strokeStyle = 'rgba(255,238,214,0.9)'; ctx.lineWidth = 0.8 / k; ctx.stroke(paths.front);
+    if (o.rich) { ctx.strokeStyle = 'rgba(255,84,40,0.13)'; ctx.lineWidth = 17 / k; ctx.stroke(paths.front); }
+    ctx.strokeStyle = 'rgba(255,86,44,0.34)'; ctx.lineWidth = 8 / k; ctx.stroke(paths.front);
+    ctx.strokeStyle = 'rgba(255,96,56,0.98)'; ctx.lineWidth = 3 / k; ctx.stroke(paths.front);
+    ctx.strokeStyle = 'rgba(255,232,196,0.95)'; ctx.lineWidth = 1 / k; ctx.stroke(paths.front);
   }
 }

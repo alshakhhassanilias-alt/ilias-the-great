@@ -29,6 +29,7 @@ import { Fx } from './fx';
 import { Battlefield } from './battlefield';
 import { GLOW_REACH, Lights, NIGHT_FONT, RELIEF, nightSheet, paintNight, reliefTile } from './night';
 import { nationalColor } from './palette';
+import { PEN_FONT, armyMark, clearSpot, ember, markRoom, pencilArrow, pencilNote, type Mark } from './nightwar';
 import { isDesk } from '../ui/desk';
 import terrainUrl from '../data/generated/terrain.webp';
 import features from '../data/generated/features.json';
@@ -254,7 +255,7 @@ export class MapRenderer {
     FEAT.cities.forEach((c, i) => { if (c.cap === 2 && c.prov >= 0 && !this.capCity.has(c.prov)) this.capCity.set(c.prov, i); });
     // web fonts load lazily: redraw labels once they are ready
     if (typeof document !== 'undefined' && document.fonts) {
-      void Promise.all([document.fonts.load(`600 20px ${LABEL_FONT}`), document.fonts.load(`italic 600 20px ${SEA_FONT}`), ...(isDesk() ? [document.fonts.load(`500 20px ${NIGHT_FONT}`, 'Ań')] : [])]).then(() => { this.dirty = true; if (this.night) { this.labelsStale = true; this.labelsNow = true; } }).catch(() => undefined);
+      void Promise.all([document.fonts.load(`600 20px ${LABEL_FONT}`), document.fonts.load(`italic 600 20px ${SEA_FONT}`), ...(isDesk() ? [document.fonts.load(`500 20px ${NIGHT_FONT}`, 'Ań'), document.fonts.load(`italic 600 20px ${PEN_FONT}`, 'Ań')] : [])]).then(() => { this.dirty = true; if (this.night) { this.labelsStale = true; this.labelsNow = true; } }).catch(() => undefined);
     }
   }
 
@@ -275,6 +276,30 @@ export class MapRenderer {
     const key = `${c}|${this.ownersVersion}`;
     if (this.litCache.key !== key) { const path = new Path2D(); for (const p of state.countries[c].provinces) path.addPath(this.geom.provPaths[p]); this.litCache = { key, path }; }
     return this.litCache.path;
+  }
+  /** Where the enemy stands on your border, whole and at any view: your land burns from there (night.ts). */
+  private frontCache: { key: string; path: Path2D | null } = { key: '', path: null };
+  private homeFront(state: GameState): Path2D | null {
+    if (this.plain || !this.night) return null;
+    const P = state.player, key = `${this.ownersVersion}|${this.sideKey(state)}`;
+    if (this.frontCache.key !== key) {
+      const path = new Path2D(), own = state.owner, foe = new Map<number, boolean>();
+      const isFoe = (c: number) => { let v = foe.get(c); if (v === undefined) foe.set(c, (v = areAtWar(state, c, P))); return v; };
+      let n = 0;
+      for (const p of state.countries[P].provinces) for (const q of this.geom.geo.adj[p]) {
+        if (own[q] === P || !isFoe(own[q])) continue;
+        for (const e of this.geom.edgePaths[p]) if (e.n === q) { path.addPath(e.lod[1] ?? e.path); n++; }
+        for (const e of this.geom.edgePaths[q]) if (e.n === p) { path.addPath(e.lod[1] ?? e.path); n++; }
+      }
+      this.frontCache = { key, path: n ? path : null };
+    }
+    return this.frontCache.path;
+  }
+  /** how far the red reaches into your land: about half of a small country, a strip of a big one (map units) */
+  private burnReach(state: GameState) {
+    let a = 0;
+    for (const p of state.countries[state.player].provinces) a += this.geom.geo.provinces[p].area;
+    return clamp(Math.sqrt(a) * 0.6, 2, 11);
   }
   /** The colour a region flashes in when it changes hands: at night the countries have no colours of their own. */
   private flashColor(state: GameState, c: number): string {
@@ -350,14 +375,14 @@ export class MapRenderer {
   }
   private touchView() { this.lastViewChange = performance.now(); this.dirty = true; }
 
-  focusBox(box: [number, number, number, number], insetBottom = 0, insetRight = 0, animate = true) {
+  focusBox(box: [number, number, number, number], insetBottom = 0, insetRight = 0, animate = true, insetLeft = 0) {
     const [x0, y0, x1, y1] = box;
-    const availW = Math.max(100, this.w - insetRight), availH = Math.max(100, this.h - insetBottom);
+    const availW = Math.max(100, this.w - insetRight - insetLeft), availH = Math.max(100, this.h - insetBottom);
     const bw = Math.max(x1 - x0, 6), bh = Math.max(y1 - y0, 6);
     const air = this.night && this.framed ? 1.95 : 1.7; // room to see who lives next door
     const k = clamp(Math.min(availW / (bw * air), availH / (bh * air)), this.fitK, 26);
     const top = this.night && this.framed ? 40 : 0; // the numbers stand on the map's top edge
-    const to: View = { k, x: availW / 2 - ((x0 + x1) / 2) * k, y: (availH + top) / 2 - ((y0 + y1) / 2) * k };
+    const to: View = { k, x: insetLeft + availW / 2 - ((x0 + x1) / 2) * k, y: (availH + top) / 2 - ((y0 + y1) / 2) * k };
     this.targetK = k; this.anchor = null; this.inertia = false;
     if (animate) this.anim = { from: { ...this.view }, to, t0: performance.now(), ms: 820 };
     else { this.view = to; this.anim = null; }
@@ -488,6 +513,8 @@ export class MapRenderer {
       if (!colorChanged && this.colorSnap[c.id] !== cols[c.id]) colorChanged = true;
     }
     if (colorChanged) { this.colorSnap = cols; this.baseSoftDirty = true; }
+    // at night no country changes colour when a war starts or ends: who is on which side has to be asked
+    if (this.night && this.baseValid && !this.baseSoftDirty && this.sideKey(state) !== this.baseSideKey) { this.baseHardDirty = true; this.dirty = true; }
     if (this.effects.length > 40) this.effects.splice(0, this.effects.length - 40);
   }
   private geomVisible(p: number) {
@@ -559,14 +586,14 @@ export class MapRenderer {
 
     // the overlay (hover, selection, battles, armies, effects) is only redrawn when something on it can have changed:
     // in a quiet week at peace the map then costs nothing to keep on screen
-    const live = this.effects.length > 0 || this.callouts.length > 0 || this.fx.count > 0 || this.battleVisible || this.battlePending || this.armiesMoving || !!this.dragArmy || this.planning;
+    const live = this.effects.length > 0 || this.callouts.length > 0 || this.fx.count > 0 || this.battleVisible || this.battlePending || this.armiesMoving || this.settling || !!this.dragArmy || this.planning;
     // wars and armies elsewhere change once a week: redraw then (and when the battle layer's own key changes)
-    const okey = `${this.quarrel === null ? '' : `q${this.quarrel}/${state.tick}|`}${this.showPact && state.leagues?.cur ? `p${state.tick}/${state.leagues.cur.members.length}` : ''}|${this.plan ? `${this.plan.mode}${this.plan.arrows.map((a) => a.path.join('>')).join(';')}/${this.plan.hold.join(',')}` : ''}|${state.wars.length || state.armies?.length || (this.showRivalries && this.selected !== null && this.selected !== state.player) ? state.tick : 0}|${this.battleData.fronts.length}|${v.k}|${v.x}|${v.y}|${this.hoverOwner}|${this.selectedProv}|${this.selected}|${this.selectedArmy}|${this.ownersVersion}|${this.mode}|${this.w}x${this.h}|${this.dpr}`;
+    const okey = `${this.sketch === null ? '' : `s${this.sketch}|`}${this.quarrel === null ? '' : `q${this.quarrel}/${state.tick}|`}${this.showPact && state.leagues?.cur ? `p${state.tick}/${state.leagues.cur.members.length}` : ''}|${this.plan ? `${this.plan.mode}${this.plan.arrows.map((a) => a.path.join('>')).join(';')}/${this.plan.hold.join(',')}` : ''}|${state.wars.length || state.armies?.length || (this.showRivalries && this.selected !== null && this.selected !== state.player) ? state.tick : 0}|${this.battleData.fronts.length}|${v.k}|${v.x}|${v.y}|${this.hoverOwner}|${this.selectedProv}|${this.selected}|${this.selectedArmy}|${this.ownersVersion}|${this.mode}|${this.w}x${this.h}|${this.dpr}`;
     if (!live && okey === this.overlayKey) { this.stats.frameMs = performance.now() - t0; return; }
     // nothing on the overlay at all (no hover, no selected region, no battle, army or effect): once it is clear, it stays
     // clear, whatever the view does (dragging the map at peace no longer redraws it every frame)
     const bd = this.battleData;
-    const nothingShown = !live && !this.plan && !threatsTo(state).length && !plannedBlow(state) && !(this.showPact && state.leagues?.cur) && this.quarrel === null && this.hoverOwner < 0 && this.selectedProv === null && !(this.showRivalries && this.selected !== null && this.selected !== state.player) && !!this.lctx && !state.armies?.length
+    const nothingShown = !live && !this.plan && this.sketch === null && !threatsTo(state).length && !plannedBlow(state) && !(this.showPact && state.leagues?.cur) && this.quarrel === null && this.hoverOwner < 0 && this.selectedProv === null && !(this.showRivalries && this.selected !== null && this.selected !== state.player) && !!this.lctx && !state.armies?.length
       && !bd.fronts.length && !bd.markers.length && !bd.pockets.length && !bd.planes.length && !bd.counters.length && !bd.supplies.length && !bd.arrows?.length;
     // only while the map moves: at rest the overlay is drawn as usual, which is also when it finds what came into view
     // (garrisons when you zoom in, battles when you pan to them)
@@ -604,7 +631,7 @@ export class MapRenderer {
 
   /** Whether another frame is needed even if nothing was touched (animations running). */
   animating(state: GameState | null) {
-    return !!state && (this.planning || this.battleVisible || this.labelsStale || this.callouts.length > 0 || this.fx.count > 0 || !!this.dragArmy || (this.selectedArmy !== null && this.running) || this.battlePending || this.armiesMoving || this.effects.length > 0 || !!this.anim || this.inertia || Math.abs(this.targetK - this.view.k) > this.view.k * 0.002);
+    return !!state && (this.planning || this.battleVisible || this.labelsStale || this.callouts.length > 0 || this.fx.count > 0 || !!this.dragArmy || (this.selectedArmy !== null && this.running) || this.battlePending || this.armiesMoving || this.settling || this.effects.length > 0 || !!this.anim || this.inertia || Math.abs(this.targetK - this.view.k) > this.view.k * 0.002);
   }
 
   // ------------------------------------------------------------------ base layer
@@ -776,7 +803,7 @@ export class MapRenderer {
       const enemies = new Set<number>();
       if (political && !this.plain) for (const c of state.countries) if (c.alive && c.id !== state.player && areAtWar(state, c.id, state.player)) enemies.add(c.id);
       paintNight(ctx, state, k, zoomIn, provs, paths, {
-        geom: this.geom, day: this.terrainMips[li < 0 ? this.terrainMips.length - 1 : li] ?? null, relief: (this.relief ??= this.ctx.createPattern(reliefTile(), 'repeat')), dpr: this.dpr, lit: this.litCountry(state), litPath: this.litPath(state), enemies, political,
+        geom: this.geom, day: this.terrainMips[li < 0 ? this.terrainMips.length - 1 : li] ?? null, relief: (this.relief ??= this.ctx.createPattern(reliefTile(), 'repeat')), dpr: this.dpr, lit: this.litCountry(state), litPath: this.litPath(state), enemies, political, front: this.homeFront(state), reach: this.burnReach(state),
         colors, stripe: (c) => this.stripeFor(c), rivers: this.riverPaths, lakes: this.lakePath, rich: this.quality > 0, draft: this.draftNow,
       });
       return;
@@ -897,6 +924,8 @@ export class MapRenderer {
    */
   private repaintDirty(state: GameState): boolean {
     if (!this.dirtyProvs.size || this.sideKey(state) !== this.baseSideKey || !this.baseValid || this.baseDraft || this.baseTerrainOff[2] <= 0) return false;
+    // the red over your land reaches further than any patch: when your own front moves, the whole picture is painted again
+    if (this.night && this.quality > 0 && this.mode === 'political' && [...this.dirtyProvs].some((p) => state.owner[p] === state.player || state.core[p] === state.player) && this.homeFront(state)) return false;
     const geo = this.geom.geo, bv = this.baseView, k = bv.k, dpr = this.bdpr;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     const grow = (p: number) => { const b = geo.provinces[p].bbox; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); };
@@ -1014,6 +1043,7 @@ export class MapRenderer {
     const now = performance.now();
     const geo = this.geom.geo;
     const P = state.player;
+    this.settling = false;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
     if (this.hoverOwner >= 0 && this.hoverOwner !== this.selected && state.countries[this.hoverOwner]?.alive) {
@@ -1110,6 +1140,10 @@ export class MapRenderer {
         const sx = gp.seed[0] * k + this.view.x, sy = gp.seed[1] * k + this.view.y - 30 - 26 * tt - n * 24;
         if (sx < -80 || sx > this.w + 80 || sy < -30 || sy > this.h + 30) continue;
         ctx.globalAlpha = tt > 0.7 ? (1 - tt) / 0.3 : 1;
+        if (this.night) {
+          const at = gp.seed[1] * k + this.view.y - 30, half = c.text.length * 4.9, [ox, oy] = this.spotFor(`C${c.t0}/${c.prov}`, sx, at, [-half, -12, half, 12], now);
+          pencilNote(ctx, calm(c.text), sx + ox, at + oy, 1, /^#ff7a64|^#f0a797/.test(c.color) ? 'them' : 'us', 18); continue;
+        }
         ctx.font = `900 ${Math.round(13 * pop)}px ${UI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         const w = ctx.measureText(c.text).width + 18 * pop;
         ctx.fillStyle = 'rgba(12,8,4,0.86)';
@@ -1122,13 +1156,15 @@ export class MapRenderer {
     }
 
     this.planLayer ??= new PlanLayer(this.geom);
+    this.planLayer.pencil = this.night;
     const showPlan = () => { if (this.plan || this.planStroke) this.planLayer!.draw(ctx, state, this.plan, this.planStroke, k, now, this.ownersVersion, this.plan?.mode === 'draft' || this.running, UI_FONT); };
     if (!this.planning) showPlan();
+    if (this.night && this.sketch !== null) { if (this.planLayer.sketch(ctx, state, this.sketch, k, now)) this.settling = true; }
     // battles: cells falling to the attacker, the live frontline, artillery, aircraft, army counters
     this.drawBattles(ctx, state, now);
     // the player's army groups (on top of everything, they are what you command)
     // while drawing, the plan lies over the battles and the army groups step aside
-    if (!this.planning) this.drawArmies(ctx, state, now); else { this.armyHits = []; showPlan(); }
+    if (!this.planning && this.sketch === null) this.drawArmies(ctx, state, now); else { this.armyHits = []; showPlan(); }
     // an attack being prepared against the player is the one thing nobody may miss: on top of all of it
     this.planLayer!.threats(ctx, state, k, now, this.running, UI_FONT);
     this.planLayer!.brinks(ctx, state, k, now, this.running, UI_FONT);
@@ -1140,6 +1176,8 @@ export class MapRenderer {
   plan: PlanView | null = null;
   planStroke: StrokeView | null = null;
   planning = false;
+  /** the war whose first orders lie on the desk: the general has drawn on the map what he expects (desktop) */
+  sketch: number | null = null;
   /** threads from the selected country to its rivals (desktop) */
   showRivalries = false;
   /** the pact against the player, while its folder is open */
@@ -1191,7 +1229,10 @@ export class MapRenderer {
       const oc = ORDER_COL[a.order] ?? '#fff';
       // objective: a gently curved path of marching chevrons to a pulsing target ring
       const tgt = this.dragArmy?.id === a.id || this.plan ? null : a.target; // (under a plan its arrows show the way)
-      if (tgt !== null && tgt >= 0 && Number.isFinite(sx)) {
+      if (this.night && tgt !== null && tgt >= 0 && Number.isFinite(sx)) {
+        const td = geo.provinces[tgt].seed, tx = td[0] * V.k + V.x, ty = td[1] * V.k + V.y, L = Math.hypot(tx - sx, ty - sy);
+        if (L > 26) { const line: [number, number][] = []; for (let j = 0; j <= 14; j++) { const u = j / 14, b = 4 * u * (1 - u) * L * 0.12; line.push([sx + (tx - sx) * u + ((ty - sy) / L) * b, sy + (ty - sy) * u - ((tx - sx) / L) * b]); } pencilArrow(ctx, line, 1, { side: 'us', main: sel, waits: !sel, seed: a.id + 3 }); }
+      } else if (tgt !== null && tgt >= 0 && Number.isFinite(sx)) {
         const td = geo.provinces[tgt].seed;
         const tx = td[0] * V.k + V.x, ty = td[1] * V.k + V.y;
         const mx = (sx + tx) / 2, my = (sy + ty) / 2, dx = tx - sx, dy = ty - sy, L = Math.hypot(dx, dy) || 1;
@@ -1228,7 +1269,7 @@ export class MapRenderer {
       }
       if (!Number.isFinite(sx) || !Number.isFinite(sy)) return; // an army without a valid position this frame
       const C = state.countries[P];
-      if (sel) {
+      if (sel && !this.night) {
         // the selected army: a soft halo (a plain ring, far cheaper than a canvas shadow redrawn every frame)
         ctx.strokeStyle = oc; ctx.globalAlpha = 0.35; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.arc(sx, sy, 21, 0, 6.283); ctx.stroke();
@@ -1236,6 +1277,14 @@ export class MapRenderer {
       }
       const gen = C.generals?.find((x) => x.id === a.general && x.status === 'active');
       const stars = gen ? Math.min(5, 1 + Math.floor(gen.xp / 25)) : 0;
+      if (this.night) {
+        const word = this.plan?.mode === 'ready' && this.plan.arrows.some((x) => geo.adj[at].includes(x.path[0])) && !(this.plan.hold.length && i === armies.length - 1) ? 'Gathers' : ORDER_WORD[a.order] ?? a.order;
+        const m: Mark = { side: 'us', label: '', word, num: ROMAN[i] ?? String(i + 1), armor: false, org: Math.max(0, Math.min(1, C.mil.readiness * (1 - C.mil.exhaustion))), picked: sel, big: true };
+        const [ox, oy] = this.spotFor(`A${a.id}`, sx, sy, m, now);
+        armyMark(ctx, sx + ox, sy + oy, m, unitGlyph);
+        this.armyHits.push({ id: a.id, x: sx + ox, y: sy + oy });
+        return;
+      }
       this.blitArmy(ctx, sx, sy, {
         color: col, armor: C.mil.equipArmy / Math.max(1, C.mil.troops) > 140000,
         org: Math.max(0, Math.min(1, C.mil.readiness * (1 - C.mil.exhaustion))),
@@ -1265,6 +1314,31 @@ export class MapRenderer {
       }
     }
     ctx.restore();
+  }
+
+  // ------------------------------------------------------------------ marks that keep clear of the names (desktop)
+  /** the names on the map as they were last drawn: the middle in map units, and the room around it in pixels */
+  private names: { x: number; y: number; w: number; h: number }[] = [];
+  private spots = new Map<string, [number, number]>();
+  private taken: [number, number, number, number][] = [];
+  private takenAt = 0;
+  private settling = false;
+  private spotT = new Map<string, number>();
+  /** How far a mark steps aside so that no town's name is covered; it glides there. */
+  private spotFor(key: string, sx: number, sy: number, m: Mark | [number, number, number, number], now: number): [number, number] {
+    const V = this.view;
+    if (this.takenAt !== now) {
+      this.takenAt = now;
+      this.taken = this.names.map((n) => { const x = n.x * V.k + V.x, y = n.y * V.k + V.y; return [x - n.w, y - n.h, x + n.w, y + n.h]; });
+      for (const b of this.battleHits) this.taken.push([b.x - 13, b.y - 13, b.x + 13, b.y + 13]);
+    }
+    const goal = clearSpot(sx, sy, Array.isArray(m) ? m : markRoom(m), this.taken), was = this.spots.get(key), t = this.spotT.get(key) ?? now;
+    this.spotT.set(key, now);
+    if (!was || now - t > 400) { this.spots.set(key, [...goal]); if (this.spots.size > 400) this.spots.clear(); return goal; }
+    const f = 1 - Math.exp(-(now - t) / 110);
+    was[0] += (goal[0] - was[0]) * f; was[1] += (goal[1] - was[1]) * f;
+    if (Math.hypot(goal[0] - was[0], goal[1] - was[1]) > 0.5) this.settling = true; else { was[0] = goal[0]; was[1] = goal[1]; }
+    return was;
   }
 
   /** Battle markers drawn this frame, in screen coordinates, so a click can open the battle report. */
@@ -1354,6 +1428,7 @@ export class MapRenderer {
         const pat = this.stripeFor('rgba(255,150,40,0.9)');
         pat.setTransform(new DOMMatrix().scale(1 / k));
         ctx.globalAlpha = 0.32; ctx.fillStyle = pat; ctx.fill(ring, 'evenodd'); ctx.globalAlpha = 1;
+        if (this.night) { ctx.strokeStyle = cid === P ? '#ff7a5e' : '#ffc866'; ctx.lineWidth = 2 / k; ctx.setLineDash([6 / k, 5 / k]); ctx.stroke(ring); ctx.setLineDash([]); pockets.push({ x: cx / n, y: cy / n, n: pk.length, mine: cid === P }); continue; }
         ctx.strokeStyle = 'rgba(20,10,4,0.7)'; ctx.lineWidth = 3.2 / k; ctx.stroke(ring);
         ctx.strokeStyle = 'rgba(255,160,50,0.95)'; ctx.lineWidth = 1.5 / k; ctx.setLineDash([4 / k, 3 / k]); ctx.stroke(ring); ctx.setLineDash([]);
         pockets.push({ x: cx / n, y: cy / n, n: pk.length, mine: cid === P });
@@ -1378,6 +1453,13 @@ export class MapRenderer {
     }
     for (const sl of supplies) {
       const path = linePath(sl.pts);
+      if (this.night) {
+        // quiet while it works; it shows itself when an army of yours goes hungry
+        if (!sl.mine) continue;
+        const bad = sl.sup < 0.55 ? '255,122,94' : sl.sup < 0.75 ? '255,200,102' : '';
+        ctx.strokeStyle = `rgba(${bad || '190,214,240'},${bad ? 0.95 : 0.42})`; ctx.lineWidth = (bad ? 2 : 1.2) / k; ctx.setLineDash([3 / k, 5 / k]); ctx.stroke(path); ctx.setLineDash([]);
+        continue;
+      }
       const col = sl.sup < 0.55 ? '232,70,52' : sl.sup < 0.75 ? '240,180,60' : '110,215,140';
       ctx.strokeStyle = 'rgba(12,8,4,0.6)'; ctx.lineWidth = (sl.mine ? 4 : 3) / k; ctx.stroke(path);
       ctx.strokeStyle = `rgba(${col},${sl.mine ? 0.95 : 0.6})`; ctx.lineWidth = (sl.mine ? 1.9 : 1.2) / k;
@@ -1391,6 +1473,7 @@ export class MapRenderer {
     }
 
     for (const w of state.wars) {
+      const warsMine = myWar(w);
       // allies attacking one town together are one battle: one arrow, one marker, their soldiers added up
       for (const { lead: fr, atk: joint } of battles(state, w)) {
         if (!this.geomVisible(fr.prov)) continue;
@@ -1422,9 +1505,9 @@ export class MapRenderer {
         // ground taken so far, in the attacker's colour with occupation hatching
         if (nOcc > 0) {
           ctx.globalAlpha = 0.72;
-          ctx.fillStyle = atkCol;
+          ctx.fillStyle = this.night ? (side.includes(P) ? '#e6dfb8' : defender === P ? '#a03a22' : '#33475c') : atkCol;
           for (let i = 0; i < cells.n; i++) if (occ[i]) ctx.fill(cells.paths[i]);
-          const pat = this.stripeFor('rgba(20,12,6,0.55)');
+          const pat = this.stripeFor(this.night && defender === P ? 'rgba(70,14,8,0.6)' : 'rgba(20,12,6,0.55)');
           pat.setTransform(new DOMMatrix().scale(1 / k));
           ctx.globalAlpha = 0.35;
           ctx.fillStyle = pat;
@@ -1465,7 +1548,14 @@ export class MapRenderer {
         // the offensive's arrow, from the attacker's ground to the fighting
         if (src !== null && !(fr.by === state.player && this.plan?.arrows.some((x) => x.path.includes(fr.prov)))) { // (an attack of the plan has its own arrow)
           const s0 = geo.provinces[src].seed;
-          const ar = this.drawArrow(ctx, s0[0], s0[1], bx, by, fr.amphibious || !!airOp, airOp ? [150, 205, 255] : mine ? [255, 196, 64] : [235, 60, 44], k, t, prog);
+          if (this.night) {
+            const L = Math.hypot(bx - s0[0], by - s0[1]) || 1, l = clamp(L * 0.88, Math.min(L * 3, 58 / k), 150 / k), us = warsMine ? side.includes(P) : false;
+            const A: [number, number] = [bx - ((bx - s0[0]) / L) * l, by - ((by - s0[1]) / L) * l], line: [number, number][] = [], bend = (fr.amphibious || airOp ? 0.16 : 0.1) * l;
+            const E: [number, number] = [bx - ((bx - s0[0]) / L) * (13 / k), by - ((by - s0[1]) / L) * (13 / k)];
+            for (let j = 0; j <= 14; j++) { const u = j / 14, b = 4 * u * (1 - u) * bend; line.push([A[0] + (E[0] - A[0]) * u - ((by - s0[1]) / L) * b, A[1] + (E[1] - A[1]) * u + ((bx - s0[0]) / L) * b]); }
+            pencilArrow(ctx, line, k, { side: !warsMine ? 'other' : us ? 'us' : 'them', main: mine || defender === P, seed: fr.prov });
+          }
+          const ar = this.night ? null : this.drawArrow(ctx, s0[0], s0[1], bx, by, fr.amphibious || !!airOp, airOp ? [150, 205, 255] : mine ? [255, 196, 64] : [235, 60, 44], k, t, prog);
           if (ar) arrows.push({ ...ar, mine });
           if (airOp) {
             // parachutes drifting down over the drop zone
@@ -1542,7 +1632,7 @@ export class MapRenderer {
     const { k } = this.view;
     const t = now / 1000;
     // the battle layer is rebuilt when a week passes; while the view moves it is just shifted and scaled (rebuilt once you stop)
-    const key = `${state.tick}|${this.ownersVersion}|${this.overlay.width}|${this.overlay.height}|${state.wars.length}|${this.mode}|${this.quality}`;
+    const key = `${state.tick}|${this.ownersVersion}|${this.overlay.width}|${this.overlay.height}|${state.wars.length}|${this.mode}|${this.quality}|${this.sketch}`;
     const bv0 = this.battleView;
     const viewChanged = bv0.k !== k || bv0.x !== this.view.x || bv0.y !== this.view.y;
     const moving = now - this.lastViewChange < 130;
@@ -1648,7 +1738,7 @@ export class MapRenderer {
     }
     // convoys rolling along the supply lines towards the front
     for (const sl of supplies) {
-      if (!sl.mine) continue;
+      if (!sl.mine || (this.night && !this.running)) continue;
       const n = sl.pts.length / 2 - 1;
       if (n < 1) continue;
       for (let d = 0; d < 2; d++) {
@@ -1683,12 +1773,13 @@ export class MapRenderer {
       const overlaps = (r: [number, number, number, number]) => taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
       const ease = 1 - Math.pow(0.0015, Math.min(0.1, (now - (this.lastCounterT || now)) / 1000));
       this.lastCounterT = now;
-      for (const c of [...counters].sort((a, b) => Number(b.mine) - Number(a.mine) || b.troops - a.troops).slice(0, this.w < 600 ? 12 : 28)) {
+      for (const c of this.sketch !== null ? [] : [...counters].sort((a, b) => Number(b.mine) - Number(a.mine) || b.troops - a.troops).slice(0, this.w < 600 ? 12 : 28)) {
         seen.add(c.key);
         let pos = this.unitPos.get(c.key);
         if (!pos) { pos = [c.x, c.y]; this.unitPos.set(c.key, pos); }
         pos[0] += (c.x - pos[0]) * ease; pos[1] += (c.y - pos[1]) * ease;
         let sx = pos[0] * V.k + V.x, sy = pos[1] * V.k + V.y;
+        if (this.night) { const m = this.markOf(c, k), [ox, oy] = this.spotFor(c.key, sx, sy, m, now); armyMark(ctx, sx + ox, sy + oy, m, unitGlyph); continue; }
         for (let tries = 0; tries < 6; tries++) {
           const r: [number, number, number, number] = [sx - 16, sy - 18, sx + 16, sy + 22];
           if (!overlaps(r)) break;
@@ -1702,6 +1793,7 @@ export class MapRenderer {
     for (const m of this.battleHits) {
       const src = markers.find((x) => x.prov === m.prov && x.by === m.by);
       const pulse = 0.5 + 0.5 * Math.sin(t * 5 + m.x * 0.05);
+      if (this.night) { if (this.running) ember(ctx, m.x, m.y, (src?.heat ?? 0.5) * (src?.mine ? 1 : 0.5), pulse); continue; }
       ctx.strokeStyle = `rgba(255,${src?.mine ? 200 : 90},${src?.mine ? 80 : 50},${0.25 + 0.45 * pulse * (src?.heat ?? 0.5)})`;
       ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.arc(m.x, m.y, 11.5 + 4 * pulse, 0, 6.283); ctx.stroke();
@@ -1709,6 +1801,9 @@ export class MapRenderer {
     ctx.restore();
   }
 
+  private markOf(c: { troops: number; org: number; armor: boolean; enemy: boolean; mine: boolean; key: string }, k: number): Mark {
+    return { side: c.mine ? 'us' : c.enemy ? 'them' : 'other', label: counterLabel(c.troops, k > this.fitK * 5), armor: c.armor, org: Math.max(0, Math.min(1, c.org)) };
+  }
   /** Screen-space parts of the battle layer (army counters, pocket labels, battle markers), drawn once per rebuild. */
   private paintBattleScreen() {
     const { counters, markers, pockets } = this.battleData;
@@ -1721,8 +1816,10 @@ export class MapRenderer {
     const taken: [number, number, number, number][] = markers.map((m) => { const sx = m.x * V.k + V.x, sy = m.y * V.k + V.y; return [sx - 12, sy - 12, sx + 12, sy + 12]; });
     const overlaps = (r: [number, number, number, number]) => taken.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
     const cap = this.quality === 0 ? 8 : this.w < 600 ? 12 : 28;
-    if (showCounters && this.quality < 2) for (const c of [...counters].sort((a, b) => Number(b.mine) - Number(a.mine) || b.troops - a.troops).slice(0, cap)) {
+    const still: [number, number, number, number][] = this.night ? [...this.names.map((n): [number, number, number, number] => { const x = n.x * k + V.x, y = n.y * k + V.y; return [x - n.w, y - n.h, x + n.w, y + n.h]; }), ...taken] : [];
+    if (showCounters && this.quality < 2 && this.sketch === null) for (const c of [...counters].sort((a, b) => Number(b.mine) - Number(a.mine) || b.troops - a.troops).slice(0, cap)) {
       let sx = c.x * V.k + V.x, sy = c.y * V.k + V.y;
+      if (this.night) { const m = this.markOf(c, k), [ox, oy] = clearSpot(sx, sy, markRoom(m), still); armyMark(ctx, sx + ox, sy + oy, m, unitGlyph); continue; }
       for (let tries = 0; tries < 6; tries++) {
         const r: [number, number, number, number] = [sx - 16, sy - 9, sx + 16, sy + 13];
         if (!overlaps(r)) break;
@@ -1734,6 +1831,7 @@ export class MapRenderer {
     for (const pk of pockets) {
       const sx = pk.x * V.k + V.x, sy = pk.y * V.k + V.y;
       if (sx < -40 || sy < -20 || sx > this.w + 40 || sy > this.h + 20) continue;
+      if (this.night) { pencilNote(ctx, pk.n > 1 ? `Encircled: ${pk.n} regions` : 'Encircled', sx, sy, 1, pk.mine ? 'them' : 'us'); continue; }
       const label = pk.n > 1 ? `ENCIRCLED ×${pk.n}` : 'ENCIRCLED';
       ctx.font = `800 9.5px ${UI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const tw = ctx.measureText(label).width + 12;
@@ -1741,7 +1839,7 @@ export class MapRenderer {
       ctx.strokeStyle = pk.mine ? '#ff6a4a' : '#ffa032'; ctx.lineWidth = 1.2; ctx.strokeRect(sx - tw / 2, sy - 8, tw, 16);
       ctx.fillStyle = '#ffc070'; ctx.fillText(label, sx, sy + 0.5);
     }
-    for (const m of markers) this.drawBattleMarker(ctx, m.x * V.k + V.x, m.y * V.k + V.y, m.mine, m.heat, 0);
+    for (const m of markers) if (this.night) ember(ctx, m.x * V.k + V.x, m.y * V.k + V.y, m.heat * (m.mine ? 1 : 0.5)); else this.drawBattleMarker(ctx, m.x * V.k + V.x, m.y * V.k + V.y, m.mine, m.heat, 0);
     ctx.restore();
   }
 
@@ -2085,7 +2183,7 @@ export class MapRenderer {
   private drawNightLabels(ctx: CanvasRenderingContext2D, state: GameState) {
     const { k, x, y } = this.view;
     const m = this.margin, W = this.w + m, H = this.h + m, zoomIn = k / this.fitK, lit = this.litCountry(state);
-    const placed: [number, number, number, number][] = [];
+    const placed: [number, number, number, number][] = [], lost = (p: number) => political && state.core[p] === lit && state.owner[p] !== lit;
     const free = (r: [number, number, number, number]) => !placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
     const political = this.mode === 'political', edge = this.framed ? this.w : Infinity, roof = this.framed ? 92 : -Infinity;
     /** a name fades out before it slides under the panel or the numbers */
@@ -2154,14 +2252,14 @@ export class MapRenderer {
       if (mine) {
         ctx.fillStyle = '#17222d'; ctx.beginPath(); ctx.arc(sx, sy, cap ? 4.3 : 2.7, 0, 6.283); ctx.fill();
         ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(240,240,208,0.55)';
-      } else { ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(8,16,26,0.7)'; ctx.fillStyle = cap ? 'rgba(236,243,250,0.92)' : 'rgba(196,212,228,0.78)'; }
+      } else { ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(8,16,26,0.7)'; ctx.fillStyle = lost(prov) ? '#ffc4b4' : cap ? 'rgba(236,243,250,0.92)' : 'rgba(196,212,228,0.78)'; }
       ctx.strokeText(nm, sx + dir * gap, sy); ctx.fillText(nm, sx + dir * gap, sy);
       ctx.globalAlpha = 1;
     };
     const cities = (whose: boolean) => {
       for (let i = 0; i < FEAT.cities.length; i++) {
         const ct = FEAT.cities[i];
-        if (ct.prov < 0 || (state.owner[ct.prov] === lit) !== whose) continue;
+        if (ct.prov < 0 || (state.owner[ct.prov] === lit || lost(ct.prov)) !== whose) continue; // (a town you have lost is still one of yours)
         const isCap = capOf.has(ct.prov) && this.capCity.get(ct.prov) === i;
         // abroad the lights say where the cities are: their names come later than your own
         const need = whose ? (isCap ? 2.6 : ct.r <= 3 ? 4 : ct.r <= 5 ? 7 : 10) : isCap ? 7.5 : ct.r <= 1 ? 9 : ct.r <= 3 ? 12 : 17;
@@ -2173,6 +2271,7 @@ export class MapRenderer {
     names();
     cities(false);
     ctx.textAlign = 'center';
+    this.names = placed.map((r) => ({ x: ((r[0] + r[2]) / 2 - x) / k, y: ((r[1] + r[3]) / 2 - y) / k, w: (r[2] - r[0]) / 2, h: (r[3] - r[1]) / 2 }));
 
     // seas
     for (const s of FEAT.seas) {
@@ -2233,6 +2332,9 @@ export class MapRenderer {
   }
 }
 
+
+/** 'CAPTURED' as one would write it: "Captured". */
+const calm = (t: string) => (/[a-z]/.test(t) ? t : t.charAt(0) + t.slice(1).toLowerCase());
 
 // ------------------------------------------------------------------ army tokens
 /** A soldier's helmet (infantry) or a tank (armour), drawn as a small white emblem centred on (x, y). */

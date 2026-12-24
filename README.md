@@ -67,6 +67,20 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 72: a new look, step 4: the war
+
+Desktop only: the phone is unchanged, and so are the rules of the game.
+
+* **A war begins with one sentence over the map,** not with a red card: who has declared war on whom, and who stands with you.
+* **Your general draws on the map in pencil.** Red is where the enemy is expected, blue is where you could strike, with a ring round the
+  capital when it is near the front. These are the places the generals of both sides really look at.
+* **The war council is one paper.** The general staff says how strong both sides are; you circle what you want, whom to call up and how
+  to fight, and sign. You can also sign it and draw the attack yourself.
+* **Your land turns red from the front inward.** The front line glows, the enemy's land is dark red, and land you have lost goes dark.
+* **Armies are small marks that make room.** They move aside instead of covering a town's name, so Warsaw is Warsaw again.
+* **The war room, the battle report, the plan bar, the news and the danger warning** have the same quiet look as everything else, and the
+  end of a war is told in the same way as its beginning.
+
 ## Round 71: a new look, step 3: the papers
 
 Desktop only: the phone keeps its cards, and the rules of the game are the same.

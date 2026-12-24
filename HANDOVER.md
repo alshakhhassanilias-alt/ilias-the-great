@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (436 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (439 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -100,6 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
+  - **72** The new look, step 4 of 5: the war. One sentence over the map, the general's pencil, orders to sign; red land, a glowing front, army marks that leave names free.
   - **71** The new look, step 3 of 5: the papers. Decisions are letters from a ministry that you sign, offers are treaties with two signatures.
   - **70** The new look, step 2 of 5: the frame. The map runs to every edge; name, numbers, tabs, clock and order line are plain text on it.
   - **69** A new look for the desktop, step 1 of 5: the map at night, your country in daylight.
@@ -142,12 +143,10 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - **The new look** (from round 69, desktop only; the owner chose it from pictures): *whatever is yours is in the light.* A night map with city lights
   and only the player's country in daylight; clean text without boxes; and every decision is a real paper from a ministry (letterhead, date, "for
   your signature", a signature in blue ink), with more papers in a pile beneath. Paper is only for things you sign. Steps, a playable version
-  after each: 1 the map (done), 2 the frame (done), 3 the papers (done), 4 war (red land, the general's plan in blue and
-  red pencil, a big moment when it starts), 5 the other tabs and the start screen. Until then new and old stand side by side. Text `#e9f0f7`,
+  after each: 1 the map (done), 2 the frame (done), 3 the papers (done), 4 war (done), 5 the other tabs and the start screen. Until then new and old stand side by side. Text `#e9f0f7`,
   quieter `#a9bfd4`, daylight `#f6e8c4`, night `#0f1b29`, paper `#f8f3e2`, ink `#26313a`, signature `#1f4fa8`; Archivo for the interface, a book
-  face for the papers. Known gaps: army counters can cover a town's name, and lost land is hatched, not yet dark (step 4);
-  the start screen, the war council and the notices over the map (news, how the world reacts, the year in review) still have boxes, and some
-  small print in the tabs is under 12 pixels (steps 4 and 5). In a window 810 pixels high about one paper in five scrolls a little; from 900 on none.
+  face for the papers. Known gaps (step 5): the start screen and the year in review still have boxes, and some small print in the
+  tabs is under 12 pixels. In a crowded war the marks, arrows and names on a small front can still touch, and on a window 1000 pixels wide the order scrolls. In a window 810 pixels high about one paper in five scrolls a little; from 900 on none.
 - **Lengths on the desktop** (round 68): Research 1,560 → 470 pixels, the Military tab in a war 2,610 → 1,680.
 - **Rest** (round 68, processor slowed four times): paused home screen 74% → 1% busy, opening a card 356 → about 130 ms. While the clock runs
   the map and the simulation still use what they need.

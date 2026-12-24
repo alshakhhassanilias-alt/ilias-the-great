@@ -11,6 +11,7 @@ import { MapView } from '../map/MapView';
 import { TopBar } from './TopBar';
 import { TimeControls } from './TimeControls';
 import { Papers } from './Paper';
+import { WarOrder, WarWords } from './WarMoment';
 import { SidePanel } from './SidePanel';
 import { Drawers } from './Drawers';
 import { BreakingBanner, Splash, YearReview, InboxTray, MapModes, NotesColumn, Offers, RippleCard, Ticker, Toasts, VictoryBanner } from './Overlays';
@@ -130,19 +131,19 @@ export function App() {
           <BreakingBanner />
           <WarStrip />
           {!desk && <YearReview />}
-          <Splash />
+          {desk ? <WarWords /> : <Splash />}
           <DangerPulse />
           <CampaignBanner />
           <BillBanner />
         </div>
         <SidePanel />
-        {desk && <Papers />}
+        {desk && <><Papers /><WarOrder /></>}
       </div>
       <Drawers />
       <VictoryBanner />
       <AgendaDraft />
       <YearPlanModal />
-      <WarCouncil />
+      {!desk && <WarCouncil />}
       <PopLayer />
       <ScenarioResult />
       <ElectionNight />

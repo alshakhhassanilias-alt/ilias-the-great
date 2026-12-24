@@ -6014,3 +6014,22 @@ describe('round 71: papers to sign', () => {
     }
   });
 });
+
+describe('round 72: the first day of a war', () => {
+  const N = N58;
+  const game = (who: string, seed = 7) => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed }, N[who]);
+  it("the general's sketch changes nothing, and draws only attacks that are possible", async () => {
+    const { sketchOf } = await import('../src/sim/sketch');
+    for (const [me, foe] of [['Poland', 'Belarus'], ['Egypt', 'Israel'], ['United Kingdom', 'Argentina']] as const) {
+      const g = game(me); for (let i = 0; i < 3; i++) tick(g, geo);
+      declareWar(g, geo, N[foe], g.player);
+      const w = g.wars.find((x) => x.defenders.includes(g.player) || x.attackers.includes(g.player))!, side = w.attackers.includes(g.player) ? w.defenders : w.attackers;
+      const before = JSON.stringify(g), S = sketchOf(g, geo, w);
+      expect(JSON.stringify(g)).toBe(before);
+      expect(S.theirs.length + S.ours.length).toBeGreaterThan(0);
+      for (const b of S.theirs) { expect(g.owner[b.prov]).toBe(g.player); expect(side).toContain(b.by); expect(g.owner[b.from]).toBe(b.by); if (!b.sea) expect(geo.adj[b.prov]).toContain(b.from); }
+      for (const b of S.ours) { expect(side).toContain(g.owner[b.prov]); expect(g.owner[b.from]).toBe(g.player); if (!b.sea) expect(geo.adj[b.prov]).toContain(b.from); }
+      for (const p of S.hold) expect(g.owner[p]).toBe(g.player);
+    }
+  });
+});
