@@ -5,7 +5,7 @@ from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, _leaf
 from shots_b import ropeline, taut, plank, _wall_set, beam, wheel, crowd_of, put, WORK_POSES, attach
 from colosseum import *
 import props as PR
-from people import figure, pose, curl, ik, fist, grasp, stride, legik, stand, plant
+from people import figure, pose, curl, ik, fist, grasp, stride, legik, stand, plant, weave
 import shots_const as K
 
 # ------------------------------------------------------------------ growing things
@@ -169,7 +169,7 @@ def s12():
     lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045); 
     ps = []
     for i, (x, y, s_) in enumerate(((.52, -1.12, 1.), (-.72, -1.05, 1.))):
-        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=flat(f'c{i}', (.15, .12, .09))); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
+        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=weave(f'c{i}', (.15, .12, .09))); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
         for q in [o] + list(ar.children): q.visible_camera = False
     wd = flat('wd', (.2, .12, .06)); bar = real_model('bar', 'crowbar_01', Matrix.Translation((0, 0, -.47)) @ Matrix.Scale(1.71, 4) @ Matrix.Translation((.0, .0, .296))); pk = real_model('sledge', 'sledgehammer_01', Matrix.Translation((0, 0, .33)) @ Matrix.Scale(.80, 4)); hd_ = obj('sledge_head', None); hd_.rotation_mode = pk.rotation_mode = 'QUATERNION'
     pk.visible_camera = False
@@ -331,7 +331,7 @@ def s15():
     HM = [PR.hewn(f'm{i}', i, s_, .5) for i, s_ in enumerate(((.8, .5, .42), (.7, .42, .36), (.55, .5, .4)))]; PR.weather([m for q_ in HM for m in q_[0].materials], (1., 1.02, 1.08))
     for q_, l_, e_ in ((0, (1.72, 1.02, .16), (.1, .2, .5)), (1, (2.15, .82, .12), (.3, -.1, 1.4)), (2, (1.42, .72, .10), (.5, .3, 2.2)), (1, (1.62, 1.10, .50), (.1, .35, -.3)), (2, (2.45, 1.15, .2), (.2, .5, .9))): o_ = bpy.data.objects.new('mb', HM[q_][0]); bpy.context.scene.collection.objects.link(o_); o_.location = l_; o_.rotation_euler = e_
     hd, ho = append_model('horse_head', '1k'); hm = [o for o in ho if o.type == 'MESH']; hz = [(o.matrix_world @ Vector(c)) for o in hm for c in o.bound_box]; k = .62 / (max(v.z for v in hz) - min(v.z for v in hz)); hd.scale = (k,) * 3; hd.location = (2.35, 1.9, .05); hd.rotation_euler = (.5, .9, .8)
-    ar, o, J = figure('burner', 'male', flat('k', (.12, .07, .045)), 1, tunic=flat('c', (.10, .075, .05), .9)); FC.face(ar, o, 'male', 41, (.012, .009, .007), .8, 'long', .5, FC.skin('kb', (.20, .115, .075), dust=.35)); ar.location = (1.62, 1.86, -.02); ar.rotation_euler = (0, 0, math.radians(-98)); fd = {s: fist(ar, s, .017) for s in 'LR'}; tg = {s: obj('tg' + s, None) for s in 'LR'}; [ik(ar, s, tg[s]) for s in 'LR']; pk = mesh('pole', *cyl(.017, 1.5, 12), pbr('pole', A.ph_tex('rough_wood'), .5, .003, val=.5)); pk.rotation_mode = 'QUATERNION'; L5 = lamp('POINT', (.42, 1.30, .85), 60, (1, .42, .11), .20)       # firelight that spills out of the mouth onto him
+    ar, o, J = figure('burner', 'male', flat('k', (.12, .07, .045)), 1, tunic=weave('c', (.10, .075, .05))); FC.face(ar, o, 'male', 41, (.012, .009, .007), .8, 'long', .5, FC.skin('kb', (.20, .115, .075), dust=.35)); ar.location = (1.62, 1.86, -.02); ar.rotation_euler = (0, 0, math.radians(-98)); fd = {s: fist(ar, s, .017) for s in 'LR'}; tg = {s: obj('tg' + s, None) for s in 'LR'}; [ik(ar, s, tg[s]) for s in 'LR']; pk = mesh('pole', *cyl(.017, 1.5, 12), pbr('pole', A.ph_tex('rough_wood'), .5, .003, val=.5)); pk.rotation_mode = 'QUATERNION'; L5 = lamp('POINT', (.42, 1.30, .85), 60, (1, .42, .11), .20)       # firelight that spills out of the mouth onto him
     def upd(f):
         t = f / FPS; tv.outputs[0].default_value = t; n1 = 1 + .22 * mnoise.noise((t * 5, 0, 1)) + .16 * mnoise.noise((t * 13, 4, 1)); L1.data.energy = 420 * n1; L1.location.x = .08 * mnoise.noise((t * 6, 8, 1)); L2.data.energy = 300 * (1 + .2 * mnoise.noise((t * 4, 3, 1)))
         L5.data.energy = 60 * n1; L5.location.z = .85 + .05 * mnoise.noise((t * 7, 2, 1))
@@ -369,7 +369,7 @@ def s16():
     for x_ in (-.12, 1.10): kids += [ropeline('rp', [(x_, -1.20, .80), (x_, -1.262, .86)] + sorted_ + [(x_, -.078, .86), (x_, -.14, .80)], .013, rp) for sorted_ in ([p for p in (lambda q: q if q[0][1] < q[-1][1] else q[::-1])(taut(hero, x_, .013, [(-1.262, .93), (-.078, .93)]))],)]
     for k in kids: k.parent = par
     # the ox that pulls: seen as shadow and flank only
-    ar, o, J = figure('carter', 'male', flat('k', (.2, .12, .08)), 1, tunic=flat('c', (.28, .2, .13), .9)); [setattr(q, 'visible_camera', False) for q in ar.children]
+    ar, o, J = figure('carter', 'male', flat('k', (.2, .12, .08)), 1, tunic=weave('c', (.28, .2, .13))); [setattr(q, 'visible_camera', False) for q in ar.children]
     def upd(f):
         t = f / FPS; d = 1.15 * t; b = .012 * mnoise.noise((d * 3, 0, 0)) + .007 * mnoise.noise((d * 9, 2, 0)); par.location = (d, 0, b - .03); par.rotation_euler = (.012 * mnoise.noise((d * 2.2, 5, 0)), .010 * mnoise.noise((d * 2.7, 7, 0)), 0)
         for q in W: q.rotation_euler = (0, d / .72, 0)

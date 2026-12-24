@@ -62,6 +62,13 @@ def _strands(P, N, D, L, w, seg=3, bend=None, lift_=.22):
         u = i / seg; q = P + D * (L * u)[:, None] + N * (L * (lift_ * (1.5 * u - 1.35 * u * u)) + .0004)[:, None] + (bend * (u * u)[..., None] if np.ndim(u) else (bend * u * u if bend is not None else 0)); W = S * (w * (1 - .75 * u ** 2) / 2)[:, None]; V += [q - W, q + W]
     V = np.stack(V, 1).reshape(-1, 3); k = 2 * (seg + 1); f = np.array([(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(seg)]); return V, (f[None] + np.arange(n)[:, None, None] * k).reshape(-1, 4)
 
+def _comb(ez):
+    """forward over the brow, and round a whorl at the crown behind it, so no part of the head is combed straight into the skull"""
+    def f(p, N):
+        front = np.stack([p[:, 0] * 5, np.full(len(p), -.75), np.full(len(p), -.35)], 1); q = p - np.array([.010, -.006, ez + .125]); q = q - N * (q * N).sum(1, keepdims=True); q = q / (np.linalg.norm(q, axis=1, keepdims=True) + .004); q = q + .35 * np.cross(N, q) * np.exp(-np.linalg.norm(p[:, :2] - np.array([.010, -.006]), axis=1) / .03)[:, None]
+        w = _s((p[:, 1] + .065) / .045)[:, None]; return front * (1 - w) + q * w
+    return f
+
 def face(ar, o, sex='male', seed=0, hair=(.020, .012, .007), beard=0., cut='short', fine=1., mat=None, gaze=(0, 0)):
     """give a figure its face. beard 0..1 (0 = stubble); cut None = shaved head; fine 1 = close-up, .15 = far away. returns the new parts"""
     from people import SRC
@@ -85,7 +92,7 @@ def face(ar, o, sex='male', seed=0, hair=(.020, .012, .007), beard=0., cut='shor
     def grow(mask, count, L, w, comb, wild, bend, name, lift=0.):
         q = ar_ * np.clip(mask[t].mean(1), 0, 1) ** 1.5; count = max(60, int(count * fine)); i = r.choice(len(t), count, p=q / q.sum()); b = r.dirichlet((1, 1, 1), count); p = (T[i] * b[..., None]).sum(1); N = (vn[t[i]] * b[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True); D = comb(p, N) + r.normal(0, wild, (count, 3)) + N * lift * .3
         cl = np.stack([_noise(p, seed + 5 + k, 75) for k in range(3)], 1); D = D / (np.linalg.norm(D, axis=1, keepdims=True) + 1e-9) + cl * wild * 3.; LL = L * r.uniform(.6, 1.25, count); V, F = _strands(p, N, D, LL, np.full(count, w / max(fine, .05) ** .42), 3, cl * (LL * bend)[:, None], lift_=lift); g = bpy.data.meshes.new(name); g.from_pydata(V.tolist(), [], F.tolist()); g.update(); g.shade_smooth(); g.materials.append(_hair_mat('hair%.3f' % hair[0], hair)); h = bpy.data.objects.new(name, g); bpy.context.scene.collection.objects.link(h); ride(h)
-    if cut: grow(m['scalp'], 24000, .020 if cut == 'short' else .034, .00055, lambda p, N: np.stack([p[:, 0] * 5, -.75 - 4 * (p[:, 1] + .04) * 0 + 0 * p[:, 0], np.where(p[:, 1] > .0, -1.3, -.35)], 1), .15, .45, 'hair', .24)
+    if cut: grow(m['scalp'], 24000, .020 if cut == 'short' else .034, .00055, _comb(ez), .15, .45, 'hair', .24)
     grow(m['brow'], 950, .0068, .00026, lambda p, N: np.stack([np.sign(p[:, 0]) * 1., 0 * p[:, 0], .42 - 12 * (np.abs(p[:, 0]) - .012)], 1), .12, .1, 'brow', .12)
     if beard > .15: grow(m['beard'], 9000 * beard, .006 + .016 * beard, .00045, lambda p, N: np.stack([p[:, 0] * 2, 0 * p[:, 0] - .25, 0 * p[:, 0] - 1.], 1), .20, .6, 'beard', .34)
     # lashes: a dark edge to the upper lid

@@ -81,41 +81,78 @@ def figure(name='man', sex='male', mat=None, level=1, col=None, tunic=None, hood
     # armature first, then multires detail on top
     i = [m.type for m in o.modifiers].index('ARMATURE'); o.modifiers.move(i, 0)
     ar.scale = (scale,) * 3
-    if tunic: _tunic(o, ar, tunic, col, hem, flare)
+    if tunic: _tunic(o, ar, tunic, col, hem, flare, level)
     for pb in ar.pose.bones: pb.rotation_mode = 'QUATERNION'
     return ar, o, J
 
-def _tunic(body, ar, mat, col, hem=.50, flare=.27):
-    """a belted wool tunic: torso shell plus a folded skirt, skinned with the same rig"""
-    vs = []; fs = []; n = 56; rings = []
-    prof = [(1.43, .115, .085), (1.40, .185, .11), (1.33, .225, .135), (1.2, .205, .145), (1.05, .185, .135), (1.01, .175, .128), (.98, .20, .15), (.85, .225, .175), (.70, .245, .195)] + ([(.50, .27, .225), (.30, lerp(.27, flare, .5), .26)] if hem < .3 else []) + [(hem, flare, .215 if hem >= .3 else flare * .85)]
-    for k, (z, rx, ry) in enumerate(prof):
-        for i in range(n):
-            a = 2 * math.pi * i / n; fold = (.0 if z > 1.02 else .035 * (1.02 - z) / .5) * (math.sin(a * 9 + 1.3 * math.sin(a * 2)) + .5 * math.sin(a * 17 + z * 3))
-            vs.append(((rx + fold) * math.cos(a), .0 + (ry + fold) * math.sin(a), z + .01 * math.sin(a * 5)))
-    for k in range(len(prof) - 1):
-        for i in range(n): a = k * n + i; b_ = k * n + (i + 1) % n; fs.append((a, b_, b_ + n, a + n))
-    t = mesh('tunic', vs, fs, mat, True, col)
-    for s in (1, -1):                                   # sleeves
-        pass
-    g = {b: t.vertex_groups.new(name=b) for b in ('pelvis', 'spine', 'chest', 'thigh.L', 'thigh.R', 'uarm.L', 'uarm.R')}
-    for i, (x, y, z) in enumerate(vs):
-        if z > 1.27: 
-            w = smooth((abs(x) - .15) / .1) * .6; g['chest'].add([i], 1 - w, 'REPLACE'); g['uarm.L' if x > 0 else 'uarm.R'].add([i], w, 'REPLACE')
-        elif z > 1.03: g['spine'].add([i], 1., 'REPLACE')
-        else:
-            w = smooth((1.0 - z) / .35) * .75; q = smooth(x / .2 + .5)
-            g['pelvis'].add([i], 1 - w, 'REPLACE'); g['thigh.L'].add([i], w * q, 'REPLACE'); g['thigh.R'].add([i], w * (1 - q), 'REPLACE')
+def weave(name, col, rough=.92, scale=.42):
+    """dyed cloth: a scanned linen weave carried on the garment's own coordinates, so it never slides when the body moves"""
+    t = A.ph_tex('rough_linen'); m, nt, b, out = material(name); uv = nt.add('ShaderNodeUVMap', uv_map='cloth').outputs[0]; M = nt.math
+    v = nt.add('ShaderNodeMapping', {'Vector': uv, 'Scale': (1 / scale,) * 3}).outputs[0]
+    def im(k, data): n = nt.add('ShaderNodeTexImage', {'Vector': v}); n.image = image(t[k], data); return n.outputs[0]
+    lum = nt.maprange(nt.add('ShaderNodeRGBToBW', {0: im('diff', False)}).outputs[0], .10, .60, .62, 1.38); big = nt.maprange(nt.noise(uv, 2.2, 5, .6), .3, .7, .80, 1.16); f = M('MULTIPLY', lum, big)
+    c = nt.mix(1., (*col, 1), nt.add('ShaderNodeCombineColor', {0: f, 1: f, 2: f}).outputs[0], 'MULTIPLY'); c = nt.mix(nt.maprange(nt.noise(uv, 5.5, 6, .7), .50, .78, 0, .5), c, (*[x * .45 + .03 * y for x, y in zip(col, (1.1, .9, .65))], 1))          # sweat, dust, old stains
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', rough); nt.set(b, 'Specular IOR Level', .2); nt.set(b, 'Sheen Weight', .18); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': im('disp', True), 'Strength': .8, 'Distance': .0035}).outputs[0]); return m
+
+def _cloth_uv(me, uv):
+    l = me.uv_layers.new(name='cloth'); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', np.asarray(uv, np.float32)[vi].ravel())
+
+def _tunic(body, ar, mat, col, hem=.50, flare=.27, level=1):
+    """a belted tunic: a sleeved shirt cut from the body's own surface, eased and creased; a pleated skirt; a leather belt. All skinned with the same rig"""
+    from mathutils.kdtree import KDTree
+    me = body.data; n0 = len(me.vertices); C = np.empty(n0 * 3); me.vertices.foreach_get('co', C); C = C.reshape(-1, 3); nm = {g.index: g.name for g in body.vertex_groups}; WT = [{nm[g.group]: g.weight for g in v.groups} for v in me.vertices]; sd = int(abs(hash(body.name)) % 97) if False else sum(map(ord, body.name)) % 97; r = np.random.default_rng(sd)
+    B = ar.data.bones; dom = [max(w, key=w.get) if w else '' for w in WT]; arm = np.zeros(n0); on = np.zeros(n0, bool)
+    for s_ in 'LR':
+        a, b = np.array(B['uarm.' + s_].head_local), np.array(B['uarm.' + s_].tail_local); d = b - a; u = ((C - a) @ d) / (d @ d); k = np.array([x in ('uarm.' + s_, 'farm.' + s_) for x in dom]); arm = np.where(k, u, arm); on |= k & (u < .74)
+    tor = np.array([x.split('.')[0] in ('pelvis', 'spine', 'chest', 'clav', 'neck') for x in dom]); neck = 1.418 - .030 * np.clip(-C[:, 1] / .08, 0, 1) + .10 * np.clip((np.abs(C[:, 0]) - .085) / .03, 0, 1); on |= tor & (C[:, 2] > 1.00) & (C[:, 2] < neck)
+    P = [tuple(p.vertices) for p in me.polygons]; P = [p for p in P if all(on[q] for q in p)]; ids = np.unique(np.concatenate([np.array(p) for p in P])); inv = -np.ones(n0, int); inv[ids] = np.arange(len(ids)); F = [tuple(int(inv[q]) for q in p) for p in P]; V = C[ids].copy(); n = len(V)
+    E = np.unique(np.sort(np.concatenate([np.stack([np.array(p), np.roll(p, -1)], 1) for p in F]), 1), axis=0, return_counts=True); ed, cnt = E; deg = np.bincount(ed.ravel(), minlength=n)[:, None].astype(float); rim = np.zeros(n, bool); rim[ed[cnt == 1].ravel()] = True
+    def lap(X): S = np.zeros_like(X); np.add.at(S, ed[:, 0], X[ed[:, 1]]); np.add.at(S, ed[:, 1], X[ed[:, 0]]); return S / deg
+    re_ = ed[cnt == 1]; rd = np.maximum(np.bincount(re_.ravel(), minlength=n), 1)[:, None].astype(float)
+    for _ in range(24): S = np.zeros_like(V); np.add.at(S, re_[:, 0], V[re_[:, 1]]); np.add.at(S, re_[:, 1], V[re_[:, 0]]); V = np.where(rim[:, None], .5 * V + .5 * S / rd, V)          # even hems and an even neckline
+    for _ in range(26): V = np.where(rim[:, None], V, .5 * V + .5 * lap(V))                         # cloth bridges the hollows between muscles
+    tri = np.array([(p[0], p[q], p[q + 1]) for p in F for q in range(1, len(p) - 1)]); fn = np.cross(V[tri[:, 1]] - V[tri[:, 0]], V[tri[:, 2]] - V[tri[:, 0]]); N = np.zeros_like(V); [np.add.at(N, tri[:, q], fn) for q in range(3)]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    a_ = arm[ids]; x, y, z = V.T; bl = np.exp(-((z - 1.085) / .045) ** 2) * (a_ == 0); q = r.uniform(0, 6.28, 6); th = np.arctan2(y - .01, x)
+    crease = .0042 * np.sin(34 * z + 22 * np.abs(x) + 3 * np.sin(9 * y + q[0]) + q[1]) + .0036 * np.sin(-26 * z + 40 * x + 2.4 * np.sin(14 * z + q[2]) + q[3]) + bl * .011 * np.sin(15 * th + 2 * np.sin(3 * th + q[4])); ease = .013 + .020 * bl + np.where(a_ > 0, .022 * np.clip(a_, 0, .74) / .74, 0) + .006 * np.sin(np.clip(a_, 0, 1) * 30 + q[5]) * (a_ > .25)
+    V = V + N * (ease + crease * np.clip((1.40 - z) / .05, .2, 1))[:, None]; V[:, 2] -= .012 * bl
+    top = mesh('tunic', V.tolist(), F, mat, True, col); _cloth_uv(top.data, np.stack([np.where(a_ > 0, y * 1.0 + .9, th * .19), z], 1))
+    kd = KDTree(n0); [kd.insert(c, i) for i, c in enumerate(C)]; kd.balance()
+    def skin_of(p):
+        W = {}
+        for _, i, d in kd.find_n(p, 5):
+            for g, w in WT[i].items(): W[g] = W.get(g, 0) + w / (d + .01)
+        t = sum(W.values()) or 1; return {g: w / t for g, w in W.items() if w / t > .01}
+    # the skirt hangs from the belt in pleats and widens to the hem
+    ring = C[(np.abs(C[:, 2] - 1.02) < .03) & (np.abs(C[:, 0]) < .24)]; ang = np.arctan2(ring[:, 1] - .01, ring[:, 0]); rr = np.hypot(ring[:, 0], ring[:, 1] - .01); k = 168 if level else 112; m = (30 if hem >= .3 else 44) if level else (16 if hem >= .3 else 24); a = np.linspace(0, 2 * np.pi, k, endpoint=False)
+    wr = np.array([np.percentile(h, 92) if len(h := rr[np.abs((ang - t + np.pi) % (2 * np.pi) - np.pi) < .22]) else .16 for t in a]); wr = np.mean([np.roll(wr, i) for i in range(-6, 7)], 0) + .015
+    prof = [(1.03, None, None), (.98, .205, .150), (.85, .235, .180), (.70, .252, .200)] + ([(.50, .275, .228), (.30, lerp(.275, flare, .5), .26)] if hem < .3 else []) + [(hem, flare, .222 if hem >= .3 else flare * .85)]; pz = np.array([p[0] for p in prof])[::-1]; px = np.array([p[1] or 0 for p in prof])[::-1]; py = np.array([p[2] or 0 for p in prof])[::-1]
+    zz = np.linspace(1.03, hem, m); G = []; UV = []; ph = r.uniform(0, 6.28, 5)
+    for z_ in zz:
+        if z_ > .98: w = (1.03 - z_) / .05; ex, ey = np.cos(a) * px[-2], np.sin(a) * py[-2]; X = wr * np.cos(a) * (1 - w) + ex * w; Y = wr * np.sin(a) * (1 - w) + ey * w
+        else: X, Y = np.cos(a) * np.interp(z_, pz[:-1], px[:-1]), np.sin(a) * np.interp(z_, pz[:-1], py[:-1])
+        u = (1.03 - z_) / (1.03 - hem); f_ = 11 * a + 1.6 * np.sin(2 * a + ph[0]) + 1.0 * np.sin(3 * a + ph[1]) + .6 * u; pl = 1 - 2 * np.abs(np.sin(f_)) ** .75; fd = u ** .75 * (.022 * pl + .012 * np.sin(17 * a + 3 * u + ph[2]) * u) + .0025 * np.sin(47 * a)
+        G.append(np.stack([X + fd * np.cos(a), .01 + Y + fd * np.sin(a), z_ + u * (.014 * np.sin(3 * a + ph[3]) + .008 * np.sin(8 * a + ph[4]))], 1)); UV.append(np.stack([a * .24, np.full(k, z_)], 1))
+    G = np.concatenate(G); quads = lambda m: [(i * k + c, i * k + (c + 1) % k, (i + 1) * k + (c + 1) % k, (i + 1) * k + c) for i in range(m - 1) for c in range(k)]; sk = mesh('tunicskirt', G.tolist(), quads(m), mat, True, col); UV = np.concatenate(UV); _cloth_uv(sk.data, UV)
+    hide = bpy.data.materials.get('belt') or pbr('belt', A.ph_tex('brown_leather'), .5, .003, 'Generated', val=.8, var=0); zb = (-.024, -.019, .019, .024); ob = (.012, .021, .021, .012); H = np.concatenate([np.stack([(wr + o_) * np.cos(a), .01 + (wr + o_) * np.sin(a), np.full(k, 1.032 + q_)], 1) for q_, o_ in zip(zb, ob)]); be = mesh('tunicbelt', H.tolist(), quads(4), hide, True, col)
+    band = [skin_of((wr[i] * math.cos(a[i]), .01 + wr[i] * math.sin(a[i]), 1.03)) for i in range(k)]
+    def low(i):
+        x, _, z = G[i]; w = smooth((1.0 - z) / .35) * .75; q = smooth(x / .2 + .5); t = min(1, (i // k) / 4); W = {g: v * (1 - t) for g, v in band[i % k].items()}
+        for g, v in (('pelvis', 1 - w), ('thigh.L', w * q), ('thigh.R', w * (1 - q))): W[g] = W.get(g, 0) + v * t
+        return W
+    for o_, cnt_, fn_ in ((top, n, lambda i: WT[ids[i]]), (sk, len(G), low), (be, len(H), lambda i: band[i % k])):
+        for i in range(cnt_):
+            for g, v in fn_(i).items():
+                if v > .001: (o_.vertex_groups.get(g) or o_.vertex_groups.new(name=g)).add([i], float(v), 'REPLACE')
+        md = o_.modifiers.new('a', 'ARMATURE'); md.object = ar; o_.parent = ar
+        if level and o_ is not be: so = o_.modifiers.new('s', 'SOLIDIFY'); so.thickness = .005; so.offset = 1.
     # what the cloth covers is taken away, so no hip or thigh can come through it
-    nm = [q.name for q in body.vertex_groups]; hid = body.vertex_groups.new(name='under'); top = max(hem + .13, .30)
-    for v in body.data.vertices:
-        if not top < v.co.z < 1.30 or not v.groups: continue
-        b = nm[max((q for q in v.groups if q.group < len(nm)), key=lambda q: q.weight).group]
-        if b.split('.')[0] in ('pelvis', 'spine', 'chest', 'thigh', 'root', 'hips'): hid.add([v.index], 1., 'REPLACE')
-    k = body.modifiers.new('under', 'MASK'); k.vertex_group = 'under'; k.invert_vertex_group = True; k.threshold = .5
-    m = t.modifiers.new('a', 'ARMATURE'); m.object = ar; t.parent = ar
-    so = t.modifiers.new('s', 'SOLIDIFY'); so.thickness = .008
-    return t
+    names = [q.name for q in body.vertex_groups]; hid = body.vertex_groups.new(name='under'); lim = max(hem + .13, .30)
+    for v in me.vertices:
+        if not lim < v.co.z < 1.36 or not v.groups: continue
+        b = dom[v.index]
+        if b.split('.')[0] in ('pelvis', 'spine', 'chest', 'clav', 'thigh', 'root', 'hips') or (b.startswith('uarm') and arm[v.index] < .55): hid.add([v.index], 1., 'REPLACE')
+    k_ = body.modifiers.new('under', 'MASK'); k_.vertex_group = 'under'; k_.invert_vertex_group = True; k_.threshold = .5
+    return top
 
 def pose(ar, P, frame=None):
     """P: {bone: (rx, ry, rz)} degrees about the figure's own axes (x: its left, y: behind it, z: up)."""

@@ -4,7 +4,7 @@ import os
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat
 from colosseum import *
 import props as PR
-from people import figure, pose, curl, ik, stride, legik, stand, plant
+from people import figure, pose, curl, ik, stride, legik, stand, plant, fist, in_fist, weave
 from mathutils import Quaternion
 import faces as FC
 
@@ -181,7 +181,7 @@ def s06():
     for k in range(20): a = k / 20 * 6.283; beam('slat', (cx + .9 + 1.95 * math.cos(a), cy - 2.1, 2.2 + 1.95 * math.sin(a)), (cx + .9 + 1.95 * math.cos(a), cy - 1.0, 2.2 + 1.95 * math.sin(a)), .05, wd)
     hb = bpy.data.objects.new('hang', srcs[2].data); bpy.context.scene.collection.objects.link(hb)
     beam('stay', top, (cx - 13, cy + 5, 6), .035, rp); beam('stay2', top, (cx - 12, cy - 8, 0), .035, rp); fall = beam('fall', top, top - Vector((0, 0, 6)), .03, rp)
-    sk = flat('sk', (.25, .14, .085), .6); C = [flat('c1', (.40, .33, .24), .9), flat('c2', (.25, .13, .08), .9), flat('c3', (.52, .46, .36), .9)]; iron = flat('iron', (.05, .045, .04), .5); ws = crowd_of(4, [sk, *C], WORK_POSES[3:], None)
+    sk = flat('sk', (.25, .14, .085), .6); C = [weave('c1', (.40, .33, .24)), weave('c2', (.25, .13, .08)), weave('c3', (.52, .46, .36))]; iron = flat('iron', (.05, .045, .04), .5); ws = crowd_of(4, [sk, *C], WORK_POSES[3:], None)
     zg = lambda a, b: max(.16, float(H(np.array(a), np.array(b)))); [put(ws[0], (a, b, zg(a, b)), r) for a, b, r in ((-14, 28, 2), (20, 26, 2))]
     def pickaxe(l, r, d):
         c = Vector(l) - d * .06; e = c + d * .82; x = Vector((1, 0, 0)); y = d.cross(x); bar = lambda p, q, u, w: ([p + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [q + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1), (4, 5, 6, 7)])
@@ -242,7 +242,7 @@ def s08a():
         H = taut(hero, x, .015); top = max(q[2] for q in H); fr = min((q for q in H if q[2] > top - .05), key=lambda q: q[1]); bk = max((q for q in H if q[2] > top - .05), key=lambda q: q[1]); rs += [ropeline('r', H, .015, rope, True), ropeline('r', [fr, (0, 0, 2.2)], .015, rope), ropeline('r', [bk, (0, 0, 2.2)], .015, rope)]
     rs.append(ropeline('r', (( 0, 0, 2.2), (0, 0, 4.5)), .022, rope)); par = obj('H', None); hero.parent = par
     for r in rs: r.parent = par
-    sk = skin_mat(); cloth = flat('cl', (.36, .27, .18), .9); man, body, J = figure('setter', 'male', sk, 2, tunic=cloth); man.location = (2.08, -.30, -.42 + .0); man.rotation_euler = (0, 0, math.radians(-90))
+    sk = skin_mat(); cloth = weave('cl', (.36, .27, .18)); man, body, J = figure('setter', 'male', sk, 2, tunic=cloth); man.location = (2.08, -.30, -.42 + .0); man.rotation_euler = (0, 0, math.radians(-90))
     pose(man, {'spine': (24, 0, 0), 'chest': (12, 0, 0), 'head': (-5, 0, 0), 'thigh.L': (-35, 0, 0), 'shin.L': (30, 0, 0), 'thigh.R': (22, 0, 0)}); tl, tr = obj('a', None), obj('b', None); ik(man, 'L', tl); ik(man, 'R', tr); pose(man, {'hand': (-45, 0, 0)})
     sl = stone_block('ledge', (2.0, .9, .8), m, 30, .010, .014, 77, bevel=.012); sl.location = (2.012, 0, -.812)
     def upd(f):
@@ -286,7 +286,7 @@ def s08():
             if (i + L) % 2: sc_.append((beam('br', a + Vector((0, 0, z0)), a + Tn * 3.4 + Vector((0, 0, z0 + 5.5)), .06, wd), bt + .15))
             pl = beam('plank', a + Vector((0, 0, z0 + 5.62)) - Nn * .7, a + Tn * 6.8 + Vector((0, 0, z0 + 5.62)) - Nn * .7, .42, wd, True); pl.scale = (.12, 1.4, 1); sc_.append((pl, bt + .2))
     # the years run, and so do the people: whole bodies on real errands between the piles and the wall, at three times life
-    CC = [flat('c1', (.40, .33, .24), .9), flat('c2', (.25, .13, .08), .9), flat('c3', (.52, .46, .36), .9), flat('c4', (.22, .20, .17), .9)]; cy = [cycle(f'wk{i}', CC[i], gait, 48, who=i + 1, fine=.10) for i in range(4)]
+    CC = [weave('c1', (.40, .33, .24)), weave('c2', (.25, .13, .08)), weave('c3', (.52, .46, .36)), weave('c4', (.22, .20, .17))]; cy = [cycle(f'wk{i}', CC[i], gait, 48, who=i + 1, fine=.10) for i in range(4)]
     men = []; tries = 0
     while len(men) < 44 and tries < 4000:
         tries += 1; a = P0 + N0 * rng.uniform(7, 50) + T0 * rng.uniform(-40, 40); h = rng.uniform(0, 6.283); d = (N0 * math.cos(h) + T0 * math.sin(h)).normalized(); L = rng.uniform(9, 24); b = a + d * L; nb = (b - P0).dot(N0)
@@ -330,7 +330,7 @@ def _lighter(o, faces):
 
 def _gladiators():
     sk = skin_mat((.33, .18, .11), .4); br = flat('bronze', (.42, .24, .08), .35, Metallic=.9); st = flat('steel', (.45, .44, .42), .3, Metallic=.95); lc = flat('loin', (.45, .10, .06), .85); sh = flat('scutum', (.38, .05, .035), .5)
-    A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2); FC.face(A2, B2, 'male', 23, (.018, .011, .007), .2, 'short', .6)
+    A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2); FC.face(A2, B2, 'male', 23, (.018, .011, .007), .2, 'short', .8, FC.skin('retsk', (.36, .195, .12), (.018, .011, .007), .35)); B1.data.materials.clear(); B1.data.materials.append(FC.skin('secsk', (.29, .155, .095), dust=.35))
     gear = {}
     # secutor: smooth helmet with a low crest, long shield, short sword
     # helmet and sword are museum scans (CC0): a ridged closed steel cap and a worn iron blade, set in the body's own space
@@ -360,14 +360,40 @@ def _gladiators():
     # galerus: a beaten bronze shield (scan), cut down and bent round the shoulder; its face looks along -y, its height is z
     ga = real_model('galerus', A.objaverse('yetholm')); v_ = np.empty(len(ga.data.vertices) * 3, np.float32); ga.data.vertices.foreach_get('co', v_); v_ = v_.reshape(-1, 3); v_ -= (v_.max(0) + v_.min(0)) / 2; e_ = np.argsort(np.ptp(v_, axis=0)); print('yetholm', np.ptp(v_, axis=0), e_)
     v_ = v_[:, [e_[1], e_[0], e_[2]]] / np.ptp(v_[:, e_[2]]); x_, y_, z_ = v_[:, 0] * .38, v_[:, 1] * .38, v_[:, 2] * .50; v_ = np.stack([x_, y_ + 2.4 * x_ ** 2 + .5 * np.maximum(z_, 0) ** 2, z_], 1); ga.data.vertices.foreach_set('co', v_.astype(np.float32).ravel()); ga.data.update(); ga.data.materials.clear(); ga.data.materials.append(br); ga.data.polygons.foreach_set('material_index', [0] * len(ga.data.polygons)); ga.data.shade_smooth(); gear['galerus'] = ga
-    for ar in (A1, A2):                                         # subligaculum
-        v = []; f = []; k = 28
-        for z, rx, ry in ((1.02, .175, .13), (.92, .20, .155), (.80, .235, .175), (.70, .25, .185)):
-            for i in range(k): a = 6.2832 * i / k; w = 1 + (.06 * math.sin(a * 7) if z < .9 else 0); v.append((rx * math.cos(a) * w, .01 + ry * math.sin(a) * w, z))
-        for r in range(3): f += [(r * k + i, r * k + (i + 1) % k, (r + 1) * k + (i + 1) % k, (r + 1) * k + i) for i in range(k)]
-        l_ = mesh('loin', v, f, lc, True); g = l_.vertex_groups.new(name='pelvis'); g.add(list(range(len(v))), 1, 'REPLACE'); md = l_.modifiers.new('a', 'ARMATURE'); md.object = ar; l_.parent = ar
-    grip = {k: (70, 80, 45) for k in ('index', 'middle', 'ring', 'pinky')} | {'thumb': (20, 30, 20)}
-    for ar in (A1, A2): curl(ar, 'L', grip); curl(ar, 'R', grip)
+    # subligaculum: a pleated wrap of madder-dyed linen under a broad leather belt (scanned weave, scanned hide)
+    dye = [pbr('madder', A.ph_tex('rough_linen'), .55, .004, 'Object', sat=0., val=1.5, tint=(.27, .046, .030), var=.35, dirt=.45), pbr('ochre', A.ph_tex('rough_linen'), .55, .004, 'Object', sat=.3, val=1.35, tint=(.62, .46, .27), var=.35, dirt=.5)]; hide = pbr('belt', A.ph_tex('brown_leather'), .5, .003, 'Object', val=.8, var=.3, dirt=.3)
+    for w_, ar in enumerate((A1, A2)):
+        k, m = 144, 24; a = np.linspace(0, 2 * np.pi, k, endpoint=False)[None]; u = np.linspace(0, 1, m)[:, None]; s_ = 3.1 * w_
+        rx = np.interp(u, [0, .30, .62, 1], [.170, .200, .232, .252]); ry = np.interp(u, [0, .30, .62, 1], [.128, .156, .176, .190])
+        ph = 13 * a + 1.5 * np.sin(2 * a + s_) + .9 * np.sin(3 * a + 1 + s_) + .5 * u; pl = 1 - 2 * np.abs(np.sin(ph / 2)) ** .7; fd = u ** .8 * (.016 * pl + .009 * np.sin(29 * a + 4 * u + s_) * u) + .003 * np.sin(41 * a + 9 * u)
+        z = 1.035 - .355 * u + u * (.016 * np.sin(3 * a + s_) + .010 * np.sin(7 * a + 1)) - .012 * u * pl; V = np.stack([(rx + fd) * np.cos(a), .01 + (ry + fd) * np.sin(a), np.broadcast_to(z, (m, k))], -1).reshape(-1, 3)
+        bd = (B1, B2)[w_]; C = _co(bd).astype(float); from mathutils.kdtree import KDTree
+        nb = {g.index: g.name for g in bd.vertex_groups}; ring = C[(np.abs(C[:, 2] - 1.018) < .045) & (np.abs(C[:, 0]) < .24)]; ang = np.arctan2(ring[:, 1] - .01, ring[:, 0]); rr = np.hypot(ring[:, 0], ring[:, 1] - .01); a0 = a[0]
+        wr = np.array([np.percentile(q, 92) if len(q := rr[np.abs((ang - x + np.pi) % (2 * np.pi) - np.pi) < .22]) else .16 for x in a0]); wr = np.mean([np.roll(wr, i) for i in range(-5, 6)], 0) + .006; r0 = np.hypot(rx[0] * np.cos(a0), ry[0] * np.sin(a0)); fit = wr[None] / r0[None]; sw_ = 1 + (fit - 1) * (1 - u) ** 1.5; V[:, 0] *= sw_.ravel(); V[:, 1] = .01 + (V[:, 1] - .01) * sw_.ravel()
+        kd = KDTree(len(C)); [kd.insert(c, i) for i, c in enumerate(C)]; kd.balance()
+        def skin_of(p):
+            W = {}; near = kd.find_n(p, 6)
+            for _, i, d in near:
+                for g in bd.data.vertices[i].groups: W[nb[g.group]] = W.get(nb[g.group], 0) + g.weight / (d + .01)
+            t_ = sum(W.values()); return {n: x / t_ for n, x in W.items() if x / t_ > .01}
+        l_ = mesh('loin', V.tolist(), [(r * k + i, r * k + (i + 1) % k, (r + 1) * k + (i + 1) % k, (r + 1) * k + i) for r in range(m - 1) for i in range(k)], dye[w_], True); md = l_.modifiers.new('s', 'SOLIDIFY'); md.thickness = .004
+        zb = np.array([-.036, -.030, .030, .036]); ob = np.array([.003, .011, .011, .003]); B = np.stack([(wr[None] + ob[:, None]) * np.cos(a0), .01 + (wr[None] + ob[:, None]) * np.sin(a0), np.broadcast_to((1.018 + zb)[:, None], (4, k))], -1).reshape(-1, 3)
+        b_ = mesh('strap', B.tolist(), [(r * k + i, r * k + (i + 1) % k, (r + 1) * k + (i + 1) % k, (r + 1) * k + i) for r in range(3) for i in range(k)], hide, True)
+        hang = np.clip((V[:, 2] * -1 + .98) / .30, 0, 1) * .62; sd = np.clip(V[:, 0] / .10, -1, 1); L_ = 'L' if ar.data.bones['thigh.L'].head_local.x > 0 else 'R'; R_ = 'R' if L_ == 'L' else 'L'
+        rows = [skin_of(V[i]) for i in range(5 * k)]; band = [skin_of((wr[i] * math.cos(a0[i]), .01 + wr[i] * math.sin(a0[i]), 1.018)) for i in range(k)]          # one weight set round the belt, so leather bends but never stretches
+        low = lambda i: {'pelvis': 1 - hang[i], 'thigh.' + L_: hang[i] * (.5 + .5 * sd[i]), 'thigh.' + R_: hang[i] * (.5 - .5 * sd[i])}
+        def cloth(i):
+            r = i // k
+            if r >= 5: return low(i)
+            q = r / 5; W = {n: x * (1 - q) for n, x in rows[i].items()}
+            for n, x in low(i).items(): W[n] = W.get(n, 0) + x * q
+            return W
+        for o_, n_, fn in ((l_, len(V), cloth), (b_, len(B), lambda i: band[i % k])):
+            for i in range(n_):
+                for nm, x in fn(i).items():
+                    if x > .001: (o_.vertex_groups.get(nm) or o_.vertex_groups.new(name=nm)).add([i], float(x), 'REPLACE')
+            md = o_.modifiers.new('a', 'ARMATURE'); md.object = ar; o_.parent = ar
+    gear['fd'] = {ar.name: fist(ar, 'R', r) for ar, r in ((A1, .013), (A2, .0175))}; fist(A1, 'L', .012); curl(A2, 'L', {k: (22 + 6 * i, 34, 20) for i, k in enumerate(('index', 'middle', 'ring', 'pinky'))} | {'thumb': (8, 10, 8)})
     def hold():
         bpy.context.view_layer.update()
         attach(gear['sword'], A1, 'hand.R', (0, .8, .0), (0, 0, 1), (0, .07, 0)); attach(gear['shield'], A1, 'farm.L', (0, 0, 1), (0, 1, 0), (.10, .14, 0))
@@ -489,19 +515,63 @@ def s09():
     return dict(update=upd, spp=12)
 
 CLASH10 = [1.55, 3.1, 3.6, 5.35, 6.5]
+def _ease(t, keys):
+    """smooth value through (time, value) keys"""
+    if t <= keys[0][0]: return keys[0][1]
+    for (a, u), (b, v) in zip(keys, keys[1:]):
+        if t < b: return u + (v - u) * smooth((t - a) / (b - a))
+    return keys[-1][1]
+def _hit(t, at, up=.16, stay=.05, down=.24): return _ease(t, [(at - up, 0.), (at, 1.), (at + stay, 1.), (at + stay + down, 0.)])
+def _point(prop, H, D, slide=0., up=(0, 0, 1)):
+    """a weapon through the fist at H, pointing along D"""
+    y = D.normalized(); x = y.cross(Vector(up)).normalized(); z = x.cross(y); M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = H + y * slide; prop.matrix_world = M
+
+X10 = dict(jab=1.25, cut=-.79, jab2=1.95, thrust=1.36, kill=-.02)          # where each man must stand for iron to meet iron
 def s10():
-    """two shadows"""
-    frames(int(8.5 * FPS)); N = bpy.context.scene.frame_end
+    """two men, two shadows"""
+    frames(int(8.5 * FPS)); N = bpy.context.scene.frame_end; sc = bpy.context.scene
     world_hdri('kloofendal_43d_clear_puresky', .28, .6); sn = sun(15, 0, 7.5, (1, .80, .54), .35); sn.rotation_euler = Vector((.10, .87, -.485)).to_track_quat('-Z', 'Y').to_euler()
     _arena_sand(); A1, A2, gear, hold = _gladiators()
-    g = 90
-    _act(A1, [(0, GUARD1, -2.3, 0, -.06, g, 0), (1.1, GUARD1, -1.75, 0, -.06, g + 6, 0), (1.55, GUARD1 | {'uarm.L': (-84, 0, 0), 'spine': (4, 0, -18)}, -1.85, 0, -.08, g, -3), (2.5, HIGH1, -1.55, .1, -.02, g - 6, 0), (3.1, LUNGE1, -1.05, .1, -.20, g, 6), (3.6, GUARD1, -1.4, 0, -.06, g, 0), (4.6, HIGH1, -1.35, 0, 0, g - 4, 0), (5.35, GUARD1 | {'uarm.L': (-88, 0, 10)}, -1.2, 0, -.10, g + 4, 0), (6.15, HIGH1 | {'thigh.L': (-50, 0, 0)}, -.95, 0, 0, g, 0), (6.5, LUNGE1, -.55, 0, -.22, g, 10), (7.4, LUNGE1 | {'uarm.R': (-60, 0, 0)}, -.62, 0, -.2, g, 6), (8.6, GUARD1, -.85, 0, -.05, g, 0)])
+    g = 90; X = X10; BRACE = GUARD1 | {'uarm.L': (-84, 0, 0), 'spine': (10, 0, -18)}
+    _act(A1, [(0, GUARD1, -2.3, 0, -.06, g, 0), (1.1, GUARD1, -1.75, 0, -.06, g + 6, 0), (1.5, BRACE, -1.70, 0, -.08, g, 3), (1.72, BRACE, -1.86, 0, -.08, g, -3), (2.6, HIGH1, -1.55, .1, -.02, g - 6, 0), (2.8, HIGH1, -1.45, .1, -.02, g - 6, 0), (3.1, LUNGE1, X['cut'], .1, -.20, g, 6), (3.25, LUNGE1, X['cut'] + .03, .1, -.20, g, 6), (3.6, BRACE, -1.35, 0, -.07, g, 2), (3.8, BRACE, -1.45, 0, -.07, g, -2), (4.6, GUARD1, -1.45, 0, -.05, g - 4, 0), (5.3, BRACE, -1.25, 0, -.10, g + 4, 4), (5.5, BRACE, -1.36, 0, -.10, g + 4, -3), (6.05, HIGH1 | {'thigh.L': (-50, 0, 0)}, -1.0, 0, 0, g, 0), (6.2, HIGH1 | {'thigh.L': (-50, 0, 0)}, -.92, 0, 0, g, 0), (6.5, LUNGE1, X['kill'], 0, -.22, g, 10), (6.85, LUNGE1, X['kill'] + .05, 0, -.22, g, 10), (7.4, LUNGE1 | {'uarm.R': (-60, 0, 0)}, X['kill'] - .1, 0, -.2, g, 6), (8.6, GUARD1, X['kill'] - .3, 0, -.05, g, 0)])
     h = -90
-    _act(A2, [(0, GUARD2, 2.1, .1, -.05, h, 0), (1.15, GUARD2, 1.75, .1, -.05, h - 5, 0), (1.55, THRUST2, 1.25, .1, -.18, h, 8), (2.5, GUARD2, 1.75, .1, -.05, h + 6, 0), (3.1, GUARD2 | {'spine': (-10, 0, 20)}, 1.95, .1, -.05, h, -6), (4.4, GUARD2, 1.7, 0, -.05, h, 0), (5.35, THRUST2, 1.05, 0, -.18, h, 8), (6.15, GUARD2, 1.3, 0, -.05, h, 0), (6.5, HIT2, 1.4, 0, -.05, h, -10), (7.3, HIT2 | {'thigh.L': (-10, 0, 0), 'shin.L': (80, 0, 0), 'shin.R': (85, 0, 0)}, 1.6, 0, -.28, h, -8), (8.6, KNEEL2, 1.6, 0, -.42, h, 4)])
+    _act(A2, [(0, GUARD2, 2.1, .1, -.05, h, 0), (1.2, GUARD2, 1.8, .1, -.05, h - 5, 0), (1.55, THRUST2, X['jab'], .1, -.18, h, 8), (1.68, THRUST2, X['jab'], .1, -.18, h, 8), (2.5, GUARD2, 1.75, .1, -.05, h + 6, 0), (3.1, GUARD2 | {'spine': (-6, 0, 16)}, 1.0, .1, -.05, h, -4), (3.6, THRUST2, X['jab2'], .05, -.12, h, 4), (3.7, THRUST2, X['jab2'], .05, -.12, h, 4), (4.5, GUARD2, 1.7, 0, -.05, h, 0), (4.95, GUARD2, 1.75, 0, -.08, h, -3), (5.35, THRUST2, X['thrust'], 0, -.18, h, 8), (5.5, THRUST2, X['thrust'], 0, -.18, h, 8), (6.2, GUARD2, 1.25, 0, -.05, h, 0), (6.5, HIT2, 1.35, 0, -.05, h, -8), (7.3, HIT2 | {'thigh.L': (-10, 0, 0), 'shin.L': (80, 0, 0), 'shin.R': (85, 0, 0)}, 1.6, 0, -.28, h, -8), (8.6, KNEEL2, 1.6, 0, -.42, h, 4)])
     plant(A1, 1, N); plant(A2, 1, N, until=1 + 6.75 * FPS)
-    def upd(f): hold()
-    camera([(.05, 1.15, 11.3), (.15, 1.15, 10.2)], [(.05, 1.50, 0), (.15, 1.45, 0)], [38, 38], shake=.004, roll=[.05, -.03])
-    return dict(update=upd, spp=12)
+    grip = lambda ar: in_fist(ar, 'R', gear['fd'][ar.name]); at = lambda ar, b: (ar.matrix_world @ ar.pose.bones[b].matrix).translation; rep = {}
+    REL = 6.72; lie = Matrix.Translation((2.0, .75, .05)) @ Euler((.02, 0, 1.2)).to_matrix().to_4x4()
+    def arms(t):
+        """weapons go where they are aimed: points to the shield, edge to the shaft, edge to the ribs"""
+        hold(); T = gear['trident']; S = gear['sword']; H2 = grip(A2)[0]; H1 = grip(A1)[0]; sh = gear['shield'].matrix_world
+        jab = max(_hit(t, 1.55, .2), _hit(t, 3.6, .18), _hit(t, 5.35, .22, .08)); par = _hit(t, 3.1, .3, .08, .28); boss = sh @ Vector((.10, -.035, .20)); flung = T.matrix_world.copy()
+        K = at(A1, 'chest') + Vector((0, .10 + .06 * math.sin(t * 2.1), .20 + .07 * math.sin(t * 2.9))); K = K.lerp(boss, jab); D = (K - H2).normalized(); D = D.lerp(Vector((-.42, -.86, .30)).normalized(), par).normalized()
+        thrown = _ease(t, [(6.12, 0.), (6.42, 1.)]); D = D.lerp(Vector((-.50, .52, .69)), thrown).normalized()          # arms fly up as the blade comes in
+        slide = jab * max(-.20, min(.42, (boss - H2).length - 1.47)); _point(T, H2, D, slide); rep['jab'] = (boss - T.matrix_world @ Vector((0, 1.47, 0))).length
+        out = _ease(t, [(6.42, 0.), (6.72, 1.)])
+        if out > 0: q = T.matrix_world.to_quaternion().slerp(flung.to_quaternion(), out); T.matrix_world = Matrix.Translation(H2) @ q.to_matrix().to_4x4()
+        cut = _hit(t, 3.1, .16, .06, .2); kill = _hit(t, 6.5, .16, .42, .4); D0 = (S.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized(); P = H2 + D * .62; B = at(A2, 'chest') + Vector((-.12, -.06, -.10))
+        if cut + kill > 0: q = P if cut > 0 else B; _point(S, H1, D0.lerp((q - H1).normalized(), max(cut, kill)), 0., (0, -1, .2)); rep['cut' if cut > 0 else 'kill'] = (q - H1).length - .50
+    # the wrists turn so that each fist really lies along what it holds
+    hid = [c for c in sc.objects if c.type != 'ARMATURE' and not c.hide_viewport]
+    for c in hid: c.hide_viewport = True
+    turn = []
+    for f in range(1, N + 2):
+        sc.frame_set(f); t = (f - 1) / FPS; arms(t); row = []
+        for ar, k in ((A1, 'sword'), (A2, 'trident')):
+            pb = ar.pose.bones['hand.R']; ip = grip(ar)[1]; d = (gear[k].matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized(); q = ip.rotation_difference(d); ang = q.angle; q = Quaternion(q.axis, min(ang, math.radians(62))) if ang > 1e-4 else q
+            if ar is A2 and t > REL: q = Quaternion()
+            L = (ar.matrix_world @ pb.matrix).to_quaternion(); row.append(pb.rotation_quaternion @ (L.inverted() @ q @ L))
+        turn.append(row)
+    for i, row in enumerate(turn):
+        for ar, q in zip((A1, A2), row): pb = ar.pose.bones['hand.R']; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=i + 1)
+    for c in hid: c.hide_viewport = False
+    sc.frame_set(round(1 + REL * FPS)); arms(REL); held = gear['trident'].matrix_world.copy()
+    def upd(f):
+        t = (f - 1) / FPS; arms(t)
+        if t > REL:                                            # it leaves the hand, turns over once in the air and lies down in the sand
+            u = min(1, (t - REL) / .62); p = held.translation.lerp(lie.translation, u); z0, z1 = held.translation.z, lie.translation.z; p.z = z0 + (z1 - z0) * u * u + .5 * u * (1 - u); q = held.to_quaternion().slerp(lie.to_quaternion(), u); b = max(0, t - REL - .62); wob = .05 * math.exp(-b * 9) * abs(math.sin(b * 24)); p.z += wob
+            gear['trident'].matrix_world = Matrix.Translation(p) @ q.to_matrix().to_4x4()
+    camera([(-.9, -5.4, 6.9), (.55, -4.9, 6.3)], [(-.10, .86, .40), (.42, .80, .40)], [47, 47], shake=.006, roll=[.03, -.02])
+    return dict(update=upd, spp=12, rep=rep, men=(A1, A2), gear=gear)
 
 def _arena_sand():
     m = _sand(); r = np.random.default_rng(12); x = np.linspace(-11, 11, 560); y = np.linspace(-7, 13, 520); X, Y = np.meshgrid(x, y, indexing='ij'); Z = np_fbm(X, Y, 41, 5, .5) * .05 + np_fbm(X, Y, 42, 3, 6.) * .006
@@ -514,11 +584,11 @@ def s10b():
     """one shadow"""
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .24, .6); sn = sun(11, 0, 7., (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .93, -.38)).to_track_quat('-Z', 'Y').to_euler()
-    _arena_sand(); A1, A2, gear, hold = _gladiators()
-    _act(A1, [(0, STAND1, -.75, 0, 0, 78, 0), (1.6, STAND1 | {'chest': (12, 0, 0)}, -.75, 0, 0, 78, 0), (3.2, STAND1 | {'chest': (3, 0, 0)}, -.75, 0, 0, 78, 0), (4.6, STAND1 | {'chest': (10, 0, 0), 'head': (30, 0, 0)}, -.75, 0, 0, 78, 0), (7, STAND1 | {'chest': (4, 0, 0), 'head': (-8, 0, 20)}, -.75, 0, 0, 80, 0)])
+    _arena_sand(); A1, A2, gear, hold = _gladiators(); STAND = STAND1 | {'uarm.R': (6, -26, 0), 'farm.R': (-20, 0, 0), 'thigh.L': (-10, -9, 0), 'thigh.R': (8, 9, 0)}
+    _act(A1, [(0, STAND, -.42, 0, 0, 78, 0), (1.6, STAND | {'chest': (12, 0, 0)}, -.42, 0, 0, 78, 0), (3.2, STAND | {'chest': (3, 0, 0)}, -.42, 0, 0, 78, 0), (4.6, STAND | {'chest': (10, 0, 0), 'head': (30, 0, 0)}, -.42, 0, 0, 78, 0), (7, STAND | {'chest': (4, 0, 0), 'head': (-8, 0, 20)}, -.42, 0, 0, 80, 0)])
     lie = {'spine': (6, 0, 0), 'head': (10, 0, 30), 'uarm.R': (-20, -70, 0), 'uarm.L': (-10, 40, 0), 'farm.L': (-40, 0, 0), 'thigh.L': (-24, 0, 0), 'shin.L': (44, 0, 0)}
-    _act(A2, [(0, lie, 1.1, -.15, .14, -96, -90), (7, lie, 1.1, -.15, .14, -96, -90)])
+    _act(A2, [(0, lie, 1.75, -.10, .14, -96, -90), (7, lie, 1.75, -.10, .14, -96, -90)])
     def upd(f):
         hold(); gear['trident'].matrix_world = Matrix.Translation((2.0, .75, .05)) @ Euler((.02, 0, 1.2)).to_matrix().to_4x4()
-    camera([(.2, 1.35, 9.6), (.35, 1.9, 14.0)], [(.2, 1.70, 0), (.35, 2.25, 0)], [32, 32], shake=.003, roll=[-.03, .05])
+    camera([(.60, -4.9, 6.4), (.75, -7.6, 11.6)], [(.78, .66, .30), (.85, 1.12, 0)], [44, 44], shake=.003, roll=[-.02, .03])
     return dict(update=upd, spp=12)

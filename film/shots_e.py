@@ -5,7 +5,7 @@ from shots_b import beam, wheel, attach, put, crowd_of
 from shots_c import leafmat, GREEN, ivy, ivy_mesh
 from shots_d import _fountain, water_mat, Film, Pool, Jet, MOUTH, GZ, _box, setattr_, verts
 from colosseum import *
-from people import figure, pose, curl, stride, legik, stand, plant
+from people import figure, pose, curl, stride, legik, stand, plant, weave
 import shots_const as K, props as PR_
 
 # ------------------------------------------------------------------ 05  the title is cut in stone

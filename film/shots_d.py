@@ -5,7 +5,7 @@ from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _ree
 from shots_b import beam, wheel, attach, put
 from shots_c import blades, leafmat, DRYG, GREEN
 from colosseum import set_mesh
-from people import figure, pose, curl, ik, orient_hand, fist, in_fist, stride, legik, stand, plant
+from people import figure, pose, curl, ik, orient_hand, fist, in_fist, stride, legik, stand, plant, weave
 import stone as ST
 
 # ------------------------------------------------------------------ water
@@ -181,7 +181,7 @@ def s17():
     q = append_model('wooden_crate_01', '1k')[0]; q.location = (-2.4, 1.8, -.95); q.rotation_euler = (0, 0, .3); q = append_model('wooden_ladder', '1k')[0]; q.location = (1.0, 2.35, -.95); q.rotation_euler = (-.12, 0, 0)
     sk = flat('sk', (.2, .12, .08)); men = []
     for i, (x, y, h) in enumerate(((.95, -1.15, 180), (-1.25, -.75, 215))):
-        ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=flat('c', (.2, .16, .12))); FC.face(ar, o, 'male', 51 + i, ((.03, .018, .010), (.09, .055, .028), (.012, .009, .007))[i % 3], (.5, 0., .8)[i % 3], 'long', .6, FC.skin(f'ms{i}', ((.42, .26, .17), (.46, .29, .20), (.33, .19, .12))[i % 3], dust=.25)); ar.location = (x, y, -.95); fd = (fist(ar, 'R', .013), fist(ar, 'L', .010)); men.append((ar, h, x, y))
+        ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=weave('c', (.2, .16, .12))); FC.face(ar, o, 'male', 51 + i, ((.03, .018, .010), (.09, .055, .028), (.012, .009, .007))[i % 3], (.5, 0., .8)[i % 3], 'long', .6, FC.skin(f'ms{i}', ((.42, .26, .17), (.46, .29, .20), (.33, .19, .12))[i % 3], dust=.25)); ar.location = (x, y, -.95); fd = (fist(ar, 'R', .013), fist(ar, 'L', .010)); men.append((ar, h, x, y))
         ml = mesh('mal', *cyl(.055, .16, 12), wd); hh = mesh('hh', *cyl(.014, .30, 6), wd); ml.parent = hh; ml.location = (0, 0, .17); ml.rotation_euler = (math.pi / 2, 0, 0); ar['i'] = i; cz = mesh('cz', *cyl(.010, .24, 8), wd); men[-1] += (hh, cz, fd)
         for z in [o, ml, hh, cz] + list(ar.children): z.visible_camera = False
     cur = [None]
@@ -225,7 +225,7 @@ def s20():
     b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(caustic=True); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
     film.T = film.T * .0 + np.where(np_fbm(film.X * 5, film.Z * .8, 7, 4, 1.) > .62, 99, -5)       # it has been running for centuries; a few places stay dry
     a0 = film.step(5.); from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(np.clip((film.T < 0).astype(float), 0, 1), 7); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
-    ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=flat('shirt', (.62, .50, .20), .9), scale=.83); FC.face(ch, body, 'male', 61, (.035, .020, .011), 0., 'long', 1.); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
+    ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=weave('shirt', (.62, .50, .20)), scale=.83); FC.face(ch, body, 'male', 61, (.035, .020, .011), 0., 'long', 1.); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
     curl(ch, 'L', {'index': (-2, 12, 10), 'middle': (7, 14, 10), 'ring': (13, 19, 12), 'pinky': (16, 24, 14), 'thumb': (6, 14, 12)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
     M = [Vector((p[0] + ST.MC[0], -.452, p[1] + ST.MC[1])) for st_ in ST.MARK[:3] for p in st_]                 # its strokes: stem, left arm, right arm
     for q in M: q.y = -.4465                                 # the fingertip goes just into the cut

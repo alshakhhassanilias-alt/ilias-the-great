@@ -281,7 +281,7 @@ def s04():
 # ------------------------------------------------------------------ 07  the mark
 BLOW07 = [round(1.0 + i * .47, 3) for i in range(20)]
 def s07():
-    from people import figure, pose, fist, ik, orient_hand
+    from people import figure, pose, fist, ik, orient_hand, weave
     import faces as FC
     from mathutils import Quaternion
     face_of = lambda a, o: FC.face(a, o, 'male', 71, (.03, .02, .012), .6, 'short', .4)
@@ -293,7 +293,7 @@ def s07():
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if abs(v.co.x) < .69 and abs(v.co.z) < .39 and v.co.y < -.42], context='VERTS'); bm.to_mesh(big.data); bm.free()
     faces = [np.load(f'{A.WORK}/stone/face_p{i:02d}.npz') for i in range(21)]
     face = load_stone('face_p00', sm); 
-    skin = skin_mat(); cloth = flat('cloth', (.42, .34, .24), .9)
+    skin = skin_mat(); cloth = weave('cloth', (.42, .34, .24))
     man, body, J = figure('mason', 'male', skin, 2, tunic=cloth); face_of(man, body)
     iron = flat('iron', (.10, .095, .09), .38, Metallic=.9); wood = pbr('wood', A.ph_tex('rough_wood'), .35, .01)
     CL, GRIP, HL = .27, .105, .25                        # chisel length, where the fist sits on it, mallet head to fist
