@@ -1,5 +1,6 @@
 // Geometry worker: turns the packed OpenStreetMap city into GPU-ready vertex buffers.
 import earcut from '../vendor/earcut.js';
+import { gunzip } from './net.js';
 import { CityData, ihash, h01, FH } from './citydata.js';
 let C;
 const TS = 400;                       // building tile size (m)
@@ -344,9 +345,9 @@ const collect = (o, s = new Set()) => { if (o instanceof ArrayBuffer) s.add(o); 
 onmessage = async e => {
   const { id, op, a } = e.data; let r;
   try {
-    if (op === 'load') { const f = await fetch(a[0]); if (!f.ok) throw new Error('city ' + f.status); r = await new Response(f.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); C = new CityData(r.slice(0)); }
+    if (op === 'load') { r = await gunzip(a[0]); C = new CityData(r.slice(0)); }
     else if (op === 'init') { C = new CityData(a[0]); r = 1; }
     else r = ({ tile: buildTile, detail: buildDetail, ground: buildGround, decks: buildDecks, far: buildFar, fences: buildFences, water: buildWater })[op](...a);
     postMessage({ id, r }, [...collect(r)]);
-  } catch (x) { postMessage({ id, err: op + ': ' + (x && x.stack || x) }); }
+  } catch (x) { postMessage({ id, err: x?.net ? x.message : op + ': ' + (x && x.stack || x), net: !!x?.net }); }
 };

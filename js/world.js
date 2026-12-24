@@ -1,6 +1,7 @@
 // The city: streaming, instancing, ground/collision queries and draw lists.
 import { gl, Program, texture, upload, mips, buffer, vao, boxIn, sphIn, clamp } from './gl.js';
 import { CityData } from './citydata.js';
+import { picture } from './net.js';
 import { propMeshes, loadProps } from './props.js';
 export class Stream { // instance uploads: one small buffer per draw, reused only after four frames, so no driver ever copies or waits
   constructor() { this.f = [[], [], [], []]; this.k = 0; this.i = 0; }
@@ -26,7 +27,7 @@ const tmp = [0, 1, 2].map(() => new Float32Array(1 << 18)); const cnt = [0, 0, 0
 export class World {
   constructor() { this.tiles = []; this.gnd = new Map(); this.det = new Map(); this.fix = []; this.far = []; this.cls = new Map(); this.seg = new Float32Array(6 << 16); this.ns = 0; this.hash = new Map(); this.feet = new Map(); this.q = []; this.busy = 0; this.doors = new Map(); this.loaded = 0; this.total = 1; this.extra = []; this.hidden = new Set(); }
   async load(url, q, prog) {
-    this.preset = q; const N = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)); this.wk = [...Array(N)].map(() => { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.jobs = 0; w.cb = new Map(); w.onmessage = e => { const { id, r, err } = e.data, c = w.cb.get(id); w.cb.delete(id); w.jobs--; if (err) { console.error(err); c[1](new Error(err)); } else c[0](r); this.pump(); }; w.onerror = e => { console.error('worker', e.message); w.fail?.(e); }; return w; }); this.jid = 0;
+    this.preset = q; const N = Math.max(2, Math.min(4, (navigator.hardwareConcurrency || 4) - 1)); this.wk = [...Array(N)].map(() => { const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' }); w.jobs = 0; w.cb = new Map(); w.onmessage = e => { const { id, r, err, net } = e.data, c = w.cb.get(id); w.cb.delete(id); w.jobs--; if (err) { console.error(err); c[1](Object.assign(new Error(err), { net })); } else c[0](r); this.pump(); }; w.onerror = e => { console.error('worker', e.message); w.fail?.(Object.assign(new Error('worker.js' + (e.message ? ': ' + e.message : '')), { net: !e.message })); }; return w; }); this.jid = 0;
     const buf = await this.call(this.wk[0], 'load', [url]); prog?.('city', .2); this.C = new CityData(buf); await Promise.all(this.wk.slice(1).map(w => { const c = buf.slice(0); return this.call(w, 'init', [c], [c]); })); return this.C;
   }
   call(w, op, a, tr = []) { return new Promise((res, rej) => { const id = ++this.jid; w.jobs++; w.cb.set(id, [res, rej]); w.fail = rej; w.postMessage({ id, op, a }, tr); }); }
@@ -117,7 +118,7 @@ export class World {
   }
 }
 // ---------- textures ----------
-const bmp = async (u, o = {}, crop) => { const b = await (await fetch(u)).blob(), q = { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o }; return crop ? createImageBitmap(b, ...crop, q) : createImageBitmap(b, q); };
+const bmp = (u, o = {}) => picture(u, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...o });
 export async function loadTex(url, o = {}) { const k = o.scale || 1; let b = await bmp(url, k < 1 ? {} : {}); if (k < 1) { const c = await createImageBitmap(b, { resizeWidth: b.width * k, resizeHeight: b.height * k, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); b.close(); b = c; } const t = texture({ w: b.width, h: b.height, fmt: o.fmt || 'srgb8', mips: 1, wrap: o.wrap, aniso: 8 }); upload(t, b); mips(t); b.close(); return t; }
 export async function loadTextures(base, k, tick) {
   const T = {}, s = Math.round(512 * k), gs = Math.round(1024 * k); T.fA = texture({ w: s, h: s, d: 40, fmt: 'srgb8', mips: 1, aniso: 8 }); T.fN = texture({ w: s, h: s, d: 40, mips: 1, aniso: 4 }); T.fM = texture({ w: s, h: s, d: 40, mips: 1, aniso: 4 }); T.gC = texture({ w: gs, h: gs, d: 8, fmt: 'srgb8', mips: 1, wrap: 'repeat', aniso: 8 }); T.gN = texture({ w: gs, h: gs, d: 8, mips: 1, wrap: 'repeat', aniso: 4 });

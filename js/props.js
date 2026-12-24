@@ -1,4 +1,5 @@
 // Procedural prop and tree meshes. Units: metres, +X is "forward" (towards the road for street furniture).
+import { gunzip } from './net.js';
 const W = (n, s) => { let a = n >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
 export const rng = W;
 export class PM { // 32-byte vertices: pos3f, nrm+class 4×i8, uv2f, rgba8, mat8 (texture layer or 255, rough, metal, wind)
@@ -15,7 +16,7 @@ export class PM { // 32-byte vertices: pos3f, nrm+class 4×i8, uv2f, rgba8, mat8
 }
 // scanned and hand-modelled street furniture (tools/props.py): name -> [{v, i, n}] per level of detail
 export async function loadProps(url) {
-  const buf = await new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), o0 = 8 + n, M = {};
+  const buf = await gunzip(url), n = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), o0 = 8 + n, M = {};
   for (const h of H) { M[h.id] = h.lods.map(([o, nv, nt]) => ({ v: buf.slice(o0 + o, o0 + o + nv * 32), i: new Uint32Array(buf.slice(o0 + o + nv * 32, o0 + o + nv * 32 + nt * 12)), n: nv })); M[h.id].bb = h.bb; } return M;
 }
 // several meshes welded into one: [{ m, x, y, z, yaw, s, keep(x,y,z), cls(class) }]
@@ -45,6 +46,6 @@ export function propMeshes(S) {
 }
 // ---------- trees: [species][level] meshes from tools/trees.py
 export async function loadTrees(url) {
-  const buf = await new Response((await fetch(url)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
+  const buf = await gunzip(url), n = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n)));
   return H.map(t => t.map(([o, nv, nt]) => ({ v: buf.slice(8 + n + o, 8 + n + o + nv * 24), i: new Uint32Array(buf.slice(8 + n + o + nv * 24, 8 + n + o + nv * 24 + nt * 12)) })));
 }

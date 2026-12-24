@@ -1,6 +1,7 @@
 // Skinned characters: mocap clips, blending, IK, ragdolls, GPU-instanced skinning.
 import { gl, texture, upload, buffer, vao, sphIn, clamp } from './gl.js';
 import { drawInst, loadTex } from './world.js';
+import { gunzip } from './net.js';
 export const B = { pelvis: 0, spine: 1, spine1: 2, spine2: 3, neck: 4, head: 5, lclav: 6, luarm: 7, lfarm: 8, lhand: 9, rclav: 10, ruarm: 11, rfarm: 12, rhand: 13, lthigh: 14, lcalf: 15, lfoot: 16, ltoe: 17, rthigh: 18, rcalf: 19, rfoot: 20, rtoe: 21 };
 const NB = 22, ROWS = 400, RA = [0, 0];
 // quaternion helpers (x,y,z,w)
@@ -15,8 +16,8 @@ const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l
 function inPlace(c) { const P = c.p = new Int16Array(c.p), n = c.n, T = c.dur * c.fps, e = (n - 1) * 3; for (const k of [0, 2]) { const D = P[e + k] - P[k] + (P[3 + k] - P[k] + P[e + k] - P[e - 3 + k]) / 2 * (T - n + 1), o = P[k]; let m = 0; for (let i = 0; i < n; i++) { P[i * 3 + k] = Math.round(P[i * 3 + k] - D * i / T); m += P[i * 3 + k] / n; } for (let i = 0; i < n; i++) P[i * 3 + k] -= Math.round(m); } }
 export class CharLib {
   async load(base) {
-    const mvs = fetch(base + 'moves.bin').then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-    const buf = await new Response((await fetch(base + 'chars.bin')).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), o0 = 8 + n; this.base = base; this.S = 1 / h.S; this.par = h.par; this.clips = {};
+    const mvs = gunzip(base + 'moves.bin');
+    const buf = await gunzip(base + 'chars.bin'), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), o0 = 8 + n; this.base = base; this.S = 1 / h.S; this.par = h.par; this.clips = {};
     for (const c of h.clips) { const q = new Int16Array(buf, o0 + c.off, c.n * NB * 4), p = new Int16Array(buf, o0 + c.off + c.n * NB * 8, c.n * 3); this.clips[c.name] = { ...c, fps: 15, q, p, speed: c.dist / c.dur }; if (c.dist > .3) inPlace(this.clips[c.name]); }
     { const b = await mvs, n = new DataView(b).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); this.pair = h.pair; for (const c of h.clips) { const o = 8 + n + c.off; this.clips[c.name] = { ...c, q: new Int16Array(b, o, c.n * NB * 4), p: new Int16Array(b, o + c.n * NB * 8, c.n * 3), speed: c.dist / c.dur }; } }
     this.chars = h.chars.map((c, i) => { let o = o0 + c.off; const ib = new Float32Array(buf.slice(o, o + NB * 48)); o += NB * 48; const loc = new Float32Array(buf.slice(o, o + NB * 12)); o += NB * 12; const lods = c.lod.map(([nv, nt]) => { const v = new Uint8Array(buf, o, nv * 24); o += nv * 24; const ix = new Uint16Array(buf, o, nt * 3); o += nt * 6 + (nt * 6 % 4 ? 2 : 0); return { v, ix, nv, nt }; }); return { ...c, i, ib, loc, lods, f: /female/.test(c.id), tex: null }; }); this.byId = Object.fromEntries(this.chars.map(c => [c.id, c]));
