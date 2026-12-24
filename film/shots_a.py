@@ -213,7 +213,8 @@ def s03():
     nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .75)
     nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', band, nt.noise(nt.add('ShaderNodeMapping', {'Vector': w, 'Scale': (20, 20, 70)}).outputs[0], 1., 4, .7)), 'Strength': .8, 'Distance': .02}).outputs[0])
     o = mesh('strata', [(0, 0, 0)], [], m)
-    x = np.linspace(-1.9, 1.9, 520); nz = 420; D = 90
+    x = np.linspace(-1.9, 1.9, 720); DZ = .0024; nz = 720; D = 90
+    wx = np_fbm(x, x * 0 + 3, 2, 4, .55) * .2          # how the beds undulate; the grid's rows follow it, so no ledge ever steps across the grid
     ln = np.random.default_rng(5).uniform(0, 1, 4000)
     def layer(z): q = z * 38; i = np.floor(q).astype(int); u = q - i; return ln[i % 4000] * (1 - smoother_np(u)) + ln[(i + 1) % 4000] * smoother_np(u)
     def smoother_np(u): u = np.clip(u * 3 - 1, 0, 1); return u * u * (3 - 2 * u)
@@ -221,9 +222,8 @@ def s03():
     def upd(f):
         e = f / N; h = R0 + (R1 - R0) * (e + .035 * math.sin(e * 40) / 6)
         top = h + np_fbm(x, h * .8 + 0 * x, 8, 5, 1.6) * .075
-        s = np.linspace(0, 1, nz); Z = (h - 1.75) + s[None] * (top[:, None] - h + 1.75); X = np.broadcast_to(x[:, None], Z.shape)
-        zz = Z + np_fbm(X, X * 0 + 3, 2, 4, .55) * .2
-        Y = .055 * layer(zz) + np_fbm(X, Z, 11, 5, 2.2) * .05 + .02 * np.clip((s[None] - .985) / .015, 0, 1) ** 2
+        cap = top + wx; k1 = int(math.ceil(cap.max() / DZ)); zz = np.minimum(np.arange(k1 - nz + 1, k1 + 1)[None] * DZ, cap[:, None]); Z = zz - wx[:, None]; X = np.broadcast_to(x[:, None], Z.shape)
+        Y = .055 * layer(zz) + np_fbm(X, Z, 11, 5, 2.2) * .05 + .02 * np.clip(1 - (top[:, None] - Z) / .026, 0, 1) ** 2
         d = np.linspace(0, 1, D)[1:] ** 1.6 * 5
         XT = np.broadcast_to(x[:, None], (len(x), D - 1)); YT = Y[:, -1:] + d[None]; ZT = top[:, None] + np_fbm(XT, YT, 21, 5, 1.2) * .10 * np.minimum(d * 2, 1)[None]
         V = np.stack([np.concatenate([X, XT], 1), np.concatenate([Y, YT], 1), np.concatenate([Z, ZT], 1)], -1)
