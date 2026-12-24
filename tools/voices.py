@@ -6,7 +6,7 @@
 # Needs Kokoro-82M (Apache-2.0) and the Piper voices ru_RU denis and dmitri (CC0) in $TTS, plus ffmpeg.
 import re,sys,os,json,subprocess,time
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=os.environ.get('TTS','tts');W=os.environ.get('WORK',T+'/work');os.makedirs(W,exist_ok=True);sys.path.insert(0,T)
-SAY=[('Lyoshenka','Lee-aw-shenka'),('Lyosha','Lee-awsha'),('Misha','Meesha'),('Mikhail','Meekha-eel'),('Kostya','Kostia'),('Konstantin','Konstan-teen'),('Tamaz','Tahmahz'),('Rustam','Roostahm'),('Alimov','Aleemoff'),('Savin','Sahvin'),('Koltso','Coltsoh'),('Dasha','Dahsha'),('Morozova','Morozovah'),('syrniki','seernikee'),('Arbat','Are-baht'),('Lubyanka','Loobyanka'),('Kursky','Koorsky'),('Ustinsky','Oostinsky'),('Galina','Gahleena'),('Sergeyevna','Sergay-evna'),('Gelendwagen','Gellend-vahgen'),('Orlov','Orloff'),('Arkadyevich','Arkahdye-vitch'),('Pavel','Pahvel'),('Chistye Prudy','Cheestye Proody')]
+SAY=[('Lyoshenka','Lee-aw-shenka'),('Lyosha','Lee-awsha'),('Misha','Meesha'),('Mikhail','Meekha-eel'),('Kostya','Kostia'),('Konstantin','Konstan-teen'),('Tamaz','Tamahz'),('Rustam','Roostam'),('Alimov','Aleemoff'),('Savin','Sahvin'),('Koltso','Koltso'),('Dasha','Dahsha'),('syrniki','seernikee'),('Arbat','Are-baht'),('Lubyanka','Loobyanka'),('Kursky','Koorsky'),('Ustinsky','Oostinsky'),('Galina','Gahleena'),('Sergeyevna','Sergay-evna'),('Gelendwagen','Gellend-vahgen'),('Orlov','Orloff'),('Arkadyevich','Arkahdye-vitch'),('Pavel','Pahvell'),('Chistye Prudy','Cheestye Proody')]
 def key(who,t):
     h=2166136261
     for c in who+'|'+t: h=((h^ord(c))*16777619)&0xffffffff
@@ -68,7 +68,7 @@ def say(a,b):
         if os.path.exists(o): continue
         v,sp,pit=C[l['who']];t=l['t']
         for x,y in SAY: t=re.sub(r'\b'+x+r'\b',y,t)
-        t=t.replace('...','…').replace('…',', … ');w,_=k.say(t,v,sp/pit);w=res(w,pit) if pit!=1 else w;ogg(w,24000,o,'30k');n+=1
+        t=re.sub(r'^\s*(\.\.\.|…)\s*','',t).replace('...','…').replace('…',', … ');w,_=k.say(t,v,sp/pit);w=res(w,pit) if pit!=1 else w;ogg(w,24000,o,'30k');n+=1
     P=[Piper('dmitri'),Piper('denis')]
     for t in J['street'][a::b]:
         ph=k.t.phonemize(t,'ru')

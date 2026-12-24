@@ -9,7 +9,7 @@ import { strike } from './moves.js';
 const R = Math.random, LV = [0, 16, 60, 130, 240, 400], T5 = [0, 0, 0, 0, 0], q5 = [0, 0, 0, 0, 0];
 export class Police {
   constructor(g) { this.g = g; this.heat = 0; this.stars = 0; this.cars = []; this.officers = []; this.unseen = 0; this.t = 0; this.gunsP = []; this.heli = null; this.arrest = 0; }
-  crime(p) { const g = this.g; if (g.player.dead) return; this.heat = Math.min(520, this.heat + p * (this.heat < 16 ? 1 : .8)); const s = LV.filter(l => l && this.heat >= l).length; if (s > this.stars) { this.stars = s; this.unseen = 0; g.audio?.wanted(); g.ui?.stars(s); } }
+  crime(p) { const g = this.g; if (g.player.dead || this.off) return; this.heat = Math.min(520, this.heat + p * (this.heat < 16 ? 1 : .8)); const s = LV.filter(l => l && this.heat >= l).length; if (s > this.stars) { this.stars = s; this.unseen = 0; g.audio?.wanted(); g.ui?.stars(s); } }
   clear() { this.heat = 0; this.stars = 0; this.unseen = 0; this.arrest = 0; this.g.ui?.stars(0); }
   lost(v) { const i = this.cars.findIndex(c => c === v); if (i >= 0) this.cars.splice(i, 1); }
   see(x, y, z, M = 85) { const P = this.g.player, dx = P.x - x, dy = P.y + 1.2 - y, dz = P.z - z, D = Math.hypot(dx, dy, dz); if (D > M) return false; if (D < 4) return true; return this.g.world.ray(x, y, z, dx / D, dy / D, dz / D, D) >= D - 1.2; }
