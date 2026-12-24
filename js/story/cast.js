@@ -1,0 +1,42 @@
+// Everyone who speaks, and every address the story uses. All people and companies are fictional.
+export const CAST = {
+  misha: { name: 'Misha', id: 'male-adult-10', col: '#ffd27a', voice: 'am_michael:.65+am_eric:.35', sp: 1.0 },
+  mama: { name: 'Mama', id: 'female-adult-02', col: '#e7b3c4', voice: 'bf_emma:.45+af_nicole:.2+bf_isabella:.35', sp: .92, pit: .93 },
+  tamaz: { name: 'Tamaz', id: 'male-adult-05', col: '#f0a36a', voice: 'am_fenrir:.5+bm_lewis:.5', sp: .98 },
+  belsky: { name: 'Belsky', id: 'business-male-02', col: '#a9c7e8', voice: 'bm_fable:.7+bm_daniel:.3', sp: 1.1 },
+  vera: { name: 'The Dispatcher', id: 'business-female-02', col: '#9ad8d2', voice: 'bf_alice:.35+af_kore:.65', sp: .95 },
+  rustam: { name: 'Rustam', id: 'male-adult-07', col: '#c98a7a', voice: 'am_onyx:.75+bm_lewis:.25', sp: .9 },
+  gleb: { name: 'Gleb Savin', id: 'male-adult-03', col: '#d8c08a', voice: 'bm_george:.75+bm_lewis:.25', sp: .92 },
+  kostya: { name: 'Kostya', id: 'male-adult-17', col: '#8fd07a', voice: 'am_puck:.6+am_liam:.4', sp: 1.12 },
+  dasha: { name: 'Dasha', id: 'female-adult-04', col: '#f2a0a0', voice: 'af_sarah:.45+af_nova:.55', sp: 1.05 },
+  morozova: { name: 'Captain Morozova', id: 'business-female-04', col: '#b7bfd8', voice: 'af_kore:.4+bf_emma:.6', sp: 1.0 },
+  professor: { name: 'The Professor', id: 'male-adult-13', col: '#cdb894', voice: 'bm_daniel:.5+bm_george:.5', sp: .95 },
+  borya: { name: 'Borya', id: 'male-adult-06', col: '#e08ad0', voice: 'am_echo:.5+am_fenrir:.5', sp: 1.08 },
+  lyosha: { name: 'Lyosha', id: 'male-adult-11', col: '#fff0c4', voice: 'am_michael:.45+am_liam:.55', sp: 1.0 },
+  buyer: { name: 'Lang', id: 'business-male-01', col: '#c4c4c4', voice: 'am_adam:.6+bm_daniel:.4', sp: 1.0 },
+  doctor: { name: 'Doctor', id: 'medical-male-02', col: '#a6d0ff', voice: 'am_eric:.6+am_adam:.4', sp: 1.08 },
+  lida: { name: 'Lida', id: 'female-adult-01', col: '#f5b8a8', voice: 'af_bella:.7+af_heart:.3', sp: 1.12 },
+  florist: { name: 'Florist', id: 'female-adult-13', col: '#a8d8a0', voice: 'af_heart:.6+af_nicole:.4', sp: 1.0 },
+  tailor: { name: 'Tailor', id: 'male-adult-14', col: '#d0c0a0', voice: 'bm_lewis:.5+bm_fable:.5', sp: .95 },
+  widow: { name: 'Galina', id: 'female-adult-15', col: '#d8b8d8', voice: 'bf_lily:.4+af_nicole:.6', sp: .93 },
+  thug: { name: 'Collector', id: 'male-adult-08', col: '#c08070', voice: 'am_onyx:.4+am_adam:.6', sp: 1.0 },
+  thug2: { name: 'Collector', id: 'male-adult-20', col: '#c08070', voice: 'am_fenrir:.6+am_adam:.4', sp: 1.0 },
+  guard: { name: 'Guard', id: 'security-male-01', col: '#b0b0b0', voice: 'am_eric:.5+am_onyx:.5', sp: 1.0 },
+  seven: { name: 'Seven', id: 'male-adult-16', col: '#b8c8a0', voice: 'am_echo:.7+am_adam:.3', sp: 1.05 },
+  racer: { name: 'Racer', id: 'male-adult-09', col: '#a0b8f0', voice: 'am_liam:.7+am_echo:.3', sp: 1.1 },
+  radio: { name: 'Radio', id: 'female-adult-05', col: '#c0c0c0', voice: 'af_nova:.7+af_bella:.3', sp: 1.08 },
+};
+// x, z = the doorway; nx, nz = the direction out into the street; door = the room behind it
+const at = (door, x, z, nx, nz, type, name) => ({ door, x, z, nx, nz, type, name });
+export const WHERE = {
+  home: at('1757_1276', 1757.4, 1275.6, -.961, .275, 'home', 'Misha\'s flat'), mama: at('1301_983', 1301, 982.9, -.948, .319, 'flat', 'Mama\'s flat'), garage: at('2038_-271', 2038, -270.9, .364, .932, 'garage', 'Tamaz\'s garage'),
+  belsky: at('-1650_-1195', -1650.3, -1195, .554, .833, 'flat2', 'Belsky\'s flat'), tsar: at('-1457_-1448', -1456.8, -1447.5, -.857, .516, 'rest', 'Restaurant Tsar'), koltso: at('-1310_-263', -1310.2, -263.1, -.548, .836, 'boss', 'Koltso, head office'),
+  club: at('-1484_-346', -1484.3, -346, .464, -.886, 'club', 'Club Orbita'), books: at('-1767_138', -1767.4, 138.4, .907, -.42, 'books', 'The Second Life of Books'), clinic: at('963_1173', 963.3, 1172.6, .406, .914, 'clinic', 'Night clinic'),
+  police: at('706_-1066', 705.9, -1065.9, .86, -.51, 'police', 'Police station'), locker: at('2395_-683', 2395, -682.6, .995, .103, 'pickup', 'Station lockers'), dispatch: at('-1981_-895', -1981.1, -894.6, .287, -.958, 'office', 'Room 12'),
+  hostel: at('1880_1601', 1879.7, 1601.3, -.547, .837, 'hotel', 'Hostel Dvor'), pent: at('-997_970', -996.8, 969.9, -.623, .782, 'pent', 'Savin\'s apartment'), store1: at('343_-2167', 343.3, -2166.5, .114, .993, 'store', 'Koltso, warehouse 1'),
+  store2: at('-245_2143', -245.1, 2143.2, .125, -.992, 'store', 'Koltso, warehouse 2'), store3: at('2403_306', 2403.4, 306.1, 1, .008, 'store', 'Koltso, warehouse 3'), studio: at('1315_-1409', 1314.8, -1409, .683, -.73, 'studio', 'Dasha\'s studio'),
+  bar: at('2091_857', 2091.2, 857.2, -.567, .824, 'bar', 'Ryumochnaya 24'), bank: at('-549_-1153', -548.8, -1152.6, -.85, .526, 'bank', 'Capital-Stolitsa bank'), flowers: at('-186_1477', -185.6, 1476.9, .887, -.462, 'flowers', 'Flowers, day and night'),
+  tailor: at('-989_-1685', -989.2, -1685.2, -.689, .725, 'clothes', 'Tailor'), widow: at('-1149_1556', -1148.9, 1556.3, -.681, .732, 'flat', 'Flat 40'), cafe: at('-765_-1384', -765.4, -1383.9, .817, -.577, 'cafe', 'Cafe Double Line'),
+  kostya: at('289_-1717', 288.5, -1716.9, .986, .165, 'studio', 'Kostya\'s room'), safe: at('-309_1291', -309.1, 1291.3, -.68, -.733, 'flat', 'An empty flat'), lawyer: at('918_-507', 917.7, -507.1, -.813, .583, 'office', 'Notary office'),
+  pawn: at('1426_-606', 1426.1, -605.8, .997, -.079, 'shop', 'Pawnshop'), oldclub: at('-2082_778', -2082.3, 777.6, .195, .981, 'bar', 'Bar Yakor'), rival: at('-2211_1359', -2211.3, 1358.6, .048, .999, 'store', 'Customs depot'),
+};
