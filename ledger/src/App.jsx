@@ -907,7 +907,7 @@ export default function App(){
                 </div>
               );
             })()}
-            <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8,padding:"0.7rem 1rem",minHeight:300,maxHeight:500,overflowY:"auto",display:"flex",flexDirection:"column-reverse"}}>
+            <div style={{background:card,border:`1px solid ${bord}`,borderRadius:8,padding:"0.7rem 1rem",minHeight:feed.length?300:0,maxHeight:500,overflowY:"auto",display:"flex",flexDirection:"column-reverse"}}>
               <div>
                 {feed.length===0 && <div style={{color:dim,fontSize:"0.8rem",textAlign:"center",padding:"2rem 0"}}>▶ Start Tournament plays the group stage live, then hands YOU the bracket — advance each knockout round yourself.</div>}
                 {feed.map((e,i)=><FeedLine key={i} e={e}/>)}
