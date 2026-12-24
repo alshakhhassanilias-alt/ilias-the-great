@@ -52,3 +52,10 @@ def acg(aid, res='2K'):
 def oga(page, fn):
     """A CC0 model from opengameart.org/content/<page>."""
     return _get('https://opengameart.org/sites/default/files/' + fn, f'{CACHE}/oga/{fn}')
+
+OBJV = dict(calcite='858c88', sword='5ac9bf', sallet='c1d459')          # Objaverse, CC0 only: Digital Atlas of Ancient Life; Wirtualne Muzea Malopolski
+def objaverse(key):
+    """A CC0 museum scan from the Objaverse set on Hugging Face."""
+    import gzip
+    u = OBJV[key]; z = _get('https://huggingface.co/datasets/allenai/objaverse/resolve/main/object-paths.json.gz', f'{CACHE}/objaverse/paths.json.gz'); P = json.loads(gzip.open(z).read()); k = [q for q in P if q.startswith(u)]
+    assert len(k) == 1, (key, len(k)); return _get('https://huggingface.co/datasets/allenai/objaverse/resolve/main/' + P[k[0]], f'{CACHE}/objaverse/{key}.glb')

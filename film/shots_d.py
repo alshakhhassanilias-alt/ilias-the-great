@@ -1,7 +1,7 @@
 """Act I opening, and Act IV: the basin, the water, the square, the hand, the grain."""
 import faces as FC
 from lib import *
-from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _reed
+from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _reed, verts_, calcite_grain
 from shots_b import beam, wheel, attach, put
 from shots_c import blades, leafmat, DRYG, GREEN
 from colosseum import set_mesh
@@ -262,15 +262,19 @@ def s22():
     world_hdri('kloofendal_43d_clear_puresky', .40, .4); sn = sun(38, 0, 7., (1, .82, .58), .5); sn.rotation_euler = Vector((.66, .50, -.62)).to_track_quat('-Z', 'Y').to_euler()
     sm = stone_mat('mac', age=.25, wet=.85, bump=.0009); nt = NT(sm.node_tree); im = bpy.data.images.new('caustic', 512, 512, float_buffer=True); im.colorspace_settings.name = 'Non-Color'                       # light bent by the skin of the water
     cn = nt.add('ShaderNodeTexImage', {'Vector': nt.add('ShaderNodeMapping', {'Vector': nt.add('ShaderNodeCombineXYZ', {0: nt.add('ShaderNodeSeparateXYZ', {0: coords(nt, 'World')}).outputs[0], 1: nt.add('ShaderNodeSeparateXYZ', {0: coords(nt, 'World')}).outputs[2]}).outputs[0], 'Scale': (13, 9, 1)}).outputs[0]}, extension='REPEAT'); cn.image = im
-    bs = next(n for n in sm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); src = bs.inputs['Base Color'].links[0].from_socket; lit = nt.math('ADD', .62, nt.math('MULTIPLY', cn.outputs[0], .95)); nt.set(bs, 'Base Color', nt.mix(1., src, nt.add('ShaderNodeCombineColor', {0: lit, 1: lit, 2: lit}).outputs[0], 'MULTIPLY'))
-    b = load_stone('macro', sm); film = Film([b], -.122, .122, -.228, -.102, 620, 330, water_mat(refr=False), 1, smoothpx=4); film.T[:] = -5; film.S = film.S - .0004
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.0021)
-    for v in bm.verts: v.co *= 1 + .5 * fbm(v.co * 700, 1, 3)
-    me = bpy.data.meshes.new('grain'); bm.to_mesh(me); bm.free(); me.shade_smooth(); me.materials.append(flat('gr', (.92, .80, .60), .35)); go = obj('grain', me); gx, gz = -.030, -.150
+    bs = next(n for n in sm.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); src = bs.inputs['Base Color'].links[0].from_socket; lit = nt.math('ADD', .80, nt.math('MULTIPLY', cn.outputs[0], .42))
+    # a hand's breadth of stone fills the frame: it needs the grain a photograph would show, crystals, laminae, pinholes
+    ow = coords(nt, 'Object'); lam = nt.noise(nt.add('ShaderNodeMapping', {'Vector': ow, 'Scale': (18, 18, 210)}).outputs[0], 1., 5, .62); sp = nt.noise(ow, 420., 4, .7); cr = nt.add('ShaderNodeTexVoronoi', {'Vector': ow, 'Scale': 900.}).outputs['Color']; crv = nt.add('ShaderNodeSeparateColor', {0: cr}).outputs[0]; ph = nt.maprange(nt.noise(nt.add('ShaderNodeMapping', {'Vector': ow, 'Scale': (1, 1, 1.9)}).outputs[0], 240., 3, .6), .66, .72, 0, 1, True)
+    src = nt.mix(nt.maprange(lam, .38, .64, 0, .55), src, (.52, .36, .20, 1)); src = nt.mix(nt.maprange(sp, .35, .70, 0, .40), src, (.90, .82, .66, 1)); src = nt.mix(nt.maprange(crv, .80, 1., 0, .5), src, (.97, .93, .82, 1)); src = nt.mix(nt.math('MULTIPLY', ph, .75), src, (.16, .10, .05, 1))
+    hgt = nt.math('SUBTRACT', nt.math('ADD', nt.math('MULTIPLY', sp, .6), nt.math('MULTIPLY', crv, .25)), nt.math('MULTIPLY', ph, 1.2)); bp = nt.add('ShaderNodeBump', {'Height': hgt, 'Strength': .8, 'Distance': .00035}); 
+    if bs.inputs['Normal'].is_linked: sm.node_tree.links.new(bs.inputs['Normal'].links[0].from_socket, bp.inputs['Normal'])
+    nt.set(bs, 'Normal', bp.outputs[0]); nt.set(bs, 'Roughness', .38); nt.set(bs, 'Base Color', nt.mix(1., src, nt.add('ShaderNodeCombineColor', {0: lit, 1: lit, 2: lit}).outputs[0], 'MULTIPLY'))
+    b = load_stone('macro', sm); film = Film([b], -.122, .122, -.228, -.102, 620, 330, water_mat(refr=False, rough=.07), 1, smoothpx=11); film.T[:] = -5; film.S = film.S - .00015; next(n for n in film.o.data.materials[0].node_tree.nodes if n.type == 'BSDF_GLOSSY').inputs['Color'].default_value = (.50, .52, .55, 1)
+    go = calcite_grain(.0024); gx, gz = -.030, -.150
     def Yat(x, z): i = int(np.clip((x - film.x[0]) / (film.x[1] - film.x[0]), 0, film.nx - 1)); j = int(np.clip((z - film.z[0]) / (film.z[1] - film.z[0]), 0, film.nz - 1)); return float(film.S[i, j])
     LOOSE = 5.6
     def upd(f):
-        t = (f - 1) / FPS; caustic(im, t * .8); film.step(t + 5, 1., h0=.00095, speed=.16, fine=1.); 
+        t = (f - 1) / FPS; caustic(im, t * .8); film.step(t + 5, 1., h0=.00042, speed=.16, fine=1.); 
         # the stone's own texture scale differs, so the sheet is slower and finer here
         wob = min(1, max(0, (t - 2.5) / 3)) * .00022 * math.sin(t * 19) if t < LOOSE else 0; u = max(0, t - LOOSE); z = gz - .0045 * u - .0022 * u ** 2; x = gx + .004 * math.sin(u * 3.1) * min(1, u) + .006 * u * .3
         go.location = (x + wob, Yat(x, max(z, -.227)) - .0010 - .0005 * min(1, u * 3), z); go.rotation_euler = (-u * 7, wob * 90 + u * 2, u * 1.3); film_touch = None

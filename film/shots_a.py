@@ -176,14 +176,17 @@ def s02():
     camera([(-1.0, -1.7, 1.05), (-.55, -.85, .70), (-.10, -.05, .50)], [(.0, 1.6, .55), (.10, 1.4, .10), (.20, 1.30, -.14)], [30, 34, 38], fstop=5.6, shake=.006)
     print('LEAFZ', round(float(G0(LX, LY)), 4)); return dict(update=upd, spp=12)
 
+def calcite_grain(r):
+    """One crumb of the stone: a scanned cleavage of calcite, which is what travertine is made of."""
+    m, nt, b, out = material('calcite'); nz = nt.noise(coords(nt, 'Object'), .9 / r, 4, .6); nt.set(b, 'Base Color', nt.mix(nz, (.80, .68, .48, 1), (.96, .88, .72, 1))); nt.set(b, 'Roughness', .22); nt.set(b, 'Subsurface Weight', .55); nt.set(b, 'Subsurface Radius', (r, r * .7, r * .4)); nt.set(b, 'Subsurface Scale', .6)
+    o = real_model('grain', A.objaverse('calcite'), mat=m); V = verts_(o); V = (V - (V.max(0) + V.min(0)) / 2); V *= r / np.abs(V).max(); o.data.vertices.foreach_set('co', V.astype(np.float32).ravel()); o.data.update(); return o
+
 def s23():
     """same water, a hundred thousand years from now: one grain of the stone comes to rest on the bed"""
     import shots_const as K
     frames(int(11 * FPS)); N = bpy.context.scene.frame_end; GX, GY = K.GRAIN23[:2]; TL = K.LAND23; rnd = np.random.default_rng(9)
     bed, t, H = _underwater(4, focus=(-.30, .40, .10, .95, .0022)); _clearing(t, .05, .60, .42, .42, .06, .0032, .048)
-    g = bpy.data.meshes.new('grain'); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.02)
-    for v in bm.verts: v.co *= 1 + .35 * fbm(v.co * 60, 1, 3)
-    bm.to_mesh(g); bm.free(); g.shade_smooth(); g.materials.append(flat('gr', (.85, .75, .58), .5)); go = obj('grain', g); base = verts_(go)
+    go = calcite_grain(.021); base = verts_(go)
     G0 = _sand(t, t.Z); gz = float(G0(GX, GY)) + .013; d = np.hypot(t.X - GX, t.Y - GY); dish = _dent(t, d - .014, .0065, .0055, .014)
     sm = flat('grainm', (.60, .54, .41), .8); m_ = 6000; p = np.stack([rnd.uniform(-.30, .40, m_), rnd.uniform(.10, .95, m_), np.zeros(m_)], 1); r = np.exp(rnd.normal(math.log(.0009), .4, m_)); p[:, 2] = _sand(t, t.Z + dish)(p[:, 0], p[:, 1]) + r * .3; _Grains(p, r, sm)
     m_ = 420; an = rnd.uniform(0, 6.283, m_); sp = rnd.gamma(2., .5, m_); p = np.stack([GX + .017 * np.cos(an), GY + .017 * np.sin(an), np.zeros(m_)], 1); p[:, 2] = G0(p[:, 0], p[:, 1]) - .0008

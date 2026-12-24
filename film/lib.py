@@ -370,6 +370,8 @@ def real_model(name, src, M=None, col=None, only=None, mat=None, res='2k'):
     p = src if os.path.exists(src) else A.ph_model(src, res)
     if p.endswith('.obj'):
         bpy.ops.object.select_all(action='DESELECT'); bpy.ops.wm.obj_import(filepath=p); obs = list(bpy.context.selected_objects)
+    elif p.endswith('.glb'):
+        was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=p); obs = [o for o in bpy.data.objects if o not in was]
     else:
         with bpy.data.libraries.load(p, link=False) as (a, b): b.objects = list(a.objects)
         obs = [o for o in b.objects if o]; [bpy.context.scene.collection.objects.link(o) for o in obs]
