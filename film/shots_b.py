@@ -300,6 +300,13 @@ def s08():
 def _sand(mat_only=False):
     m = pbr('sand', A.ph_tex('coast_sand_02'), 3.2, .05, 'World', tint=(1.10, 1.0, .82), sat=.6, val=1.5, var=.12); return m
 
+def _co(o): v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v); return v.reshape(-1, 3)
+def _lighter(o, faces):
+    """a museum scan with no more faces than the picture can show"""
+    n = len(o.data.polygons)
+    if n > faces: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = faces / n; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me
+    return o
+
 def _gladiators():
     sk = skin_mat((.33, .18, .11), .4); br = flat('bronze', (.42, .24, .08), .35, Metallic=.9); st = flat('steel', (.45, .44, .42), .3, Metallic=.95); lc = flat('loin', (.45, .10, .06), .85); sh = flat('scutum', (.38, .05, .035), .5)
     A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2); FC.face(A2, B2, 'male', 23, (.018, .011, .007), .2, 'short', .6)
@@ -307,13 +314,28 @@ def _gladiators():
     # secutor: smooth helmet with a low crest, long shield, short sword
     # helmet and sword are museum scans (CC0): a ridged closed steel cap and a worn iron blade, set in the body's own space
     gear['helm'] = real_model('helm', A.objaverse('sallet'), Matrix.Translation((0, .012, 1.688)) @ Matrix.Scale(.0108, 4)); gear['crest'] = obj('crest', None)
-    n = 10; V = [(.36 * math.sin((i / n - .5) * 1.5) * 1.1, .16 * (1 - math.cos((i / n - .5) * 2.2)), z) for z in (-.52, .52) for i in range(n + 1)]; s_ = mesh('shield', V, [(i, i + 1, i + n + 2, i + n + 1) for i in range(n)], sh, True); s_.modifiers.new('s', 'SOLIDIFY').thickness = .025; gear['shield'] = s_
+    # the long shield: painted boards bent round (scanned timber), a bronze rim, and a boss that a smith really hammered (Hunt Museum scan)
+    nx, nz = 48, 64; V = []
+    for k in range(nz + 1):
+        for i in range(nx + 1):
+            u, v = i / nx - .5, k / nz - .5; e = max(abs(u) * 2 - .80, 0) / .20; hz = .52 - .045 * (1 - math.sqrt(max(0, 1 - min(e, 1) ** 2))); V.append((.396 * math.sin(u * 1.5), .16 * (1 - math.cos(u * 2.2)), v * 2 * hz))
+    pt = pbr('scutum', A.ph_tex('green_rough_planks'), 1.1, .006, 'Object', sat=0., val=1.5, tint=(.62, .055, .035), var=.25, dirt=.35, rot=(0, math.pi / 2, 0)); s_ = mesh('shield', V, [(k * (nx + 1) + i, k * (nx + 1) + i + 1, (k + 1) * (nx + 1) + i + 1, (k + 1) * (nx + 1) + i) for k in range(nz) for i in range(nx)], pt, True); md = s_.modifiers.new('s', 'SOLIDIFY'); md.thickness = .022; gear['shield'] = s_
+    rim = [V[i] for i in range(nx)] + [V[k * (nx + 1) + nx] for k in range(nz)] + [V[nz * (nx + 1) + i] for i in range(nx, 0, -1)] + [V[k * (nx + 1)] for k in range(nz, 0, -1)]; cu = bpy.data.curves.new('rim', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .013; sp = cu.splines.new('POLY'); sp.points.add(len(rim) - 1); sp.use_cyclic_u = True; [setattr(p, 'co', (*q, 1)) for p, q in zip(sp.points, rim)]; cu.materials.append(br); ro = bpy.data.objects.new('rim', cu); bpy.context.scene.collection.objects.link(ro); ro.parent = s_
+    bo = _lighter(real_model('boss', A.objaverse('boss')), 90000); v_ = _co(bo); v_ -= (v_.max(0) + v_.min(0)) / 2; r_ = np.hypot(v_[:, 0], v_[:, 2]); v_ /= r_.max(); r_ /= r_.max()
+    if np.median(v_[r_ < .3, 1]) > np.median(v_[r_ > .9, 1]): v_[:, [0, 1]] *= -1
+    v_[:, 1] *= 1.35; v_[:, 1] -= np.median(v_[r_ > .9, 1]); v_ *= .155; v_[:, 1] += .16 * (1 - np.cos(np.arcsin(np.clip(v_[:, 0] / .396, -1, 1)) / 1.5 * 2.2)) - .016; bo.data.vertices.foreach_set('co', v_.astype(np.float32).ravel()); bo.data.update(); bo.data.materials.clear(); bo.data.materials.append(br); bo.data.polygons.foreach_set('material_index', [0] * len(bo.data.polygons)); bo.data.shade_smooth(); bo.parent = s_
     sw = real_model('sword', A.objaverse('sword'), Matrix(((0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); v_ = np.empty(len(sw.data.vertices) * 3, np.float32); sw.data.vertices.foreach_get('co', v_); v_ = v_.reshape(-1, 3); v_ -= (v_.max(0) + v_.min(0)) / 2; k_ = .70 / (v_[:, 1].max() - v_[:, 1].min()); v_ *= k_; v_[:, 0] *= 1.25; v_[:, 1] += .35 - .10; sw.data.vertices.foreach_set('co', v_.ravel()); sw.data.update(); sw.data.materials.clear(); sw.data.materials.append(st); sw.data.polygons.foreach_set('material_index', [0] * len(sw.data.polygons)); gear['sword'] = sw
-    wd = flat('shaft', (.25, .15, .08), .7); V, F = cyl(.018, 2.0, 8); V = [(x, z + .1, y) for x, y, z in V]
-    def add(v, f): k = len(V); V.extend(v); F.extend([tuple(i + k for i in q) for q in f])
-    for x in (-.11, 0, .11): add([(x - .013, 1.1, -.01), (x + .013, 1.1, -.01), (x + .013, 1.1, .01), (x - .013, 1.1, .01), (x, 1.42 if x == 0 else 1.36, 0)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
-    add([(-.13, 1.08, -.014), (.13, 1.08, -.014), (.13, 1.12, -.014), (-.13, 1.12, -.014), (-.13, 1.08, .014), (.13, 1.08, .014), (.13, 1.12, .014), (-.13, 1.12, .014)], [(0, 1, 2, 3), (4, 7, 6, 5), (0, 4, 5, 1), (3, 2, 6, 7)])
-    gear['trident'] = mesh('trident', V, F, wd)
+    # the trident: an ash pole, a forged yoke, and three javelin heads dug out of the ground (Wirtualne Muzea Malopolski scan)
+    wd = pbr('shaft', A.ph_tex('rough_wood'), .5, .004, 'Object', tint=(.95, .78, .58), val=.9, var=.2, rot=(0, 0, math.pi / 2)); V = []; m_ = 14
+    for k in range(61):
+        t = k / 60; r_ = .0165 + .0025 * math.sin(t * 9) + .0015 * math.sin(t * 31); V += [(r_ * math.cos(6.2832 * i / m_) + .006 * math.sin(t * 5), -.9 + 2. * t, r_ * math.sin(6.2832 * i / m_) + .005 * math.sin(t * 7 + 1)) for i in range(m_)]
+    gear['trident'] = tr_ = mesh('trident', V, [(k * m_ + i, (k + 1) * m_ + i, (k + 1) * m_ + (i + 1) % m_, k * m_ + (i + 1) % m_) for k in range(60) for i in range(m_)] + [tuple(range(m_)), tuple(range(60 * m_ + m_ - 1, 60 * m_ - 1, -1))], wd, True)
+    ja = _lighter(real_model('prong', A.objaverse('javelin')), 14000); v_ = _co(ja); v_[:, :2] -= np.median(v_[:, :2], axis=0); v_[:, 2] -= v_[:, 2].min(); v_ = np.stack([v_[:, 0], v_[:, 2], -v_[:, 1]], 1) / v_[:, 2].max(); ja.data.vertices.foreach_set('co', (v_ * (.42 * 1.15, .42, .42 * 1.15)).astype(np.float32).ravel()); ja.data.update(); ja.data.materials.clear(); ja.data.materials.append(st); ja.data.polygons.foreach_set('material_index', [0] * len(ja.data.polygons)); ja.data.shade_smooth()
+    for i, (x, y) in enumerate(((0, 1.05), (-.105, 1.10), (.105, 1.10))):
+        q = ja if i == 0 else ja.copy()
+        if i: bpy.context.scene.collection.objects.link(q)
+        q.location = (x, y, 0); q.scale = (1, 1 if i == 0 else .82, 1); q.parent = tr_
+    cu = bpy.data.curves.new('yoke', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .011; sp = cu.splines.new('POLY'); sp.points.add(20); [setattr(p, 'co', (.105 * math.sin(a), 1.13 - .11 * math.cos(a), 0, 1)) for p, a in zip(sp.points, np.linspace(-math.pi / 2, math.pi / 2, 21))]; cu.materials.append(st); q = bpy.data.objects.new('yoke', cu); bpy.context.scene.collection.objects.link(q); q.parent = tr_
     # galerus: a beaten bronze shield (scan), cut down and bent round the shoulder; its face looks along -y, its height is z
     ga = real_model('galerus', A.objaverse('yetholm')); v_ = np.empty(len(ga.data.vertices) * 3, np.float32); ga.data.vertices.foreach_get('co', v_); v_ = v_.reshape(-1, 3); v_ -= (v_.max(0) + v_.min(0)) / 2; e_ = np.argsort(np.ptp(v_, axis=0)); print('yetholm', np.ptp(v_, axis=0), e_)
     v_ = v_[:, [e_[1], e_[0], e_[2]]] / np.ptp(v_[:, e_[2]]); x_, y_, z_ = v_[:, 0] * .38, v_[:, 1] * .38, v_[:, 2] * .50; v_ = np.stack([x_, y_ + 2.4 * x_ ** 2 + .5 * np.maximum(z_, 0) ** 2, z_], 1); ga.data.vertices.foreach_set('co', v_.astype(np.float32).ravel()); ga.data.update(); ga.data.materials.clear(); ga.data.materials.append(br); ga.data.polygons.foreach_set('material_index', [0] * len(ga.data.polygons)); ga.data.shade_smooth(); gear['galerus'] = ga
