@@ -150,7 +150,7 @@ def _tunic(body, ar, mat, col, hem=.50, flare=.27, level=1):
     for v in me.vertices:
         if not lim < v.co.z < 1.36 or not v.groups: continue
         b = dom[v.index]
-        if b.split('.')[0] in ('pelvis', 'spine', 'chest', 'clav', 'thigh', 'root', 'hips') or (b.startswith('uarm') and arm[v.index] < .55): hid.add([v.index], 1., 'REPLACE')
+        if b.split('.')[0] in ('pelvis', 'spine', 'chest', 'clav', 'thigh', 'root', 'hips') or (b.startswith('uarm') and arm[v.index] < .36): hid.add([v.index], 1., 'REPLACE')
     k_ = body.modifiers.new('under', 'MASK'); k_.vertex_group = 'under'; k_.invert_vertex_group = True; k_.threshold = .5
     return top
 
