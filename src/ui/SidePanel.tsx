@@ -75,7 +75,7 @@ export function SidePanel() {
           </div>
           <nav className="tabs" role="tablist">
             {TABS.map((t) => (t.id === 'overview' && c.id === s.player && isDesk() ? { ...t, label: 'Home' } : t)).filter((t) => (t.id !== 'goals' && t.id !== 'politics' && t.id !== 'research') || c.id === s.player).map((t) => (
-              <button key={t.id} role="tab" aria-selected={store.tab === t.id} className={store.tab === t.id ? 'on' : ''} onClick={() => { store.setTab(t.id); if (store.sheet === 'peek') store.setSheet('half'); }}>{(() => { const Ic = TAB_ICONS[t.id]; return <span className="desk-only tab-ic"><Ic /></span>; })()}{t.label}</button>
+              <button key={t.id} role="tab" aria-selected={store.tab === t.id} className={store.tab === t.id ? 'on' : ''} onClick={() => { if (isDesk() && store.tab === t.id) { store.offerOpen = null; store.inboxOpen = null; } store.setTab(t.id); if (store.sheet === 'peek') store.setSheet('half'); }}>{(() => { const Ic = TAB_ICONS[t.id]; return <span className="desk-only tab-ic"><Ic /></span>; })()}{t.label}</button>
             ))}
           </nav>
           <div className={`side-body ${opposition ? 'locked' : ''}`} key={`${c.id}-${store.tab}`}>

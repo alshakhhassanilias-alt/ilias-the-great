@@ -276,7 +276,7 @@ function OwnDiplomacy() {
           {s.offers.map((o) => (
             <div className="offer" key={o.id} style={{ marginBottom: 8 }}>
               <b>{s.countries[o.from].name}</b> proposes {o.kind === 'peace' ? `peace (${o.terms?.kind.replace('_', ' ')}${o.terms?.share ? `, ${(o.terms.share * 100).toFixed(0)}%` : ''}${o.terms?.extras?.length ? `, plus ${extrasText(o.terms.extras)}` : ''})` : `a ${PROPOSAL_LABEL[o.kind as Proposal].toLowerCase()}`}.
-              <div className="btnrow"><button className="btn good" onClick={() => store.act((g) => actAcceptOffer(g, geo(), o.id))}>Accept</button><button className="btn" onClick={() => store.act((g) => actDeclineOffer(g, o.id), true)}>Decline</button></div>
+              {isDesk() ? <button className="btn" onClick={() => { store.inboxOpen = null; store.offerOpen = o.id; store.notify(); }}>Read it</button> : <div className="btnrow"><button className="btn good" onClick={() => store.act((g) => actAcceptOffer(g, geo(), o.id))}>Accept</button><button className="btn" onClick={() => store.act((g) => actDeclineOffer(g, o.id), true)}>Decline</button></div>}
             </div>
           ))}
         </Section>

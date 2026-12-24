@@ -226,10 +226,6 @@
   .toast.econ { border-left-color: var(--brass); }
 
   /* decisions, offers, ripples, battle report, modals */
-  .inbox-item { border-left: 4px solid var(--brass); }
-  .inbox-title b { font-family: var(--display); font-size: 13.5px; }
-  .inbox-go { background: var(--brass-grad); font-family: var(--cond); border-radius: 3px; }
-  .offer { border-color: var(--brass); }
   .ripple { background: var(--walnut); border-color: var(--brass); border-radius: 6px; }
   .ripple h4 { font: 700 13px var(--display); color: var(--brass-hi); }
   .battle-card { background: var(--walnut); border: 1px solid #8b3a28; border-radius: 6px; box-shadow: var(--shadow), inset 0 0 0 3px rgba(0, 0, 0, 0.35), inset 0 0 0 4px rgba(226, 86, 63, 0.18); padding: 14px 16px; width: min(370px, calc(100% - 24px)); }
@@ -295,7 +291,6 @@
   .notes-col .ripple, .notes-col .ripple.review { position: relative; right: auto; bottom: auto; width: auto; }
   .notes-more { align-self: flex-end; background: var(--walnut, #121c26); color: var(--brass-hi, #f0dda9); border: 1px solid var(--brass, #41658b); border-radius: 14px; padding: 4px 12px; font-size: 12px; cursor: pointer; }
   .toasts .toast:nth-last-child(n+3) { display: none; }
-  .inbox .inbox-head { display: block; pointer-events: none; font-size: 11px; color: var(--brass-hi, #f0dda9); text-shadow: 0 1px 2px #000; padding-left: 2px; }
 }
 
 /* smoothness: each busy region paints on its own, and side-panel sections out of view are skipped */
@@ -374,7 +369,6 @@
 }
 @media (min-width: 901px) {
   /* the decision list sits on top of the clock, however tall the clock is; breaking news leaves room for offers */
-  .inbox { bottom: calc(var(--timebox-h, 96px) + 22px); }
   .breaking { width: min(600px, calc(100% - 420px)); }
 }
 @media (min-width: 901px) {
@@ -382,7 +376,6 @@
 }
 @media (min-width: 901px) {
   /* dispatches wait while a decision is open: they would sit on top of it (they are all in the news log) */
-  .app:has(.inbox-item.open) .toasts { display: none; }
 }
 @media (min-width: 901px) {
   /* the news ticker starts where the clock ends, however wide the clock is */

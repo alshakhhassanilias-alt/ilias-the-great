@@ -106,6 +106,7 @@ export function chipsOf(hint: string): Chip[] {
   return hint.split(' · ').map((raw): Chip => {
     const text = upperFirst(raw.trim());
     if (/^If not|^Lose:|crowd grows/.test(text)) return { text, tone: 'bad' };
+    if (/^Nothing is lost/.test(text)) return { text, tone: 'good' };
     if (/^Costs /.test(text)) return { text, tone: 'cost' };
     const g = GAMBLE.exec(text);
     if (g) return { text: upperFirst(text.replace(/ ?\(\d+ in \d+\)/, '')), tone: 'odds', p: g[1] ? Number(g[1]) / Number(g[2]) : Number(g[3] ?? g[4]) / 100 };

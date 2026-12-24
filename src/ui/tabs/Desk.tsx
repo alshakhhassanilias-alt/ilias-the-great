@@ -37,7 +37,7 @@ import { FACTION_GLYPH, Glyph } from '../art/Glyphs';
 
 type Tone = 'urgent' | 'decision' | 'offer' | 'deadline' | 'promise' | 'goal' | 'idle' | 'chance';
 interface Act { label: string; price?: string; run?: (s: GameState, geo: Geo) => ActionResult; tab?: Tab; open?: () => void; note?: string }
-export interface DeskItem { key: string; tone: Tone; icon: string; title: string; sub?: string; p?: number; act?: Act; badge?: string }
+export interface DeskItem { key: string; /** a paper to sign: the office it comes from */ from?: string; tone: Tone; icon: string; title: string; sub?: string; p?: number; act?: Act; badge?: string }
 
 /** "Build factories (1% of GDP)" → label "Build factories", price "$12B" */
 export function priced(c: Country, label: string): { label: string; price?: string } {
@@ -172,10 +172,10 @@ export function DeskRow({ it }: { it: DeskItem }) {
     else if (a.tab) { store.deskActs++; store.select(s.player, null, false); store.setTab(a.tab); }
   };
   return (
-    <div className={`desk-item t-${it.tone}`}>
+    <div className={`desk-item t-${it.tone} ${it.from ? 'slip' : ''}`}>
       <span className="desk-ic" aria-hidden="true"><Glyph name={it.icon} size={19} /></span>
       <div className="desk-txt">
-        <div className="desk-kind">{TONE_LABEL[it.tone]}{it.badge ? <em>{it.badge}</em> : null}</div>
+        <div className="desk-kind">{it.from ?? TONE_LABEL[it.tone]}{it.badge ? <em>{it.badge}</em> : null}</div>
         <div className="desk-title">{it.title}</div>
         {it.sub && <div className="desk-sub">{it.sub}</div>}
         {it.p !== undefined && <div className="desk-bar"><i style={{ width: `${Math.round(Math.min(1, Math.max(0, it.p)) * 100)}%` }} /></div>}

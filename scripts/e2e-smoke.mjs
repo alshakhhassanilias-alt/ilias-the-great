@@ -37,7 +37,7 @@ const unfold = async (pg) => { for (let i = 0; i < 12; i++) { const f = pg.locat
 // a decision waits in the home screen's list and opens beside it
 const readOne = async (pg) => { await pg.evaluate(() => { const st = window.__store; st.select(st.state.player, null, false); st.setTab('overview'); }); await pg.locator('.needs .t-urgent .desk-do:has-text("Decide"), .needs .t-decision .desk-do').first().click(); };
 async function answerEvent(pg) {
-  const o = pg.locator('.event-opt:not([disabled])').first();
+  const o = pg.locator('.papers .sign:not([disabled]), .event-opt:not([disabled])').first();
   if (await o.count()) { await o.click(); return true; }
   return false;
 }
@@ -93,12 +93,35 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await clearSotn(pg); await pg.click('button[aria-label="Very fast"]');
   await sleep(1500);
   // (every new game is its own world, so another decision, such as a storyline act, may also have arrived by now)
-  check('a decision waits in the inbox without stopping the game', (await pg.evaluate(() => window.__store.state.inbox.some((x) => x.uid === 99))) && (await pg.locator('.needs .desk-do:has-text("Decide")').count()) >= 1 && (await pg.locator('.inbox-item').count()) === 0 && (await S(pg)).speed === 4 && (await S(pg)).tick > 5, JSON.stringify(await pg.evaluate(() => ({ speed: window.__store.speed, tick: window.__store.state.tick, needs: [...document.querySelectorAll('.needs .desk-item')].map((x) => x.innerText.replace(/\n/g, ' ')) }))));
+  check('a decision waits in the inbox without stopping the game', (await pg.evaluate(() => window.__store.state.inbox.some((x) => x.uid === 99))) && (await pg.locator('.needs .desk-do:has-text("Decide")').count()) >= 1 && (await pg.locator('.papers .paper').count()) === 0 && (await S(pg)).speed === 4 && (await S(pg)).tick > 5, JSON.stringify(await pg.evaluate(() => ({ speed: window.__store.speed, tick: window.__store.state.tick, needs: [...document.querySelectorAll('.needs .desk-item')].map((x) => x.innerText.replace(/\n/g, ' ')) }))));
   check('home: at most three things need you, one goal, and the rest is folded', (await pg.locator('.needs .desk-item').count()) <= 3 && (await pg.locator('.aim').count()) === 1 && (await pg.locator('.home-more .fold.shut').count()) === 1);
   await readOne(pg);
-  check('expanding a decision shows its choices', (await pg.locator('.inbox .event-opt').count()) >= 2);
-  await pg.locator('.inbox .event-opt:not([disabled])').first().click();
-  check('answering a decision clears it', (await pg.locator('.inbox-item').count()) === 0);
+  check('expanding a decision shows its choices', (await pg.locator('.papers .sign').count()) >= 2);
+  await pg.locator('.papers .sign:not([disabled])').first().click();
+  check('answering a decision clears it', (await pg.locator('.papers .paper').count()) === 0);
+  {
+    // the papers (Paper.tsx): on the panel and not on the map, put aside while you look something up, signed by two for a treaty
+    const put = () => pg.evaluate(() => { const st = window.__store, s = st.state, from = s.countries.findIndex((x) => x.name === 'Lithuania'); st.setSpeed(0); s.inbox = [{ uid: 97, id: 'tax_demand', tick: s.tick, expires: s.tick + 9, urgent: false, data: {} }]; s.offers = [{ id: 7001, from, kind: 'trade', tick: s.tick }]; st.inboxOpen = null; st.offerOpen = null; st.select(s.player, null, false); st.setTab('overview'); });
+    await put(); await sleep(250);
+    check('home: what you sign is paper, with the office it comes from', (await pg.locator('.needs .slip').count()) === 2 && /Ministry of Finance/.test(await pg.locator('.needs').innerText()) && /Government of Lithuania/.test(await pg.locator('.needs').innerText()));
+    await readOne(pg); await sleep(450);
+    const at = await pg.evaluate(() => { const p = document.querySelector('.paper').getBoundingClientRect(), a = document.querySelector('.side').getBoundingClientRect(); return { over: Math.round(a.left - p.left), text: document.querySelector('.paper').innerText, name: window.__store.state.countries[window.__store.state.player].cabinet.find((m) => m.role === 'finance').name }; });
+    check('a decision is a letter from a ministry, signed by the minister, and lies on the panel', at.over < 6 && /Ministry of Finance/.test(at.text) && /For your signature/.test(at.text) && at.text.includes(at.name) && (at.text.match(/Sign here/g) ?? []).length >= 2, JSON.stringify({ over: at.over }));
+    await pg.click('.tabs button:has-text("Economy")'); await sleep(200);
+    const aside = (await pg.locator('.papers .paper').count()) === 0 && (await pg.locator('.paper-slip').count()) === 1 && (await pg.evaluate(() => window.__store.inboxOpen)) === 97;
+    await pg.click('.paper-slip'); await sleep(200);
+    check('a paper waits at the foot of the panel while you look something up', aside && (await pg.locator('.papers .paper').count()) === 1);
+    await pg.locator('.papers .sign:not([disabled])').first().click(); await sleep(120);
+    const copy = await pg.locator('.paper.gone .signed').count(), left = await pg.evaluate(() => window.__store.state.inbox.length);
+    await sleep(1300);
+    check('a signed paper shows your word, then leaves the desk; the game has moved on at once', copy === 1 && left === 0 && (await pg.locator('.paper.gone').count()) === 0);
+    await pg.evaluate(() => { const st = window.__store; st.select(st.state.player, null, false); st.setTab('overview'); }); await sleep(150);
+    await pg.locator('.needs .slip .desk-do').first().click(); await sleep(200);
+    const lead = await pg.evaluate(() => window.__store.state.countries.find((x) => x.name === 'Lithuania').leader.name), pact = await pg.locator('.paper').innerText();
+    await pg.click('.side-sig.sign'); await sleep(200);
+    check('an offer is a treaty with two names under it, and yours makes it real', pact.includes(lead) && /For Lithuania/.test(pact) && (await pg.evaluate(() => { const s = window.__store.state, x = s.countries.findIndex((y) => y.name === 'Lithuania'); return s.offers.length === 0 && Object.entries(s.treaties).some(([k, t]) => t.trade && k.match(/\d+/g).map(Number).sort().join() === [x, s.player].sort().join()); })));
+    await pg.evaluate(() => window.__store.setSpeed(4));
+  }
   await pg.evaluate(() => { const s = window.__store.state; s.inbox.push({ uid: 98, id: 'tax_demand', tick: s.tick, expires: s.tick + 200, urgent: false, data: {} }); window.__store.notify(); });
   await readOne(pg);
   const ht = (await S(pg)).tick; await sleep(1200);
@@ -106,9 +129,9 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   {
     // a card taller than the window used to be cut off, with its last answers out of reach
     const size = pg.viewportSize(); await pg.setViewportSize({ width: 1100, height: 560 }); await new Promise((r) => setTimeout(r, 600));
-    const bx = await pg.locator('.inbox-body').boundingBox(); await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
+    const bx = await pg.locator('.paper-in').boundingBox(); await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
     for (let i = 0; i < 6; i++) await pg.mouse.wheel(0, 400); await new Promise((r) => setTimeout(r, 300));
-    const tall = await pg.evaluate(() => { const b = document.querySelector('.inbox-body'), e = [...b.querySelectorAll('button')].pop(), r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { range: b.scrollHeight - b.clientHeight, top: b.scrollTop, reach: !!h && e.contains(h) }; });
+    const tall = await pg.evaluate(() => { const b = document.querySelector('.paper-in'), e = [...b.querySelectorAll('button')].pop(), r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { range: b.scrollHeight - b.clientHeight, top: b.scrollTop, reach: !!h && e.contains(h) }; });
     check('a card taller than the window scrolls to its last button', tall.range > 0 && tall.top > 0 && tall.reach, JSON.stringify(tall));
     await pg.setViewportSize(size); await new Promise((r) => setTimeout(r, 300));
     // nothing moves while you read: then the page must not be painted either (it used to be, sixty times a second)
@@ -178,7 +201,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   for (let i = 0; i < 32 && (await S(pg)).speed !== 0; i++) { if (await clearSotn(pg)) continue; await sleep(250); }
   // an urgent decision about to lapse stops the clock and says so; answer it and carry on
   const lastChance = (await S(pg)).speed === 0 && (await pg.locator('.needs .t-urgent, .waiting-pill').count()) > 0;
-  if (!(await pg.locator('.inbox .event-opt').count())) await readOne(pg).catch(() => {});
+  if (!(await pg.locator('.papers .sign').count())) await readOne(pg).catch(() => {});
   await answerEvent(pg);
   await pg.evaluate(() => window.__store.openInbox(null));
   const tAns = (await S(pg)).tick;
@@ -186,7 +209,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('an urgent decision pauses the game before it lapses, and play resumes after answering', lastChance && (await S(pg)).tick > Math.max(s1.tick + 1, tAns), `(tick ${(await S(pg)).tick}, from ${s1.tick}, lastChance ${lastChance}, speed ${(await S(pg)).speed}, inbox ${await pg.evaluate(() => window.__store.state.inbox.map((x) => x.id + (x.urgent ? '!' : '')).join(','))}, holds ${await pg.evaluate(() => JSON.stringify(window.__store.holds ?? null))}, council ${await pg.evaluate(() => Object.values(window.__store.state.warx ?? {}).some((x) => x.council))})`);
   // the State of the Nation: step to the next January and it opens, with the report card, the rivals and six foci
   await clearSotn(pg); await pg.click('button[aria-label="Pause"]');
-  await pg.evaluate(() => { const st = window.__store; st.state.settings.yearPlan = true; for (let i = 0; i < 60 && !st.state.plan.pending; i++) { st.state.inbox = []; st.stepOnce(); } st.notify(); });
+  await pg.evaluate(() => { const st = window.__store; st.closeSplash(); st.state.settings.yearPlan = true; for (let i = 0; i < 60 && !st.state.plan.pending; i++) { st.state.inbox = []; st.stepOnce(); } st.notify(); });
   await sleep(500);
   check('the State of the Nation opens on 1 January with a graded report card and your rivals', (await pg.locator('.sotn .sotn-grade').count()) === 1 && (await pg.locator('.sotn .rival-card').count()) >= 1);
   check('choosing a focus and beginning the year closes it and applies the focus', await clearSotn(pg) && sotn.ok);
@@ -568,6 +591,9 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('mobile: no horizontal overflow', layout.sw <= layout.cw);
   check('mobile: the map keeps its painted atlas', await pg.evaluate(() => !window.__map.night));
   check('mobile: the phone keeps its own frame', await pg.evaluate(() => { const on = (q) => !!document.querySelector(q)?.offsetParent; return on('.brand') && !document.querySelector('.who') && getComputedStyle(document.body).fontFamily.includes('Segoe'); }));
+  await pg.evaluate(() => { const st = window.__store, s = st.state; s.inbox.push({ uid: 96, id: 'tax_demand', tick: s.tick, expires: s.tick + 9, urgent: false, data: {} }); st.openInbox(96); }); await sleep(200);
+  check('mobile: decisions stay cards, no paper', (await pg.locator('.papers, .paper').count()) === 0 && (await pg.locator('.inbox-item.open .event-opt').count()) >= 2);
+  await pg.evaluate(() => { const st = window.__store; st.state.inbox = st.state.inbox.filter((x) => x.uid !== 96); st.openInbox(null); });
   check('mobile: country details are a bottom sheet', layout.side.bottom >= layout.vh - 2 && layout.side.top > layout.vh * 0.3);
   const btn = await pg.locator('.speedrow button').first().boundingBox();
   check('mobile: touch targets are at least 40px', btn.height >= 40 && btn.width >= 40, `(${btn.width}x${btn.height})`);

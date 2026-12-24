@@ -1,0 +1,131 @@
+/* Paper (round 71), desktop only: what you sign, and nothing else. A decision is a ministry's letter, an offer a treaty. */
+@font-face { font-family: Literata; src: url(@fontsource-variable/literata/files/literata-latin-wght-normal.woff2) format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Literata; src: url(@fontsource-variable/literata/files/literata-latin-ext-wght-normal.woff2) format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: Literata; font-style: italic; src: url(@fontsource-variable/literata/files/literata-latin-wght-italic.woff2) format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Literata; font-style: italic; src: url(@fontsource-variable/literata/files/literata-latin-ext-wght-italic.woff2) format('woff2'); font-weight: 200 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+
+@media (min-width: 901px) {
+  :root { --ink: #26313a; --ink-2: #4b565d; --pen: #1f4fa8; --ink-good: #1c6433; --ink-bad: #a02c1c; --rule: rgba(38, 49, 58, 0.32); --sheet: radial-gradient(120% 90% at 22% 8%, #fffef8 0, #f8f3e2 48%, #dcd3b8 100%); }
+
+  /* ------------------------------------------------------------ where it lies: on the panel, under the tabs */
+  .papers { position: absolute; z-index: 13; right: 0; top: 66px; bottom: 0; width: var(--side); padding: 8px 26px 12px 12px; display: flex; flex-direction: column; pointer-events: none; }
+  .papers > * { pointer-events: auto; }
+  .papers.wide { top: 92px; width: min(880px, calc(100vw - 420px)); }
+  .papers.wide .papers-foot { padding-left: calc(100% - var(--side) + 32px); }
+  .stage:has(.papers.wide:not(.aside)) :is(.mm-pick, .legend, .notes-col) { visibility: hidden; }
+  .stage:has(.papers:not(.aside)) :is(.side-body, .side-head) { visibility: hidden; }
+  .stage:has(.papers.aside) .side-body { padding-bottom: 96px; }
+  .paper-pile { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .paper-pile .under { position: absolute; inset: 6px 4px 0 -4px; background: #857f70; transform: rotate(1.5deg); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); }
+  .paper-pile .under.two { inset: 4px -8px 6px 6px; background: #5d5a51; transform: rotate(-1.3deg); }
+
+  .paper { position: relative; min-height: 0; display: flex; flex-direction: column; font-family: Literata, Georgia, serif; color: var(--ink); background: var(--sheet); box-shadow: 0 0 90px rgba(255, 236, 190, 0.16), 0 24px 44px -14px rgba(0, 0, 0, 0.75), 0 2px 3px rgba(0, 0, 0, 0.5); transform: rotate(0.35deg); }
+  .paper-in { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 30px 22px; -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent calc(100% - 4px)); mask-image: linear-gradient(#000 calc(100% - 26px), transparent calc(100% - 4px)); scrollbar-width: thin; scrollbar-color: rgba(38, 49, 58, 0.35) transparent; }
+  .paper button { font-family: inherit; color: inherit; text-shadow: none; }
+
+  .paper-head { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1.5px solid var(--ink); font-size: 14.5px; line-height: 1.42; }
+  .paper-head b { display: block; font-weight: 650; }
+  .paper-head .r { flex: none; text-align: right; }
+  .paper-head em { display: block; font-style: normal; }
+  .paper h2 { margin: 0 0 9px; font: 600 clamp(23px, 1.95vw, 31px)/1.13 Literata, Georgia, serif; color: var(--ink); text-wrap: balance; }
+  .paper p { margin: 0 0 9px; font-size: clamp(15px, 1.04vw, 16.5px); line-height: 1.48; }
+  .paper .event-text { color: var(--ink); font-size: clamp(15px, 1.04vw, 16.5px); line-height: 1.48; margin: 0 0 9px; }
+  .paper .paper-about, .paper .paper-note { margin: -2px 0 9px; font-size: 14px; line-height: 1.42; color: var(--ink-2); }
+  .paper .good { color: var(--ink-good); } .paper .bad { color: var(--ink-bad); } .paper .faint { color: var(--ink-2); }
+  .paper .linkbtn { color: var(--pen); font-size: 14px; }
+
+  .paper-sig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin: 0 0 10px; line-height: 1.2; }
+  .paper-sig span { display: block; width: fit-content; font-size: 24px; font-style: italic; color: var(--pen); transform: rotate(-2deg); transform-origin: left bottom; }
+  .paper-sig small { font-size: 13.5px; color: var(--ink-2); }
+
+  /* ------------------------------------------------------------ the answers: a line to sign at each */
+  .signs { border-bottom: 1px solid var(--rule); }
+  .sign { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 98px; gap: 14px; align-items: end; padding: 8px 0 9px; text-align: left; background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; cursor: pointer; }
+  .sign-what b { font-size: 16px; font-weight: 600; line-height: 1.28; }
+  .sign-what > b { display: block; }
+  .ink, .sign-what small { display: block; margin-top: 2px; font: 400 14px/1.38 var(--font); color: var(--ink-2); }
+  .ink i { font-style: normal; } .ink b { font-size: 14px; font-weight: 650; color: var(--ink); }
+  .ink .fx-good { color: var(--ink-good); } .ink .fx-bad, .ink .fx-why { color: var(--ink-bad); } .ink .fx-cost { color: var(--ink); font-weight: 550; }
+  .sign-what small { font-size: 13px; }
+  .sign-line { position: relative; display: block; height: 36px; border-bottom: 1.5px solid var(--ink); }
+  .sign-line i { position: absolute; left: 0; bottom: 4px; font-size: 14px; color: var(--ink-2); }
+  .sign-line em { position: absolute; left: 1px; bottom: 1px; font-size: 22px; line-height: 1.15; font-style: italic; color: var(--pen); white-space: nowrap; opacity: 0; clip-path: inset(-6px 100% -6px 0); transform: rotate(-2deg); transform-origin: left bottom; transition: clip-path 0.22s ease-out; }
+  .sign:not(:disabled):is(:hover, :focus-visible) .sign-line i, .signed .sign-line i { opacity: 0; }
+  .sign:not(:disabled):is(:hover, :focus-visible) .sign-line em { opacity: 0.55; clip-path: inset(-6px -6px -6px 0); }
+  .sign:not(:disabled):hover { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55) 12%, rgba(255, 255, 255, 0.55) 88%, transparent); }
+  .sign:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+  .sign:disabled { cursor: default; opacity: 1; } .sign:disabled .sign-what > b { color: var(--ink-2); font-weight: 500; } .sign:disabled .sign-line { visibility: hidden; }
+
+  .paper .lapse-line { margin: 8px 0 0; padding: 0; font: 400 13px/1.4 var(--font); color: var(--ink-2); background: none; border: 0; border-radius: 0; }
+  .paper .lapse-line b { color: var(--ink); font-weight: 600; } .paper .lapse-fx { color: var(--ink-2); }
+  .paper-foot .linkbtn { margin: 8px 0 0; padding: 0; }
+
+  /* ------------------------------------------------------------ a treaty: what it says, and two names under it */
+  .articles { margin: 0 0 14px; padding: 0 0 0 26px; font-size: 16px; line-height: 1.5; }
+  .articles li { margin-bottom: 6px; padding-left: 4px; }
+  .both { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
+  .side-sig { min-width: 0; }
+  .side-sig, .side-sig.sign { display: block; padding: 0; border: 0; }
+  .side-sig .sign-line { height: 44px; }
+  .side-sig:not(.sign) .sign-line em { opacity: 1; clip-path: none; font-size: 21px; }
+  .side-sig small { display: block; margin-top: 5px; font-size: 13.5px; color: var(--ink-2); }
+
+  /* ------------------------------------------------------------ the sums, votes and lists inside a paper: printed, not boxed */
+  .paper :is(.plot-sum, .tv) { margin: 4px 0 14px; padding: 11px 0 12px; color: var(--ink); background: none; border: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); border-radius: 0; font-family: var(--font); }
+  .paper .plot-head { font-size: 14.5px; } .paper .plot-head .bad, .paper .plot-cols .up b { color: var(--ink-bad); } .paper .plot-head .good, .paper .plot-cols .down b { color: var(--ink-good); }
+  .paper .plot-sum.nice .up b { color: var(--ink-good); } .paper .plot-sum.nice .down b { color: var(--ink-bad); }
+  .paper :is(.plot-bar, .pact-will) { background: rgba(38, 49, 58, 0.17); }
+  .paper .plot-bar i { background: #3f7f52; } .paper .plot-bar i.on, .paper .pact-will i { background: #b4432f; }
+  .paper .plot-sum.nice .plot-bar i { background: #8a7440; } .paper .plot-sum.nice .plot-bar i.on { background: #3f7f52; }
+  .paper :is(.plot-bar, .pact-will) u { background: var(--ink); } .paper .plot-bar u.mid { background: #7b858b; }
+  .paper .plot-sum small, .paper .plot-cols .none { color: var(--ink-2); font-size: 13px; }
+  .paper .plot-cols li { font-size: 13.5px; }
+  .paper .tv p { font: 400 14px/1.45 var(--font); } .paper .tv-head b { font-size: 15px; }
+  .paper .tv-bar { background: #c98a7d; } .paper .tv-bar i { background: #3f7f52; } .paper .tv-bar::after { background: var(--ink); }
+  .paper .tv-felt i { padding: 0; background: none; } .paper .tv .fx-good { color: var(--ink-good); } .paper .tv .fx-bad { color: var(--ink-bad); }
+  .paper .pact { margin: 0 0 12px; color: var(--ink); font-family: var(--font); } .paper .pact h4 { font: 600 16px Literata, serif; color: var(--ink); }
+  .paper .pact p { font-size: 13.5px; line-height: 1.4; margin: 1px 0 5px; } .paper .pact-note { color: var(--ink-2); }
+  .paper .pact-row { border-bottom-color: var(--rule); }
+  .paper .pact-row .btn { min-height: 34px; padding: 6px 10px; font: 600 13.5px/1.3 var(--font); color: #fff; background: #1b2a39; border: 0; border-radius: 3px; box-shadow: none; }
+  .paper .pact-row .btn small, .paper .pact-row .btn small.good { color: #cfdce8; } .paper .pact-row .btn small.good { color: #b6e3bd; } .paper .pact-row .btn:disabled { opacity: 0.45; }
+  .papers.wide .signs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 26px; }
+  .papers.wide .sign { grid-template-columns: 1fr; align-content: space-between; gap: 6px; }
+
+  /* ------------------------------------------------------------ under the paper, and a paper put aside */
+  .papers-foot { flex: none; display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; padding: 14px 6px 0 18px; font-size: 14px; color: var(--muted); }
+  .papers-foot .linkbtn { margin: 0; padding: 4px 0; font: 500 14.5px var(--font); color: #fff; text-decoration: underline; text-decoration-color: rgba(190, 212, 234, 0.45); text-underline-offset: 5px; }
+  .papers-foot .linkbtn:hover { text-decoration-color: var(--brass); }
+  .papers-foot span { margin-left: auto; font-size: 13px; }
+  .papers.aside { top: auto; padding-bottom: 22px; }
+  .paper-slip { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; padding: 16px 22px 18px; text-align: left; font-family: Literata, serif; color: var(--ink); background: var(--sheet); border: 0; box-shadow: 0 -14px 40px 12px #0a141f, 0 12px 26px rgba(0, 0, 0, 0.5); }
+  .paper-slip b { font-size: 17px; font-weight: 600; line-height: 1.25; } .paper-slip span { flex: none; font: 500 14px var(--font); color: var(--pen); }
+  .paper-slip:hover span { text-decoration: underline; }
+
+  /* ------------------------------------------------------------ on the home list: what waits for your name is paper, the rest is light on the night */
+  .needs .desk-item.slip { margin: 0 0 4px; padding: 12px 14px 13px 16px; color: var(--ink); background: linear-gradient(100deg, #fdfaee, #f3ecd6 60%, #dfd6bc); border: 0; box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5); }
+  .needs .slip .desk-kind { font: 600 13.5px Literata, serif; color: var(--ink-2); }
+  .needs .slip .desk-title { font: 600 18px/1.25 Literata, serif; color: var(--ink); }
+  .needs .slip .desk-sub { color: var(--ink-2); } .needs .slip.t-urgent .desk-sub { color: var(--ink-bad); font-weight: 600; }
+  .needs .slip .desk-do { color: #fff; background: #1b2a39; }
+
+  /* ------------------------------------------------------------ signed: the pen writes, and the sheet leaves the desk */
+  .paper.gone { position: fixed; z-index: 14; pointer-events: none; }
+  .signed .sign-line em { opacity: 1; clip-path: none; }
+}
+@media (min-width: 901px) and (max-width: 1239px) {
+  .papers { padding: 6px 18px 14px 12px; }
+  .paper-in { padding: 20px 22px 14px; }
+  .papers.wide { top: 66px; width: min(760px, calc(100vw - 60px)); }
+  .papers.wide .signs { display: block; }
+}
+@media (min-width: 901px) and (max-height: 720px) {
+  .paper-in { padding-top: 18px; } .paper-head { margin-bottom: 11px; } .paper h2 { font-size: 23px; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .paper-pile .paper { animation: paper-on 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .paper.gone { animation: paper-off 0.42s 0.68s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+  .gone .signed .sign-line em { animation: pen 0.42s linear both; }
+}
+@keyframes paper-on { from { opacity: 0; transform: translateY(26px) rotate(1.8deg); } }
+@keyframes paper-off { from { transform: rotate(0.35deg); } to { transform: translate(104%, -26px) rotate(5deg); } }
+@keyframes pen { from { opacity: 1; clip-path: inset(-6px 100% -6px 0); } to { opacity: 1; clip-path: inset(-6px -6px -6px 0); } }

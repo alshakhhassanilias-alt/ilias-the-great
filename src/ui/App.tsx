@@ -10,6 +10,7 @@ import { Walkthrough } from './Walkthrough';
 import { MapView } from '../map/MapView';
 import { TopBar } from './TopBar';
 import { TimeControls } from './TimeControls';
+import { Papers } from './Paper';
 import { SidePanel } from './SidePanel';
 import { Drawers } from './Drawers';
 import { BreakingBanner, Splash, YearReview, InboxTray, MapModes, NotesColumn, Offers, RippleCard, Ticker, Toasts, VictoryBanner } from './Overlays';
@@ -122,7 +123,7 @@ export function App() {
           <CommandBar desk={desk} />
           <Toasts />
           {desk ? <NotesColumn /> : <><Offers /><RippleCard /></>}
-          <InboxTray />
+          {!desk && <InboxTray />}
           <BattleCard />
           <ArmyPanel />
           <PlanBar />
@@ -135,6 +136,7 @@ export function App() {
           <BillBanner />
         </div>
         <SidePanel />
+        {desk && <Papers />}
       </div>
       <Drawers />
       <VictoryBanner />

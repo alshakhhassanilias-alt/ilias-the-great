@@ -32,5 +32,6 @@ import './news.css';
 import './home.css';
 import './homelaws.css';
 import './night.css';
+import './paper.css';
 
 createRoot(document.getElementById('root')!).render(<CrashGuard><App /></CrashGuard>);

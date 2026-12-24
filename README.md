@@ -67,6 +67,19 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 71: a new look, step 3: the papers
+
+Desktop only: the phone keeps its cards, and the rules of the game are the same.
+
+* **A decision is a letter from a ministry.** The office and its city at the top, the date, the story, the minister's advice in his or her
+  own words, and a signature in blue ink. A letter can also come from the central bank, the general staff or another government.
+* **You sign.** Every answer has a line for it. Point at one and the pen is ready; click, your word is written, and the sheet leaves the desk.
+* **An offer from another country is a treaty** in numbered articles, with their leader's name already under it and a line for yours. A peace
+  names the regions that change hands, and what you would have to pay.
+* **It lies on the panel, not on the map.** Look something up in another tab or country and the paper waits at the foot of the panel.
+* **The rest of the pile lies beneath it,** one click away. On the home screen, what needs your signature is a slip of paper; the rest is not.
+* **What an answer does** is written out in green and red ink, with the odds of a gamble in front.
+
 ## Round 70: a new look, step 2: the frame
 
 The desktop's frame of brass, leather and brown boxes is gone. The phone is unchanged, and so are the rules of the game.

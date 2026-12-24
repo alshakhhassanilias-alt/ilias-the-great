@@ -108,7 +108,7 @@
   .map-tip { background: rgba(14, 28, 44, 0.96); border: 0; box-shadow: 0 6px 22px rgba(3, 9, 16, 0.6); }
   .map-tip b, .map-tip > :first-child { font-size: 15px; font-weight: 600; }
   .map-tip span { font: 400 13px var(--font); }
-  .notes-col, .inbox, .waiting-pill { right: 22px; }
+  .notes-col, .waiting-pill { right: 22px; }
   .breaking { top: 10px; left: 74px; }
   .toasts { top: 10px; left: 74px; }
   .app:has(.breaking) .toasts { top: 96px; }
@@ -203,5 +203,4 @@
 }
 @media (min-width: 901px) {
   .app:has(.who .legacy-chip, .who .scen-chip) .map-zoom { top: calc(var(--top) + 46px); }
-  .event-opt.advised::after { font: 500 12.5px var(--font); letter-spacing: 0; text-transform: none; color: var(--brass-hi); }
 }

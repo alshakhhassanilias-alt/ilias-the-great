@@ -29,16 +29,15 @@ import { traitsText } from '../sim/leaders';
 import { adviceOf, presenterOf, roleTitle } from '../sim/cabinet';
 import { placeLabel } from '../sim/places';
 import { storyChip } from '../sim/story';
+import { upperFirst } from '../sim/log';
 import { isDesk } from './desk';
-import { waiting } from './needs';
 import { Glyph } from './art/Glyphs';
-import { answersOf, chipsOf, fill, titleOf } from '../sim/cards';
-import { cardGlyph } from './cardglyph';
+import { answersOf, fill, titleOf } from '../sim/cards';
 import type { GameState, InboxItem } from '../sim/types';
 
 const DOMESTIC = new Set(['strike', 'disaster', 'quake', 'flood', 'refugees', 'separatists', 'pandemic', 'housing', 'harvest', 'famine', 'oil_province', 'deposit', 'mutiny', 'cyber_blackout', 'olympics', 'world_cup', 'bank_run', 'brain_drain', 'investment', 'tech_giant', 'free_zone', 'coup_plot', 'coup', 'scandal', 'pension', 'green_transition']);
 /** Where a domestic event is happening: the region it names, or one of yours picked for it. */
-function placeOf(s: GameState, it: InboxItem): string | null {
+export function placeOf(s: GameState, it: InboxItem): string | null {
   const geo = store.geo;
   const p = it.data?.p;
   if (typeof p === 'number' && p >= 0 && geo.provinces[p]) return placeLabel(p);
@@ -78,6 +77,8 @@ export function Offers() {
   );
 }
 
+/** "their surrender, plus reparations" */
+const peaceText = (o: GameState['offers'][number]) => `${({ status_quo: 'ceasefire on current lines', restore: 'pre-war borders', demand: 'they want territory', concede: 'they give concessions', surrender: 'their surrender' } as Record<string, string>)[o.terms?.kind ?? ''] ?? o.terms?.kind}${o.terms?.extras?.length ? `, plus ${extrasText(o.terms.extras)}` : ''}`;
 function OfferCard({ o }: { o: GameState['offers'][number] }) {
   const s = store.state!;
   const C = s.countries[o.from];
@@ -91,7 +92,7 @@ function OfferCard({ o }: { o: GameState['offers'][number] }) {
         {C.leader && <Portrait f={faceFor(C, C.leader.name, 'leader')} size={52} title={C.leader.name} />}
         <div className="grow">
           <small className="faint">{C.leader ? `${C.leader.name} · ${C.name}` : C.name}</small>
-          <div><b>{o.kind === 'peace' ? `Offers peace: ${({ status_quo: 'ceasefire on current lines', restore: 'pre-war borders', demand: 'they want territory', concede: 'they give concessions', surrender: 'their surrender' } as Record<string, string>)[o.terms?.kind ?? ''] ?? o.terms?.kind}${o.terms?.extras?.length ? `, plus ${extrasText(o.terms.extras)}` : ''}` : `Proposes a ${PROPOSAL_LABEL[o.kind as Proposal].toLowerCase()}`}</b></div>
+          <div><b>{o.kind === 'peace' ? `Offers peace: ${peaceText(o)}` : `Proposes a ${PROPOSAL_LABEL[o.kind as Proposal].toLowerCase()}`}</b></div>
         </div>
       </div>
       {quote && s.tick - quote.tick < 30 && <div className="offer-quote">“{quote.text}”</div>}
@@ -112,7 +113,7 @@ const rippleNow = (s: GameState) => { const r = s.lastRipple; return r && (r.a =
 const reviewNow = (s: GameState) => !!s.review && store.reviewSeen < s.review.tick && s.tick - s.review.tick <= 12;
 
 /**
- * Desktop: every notice that is not a decision (offers, cables, how the world reacted, the year in review) in one
+ * Desktop: every notice that is not to be signed (how the world reacted, the year in review) in one
  * column on the right, most actionable first. Two are shown; the rest wait behind "+N more", so fast play never
  * buries the map or the decision tray.
  */
@@ -121,8 +122,6 @@ export function NotesColumn() {
   const s = store.state!;
   const [all, setAll] = useState(false);
   const cards: { key: string; el: ReactElement }[] = [
-    // an offer waits in the home screen's list and opens here when you read it
-    ...s.offers.filter((o) => o.id === store.offerOpen).map((o) => ({ key: `o${o.id}`, el: <div className="offer-read"><button className="x" aria-label="Decide later" onClick={() => { store.offerOpen = null; store.notify(); }}>×</button><OfferCard o={o} /></div> })),
     ...(voiceNow(s) ? [{ key: 'voices', el: <VoicesCard /> }] : []),
     ...(rippleNow(s) ? [{ key: 'ripple', el: <RippleCard /> }] : []),
     ...(reviewNow(s) ? [{ key: 'review', el: <YearReview /> }] : []),
@@ -267,14 +266,14 @@ function lapseOf(uid: number) {
   return v;
 }
 /** What happens without an answer. Working it out copies the whole world, so the card is on the screen first and this line follows. */
-function LapseLine({ uid, label }: { uid: number; label: string }) {
+export function LapseLine({ uid, label }: { uid: number; label: string }) {
   const [ready, setReady] = useState(() => lapseMemo.has(`${uid}:${store.state!.tick}`));
   useEffect(() => { if (ready) return; const t = window.setTimeout(() => setReady(true), 350); return () => clearTimeout(t); }, [ready]);
   const lp = ready ? lapseOf(uid) : null, fx = lp?.fx.filter((f) => !lp.text.toLowerCase().includes(f.toLowerCase())) ?? [];
-  return <div className="lapse-line"><b>{label}:</b> {lp ? lp.text : '…'}{fx.length > 0 && <span className="lapse-fx"> {fx.join(' · ')}</span>}</div>;
+  return <div className="lapse-line"><b>{label}:</b> {lp ? lp.text : '…'}{fx.length > 0 && <span className="lapse-fx"> {isDesk() ? fx.map((f) => `${upperFirst(f)}.`).join(' ') : fx.join(' · ')}</span>}</div>;
 }
 /** "Costs 0.5% of GDP" → where the money would come from */
-function optionFunding(c: Country, hint: string) {
+export function optionFunding(c: Country, hint: string) {
   const cost = hintCost(c, hint);
   if (cost) return `one-off: ${fundingText(c, cost)}`;
   // a lasting budget change: say it is per year and what it does to the balance
@@ -288,23 +287,14 @@ function optionFunding(c: Country, hint: string) {
   return d ? `adds ${fmtM((Number(d[1]) / 100) * c.eco.gdp)} to debt (${pct((c.eco.debt + (Number(d[1]) / 100) * c.eco.gdp) / c.eco.gdp)} of GDP), with interest every year` : null;
 }
 
-/** Desktop, away from the home screen: how many decisions and offers wait there. */
-function WaitingPill({ s }: { s: GameState }) {
-  const n = waiting(s);
-  if (!n || store.inboxOpen !== null || (store.selected === s.player && store.tab === 'overview')) return null;
-  const last = s.inbox.some((x) => x.urgent || x.expires - s.tick <= 4);
-  return <button className={`waiting-pill ${last ? 'hot' : ''}`} onClick={() => { store.select(s.player, null, false); store.setTab('overview'); }}>{n === 1 ? '1 thing needs' : `${n} things need`} your answer</button>;
-}
-
-/** Decisions wait here, most urgent first (desktop: in the home screen's list; only the one you read opens here). While one is open the clock holds (unless switched off in the menu). */
+/** The phone: decisions wait here, most urgent first (the desktop's papers are in Paper.tsx). While one is open the clock holds (unless switched off in the menu). */
 export function InboxTray() {
   useStore();
-  const s = store.state, desk = isDesk();
+  const s = store.state;
   if (!s) return null;
-  if (desk && !s.inbox.some((x) => x.uid === store.inboxOpen)) return <WaitingPill s={s} />;
   if (!s.inbox.length) return null;
   const c = s.countries[s.player];
-  const items = [...s.inbox].filter((x) => !desk || x.uid === store.inboxOpen).sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
+  const items = [...s.inbox].sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.expires - b.expires);
   return (
     <div className="inbox" role="region" aria-label="Decisions waiting">
       {items.length > 1 && <div className="inbox-head">{items.length} decisions waiting · most urgent first</div>}
@@ -317,8 +307,8 @@ export function InboxTray() {
         return (
           <div key={it.uid} className={`inbox-item ${it.urgent ? 'urgent' : ''} ${open ? 'open' : ''}`}>
             <button className="inbox-row" aria-expanded={open} onClick={() => store.openInbox(open ? null : it.uid)}>
-              <span className="inbox-icon" aria-hidden="true">{desk ? <Glyph name={cardGlyph(def.icon)} size={24} /> : def.icon}</span>
-              <span className="inbox-title"><b>{title}</b><small className={left <= 3 ? 'soon' : ''}>{it.urgent ? 'Urgent · ' : ''}{left <= 0 ? 'lapses now' : `${left} wk left · ${desk ? 'until' : 'lapses'} ${dateLabel(it.expires)}`}</small></span>
+              <span className="inbox-icon" aria-hidden="true">{def.icon}</span>
+              <span className="inbox-title"><b>{title}</b><small className={left <= 3 ? 'soon' : ''}>{it.urgent ? 'Urgent · ' : ''}{left <= 0 ? 'lapses now' : `${left} wk left · lapses ${dateLabel(it.expires)}`}</small></span>
               <span className="inbox-go">{open ? '▾' : 'Decide'}</span>
               <i className="inbox-bar" style={{ width: `${(100 * left) / total}%` }} />
             </button>
@@ -353,14 +343,14 @@ export function InboxTray() {
                   {def.options.map((o, i) => {
                     const ok = en[i];
                     return (
-                      <button key={i} className={`btn event-opt ${i === 0 && !desk ? 'primary' : ''} ${adv?.idx === i ? 'advised' : ''}`} disabled={!ok}
+                      <button key={i} className={`btn event-opt ${i === 0 ? 'primary' : ''} ${adv?.idx === i ? 'advised' : ''}`} disabled={!ok}
                         onClick={() => { store.act((g) => actResolveEvent(g, store.geo, i, it.uid)); store.inboxOpen = null; store.notify(); }}>
-                        {desk ? <b className="opt-label">{ans[i].label}</b> : ans[i].label}{desk ? <Effects hint={costHint(c, ans[i].hint)} why={ok ? undefined : o.why?.(s, c) ?? 'Cannot afford this'} /> : <small>{ok ? costHint(c, ans[i].hint) : (o.why?.(s, c) ?? 'Cannot afford this')}</small>}{ok && optionFunding(c, o.hint) && !(desk && /^one-off: \S+ from the treasury$/.test(optionFunding(c, o.hint)!)) && <small className="opt-fund">💰 {optionFunding(c, o.hint)}</small>}
+                        {ans[i].label}<small>{ok ? costHint(c, ans[i].hint) : (o.why?.(s, c) ?? 'Cannot afford this')}</small>{ok && optionFunding(c, o.hint) && <small className="opt-fund">💰 {optionFunding(c, o.hint)}</small>}
                       </button>
                     );
                   })}
                 </div>
-                <LapseLine key={it.uid} uid={it.uid} label={`${desk ? 'If you give no answer' : 'If you let it lapse'} (${dateLabel(it.expires)})`} />
+                <LapseLine key={it.uid} uid={it.uid} label={`If you let it lapse (${dateLabel(it.expires)})`} />
                 <button className="linkbtn" onClick={() => store.openInbox(null)}>Decide later{store.holdWhileReading ? ' (the clock is held while this is open)' : ' (the game keeps running)'}</button>
               </div>
               );
@@ -373,17 +363,7 @@ export function InboxTray() {
 }
 
 /** A decision's story. On the desktop a long one shows its first lines, and the rest on request (the phone shows all). */
-/** What an answer does, one effect at a time: a price, what it helps, what it hurts, and the odds of a gamble as a number. */
-function Effects({ hint, why }: { hint: string; why?: string }) {
-  return (
-    <span className="fx">
-      {why && <i className="fx-why">{why}</i>}
-      {chipsOf(hint).map((x, i) => x.p === undefined ? <i key={i} className={`fx-${x.tone}`}>{x.text}</i> : <i key={i} className="fx-odds" title={`It goes well ${Math.round(x.p * 100)} times in 100`}><b>{Math.round(x.p * 100)}%</b>{x.text}</i>)}
-    </span>
-  );
-}
-
-function EventText({ text }: { text: string }) {
+export function EventText({ text }: { text: string }) {
   const [more, setMore] = useState(false);
   const parts = text.match(/[^.!?]+[.!?]+["”']?\s*|[^.!?]+$/g) ?? [text];
   let short = '';

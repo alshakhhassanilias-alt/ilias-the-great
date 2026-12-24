@@ -321,6 +321,12 @@ window's edges and the panel (`--side`), darkening towards it; the name, numbers
 that costs a third more pixels for nothing. In the game `renderer.framed` is set, and `drawNightLabels` (`clear`) fades names near the numbers and the orders. The country's name and the date are `Who` in `TopBar.tsx`; the desktop's
 clock has only buttons. No capitals, spaced-out letters, ornaments or boxes round text on the desktop; `--brass` is now the daylight colour.
 
+Paper is only for what the player signs (round 71, desktop: `ui/Paper.tsx`, `paper.css`, typeface Literata; the phone's cards are `InboxTray` and
+`Offers` in `Overlays.tsx`). `letterhead` (`ui/letterhead.ts`) says which office a card comes from, who signed it and whom it is about: a speaker who is no
+official is only the subject, and nobody signs a paper about themselves. `Papers` lies on the panel (`.papers`); when the player looks at another tab or
+country it becomes a slip (`.aside`) and `store.inboxOpen` stays, so the clock stays held. The answer is applied at once: what flies off (`takeAway`) is a
+copy. `peaceArticles` must name what `makePeace` does (tested in "round 71"). In the home list a `DeskItem` with `from` is drawn as a slip of paper.
+
 Desktop (from 901 px, `isDesk()` in `ui/desk.ts`) and phone differ on purpose; the phone layout must not change. On the
 desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/needs.ts`) ranks everything that needs the
 player and shows `NEEDS_SHOWN` (3); a new kind of thing to do goes into `deskItems` (`tabs/Desk.tsx`) and gets its rank in

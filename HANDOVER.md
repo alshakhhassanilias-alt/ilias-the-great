@@ -100,6 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
+  - **71** The new look, step 3 of 5: the papers. Decisions are letters from a ministry that you sign, offers are treaties with two signatures.
   - **70** The new look, step 2 of 5: the frame. The map runs to every edge; name, numbers, tabs, clock and order line are plain text on it.
   - **69** A new look for the desktop, step 1 of 5: the map at night, your country in daylight.
   - **68** The clean-up: cards scroll, the page rests when nothing moves, unread stories first, short Research and wartime Military screens (desktop).
@@ -141,11 +142,12 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - **The new look** (from round 69, desktop only; the owner chose it from pictures): *whatever is yours is in the light.* A night map with city lights
   and only the player's country in daylight; clean text without boxes; and every decision is a real paper from a ministry (letterhead, date, "for
   your signature", a signature in blue ink), with more papers in a pile beneath. Paper is only for things you sign. Steps, a playable version
-  after each: 1 the map (done), 2 the frame (done), 3 the papers, 4 war (red land, the general's plan in blue and
+  after each: 1 the map (done), 2 the frame (done), 3 the papers (done), 4 war (red land, the general's plan in blue and
   red pencil, a big moment when it starts), 5 the other tabs and the start screen. Until then new and old stand side by side. Text `#e9f0f7`,
   quieter `#a9bfd4`, daylight `#f6e8c4`, night `#0f1b29`, paper `#f8f3e2`, ink `#26313a`, signature `#1f4fa8`; Archivo for the interface, a book
   face for the papers. Known gaps: army counters can cover a town's name, and lost land is hatched, not yet dark (step 4);
-  the start screen, the war council and the cards still have boxes, and some small print in the tabs is under 12 pixels (steps 3 to 5).
+  the start screen, the war council and the notices over the map (news, how the world reacts, the year in review) still have boxes, and some
+  small print in the tabs is under 12 pixels (steps 4 and 5). In a window 810 pixels high about one paper in five scrolls a little; from 900 on none.
 - **Lengths on the desktop** (round 68): Research 1,560 → 470 pixels, the Military tab in a war 2,610 → 1,680.
 - **Rest** (round 68, processor slowed four times): paused home screen 74% → 1% busy, opening a card 356 → about 130 ms. While the clock runs
   the map and the simulation still use what they need.

@@ -1,3 +1,5 @@
+import { placeName } from '../src/sim/places';
+import { letterhead, peaceArticles } from '../src/ui/letterhead';
 import { FEW, JOIN, LAST, LEAVE, actHold, actWoo, fighters, friendsOf, inLeague, leagueOf, leagueSums, openLeague, startLeague, stepLeague, willOf, wooOf, type League } from '../src/sim/league';
 import { EVENTS21, LEAGUE_DEED } from '../src/sim/leaguecards';
 import { WISHES, actVisit, beatsFor, justNow, live, lookAt, personById, promiseTo, sayWish, stepPeople } from '../src/sim/people';
@@ -5976,5 +5978,39 @@ describe('round 68: the clean-up', () => {
   it('the pact never sends the same letter twice in a row', () => {
     const g = game('Germany'), def = LEAGUE68.find((e) => e.id === 'league_ask')!, said = [1, 2, 3, 4].map((m) => def.text(g, g.countries[g.player], { q: 1, v: m % 2 ? 1 : 2, m }));
     expect(new Set(said).size).toBe(4); expect(def.text(g, g.countries[g.player], { q: 1, v: 0 }).length).toBeGreaterThan(40);
+  });
+});
+
+describe('round 71: papers to sign', () => {
+  const N = N58;
+  const game = (who: string, seed = 7) => createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed }, N[who]);
+  it('every card has an office at its top, and nobody signs a paper about themselves', () => {
+    const wrong: string[] = []; let n = 0;
+    for (const who of ['Poland', 'Egypt']) {
+      const g = game(who); for (let i = 0; i < 4; i++) tick(g, geo);
+      const c = g.countries[g.player];
+      for (const e of allEvents()) {
+        const d = e.weight > 0 ? e.eligible(g, c, geo) : null; if (!d) continue; n++;
+        const h = letterhead(g, { uid: 1, id: e.id, tick: g.tick, expires: g.tick + 9, urgent: false, data: d });
+        if (!h.office || !h.city || !h.by || /undefined/.test(JSON.stringify(h)) || (h.about ?? '').startsWith(h.by.name)) wrong.push(`${who}/${e.id}: ${JSON.stringify(h)}`);
+      }
+      const m = g.countries[g.player].cabinet!.find((x) => x.role === 'defence')!;
+      const h = letterhead(g, { uid: 1, id: 'min_scandal', tick: g.tick, expires: g.tick + 9, urgent: false, data: { m: m.id } });
+      expect(h.by).toBeUndefined(); expect(h.about).toContain(m.name);
+    }
+    expect(n).toBeGreaterThan(20); expect(wrong).toEqual([]);
+  });
+  it('a peace treaty names the land that really changes hands', () => {
+    for (const kind of ['demand', 'concede', 'status_quo'] as const) {
+      const g = game('Poland'), by = N.Belarus; declareWar(g, geo, by, g.player);
+      const o = { id: 1, from: by, kind: 'peace' as const, terms: { kind, share: 0.12, extras: ['reparations' as const] }, tick: g.tick };
+      const says = peaceArticles(g, geo, o), was = [...g.owner];
+      makePeace(g, geo, by, g.player, o.terms);
+      const moved = g.owner.map((x, p) => (x !== was[p] ? p : -1)).filter((p) => p >= 0);
+      if (kind === 'status_quo') { expect(moved).toEqual([]); expect(says[0]).toMatch(/keeps what it holds/); }
+      else { expect(moved.length).toBeGreaterThan(0); expect(says[0].startsWith(kind === 'demand' ? 'You give up' : 'Belarus gives up')).toBe(true); expect(moved.some((p) => says[0].includes(placeName(p)))).toBe(true); }
+      expect(says.length).toBe(kind === 'concede' ? 1 : 2);
+      expect(!!g.peaceDeals?.length).toBe(kind !== 'concede');
+    }
   });
 });

@@ -62,17 +62,8 @@
 
   .war-brief p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
 
-  /* what you chose to read opens beside the list, on the right of the map */
-  .inbox { left: auto; right: 12px; top: 56px; bottom: auto; width: 390px; max-height: calc(100% - 200px); z-index: 29; }
-  /* a card taller than the screen: its title stays, and the rest scrolls (it used to be cut off) */
-  .inbox .inbox-item.open { display: flex; flex-direction: column; min-height: 0; width: 100%; }
-  .inbox-row { flex: none; }
   /* a glow that never stops makes the browser paint the page sixty times a second, also while the game is paused: it calls three times, then rests */
   .desk-item.t-urgent .desk-ic, .inbox-item.urgent:has(.soon), .kpi b.bad, .recon-step.now i, .path-node.active, .bill-banner.ready, .camp-banner.ready, .war-strip.t4, .war-strip.t5, .sr-score em, .sotn-go { animation-iteration-count: 3 !important; }
-  .inbox-body { max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass, #f0dda9) transparent; }
-  .inbox-item.open .inbox-title b { white-space: normal; font-size: 16px; line-height: 1.25; }
-  .inbox-icon { color: var(--brass-hi, #f0dda9); display: grid; place-items: center; }
-  .inbox-body .event-text { font-size: 15px; line-height: 1.55; margin: 4px 0 12px; }
 
   /* research: one question, five lines */
   .rd-ask { margin: 0; font-size: 15px; line-height: 1.5; }
@@ -115,21 +106,6 @@
   .atk-main small i { font-style: normal; }
 
   /* an answer: what you do, then each effect by itself */
-  .event-opt { padding: 10px 12px; }
-  .event-opt .opt-label { display: block; font-size: 14.5px; line-height: 1.3; }
-  .fx { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
-  .fx i { font: 500 13px/1.35 var(--cond); font-style: normal; letter-spacing: .01em; text-transform: none; padding: 2px 7px; border-radius: 3px; background: #0f1720d9; border-left: 3px solid #7d91a6; color: #d9e4ee; text-align: left; }
-  .fx .fx-good { border-left-color: #6fb56c; color: #cdeac6; }
-  .fx .fx-bad { border-left-color: #d9604a; color: #f6c9bf; }
-  .fx .fx-cost { border-left-color: #f0dda9; color: #f6e8c4; }
-  .fx .fx-odds { border-left-color: #7fa9d6; color: #d5e5f6; }
-  .fx .fx-odds b { font-weight: 700; margin-right: 6px; color: #fff; }
-  .fx .fx-why { border-left-color: #d9604a; color: #fff; background: #5a2219; }
-  .event-opt.advised::after { margin-top: 6px; }
-  .app:has(.inbox-item.open) .notes-col { display: none; }
-  .offer-read { position: relative; }
-  .offer-read > .x { position: absolute; right: 6px; top: 6px; z-index: 1; width: 30px; height: 30px; background: none; border: 0; color: var(--muted); font-size: 20px; }
-  .offer-read > .x:hover { color: var(--text); }
   .waiting-pill { position: absolute; right: 12px; top: 56px; z-index: 27; min-height: 38px; padding: 0 16px; font: 600 14px var(--cond); color: #101922; background: var(--brass-grad); border: 1px solid #7a92aa; border-radius: 5px; box-shadow: var(--shadow); }
   .waiting-pill.hot { color: #fff; background: #a93825; border-color: #ff9a86; }
   .app:has(.waiting-pill) .notes-col { top: 104px; }
@@ -214,11 +190,9 @@
 .pact-row .btn small { display: block; font-size: 12px; }
 .pact-said { margin: 0 0 4px; font-size: 14px; }
 @media (min-width: 1240px) {
-  .inbox:has(.pact-folder), .inbox:has(.pact-folder) .inbox-item.open { width: 800px; max-width: calc(100vw - 500px); }
   .pact-folder { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 18px; align-items: start; }
   .pact-folder .plot-cols { display: block; } .pact-folder .plot-cols ul + ul { margin-top: 6px; }
   .pact { margin-top: 0; } .pact h4:first-child { margin-top: 8px; }
-  .inbox-body:has(.pact-folder) .event-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 }
 .pact .good { color: #a9dba0; } .pact .bad { color: #ff9a86; }
 .pact-line { display: block; width: 100%; text-align: left; } .pact-line .faint { display: block; margin-top: 3px; font-size: 13px; }
