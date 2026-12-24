@@ -1,3 +1,4 @@
+import { yourStanding } from './standing';
 /**
  * War as the main event, on screen:
  *   - the war council when a war of tier 2 or more begins (the clock stops): the stakes, both sides, and three
@@ -236,16 +237,16 @@ function CouldJoin({ s, w }: { s: GameState; w: War }) {
 export function WarBrief() {
   const s = store.state!, mw = mainWar(s);
   if (!mw) return null;
-  const { w, x } = mw, c = s.countries[s.player], foes = sides(s, w).theirs, E = s.countries[foes[0]], sc = warScore(s, w, s.player), ws = warSupport(c);
+  const { w, x } = mw, c = s.countries[s.player], foes = sides(s, w).theirs, E = s.countries[foes[0]], ws = warSupport(c);
   // what the map says comes before what the score says
   const taken = c.provinces.filter((p) => s.core[p] !== c.id && foes.includes(s.core[p])).length, fallen = foes.reduce((t, f) => t + s.countries[f].provinces.filter((p) => s.core[p] === c.id).length, 0);
-  const say = sc > 0.15 ? 'You are winning.' : sc < -0.15 ? 'You are losing.' : taken > fallen ? 'You are gaining ground.' : fallen > taken ? 'You are losing ground.' : 'Neither side is winning.';
+  const say = yourStanding(s, w);
   const regions = (n: number) => `${n} region${n === 1 ? '' : 's'}`, theirs = foes.reduce((t, f) => t + (w.casualties[f] ?? 0), 0);
   return (
     <section className="section war-brief">
       <h3>{w.name}<small>week {s.tick - w.start + 1}</small></h3>
       <div className={`war-panel t${x.tier}`}>
-        <p><b className={/winning\.$|gaining/.test(say) && !/^Neither/.test(say) ? 'good' : /losing/.test(say) ? 'bad' : ''}>{say}</b> {fallen > 0 ? `They hold ${regions(fallen)} of your country. ` : ''}{taken > 0 ? `You hold ${regions(taken)} of theirs. ` : ''}Losses: {big(w.casualties[c.id] ?? 0)} of your soldiers, {big(theirs)} of theirs. {ws < 0.35 ? <span className="bad">Only {Math.round(ws * 100)}% at home still back the war.</span> : `${Math.round(ws * 100)}% at home back the war.`}</p>
+        <p><b className={say.tone}>{say.text}</b> {fallen > 0 ? `They hold ${regions(fallen)} of your country. ` : ''}{taken > 0 ? `You hold ${regions(taken)} of theirs. ` : ''}Losses: {big(w.casualties[c.id] ?? 0)} of your soldiers, {big(theirs)} of theirs. {ws < 0.35 ? <span className="bad">Only {Math.round(ws * 100)}% at home still back the war.</span> : `${Math.round(ws * 100)}% at home back the war.`}</p>
         {(() => {
           const b = brinksOf(s, w.id).find((x) => x.go !== undefined && s.countries[x.c].alive);
           if (!b) return null;

@@ -22,6 +22,7 @@ import { PlanBar } from './WarPlan';
 import { AgendaDraft, TermReview } from './Legacy';
 import { CareerEnd, Succession } from './Dynasty';
 import { YearPlanModal } from './YearPlan';
+import { YearPaper, YearWords } from './YearDesk';
 import { WarCouncil, WarStrip } from './WarCouncil';
 import { PopLayer } from './PopLayer';
 import { mainWar } from '../sim/warmode';
@@ -131,18 +132,18 @@ export function App() {
           <BreakingBanner />
           <WarStrip />
           {!desk && <YearReview />}
-          {desk ? <WarWords /> : <Splash />}
+          {desk ? <><WarWords /><YearWords /></> : <Splash />}
           <DangerPulse />
           <CampaignBanner />
           <BillBanner />
         </div>
         <SidePanel />
-        {desk && <><Papers /><WarOrder /></>}
+        {desk && <><Papers /><WarOrder /><YearPaper /></>}
       </div>
       <Drawers />
       <VictoryBanner />
       <AgendaDraft />
-      <YearPlanModal />
+      {!desk && <YearPlanModal />}
       {!desk && <WarCouncil />}
       <PopLayer />
       <ScenarioResult />

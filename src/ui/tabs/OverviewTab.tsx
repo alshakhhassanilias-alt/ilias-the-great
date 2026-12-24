@@ -1,3 +1,4 @@
+import { standingWord } from '../standing';
 import { nationalColor } from '../../map/palette';
 import { LeaderMind, TheirJudgement } from './Minds';
 import { store } from '../../state/store';
@@ -10,7 +11,6 @@ import { Portrait, faceFor } from '../art/Portrait';
 import { getRelation, isAtWar, warsOf } from '../../sim/relations';
 import { pactIntent } from '../../sim/league';
 import { strengthIndex } from '../../sim/military';
-import { warScore } from '../../sim/war';
 import { popGrowthRate } from '../../sim/economy';
 import { traitById, grudgesOf } from '../../sim/leaders';
 import { dateLabel } from '../../sim/tick';
@@ -175,11 +175,11 @@ export function OverviewTab({ id }: { id: number }) {
         <Section title="Wars">
           <div className="list card" style={{ padding: 4 }}>
             {wars.map((w) => {
-              const score = warScore(s, w, id);
+              const st = standingWord(s, w, id);
               return (
                 <div key={w.id} className="row" style={{ padding: '8px 6px' }}>
                   <div className="grow"><b>{w.name}</b><div className="hint">{w.attackers.map((x) => s.countries[x].name).join(', ')} vs {w.defenders.map((x) => s.countries[x].name).join(', ')}</div></div>
-                  <span className={`pill ${score > 0.15 ? 'green' : score < -0.15 ? 'red' : ''}`}>{score > 0.15 ? 'winning' : score < -0.15 ? 'losing' : 'stalemate'}</span>
+                  <span className={`pill ${st.tone}`}>{st.word}</span>
                 </div>
               );
             })}

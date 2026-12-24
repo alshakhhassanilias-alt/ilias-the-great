@@ -34,5 +34,7 @@ import './homelaws.css';
 import './night.css';
 import './paper.css';
 import './war.css';
+import './start.css';
+import './tabs.css';
 
 createRoot(document.getElementById('root')!).render(<CrashGuard><App /></CrashGuard>);

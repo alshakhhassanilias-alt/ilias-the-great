@@ -333,6 +333,11 @@ War on the desktop (round 72): `ui/WarMoment.tsx` is the sentence over the map (
 `PlanLayer.pencil` switches the plan to pencil. While `renderer.sketch` is set the armies are hidden. Every mark asks `spotFor` for a place that covers no name.
 At night nothing changes colour when a war starts, so `sideKey` tells `sync` to repaint. Styles: `war.css`, loaded last.
 
+The first screen, the new year and the small print on the desktop (round 73): `start.css` and `tabs.css`, loaded after `war.css`. `StartScreen.tsx` has desktop-only blocks (`desk`). On 1 January the desktop
+shows `YearWords` and `YearPaper` (`ui/YearDesk.tsx`), the phone `YearPlanModal`; both ask `yearOpen` and sign with `beginYear` (`YearPlan.tsx`). In a tab: rows with a line
+between them, no boxes, no text under 13 px, gold buttons only in `.needs`. A new kind of card in a tab goes into the list of rows at the top of `tabs.css`. How a war is going is said by `ui/standing.ts`
+(`yourStanding`, `warVerdict`, `standingWord`; words only, also on the phone), never by `warScore` alone.
+
 Desktop (from 901 px, `isDesk()` in `ui/desk.ts`) and phone differ on purpose; the phone layout must not change. On the
 desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/needs.ts`) ranks everything that needs the
 player and shows `NEEDS_SHOWN` (3); a new kind of thing to do goes into `deskItems` (`tabs/Desk.tsx`) and gets its rank in

@@ -94,6 +94,8 @@ export class PlanLayer {
     return pts;
   }
 
+  /** points along the arrows drawn in this frame, for the names that must stay readable on top of them */
+  drawn: [number, number][] = [];
   private shores = new Map<string, [number, number][]>();
   private sketchAt: { id: string; t0: number; line: PlanLayer['line']['edges'] } = { id: '', t0: 0, line: [] };
   /** From one region into the next: over the border they share (the middle of a region may lie far from it), or in from the sea. */
@@ -144,7 +146,7 @@ export class PlanLayer {
       this.line = was;
     }
     const t = calmly() ? 99 : (now - this.sketchAt.t0) / 1000 - 0.7;
-    const run = (b: Blow, side: 'us' | 'them', main: boolean, at: number) => { const u = (t - at) / 0.7; if (u > 0) pencilArrow(ctx, smooth(this.blow(b, k, side)), k, { side, main, seed: b.prov, shown: Math.min(1, u) }); };
+    const run = (b: Blow, side: 'us' | 'them', main: boolean, at: number) => { const u = (t - at) / 0.7; if (u <= 0) return; const line = smooth(this.blow(b, k, side)); this.drawn.push(...line); pencilArrow(ctx, line, k, { side, main, seed: b.prov, shown: Math.min(1, u) }); };
     const turns: [Blow[], 'us' | 'them'][] = defends ? [[S.theirs, 'them'], [S.ours, 'us']] : [[S.ours, 'us'], [S.theirs, 'them']];
     let at = 0;
     for (const [list, side] of turns) list.forEach((b, i) => { run(b, side, i === 0, at); at += 0.45; });
@@ -332,7 +334,7 @@ export class PlanLayer {
   }
 
   private arrow(ctx: CanvasRenderingContext2D, sp: [number, number][], main: boolean, mode: PlanView['mode'], k: number, now: number, moving: boolean, tint?: string[]) {
-    if (this.pencil) { pencilArrow(ctx, sp, k, { side: tint === RED ? 'them' : 'us', main, waits: mode !== 'go', seed: Math.round(sp[sp.length - 1][0] * 10) }); return; }
+    if (this.pencil) { this.drawn.push(...sp); pencilArrow(ctx, sp, k, { side: tint === RED ? 'them' : 'us', main, waits: mode !== 'go', seed: Math.round(sp[sp.length - 1][0] * 10) }); return; }
     const col = tint ?? (main ? GOLD : BRONZE);
     const len: number[] = [0];
     for (let i = 1; i < sp.length; i++) len.push(len[i - 1] + Math.hypot(sp[i][0] - sp[i - 1][0], sp[i][1] - sp[i - 1][1]));

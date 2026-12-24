@@ -6033,3 +6033,29 @@ describe('round 72: the first day of a war', () => {
     }
   });
 });
+
+describe('round 73: who is winning', () => {
+  it('nobody is told they are winning while a town of theirs is about to fall', async () => {
+    const { yourStanding, warVerdict, standingWord } = await import('../src/ui/standing');
+    const { battles } = await import('../src/sim/alliedwar'), { warScore } = await import('../src/sim/war');
+    let checked = 0, most = 0;
+    for (const [me, foe] of [['Poland', 'Belarus'], ['Mexico', 'United States of America'], ['India', 'Pakistan']] as const) {
+      const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed: 7 }, N58[me]); tick(g, geo);
+      declareWar(g, geo, N58[foe], g.player);
+      for (let i = 0; i < 12; i++) {
+        tick(g, geo);
+        const w = g.wars.find((x) => x.defenders.includes(g.player) || x.attackers.includes(g.player)); if (!w) break;
+        const own = w.attackers.includes(g.player) ? w.attackers : w.defenders, b = battles(g, w).find((x) => own.includes(g.owner[x.lead.prov])); if (!b) continue;
+        b.lead.progress = 0.8; checked++;
+        for (const big of [true, false]) { // (whatever the losses say)
+          const lost = big ? 9e6 : 0; for (const c of own === w.attackers ? w.defenders : w.attackers) w.casualties[c] = lost;
+          const before = JSON.stringify(g), t = yourStanding(g, w); warVerdict(g, w); expect(JSON.stringify(g)).toBe(before);
+          expect(t.text, `${me} ${big}`).not.toMatch(/^You are (winning|gaining)/); expect(t.tone).toBe('bad'); expect(t.text).toMatch(/about to fall|capital/);
+          expect(standingWord(g, w, g.player).word).not.toBe('winning');
+          if (big) most = Math.max(most, warScore(g, w, g.player));
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(5); expect(most).toBeGreaterThan(0.15); // (by the losses alone this was "winning")
+  });
+});

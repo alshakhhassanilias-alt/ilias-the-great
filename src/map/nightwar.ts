@@ -77,11 +77,11 @@ function stroke(ctx: Ctx, p: Pt[], k: number, col: string, w: number, seed: numb
   ctx.globalAlpha = 1;
 }
 
-export interface ArrowLook { side: Side; /** the main attack is the thick one */ main?: boolean; /** still waiting for its day */ waits?: boolean; seed?: number; /** how much of it has been drawn (0..1) */ shown?: number }
+export interface ArrowLook { side: Side; /** the main attack is the thick one */ main?: boolean; /** still waiting for its day */ waits?: boolean; seed?: number; /** smaller on a small front (0..1) */ size?: number; /** how much of it has been drawn (0..1) */ shown?: number }
 /** An arrow in pencil along a bent line: the shaft in one stroke, then the head in two. */
 export function pencilArrow(ctx: Ctx, line: Pt[], k: number, o: ArrowLook) {
   if (line.length < 2) return;
-  const col = PENCIL[o.side], w = o.main ? 5 : 3.8, seed = o.seed ?? 1, shown = clamp(o.shown ?? 1, 0, 1);
+  const col = PENCIL[o.side], z = o.size ?? 1, w = (o.main ? 5 : 3.8) * z, seed = o.seed ?? 1, shown = clamp(o.shown ?? 1, 0, 1);
   let L = 0;
   for (let i = 1; i < line.length; i++) L += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
   if (!(L > 0) || shown <= 0) return;
@@ -89,7 +89,7 @@ export function pencilArrow(ctx: Ctx, line: Pt[], k: number, o: ArrowLook) {
   if (o.waits) ctx.globalAlpha = 1;
   stroke(ctx, line, k, col, o.waits ? w * 0.72 : w, seed, Math.min(1, shown / 0.75));
   if (shown > 0.75) {
-    const tip = line[line.length - 1], h = Math.min((o.main ? 21 : 16) / k, L * 0.5), back = even(line, h * 0.9), from = back[Math.max(0, back.length - 2)];
+    const tip = line[line.length - 1], h = Math.min(((o.main ? 21 : 16) * z) / k, L * 0.5), back = even(line, h * 0.9), from = back[Math.max(0, back.length - 2)];
     const a = Math.atan2(tip[1] - from[1], tip[0] - from[0]), u = (shown - 0.75) / 0.25;
     for (const [d, s] of [[2.55, 5], [-2.6, 6]] as const) {
       const e: Pt = [tip[0] + Math.cos(a + d) * h, tip[1] + Math.sin(a + d) * h];
@@ -138,7 +138,7 @@ const FILL: Record<Side, string> = { us: '#2b5fae', ally: '#4a7cae', them: '#b03
 /** How much room a mark needs around its middle: left, top, right, bottom (CSS pixels). */
 export function markRoom(o: Mark): [number, number, number, number] {
   const r = o.big ? 12 : 9, wide = Math.max(o.label.length, (o.word?.length ?? 0) * 0.92) * (o.big ? 7 : 6.6);
-  return [-r - 2, -r - 2, r + (wide ? 5 + wide : 0) + 2, r + 2];
+  return [-r - 3, -r - 2, r + (wide ? 5 + wide : 0) + 5, r + 2];
 }
 /** An army: a small disc in the colour of its side, and beside it, in plain letters, how many or what it does. Screen coordinates. */
 export function armyMark(ctx: Ctx, x: number, y: number, o: Mark, glyph: (ctx: Ctx, x: number, y: number, r: number, armor: boolean) => void) {
@@ -161,24 +161,42 @@ export function armyMark(ctx: Ctx, x: number, y: number, o: Mark, glyph: (ctx: C
 }
 
 /** Where the fighting is: an ember, with two short strokes across it (a click opens the battle). */
-export function ember(ctx: Ctx, x: number, y: number, heat: number, beat = 0.5) {
-  const r = 15 + 9 * heat + 2.5 * beat, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+export function ember(ctx: Ctx, x: number, y: number, heat: number, beat = 0.5, size = 1) {
+  const r = (15 + 9 * heat + 2.5 * beat) * size, x3 = 3.6 * Math.max(0.8, size), g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, 'rgba(255,246,214,0.98)'); g.addColorStop(0.16, 'rgba(255,190,96,0.92)'); g.addColorStop(0.42, `rgba(255,104,38,${(0.5 + 0.12 * beat).toFixed(2)})`); g.addColorStop(1, 'rgba(255,60,20,0)');
   ctx.save();
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
   ctx.strokeStyle = 'rgba(70,16,6,0.92)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(x - 3.6, y - 3.6); ctx.lineTo(x + 3.6, y + 3.6); ctx.moveTo(x + 3.6, y - 3.6); ctx.lineTo(x - 3.6, y + 3.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - x3, y - x3); ctx.lineTo(x + x3, y + x3); ctx.moveTo(x + x3, y - x3); ctx.lineTo(x - x3, y + x3); ctx.stroke();
   ctx.restore();
 }
 
-type Box = [number, number, number, number];
-const STEPS: Pt[] = [[0, 0], [0, -20], [0, 20], [-22, 0], [22, 0], [-20, -20], [20, -20], [-20, 20], [20, 20], [0, -36], [0, 36], [-42, 0], [42, 0], [-38, -28], [38, -28], [-38, 28], [38, 28], [0, -54], [0, 54], [-66, 0], [66, 0]];
+/** left, top, right, bottom, and how much it matters that nothing covers it (1 if left out) */
+export type Box = [number, number, number, number, number?];
+/** The spots tried, nearest first: rings of twelve around the place itself. */
+const STEPS: Pt[] = [[0, 0]];
+for (const r of [20, 32, 46, 62, 80]) for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 6); STEPS.push([Math.cos(a) * r * 1.15, Math.sin(a) * r]); }
 /** The nearest place where a mark covers no name and no other mark; the spot itself is added to `taken`. */
 export function clearSpot(x: number, y: number, room: Box, taken: Box[]): Pt {
   const at = (d: Pt): Box => [x + d[0] + room[0], y + d[1] + room[1], x + d[0] + room[2], y + d[1] + room[3]];
-  const cover = (b: Box) => { let a = 0; for (const q of taken) { const w = Math.min(b[2], q[2]) - Math.max(b[0], q[0]), h = Math.min(b[3], q[3]) - Math.max(b[1], q[1]); if (w > 0 && h > 0) a += w * h; } return a; };
+  const cover = (b: Box) => { let a = 0; for (const q of taken) { const w = Math.min(b[2], q[2]) - Math.max(b[0], q[0]), h = Math.min(b[3], q[3]) - Math.max(b[1], q[1]); if (w > 0 && h > 0) a += w * h * (q[4] ?? 1); } return a; };
   let best = STEPS[0], least = Infinity;
-  for (const d of STEPS) { const c = cover(at(d)); if (c < least) { least = c; best = d; if (c === 0) break; } }
+  // (a small overlap is better than an army drawn far from where it stands)
+  for (const d of STEPS) { const c = cover(at(d)), n = c + (d[0] * d[0] + d[1] * d[1]) * 0.09; if (n < least) { least = n; best = d; } if (c === 0) break; }
   taken.push(at(best));
   return best;
 }
+
+/** How a town's name was drawn: enough to draw it again on top of a battle. */
+export interface Said { t: string; fs: number; bold: boolean; /** to the right (1) or the left (-1) of its dot */ dir: 1 | -1; gap: number; prov: number; seen: number }
+/** A town that is being fought over is written in white over the fire, the arrows and the red ground. */
+export function townInFire(ctx: Ctx, x: number, y: number, n: Said) {
+  ctx.save();
+  ctx.globalAlpha = n.seen; ctx.font = `${n.bold ? 700 : 600} ${n.fs}px ${NIGHT_FONT}`; ctx.textAlign = n.dir > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(16,14,20,0.9)';
+  ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(x, y, n.bold ? 4 : 2.9, 0, 6.283); ctx.stroke(); ctx.fill();
+  ctx.lineWidth = 4.6; ctx.strokeText(n.t, x + n.dir * n.gap, y); ctx.fillText(n.t, x + n.dir * n.gap, y);
+  ctx.restore();
+}
+/** Is this spot (pixels, `pad` around it) on one of the names? */
+export const onName = (x: number, y: number, pad: number, names: Box[]) => names.some((n) => x > n[0] - pad && x < n[2] + pad && y > n[1] - pad && y < n[3] + pad);

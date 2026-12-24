@@ -148,3 +148,20 @@
   html:not(.calm) .moment-in { animation: moment-in 0.55s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 @keyframes moment-in { from { opacity: 0; transform: translateX(-26px); } }
+
+/* a small window: the order fits on one sheet, and only the question you touched last is explained */
+@media (min-width: 901px) and (max-width: 1239px), (min-width: 901px) and (max-height: 779px) {
+  .war-order .paper-in { padding: 11px 24px 6px; } .order-foot { margin: 0 24px; padding-bottom: 9px; }
+  .war-order .paper-head { margin-bottom: 6px; padding-bottom: 5px; }
+  .war-order .paper h2 { margin-bottom: 4px; font-size: 21px; }
+  .war-order .paper p { margin-bottom: 4px; font-size: 14.5px; line-height: 1.38; }
+  .war-order .paper-sig { margin: 0; } .war-order .paper-sig span { font-size: 18px; }
+  .order-q { padding: 4px 0 3px; } .order-q:not(.open) .ink, .order-q:not(.open) legend small { display: none; }
+  .order-q legend { font-size: 15px; } .order-opts { padding-top: 0; } .order-opts button { padding: 2px 9px 3px; font-size: 14.5px; }
+  .war-order .paper .order-q .ink { margin: 0; font-size: 13px; line-height: 1.32; }
+  .order-foot .sign { padding: 4px 0 5px; }
+}
+@media (min-width: 901px) and (max-height: 709px) {
+  .war-order .paper-in { padding-top: 8px; } .war-order .paper p { font-size: 14px; line-height: 1.32; margin-bottom: 3px; }
+  .order-q { padding: 3px 0 2px; } .order-foot { padding-bottom: 6px; }
+}

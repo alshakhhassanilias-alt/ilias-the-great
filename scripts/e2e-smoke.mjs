@@ -46,13 +46,14 @@ const sotn = { n: 0, ok: true };
 const clearSotn = async (pg) => {
   // a war that escalates calls the war council, which wears the same frame: take its default plan
   if (await pg.locator('.order-go, .wc-go').count()) { await pg.click('.order-go, .wc-go'); await new Promise((r) => setTimeout(r, 200)); }
-  if (!(await pg.locator('.sotn').count())) return false;
+  if (!(await pg.locator('.sotn, .year-paper').count())) return false;
+  const desk = (await pg.locator('.year-paper').count()) > 0; // (the desktop signs a paper, the phone has its sheet)
   // a situation that just arrived may be open over the plan: fold the inbox first
   await pg.evaluate(() => window.__store.openInbox(null)); await new Promise((r) => setTimeout(r, 100));
   sotn.n++;
-  sotn.ok = sotn.ok && (await pg.locator('.sotn-focus').count()) === 6 && (await pg.locator('.sotn-report .sotn-grade').count()) === 1;
-  await pg.click('.sotn-focus >> nth=1'); await pg.click('.sotn-go'); await new Promise((r) => setTimeout(r, 200));
-  sotn.ok = sotn.ok && (await pg.locator('.sotn').count()) === 0 && (await pg.evaluate(() => window.__store.state.countries[window.__store.state.player].focus)) === 'science';
+  sotn.ok = sotn.ok && (await pg.locator(desk ? '.year-focus [role=radio]' : '.sotn-focus').count()) === 6 && (await pg.locator(desk ? '.year-words .year-table' : '.sotn-report .sotn-grade').count()) === 1;
+  await pg.click(`${desk ? '.year-focus [role=radio]' : '.sotn-focus'} >> nth=1`); await pg.click(desk ? '.year-go' : '.sotn-go'); await new Promise((r) => setTimeout(r, 200));
+  sotn.ok = sotn.ok && (await pg.locator('.sotn, .year-paper').count()) === 0 && (await pg.evaluate(() => window.__store.state.countries[window.__store.state.player].focus)) === 'science';
   return true;
 };
 const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c = s.countries[s.player]; return { tick: s.tick, speed: st.speed, wars: s.wars.length, cash: c.eco.cash, capital: c.eco.capital, troops: c.mil.troops, vat: c.budget.taxVat, rev: c.eco.revenue }; });
@@ -211,7 +212,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await clearSotn(pg); await pg.click('button[aria-label="Pause"]');
   await pg.evaluate(() => { const st = window.__store; st.closeSplash(); st.state.settings.yearPlan = true; for (let i = 0; i < 60 && !st.state.plan.pending; i++) { st.state.inbox = []; st.stepOnce(); } st.notify(); });
   await sleep(500);
-  check('the State of the Nation opens on 1 January with a graded report card and your rivals', (await pg.locator('.sotn .sotn-grade').count()) === 1 && (await pg.locator('.sotn .rival-card').count()) >= 1);
+  check('the State of the Nation opens on 1 January with a graded report card and your rivals', /grade [SABCDF]/.test(await pg.locator('.year-sum').textContent()) && /the one to catch|right behind you|your nemesis/.test(await pg.locator('.year-words').textContent()) && (await pg.locator('.year-paper .paper .sign').count()) === 1);
   check('choosing a focus and beginning the year closes it and applies the focus', await clearSotn(pg) && sotn.ok);
   await pg.click('button[aria-label="Pause"]');
   // battles: zoom onto the front, click a battle marker, the report opens
@@ -527,6 +528,10 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('war: looking at another tab folds the order to a slip', (await pg.locator('.papers.aside .paper-slip').count()) === 1 && (await pg.locator('.moment').count()) === 0);
   await pg.click('.paper-slip');
   await pg.click('.order-opts [role=radio]:has-text("Total war")'); await pg.click('.order-opts [role=radio]:has-text("Attrition")');
+  { const size = pg.viewportSize(); await pg.setViewportSize({ width: 1000, height: 700 }); await sleep(500);
+    const cut = await pg.evaluate(() => { const b = document.querySelector('.war-order .paper-in'); return b.scrollHeight - b.clientHeight; });
+    check('war: in a small window the whole order is on the screen', cut <= 4, `(${cut}px hidden)`);
+    await pg.setViewportSize(size); await sleep(400); }
   await pg.click('.order-go'); await sleep(200);
   check('war: signing gives exactly the orders that were circled', await pg.evaluate(() => { const st = window.__store, x = Object.values(st.state.warx).find((q) => q.name.includes('Belarus')); const c = st.state.countries[st.state.player]; return !x.council && c.strat === 'attrition' && window.__renderer.sketch === null; }) && (await pg.locator('.war-order').count()) === 0);
   await pg.evaluate(() => window.__store.setSpeed(0));

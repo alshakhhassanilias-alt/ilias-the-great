@@ -67,6 +67,21 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 73: a new look, step 5: the first screen, the first of January, and the small print
+
+Desktop only, except for the sentence that says who is winning. The rules of the game are the same.
+
+* **The first screen** has the same map as the game. The country you choose is in the light, with its name and five numbers beside it.
+* **The year in review** is one sentence over the map, what it is made of below it, and a paper to sign: what the new year is for, and
+  what you promise. Look at another tab and the paper waits; what you circled stays circled.
+* **The tabs are one page of text.** Lines instead of boxes, no capsules, nothing smaller than 13 pixels except the years under a chart.
+  Buttons in lists are quiet; the gold ones are for what waits for you.
+* **A crowded front can be read.** Arrows bend round the names, flames move along the front, troops of one side that stand together are
+  one mark, and the name of a town under attack is written on top of everything.
+* **The war order fits a small window** (1000 by 700): the question you are answering is open, the others show your answer.
+* **"You are winning" looks at the map first.** While a town of yours is about to fall, it says which one.
+* Repaired: the last seats of parliament were cut off, and a long list of allies lay on its own label.
+
 ## Round 72: a new look, step 4: the war
 
 Desktop only: the phone is unchanged, and so are the rules of the game.

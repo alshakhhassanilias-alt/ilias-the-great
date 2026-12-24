@@ -115,9 +115,9 @@ function report(s: GameState, w: War): string[] {
   ];
 }
 
-function Pick<T extends string | number>({ title, note, list, value, set, children }: { title: string; note: string; list: [T, string][]; value: T; set: (v: T) => void; children: React.ReactNode }) {
+function Pick<T extends string | number>({ title, note, list, value, set, open, children }: { /** the one you touched last: in a small window only this one is explained */ open: boolean; title: string; note: string; list: [T, string][]; value: T; set: (v: T) => void; children: React.ReactNode }) {
   return (
-    <fieldset className="order-q">
+    <fieldset className={`order-q ${open ? 'open' : ''}`}>
       <legend>{title} <small>{note}</small></legend>
       <div className="order-opts" role="radiogroup" aria-label={title}>
         {list.map(([v, l], i) => <button key={l} role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => { sfx('select', i + 1); set(v); }}>{l}</button>)}
@@ -129,7 +129,7 @@ function Pick<T extends string | number>({ title, note, list, value, set, childr
 
 function Order({ s, w, x }: { s: GameState; w: War; x: WarX }) {
   const c = s.countries[s.player], { attack, them } = teams(s, w), cur = c.mob ?? 0;
-  const [goal, setGoal] = useState<WarGoal>(attack ? 1 : 3), [mob, setMob] = useState<MobLevel>(Math.max(cur, x.tier >= 4 ? 2 : 1) as MobLevel), [strat, setStrat] = useState<StratId>(attack ? 'balanced' : 'depth'), [no, setNo] = useState('');
+  const [goal, setGoal] = useState<WarGoal>(attack ? 1 : 3), [mob, setMob] = useState<MobLevel>(Math.max(cur, x.tier >= 4 ? 2 : 1) as MobLevel), [strat, setStrat] = useState<StratId>(attack ? 'balanced' : 'depth'), [no, setNo] = useState(''), [at, setAt] = useState(0);
   const line = useRef<HTMLButtonElement>(null), gen = homeCommander(c), chief = ministerOf(c, 'defence'), M = MOBILISATION[mob], T = STRATEGIES.find((t) => t.id === strat)!, short = c.name.length > 18 ? 'Orders for the war' : `War with ${inText(s, them[0] ?? x.enemy)}`;
   const sign = (draw: boolean) => {
     takeAway(line.current);
@@ -148,13 +148,13 @@ function Order({ s, w, x }: { s: GameState; w: War; x: WarX }) {
       <h2>{short}</h2>
       {report(s, w).map((t) => <p key={t}>{t}</p>)}
       {gen ? <div className="paper-sig"><span>General {gen.name}</span></div> : chief && <div className="paper-sig"><span>{chief.name}</span><small>{roleTitle('defence')}</small></div>}
-      <Pick title="What do we want?" note="You are judged by it at the end." value={goal} set={setGoal} list={([1, 2, 3] as WarGoal[]).map((g) => [g, GOALS_META[g].title])}>
+      <Pick title="What do we want?" note="You are judged by it at the end." open={at === 0} value={goal} set={(v) => { setAt(0); setGoal(v); }} list={([1, 2, 3] as WarGoal[]).map((g) => [g, GOALS_META[g].title])}>
         {GOALS_META[goal].desc} <b>Success: {GOALS_META[goal].success}.</b>
       </Pick>
-      <Pick title="Whom do we call up?" note="Sending them home later is free." value={mob} set={setMob} list={MOBILISATION.map((m) => [m.level, m.level === 0 ? 'Nobody' : m.level === 3 ? 'Everyone' : m.short === 'Partial' ? 'Some' : 'Many'])}>
+      <Pick title="Whom do we call up?" note="Sending them home later is free." open={at === 1} value={mob} set={(v) => { setAt(1); setMob(v); }} list={MOBILISATION.map((m) => [m.level, m.level === 0 ? 'Nobody' : m.level === 3 ? 'Everyone' : m.short === 'Partial' ? 'Some' : 'Many'])}>
         {M.pros.map((p) => <i key={p} className="fx-good">{dot(p)} </i>)}{M.cons.map((p) => <i key={p} className="fx-bad">{dot(p)} </i>)}{mob > cur && <i className="fx-cost">Costs {fmtMoney(0.004 * (mob - cur) * c.eco.gdp)} now.</i>}
       </Pick>
-      <Pick title="How do we fight?" note="Changing it later costs 5 political capital." value={strat} set={setStrat} list={STRATEGIES.map((t) => [t.id, t.short])}>
+      <Pick title="How do we fight?" note="Changing it later costs 5 political capital." open={at === 2} value={strat} set={(v) => { setAt(2); setStrat(v); }} list={STRATEGIES.map((t) => [t.id, t.short])}>
         {T.desc} {T.pros.map((p) => <i key={p} className="fx-good">{dot(p)} </i>)}{T.cons.map((p) => <i key={p} className="fx-bad">{dot(p)} </i>)}
       </Pick>
       </div>

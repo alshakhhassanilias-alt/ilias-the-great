@@ -1,7 +1,6 @@
 import { prefs, setPrefs } from '../prefs';
 import { desktop, isDesktop } from '../platform';
 import { nationalColor } from '../map/palette';
-import { Emblem } from './art/Emblem';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapView } from '../map/MapView';
 import { store, useStore } from '../state/store';
@@ -17,6 +16,7 @@ import { NAME_TO_ID } from '../sim/relations';
 import { SCENARIOS, dailySeed, scenarioById, scenarioPlayer } from '../sim/scenarios';
 import { ScenarioBrief, ScenarioPicker } from './Scenario';
 import { Glyph } from './art/Glyphs';
+import { isDesk } from './desk';
 
 const FEATURED = ['United States of America', 'China', 'Germany', 'Japan', 'India', 'United Kingdom', 'France', 'Brazil', 'Russia', 'Poland', 'Turkey', 'Nigeria', 'Israel', 'Taiwan', 'Singapore', 'Argentina'];
 
@@ -38,11 +38,28 @@ export function StartScreen() {
   const c = picked !== null ? s.countries[picked] : null;
   const upd = (p: Partial<Settings>) => setSettings((x) => ({ ...x, ...p }));
   const scen = kind === 'scenario' ? scenarioById(settings.scenario) : undefined;
+  const desk = isDesk();
   const onPick = (country: number) => { store.setPreviewPlayer(country); store.focusRequest++; store.notify(); };
   return (
     <div className="start">
       <div className="map-area">
-        <div className="start-title"><div className="desk-only start-orn">✦ A Grand Strategy of the Modern Age ✦</div><h1>World Order</h1><p>A living geopolitical sandbox. Choose a nation — grow its economy, forge alliances, fight wars and redraw the map. Nothing waits in real time.</p></div>
+        {desk ? <>
+          <div className="start-title"><h1>World Order</h1><p>Choose a country. What is yours is in the light.</p></div>
+          {c && (
+            <div className="start-who">
+              <h2 style={{ ['--len' as string]: Math.max(7, c.name.length) }}>{c.name}</h2>
+              <p>{sizeClass(c)}. {GOV[c.gov]}, {REGION[c.region]}.</p>
+              <dl>
+                <div><dt>People</dt><dd>{fmtNum(c.eco.pop)}</dd></div>
+                <div><dt>Economy</dt><dd>{fmtMoney(c.eco.gdp)}</dd></div>
+                <div><dt>Per person</dt><dd>{fmtMoney(c.eco.gdp / c.eco.pop, 0)}</dd></div>
+                <div><dt>Public debt</dt><dd>{pct(c.eco.debt / c.eco.gdp, 0)}</dd></div>
+                <div><dt>Soldiers</dt><dd>{fmtNum(c.mil.troops)}</dd></div>
+              </dl>
+              {(c.mil.nuclear || c.estimated) && <p className="start-note">{c.mil.nuclear ? 'It has nuclear weapons.' : ''}{c.estimated ? ' These numbers are rough estimates.' : ''}</p>}
+            </div>
+          )}
+        </> : <div className="start-title"><h1>World Order</h1><p>A living geopolitical sandbox. Choose a nation — grow its economy, forge alliances, fight wars and redraw the map. Nothing waits in real time.</p></div>}
         <MapView onPick={onPick} focusOnMount={false} />
       </div>
       <div className="start-side">
@@ -65,6 +82,7 @@ export function StartScreen() {
               <span className="mc-icon" aria-hidden="true"><Glyph name="finish" size={28} /></span><b>Scenarios</b><small>A nation, a moment, a deadline. Three goals, three stars, a real ending. Beat your best.</small>
             </button>
           </div>
+          {desk && <p className="mode-say">{kind === 'sandbox' ? 'Total freedom: any country, and no end. You are the country itself.' : kind === 'legacy' ? 'You are one leader, term by term. Win elections, keep promises, survive opposition. The world remembers you.' : 'One country, one moment, one deadline. Three goals and a real ending.'}</p>}
           {kind === 'scenario' && (
             <div className="field"><label>Choose a scenario <span className="faint">{SCENARIOS.length} challenges + a new one every day</span></label>
               <ScenarioPicker value={settings.scenario} onPick={(sc) => { upd({ mode: 'sandbox', scenario: sc.id, startYear: sc.year, victory: 'none', endYear: null, ...(sc.tutorial ? { difficulty: 'easy' as Difficulty } : {}) }); onPick(scenarioPlayer(sc)); }} />
@@ -72,7 +90,7 @@ export function StartScreen() {
             </div>
           )}
           {kind !== 'scenario' && <div className="field">
-            <label>Choose your country <span className="faint">tap the map or search</span></label>
+            <label>Choose your country <span className="faint">{desk ? 'or click it on the map' : 'tap the map or search'}</span></label>
             <input type="search" placeholder="Search 190+ countries…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search countries" />
             <div className="picklist" role="listbox" aria-label="Countries">
               {list.map((x) => (
@@ -82,9 +100,8 @@ export function StartScreen() {
               ))}
             </div>
           </div>}
-          {c && kind !== 'scenario' && (
+          {!desk && c && kind !== 'scenario' && (
             <div className="card" style={{ marginBottom: 14 }}>
-              <div className="desk-only start-emblem"><Emblem c={c} size={86} /></div>
               <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}><h3 style={{ margin: 0, fontSize: 19 }}>{c.name}</h3><span className="pill gold">{sizeClass(c)}</span></div>
               <div className="faint" style={{ fontSize: 12, margin: '2px 0 10px' }}>{GOV[c.gov]} · {REGION[c.region]} · data of 2024{settings.startYear === 2021 ? ', rewound to 2021' : ''}{c.estimated ? ' · rough estimates' : ''}</div>
               <div className="grid2">
@@ -155,7 +172,7 @@ export function StartScreen() {
         <div className="foot">
           {store.hasSave() && <button className="btn" onClick={() => void store.continueLatest()} title={`${store.saveList[0].name} · ${store.saveList[0].country}${store.saveList[0].date ? `, ${store.saveList[0].date}` : ''}`}>Continue</button>}
           <button className="btn" onClick={() => store.openDrawer('load')}>Load game</button>
-          <button className="btn" onClick={() => store.openDrawer('settings')} aria-label="Settings">⚙</button>
+          <button className="btn" onClick={() => store.openDrawer('settings')} aria-label="Settings">{desk ? 'Settings' : '⚙'}</button>
           {isDesktop && <button className="btn" onClick={() => void desktop!.window.quit()}>Quit</button>}
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) store.importText(await f.text()); }} />
           <button className="btn primary" disabled={picked === null || (kind === 'scenario' && !scen)} onClick={() => {

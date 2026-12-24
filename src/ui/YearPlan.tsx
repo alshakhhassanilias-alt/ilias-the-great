@@ -42,6 +42,8 @@ export function yearHeadlines(s: GameState): string[] {
   return picked.sort((a, b) => b.w - a.w).slice(0, 3).map((p) => p.t.length > 110 ? `${p.t.slice(0, 107)}…` : p.t);
 }
 
+export function shareYear(r: Report) { const s = store.state!; const c = s.countries[s.player]; void shareCard({ kicker: `${r.year} in review`, title: c.name, big: `GRADE ${r.grade}`, lines: [r.headline, `${r.score}/100`], foot: 'WORLD ORDER · STATE OF THE NATION' }, `world-order-${r.year}`, `${c.name}, ${r.year}: grade ${r.grade} in World Order`).then((x) => store.toast(x === 'failed' ? 'Could not make the card' : x === 'shared' ? 'Shared' : 'Year card saved', x === 'failed' ? 'danger' : 'info')); }
+
 function ReportCard({ r }: { r: Report }) {
   const max = Math.max(6, ...r.lines.map((l) => Math.abs(l.pts)));
   return (
@@ -56,7 +58,7 @@ function ReportCard({ r }: { r: Report }) {
             {h.growthRank ? <em title="Your growth against every economy in the world this year">#{h.growthRank} of {h.growthOf} for growth in the world</em> : null}
             {h.records?.map((x) => <em key={x} className="rec">🏅 {x}</em>)}
           </span>); })()}
-        <button className="linkbtn sotn-share" onClick={() => { const s = store.state!; const c = s.countries[s.player]; void shareCard({ kicker: `${r.year} in review`, title: c.name, big: `GRADE ${r.grade}`, lines: [r.headline, `${r.score}/100`], foot: 'WORLD ORDER · STATE OF THE NATION' }, `world-order-${r.year}`, `${c.name}, ${r.year}: grade ${r.grade} in World Order`).then((x) => store.toast(x === 'failed' ? 'Could not make the card' : x === 'shared' ? 'Shared' : 'Year card saved', x === 'failed' ? 'danger' : 'info')); }}>Share this year</button>
+        <button className="linkbtn sotn-share" onClick={() => shareYear(r)}>Share this year</button>
       </div>
       <div className="sotn-lines">
         {r.lines.map((l) => (
@@ -76,7 +78,7 @@ function ReportCard({ r }: { r: Report }) {
  * Every year something different: on a round anniversary the country then and now; otherwise, in turn, the power race
  * (who rose, who fell), the people (every faction's mood) and what has changed since you took office.
  */
-function YearFeature({ s }: { s: GameState }) {
+export function YearFeature({ s }: { s: GameState }) {
   const P = s.plan!, c = s.countries[s.player];
   const L = s.legacy && s.settings.mode === 'legacy' ? s.legacy : null;
   const from = L?.snap0 ?? P.snap0;
@@ -110,7 +112,7 @@ function YearFeature({ s }: { s: GameState }) {
         <ol className="yf-race">{mine.map((id, i) => {
           const was = prev.indexOf(id);
           const mv = was < 0 ? 'new' : was - top.indexOf(id);
-          return <li key={id} className={id === c.id ? 'me' : ''}><span className="yf-n">#{top.includes(id) ? i + 1 : powerRank(s, id)}</span><Emblem c={s.countries[id]} size={18} crest={false} /><span className="grow">{s.countries[id].name}</span><span className={`yf-mv ${typeof mv === 'number' ? (mv > 0 ? 'good' : mv < 0 ? 'bad' : '') : 'good'}`}>{mv === 'new' ? 'new' : mv === 0 ? '=' : mv > 0 ? `▲${mv}` : `▼${-mv}`}</span></li>;
+          return <li key={id} className={id === c.id ? 'me' : ''}><span className="yf-n">#{top.includes(id) ? i + 1 : powerRank(s, id)}</span><Emblem c={s.countries[id]} size={18} crest={false} /><span className="grow">{s.countries[id].name}</span><span className={`yf-mv ${typeof mv === 'number' ? (mv > 0 ? 'good' : mv < 0 ? 'bad' : '') : 'good new'}`}>{mv === 'new' ? 'new' : mv === 0 ? '=' : mv > 0 ? `▲${mv}` : `▼${-mv}`}</span></li>;
         })}</ol>
       </div>
     );
@@ -131,13 +133,35 @@ function YearFeature({ s }: { s: GameState }) {
   );
 }
 
+/** Is it time to look back, or has the player asked for the plan? */
+export function yearOpen(s: GameState): boolean {
+  const P = s.plan;
+  return !!P && !store.preview && !store.splash && !(s.warx && Object.values(s.warx).some((x) => x.council)) && ((P.pending && s.settings.yearPlan !== false) || store.planOpen)
+    && !(s.legacy && s.settings.mode === 'legacy' && (s.legacy.hand.length > 0 || (s.stats.reviewTerm ?? 0) > store.termSeen));
+}
+
+/** Put the plan into force: on 1 January the year begins; later it changes the course and adds a promise. */
+export function beginYear(s: GameState, focus: FocusId | null, pledge: string | null) {
+  const P = s.plan!, c = s.countries[s.player], title = activeGoals(s).find((x) => x.id === pledge && s.goalsDone[x.id] === undefined)?.title;
+  if (P.pending) {
+    const r = store.act((st) => actBeginYear(st, focus, pledge, title), true);
+    if (r.message) store.toast(r.message, 'econ');
+    sfx('begin');
+    store.openPlan(false);
+    if (store.speed === 0) store.setSpeed(store.lastSpeed || 1);
+    return;
+  }
+  if (focus && focus !== c.focus) store.act((st) => actSwitchFocus(st, focus));
+  if (!P.pledge && pledge) { store.act((st) => actBeginYear(st, st.countries[st.player].focus ?? null, pledge, title)); }
+  store.openPlan(false);
+}
+
 export function YearPlanModal() {
   useStore();
   const s = store.state;
   const P = s?.plan;
   const c = s ? s.countries[s.player] : null;
-  const show = !!s && !!P && !!c && !store.preview && !store.splash && !(s.warx && Object.values(s.warx).some((x) => x.council)) && ((P.pending && s.settings.yearPlan !== false) || store.planOpen)
-    && !(s.legacy && s.settings.mode === 'legacy' && (s.legacy.hand.length > 0 || (s.stats.reviewTerm ?? 0) > store.termSeen));
+  const show = !!s && !!P && !!c && yearOpen(s);
   const [focus, setFocus] = useState<FocusId | null>(null);
   const [pledge, setPledge] = useState<string | null>(null);
   useEffect(() => { if (show && c) { setFocus(c.focus ?? null); setPledge(P?.pledge?.id ?? null); } }, [show]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,20 +183,7 @@ export function YearPlanModal() {
   const hist = P.history.slice(-12);
   const pledgeLocked = !pending && !!P.pledge;
   const close = () => store.openPlan(false);
-  const begin = () => {
-    if (pending) {
-      const g = goals.find((x) => x.id === pledge);
-      const r = store.act((st) => actBeginYear(st, focus, pledge, g?.title), true);
-      if (r.message) store.toast(r.message, 'econ');
-      sfx('begin');
-      store.openPlan(false);
-      if (store.speed === 0) store.setSpeed(store.lastSpeed || 1);
-      return;
-    }
-    if (focus && focus !== c.focus) store.act((st) => actSwitchFocus(st, focus));
-    if (!P.pledge && pledge) { const g = goals.find((x) => x.id === pledge); store.act((st) => actBeginYear(st, st.countries[st.player].focus ?? null, pledge, g?.title)); }
-    close();
-  };
+  const begin = () => beginYear(s, focus, pledge);
   const F = focusById(focus ?? undefined);
   return (
     <div className="scrim sotn-scrim" role="presentation">
