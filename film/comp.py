@@ -74,7 +74,7 @@ def soft_depth(Z, m, D):
     if m is None: return None
     d = D * m * m; return np.where((m > .985) & (Z > D * .95), Z, d).astype(np.float32)
 
-CLEAN = {'s01', 's06', 's08', 's08a'}             # shots full of reeds, where mist and thin stems meet
+CLEAN = {'s01', 's06', 's08', 's08a', 's09', 's10', 's10b', 's12', 's14', 's15'}             # where mist or dust meets thin stems, hair and beards
 def follow(q, img, r=2, eps=4e-5):
     '''layers (h, w, n) worked out from grainy distances, made to follow the edges of the clean picture (a guided filter)'''
     I = np.clip(img, 0, 4) ** .4545; bx = lambda v: cv2.boxFilter(v.astype(np.float32), cv2.CV_32F, (2 * r + 1, 2 * r + 1), borderType=cv2.BORDER_REFLECT)

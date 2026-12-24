@@ -40,6 +40,6 @@ for f in fr:
     json.dump(dict(m=[list(r) for r in c.matrix_world], lens=cd.lens, sensor=cd.sensor_width), open(f'{out}/{f:04d}.json', 'w'))
     if a.patch:
         from bpy_extras.object_utils import world_to_camera_view as wv
-        q = np.array([wv(sc, c, Vector(v))[:2] for v in info['region']]); (x0, y0), (x1, y1) = np.clip(q.min(0), 0, 1), np.clip(q.max(0), 0, 1); R_ = sc.render; R_.use_border, R_.use_crop_to_border = True, False; R_.border_min_x, R_.border_max_x, R_.border_min_y, R_.border_max_y = x0, x1, y0, y1
+        q = np.array([wv(sc, c, Vector(v))[:2] for v in (info['region']() if callable(info['region']) else info['region'])]); (x0, y0), (x1, y1) = np.clip(q.min(0), 0, 1), np.clip(q.max(0), 0, 1); R_ = sc.render; R_.use_border, R_.use_crop_to_border = True, False; R_.border_min_x, R_.border_max_x, R_.border_min_y, R_.border_max_y = x0, x1, y0, y1
     sc.render.filepath = path + '.tmp.exr'; bpy.ops.render.render(write_still=True); a.patch and lay_in(f'{a.patch}/{f:04d}.exr', path + '.tmp.exr', (x0, x1, y0, y1)); os.replace(path + '.tmp.exr', path)
     print(f'FRAME {a.shot} {f}/{N} {time.time() - t:.1f}s', flush=True)

@@ -6,7 +6,7 @@ from colosseum import *
 import props as PR
 from people import figure, pose, curl, ik, stride, legik, stand, plant, fist, in_fist, weave
 from mathutils import Quaternion
-import faces as FC
+import faces as FC, itertools
 
 def attach(prop, ar, bone, axis=(0, 1, 0), up=(0, 0, 1), loc=(0, .05, 0)):
     """hold a prop in a hand: axis is the prop's long axis in bone space"""
@@ -593,7 +593,7 @@ def s10():
             u = min(1, (t - REL) / .62); p = held.translation.lerp(lie.translation, u); z0, z1 = held.translation.z, lie.translation.z; p.z = z0 + (z1 - z0) * u * u + .5 * u * (1 - u); q = held.to_quaternion().slerp(lie.to_quaternion(), u); b = max(0, t - REL - .62); wob = .05 * math.exp(-b * 9) * abs(math.sin(b * 24)); p.z += wob
             gear['trident'].matrix_world = Matrix.Translation(p) @ q.to_matrix().to_4x4()
     camera([(-.9, -5.4, 6.9), (.55, -4.9, 6.3)], [(-.10, .86, .40), (.42, .80, .40)], [47, 47], shake=.006, roll=[.03, -.02])
-    return dict(update=upd, spp=12, rep=rep, men=(A1, A2), gear=gear)
+    return dict(update=upd, spp=12, rep=rep, men=(A1, A2), gear=gear, region=lambda: [A2.matrix_world @ A2.pose.bones['head'].head + Vector(q) for q in itertools.product((-.30, .30), repeat=3)])
 
 def _arena_sand():
     """sand fine enough, where they fight, to take a footprint. returns press(prints): the marks, each (x, y, yaw, how deep 0-1, left behind 0-1)"""
