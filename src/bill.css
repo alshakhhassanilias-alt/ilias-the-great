@@ -95,3 +95,18 @@
 .bills-past { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 
 .bill-clash { margin: 8px 0 0; font-size: 13.5px; line-height: 1.4; color: #ffb09c; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .bill-banner { color: #e4edf4; background: rgba(17, 26, 36, 0.92); border: 1px solid rgba(240, 221, 169, 0.5); }
+  .bill-banner.ready { border-color: rgba(240, 221, 169, 0.85); }
+  .bill-top { background: linear-gradient(180deg, rgba(27, 42, 57, 0.65), rgba(0, 0, 0, 0.3)); border: 1px solid rgba(170, 198, 226, 0.3); }
+  .bill-moves-left .pip.on { background: #f0dda9; box-shadow: 0 0 8px #f0dda9; }
+  .bill-fac.on { border-color: #f0dda9; background: rgba(170, 198, 226, 0.06); }
+  .bill-move { background: rgba(170, 198, 226, 0.08); border: 1px solid rgba(170, 198, 226, 0.35); }
+  .bill-move:hover:not(:disabled) { background: rgba(170, 198, 226, 0.16); }
+  .vn-verdict.won { background: rgba(170, 198, 226, 0.1); border: 1px solid rgba(240, 221, 169, 0.6); }
+  .vn-verdict.won b { color: #f0dda9; text-shadow: 0 0 18px rgba(240, 221, 169, 0.6); }
+  .bill-card { border-left: 3px solid #f0dda9; }
+  .iou-card { border-left: 3px solid #f0dda9; }
+}

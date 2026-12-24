@@ -39,3 +39,11 @@
 .op-est-bar u { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: #fff; box-shadow: 0 0 6px #fff; }
 .op-est-meta { font-size: 11.5px; }
 .op-go { align-self: flex-start; margin-top: 6px; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .op-est { color: #f0dda9; }
+  .op-est-box { border: 1px solid rgba(170, 198, 226, 0.3); }
+  .op-est-box b { color: #f0dda9; }
+  .op-est-bar { background: linear-gradient(90deg, #c2412c, #f0dda9 50%, #3fb37f); }
+}

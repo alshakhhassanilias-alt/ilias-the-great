@@ -35,11 +35,16 @@ const insetBottom = () => {
   const f = store.sheet === 'peek' ? 112 / window.innerHeight : store.sheet === 'half' ? 0.5 : 0.5;
   return Math.round(window.innerHeight * f);
 };
-const insetRight = () => (window.innerWidth >= 900 ? 440 : 0);
 
 export function App() {
   // only the screen layout lives here; every panel subscribes to the state it shows
-  useStoreSelect(() => `${store.state ? 1 : 0}|${store.preview}|${store.sheet}`);
+  useStoreSelect(() => `${store.state ? 1 : 0}|${store.preview}|${store.sheet}|${isDesk()}`);
+  // a window dragged across the line between phone and desktop gets the other layout at once, also while the game is paused
+  useEffect(() => {
+    const line = window.matchMedia?.('(min-width: 901px)'), swap = () => store.notify();
+    line?.addEventListener('change', swap);
+    return () => line?.removeEventListener('change', swap);
+  }, []);
   useEffect(() => { if (!store.state) store.startPreview(); }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -110,7 +115,7 @@ export function App() {
       <TopBar />
       <div className="stage">
         <div className="map-area">
-          <MapView insetBottom={insetBottom} insetRight={insetRight} />
+          <MapView insetBottom={insetBottom} />
           <MapModes />
           <TimeControls />
           {!desk && <Ticker />}

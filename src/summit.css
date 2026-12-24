@@ -61,3 +61,19 @@
 .sm-outcome .ok { background: rgba(91, 212, 140, 0.15); color: var(--green); border: 1px solid rgba(91, 212, 140, 0.4); }
 .sm-outcome .no { background: rgba(226, 86, 63, 0.12); color: #ff8a70; border: 1px solid rgba(226, 86, 63, 0.4); }
 @media (max-width: 700px) { .sm-stage { grid-template-columns: 1fr 1fr; } .sm-mid { grid-column: span 2; order: 3; } .sm-line { max-width: 100%; } }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .lc-promises li { color: #f0dda9; }
+  .sm-stage { background: radial-gradient(ellipse at 50% 0%, rgba(246, 232, 196, 0.12), rgba(0, 0, 0, 0.35)), linear-gradient(180deg, #131e29, #0c1219); border: 1px solid rgba(170, 198, 226, 0.3); }
+  .sm-city { color: #d0ddea; }
+  .sm-bar { background: linear-gradient(90deg, #5aa0e0, #3a3a3a 50%, #f0dda9); }
+  .sm-opt:hover:not(:disabled) { border-color: rgba(240, 221, 169, 0.6); }
+  .sm-opt.on { border-color: #f0dda9; background: rgba(170, 198, 226, 0.08); }
+  .sm-line.them { background: rgba(170, 198, 226, 0.1); border: 1px solid rgba(170, 198, 226, 0.25); }
+  .sm-card { background: linear-gradient(180deg, rgba(170, 198, 226, 0.08), rgba(0, 0, 0, 0.25)); border: 1px solid rgba(170, 198, 226, 0.3); }
+  .sm-card:hover { border-color: #f0dda9; }
+  .smc-top em { color: #d0ddea; }
+  .smc-cost { color: #f0dda9 !important; }
+  .sm-headline { color: #dde6f0; }
+}

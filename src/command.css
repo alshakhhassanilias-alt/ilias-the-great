@@ -40,3 +40,25 @@
 .cmd-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; } .cmd-stats div { display: flex; justify-content: space-between; gap: 10px; } .cmd-stats b { font-variant-numeric: tabular-nums; }
 .cmd-todo { margin: 0; padding-left: 18px; }
 .cmd-fab { position: absolute; right: 10px; bottom: calc(var(--map-bottom, 0px) + 6px); z-index: 21; width: 44px; height: 44px; border-radius: 50%; font-size: 20px; color: #1b1409; background: #d6ab52; border: 1px solid #7a5a22; box-shadow: var(--shadow); cursor: pointer; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .cmd-bar { border: 1px solid #334f6c; }
+  .cmd-live::before { background: #41658b; }
+  .cmd-form input, .cmd-search { border: 1px solid #334f6c; }
+  .cmd-form input:focus-visible, .cmd-search:focus-visible { outline: 2px solid var(--brass, #f0dda9); }
+  .cmd-form input::placeholder, .cmd-search::placeholder { color: #8fa2b6; }
+  .cmd-card { border: 1px solid #334f6c; }
+  .cmd-you { color: var(--brass, #f0dda9); }
+  .cmd-note { color: #f6e8c4; }
+  .cmd-wait i { border: 2px solid var(--brass, #f0dda9); }
+  .cmd-room h3 { color: var(--brass, #f0dda9); }
+  .cmd-book button { border: 1px solid #283e56; }
+  .cmd-book button:hover { border-color: var(--brass, #f0dda9); }
+  .cmd-talk { border: 1px solid #283e56; }
+  .cmd-talk .me { background: #23364a; }
+  .cmd-talk .them { background: #192634; border: 1px solid #283e56; }
+  .cmd-notes { color: var(--brass-hi, #f6e8c4); }
+  .cmd-news li { border-top: 1px solid #23364a; }
+  .cmd-news .mine span { color: var(--brass-hi, #f6e8c4); }
+}

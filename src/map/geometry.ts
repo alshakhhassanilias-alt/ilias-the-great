@@ -206,7 +206,8 @@ export class MapGeometry {
   }
 
   /** Bounding box of a country's main landmass (within reach of its capital), world coordinates. */
-  focusBox(state: GameState, owner: number): [number, number, number, number] {
+  /** What to show of a country: the land round its capital. `tidy` (the desktop) counts a region only near its middle: the Aleutians' box is as wide as an ocean; overseas territories stay out. */
+  focusBox(state: GameState, owner: number, tidy = false): [number, number, number, number] {
     const c = state.countries[owner];
     const geo = this.geo;
     const cap = geo.provinces[c.capital] ?? geo.provinces[c.provinces[0]];
@@ -214,6 +215,8 @@ export class MapGeometry {
     for (const p of c.provinces) {
       const gp = geo.provinces[p];
       if (cap && Math.hypot(gp.seed[0] - cap.seed[0], gp.seed[1] - cap.seed[1]) > 190 && c.provinces.length > 1 && p !== c.capital) continue;
+      if (tidy && gp.territory && p !== c.capital) continue;
+      if (tidy) { const [sx, sy] = gp.seed, r = 40; x0 = Math.min(x0, Math.max(gp.bbox[0], sx - r)); y0 = Math.min(y0, Math.max(gp.bbox[1], sy - r)); x1 = Math.max(x1, Math.min(gp.bbox[2], sx + r)); y1 = Math.max(y1, Math.min(gp.bbox[3], sy + r)); continue; }
       x0 = Math.min(x0, gp.bbox[0]); y0 = Math.min(y0, gp.bbox[1]); x1 = Math.max(x1, gp.bbox[2]); y1 = Math.max(y1, gp.bbox[3]);
     }
     if (!isFinite(x0)) return [0, 0, 100, 100];

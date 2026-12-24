@@ -134,6 +134,8 @@ export class MapRenderer {
   selected: number | null = null;
   selectedProv: number | null = null;
   fitK = 1;
+  /** the desktop's game: the numbers lie on the map's top edge and the orders on its floor, so names keep clear of both */
+  framed = false;
   minK = 1;
   maxK = 90;
   /** perf counters for debugging */
@@ -264,7 +266,7 @@ export class MapRenderer {
   private nightMip(i: number): HTMLCanvasElement {
     if (this.nightMips[i]) return this.nightMips[i];
     const c = nightSheet(this.terrainMips[i]);
-    if (i === 0) { const d = c.getContext('2d')!.getImageData(0, 0, c.width, 1).data, n = d.length / 4, t = [0, 0, 0]; for (let j = 0; j < d.length; j++) if (j % 4 < 3) t[j % 4] += d[j] / n; this.nightSea = `rgb(${t.map(Math.round).join(',')})`; this.baseSoftDirty = true; this.dirty = true; }
+    if (i === 0) { const d = c.getContext('2d')!.getImageData(2, 2, 1, 1).data; this.nightSea = `rgb(${d[0]},${d[1]},${d[2]})`; this.baseSoftDirty = true; this.dirty = true; }
     return (this.nightMips[i] = c);
   }
   private litPath(state: GameState): Path2D | null {
@@ -352,8 +354,10 @@ export class MapRenderer {
     const [x0, y0, x1, y1] = box;
     const availW = Math.max(100, this.w - insetRight), availH = Math.max(100, this.h - insetBottom);
     const bw = Math.max(x1 - x0, 6), bh = Math.max(y1 - y0, 6);
-    const k = clamp(Math.min(availW / (bw * 1.7), availH / (bh * 1.7)), this.fitK, 26);
-    const to: View = { k, x: availW / 2 - ((x0 + x1) / 2) * k, y: availH / 2 - ((y0 + y1) / 2) * k };
+    const air = this.night && this.framed ? 1.95 : 1.7; // room to see who lives next door
+    const k = clamp(Math.min(availW / (bw * air), availH / (bh * air)), this.fitK, 26);
+    const top = this.night && this.framed ? 40 : 0; // the numbers stand on the map's top edge
+    const to: View = { k, x: availW / 2 - ((x0 + x1) / 2) * k, y: (availH + top) / 2 - ((y0 + y1) / 2) * k };
     this.targetK = k; this.anchor = null; this.inertia = false;
     if (animate) this.anim = { from: { ...this.view }, to, t0: performance.now(), ms: 820 };
     else { this.view = to; this.anim = null; }
@@ -2083,7 +2087,9 @@ export class MapRenderer {
     const m = this.margin, W = this.w + m, H = this.h + m, zoomIn = k / this.fitK, lit = this.litCountry(state);
     const placed: [number, number, number, number][] = [];
     const free = (r: [number, number, number, number]) => !placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
-    const political = this.mode === 'political';
+    const political = this.mode === 'political', edge = this.framed ? this.w : Infinity, roof = this.framed ? 92 : -Infinity;
+    /** a name fades out before it slides under the panel or the numbers */
+    const clear = (right: number, sy: number) => clamp((edge + 14 - right) / 30, 0, 1) * clamp((sy - roof) / 22, 0, 1) * (this.framed ? clamp((this.h - 62 - sy) / 18, 0, 1) : 1);
     ctx.lineJoin = 'round'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
 
     const names = () => {
@@ -2113,8 +2119,10 @@ export class MapRenderer {
         if (sx < -m - tw || sy < -m - 30 || sx > W + tw || sy > H + 30) continue;
         const rect: [number, number, number, number] = [sx - tw / 2 - 3, sy - fs * 0.62, sx + tw / 2 + 3, sy + fs * 0.62];
         if (!free(rect)) continue;
+        const seen = clear(rect[2], sy);
+        if (seen <= 0) continue;
         placed.push(rect);
-        ctx.globalAlpha = zoomIn > 12 && !isP ? clamp(1 - (zoomIn - 12) / 9, 0.45, 1) : 1;
+        ctx.globalAlpha = seen * (zoomIn > 12 && !isP ? clamp(1 - (zoomIn - 12) / 9, 0.45, 1) : 1);
         if (isP) { ctx.fillStyle = '#17222d'; if (!political) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,250,235,0.65)'; ctx.strokeText(name, sx, sy); } } else {
           ctx.lineWidth = Math.max(2.4, fs * 0.16); ctx.strokeStyle = political ? 'rgba(10,20,32,0.5)' : 'rgba(8,16,26,0.72)'; ctx.strokeText(name, sx, sy);
           ctx.fillStyle = foe ? '#ffbca9' : political ? 'rgba(214,228,242,0.84)' : 'rgba(240,246,252,0.95)';
@@ -2138,13 +2146,17 @@ export class MapRenderer {
       let dir: 1 | -1 = 1;
       if (mine) { const q = this.geom.pick(wx + (gap + tw) / k, wy, 0); if (q === null || state.owner[q] !== lit) { const l = this.geom.pick(wx - (gap + tw) / k, wy, 0); if (l !== null && state.owner[l] === lit) dir = -1; } }
       if (!free(on(dir))) { dir = dir === 1 ? -1 : 1; if (!free(on(dir))) return; }
+      const seen = clear(on(dir)[2], sy);
+      if (seen <= 0) return;
       placed.push(on(dir));
+      ctx.globalAlpha = seen;
       ctx.textAlign = dir > 0 ? 'left' : 'right';
       if (mine) {
         ctx.fillStyle = '#17222d'; ctx.beginPath(); ctx.arc(sx, sy, cap ? 4.3 : 2.7, 0, 6.283); ctx.fill();
         ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(240,240,208,0.55)';
       } else { ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(8,16,26,0.7)'; ctx.fillStyle = cap ? 'rgba(236,243,250,0.92)' : 'rgba(196,212,228,0.78)'; }
       ctx.strokeText(nm, sx + dir * gap, sy); ctx.fillText(nm, sx + dir * gap, sy);
+      ctx.globalAlpha = 1;
     };
     const cities = (whose: boolean) => {
       for (let i = 0; i < FEAT.cities.length; i++) {
@@ -2173,7 +2185,7 @@ export class MapRenderer {
       const rect: [number, number, number, number] = [sx - tw / 2, sy - fs * 0.6, sx + tw / 2, sy + fs * 0.6];
       if (!free(rect)) continue;
       placed.push(rect);
-      ctx.fillStyle = 'rgba(128,160,192,0.6)'; ctx.fillText(s.n, sx, sy);
+      ctx.fillStyle = `rgba(128,160,192,${(0.6 * clear(rect[2], sy)).toFixed(2)})`; ctx.fillText(s.n, sx, sy);
     }
 
     // buildings, close in

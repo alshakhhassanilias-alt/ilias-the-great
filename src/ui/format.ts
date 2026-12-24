@@ -1,3 +1,4 @@
+import { dateOf } from '../sim/tick';
 import { hash01 } from '../sim/rng';
 import type { Country, GameState } from '../sim/types';
 import { fmtMoney, fmtNum, fmtPct } from '../sim/util';
@@ -39,3 +40,7 @@ export function fog(s: GameState, target: Country, v: number, key: string): { v:
 export const pct = (v: number, d = 1) => `${(v * 100).toFixed(d)}%`;
 export const signed = (v: number, d = 1) => `${v >= 0 ? '+' : ''}${v.toFixed(d)}`;
 export const signedPct = (v: number, d = 1) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(d)}%`;
+
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** The day written out: "29 January 2021". */
+export function fullDate(tick: number): string { const d = dateOf(tick); return `${d.getUTCDate()} ${MONTH[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }

@@ -19,12 +19,11 @@ interface Props {
   /** interaction mode: "play" selects countries/provinces in a running game, "pick" is used on the start screen */
   onPick?: (country: number, province: number) => void;
   insetBottom?: () => number;
-  insetRight?: () => number;
   /** focus the selected country when first shown (game) vs show the whole world (start screen) */
   focusOnMount?: boolean;
 }
 
-export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }: Props) {
+export function MapView({ onPick, insetBottom, focusOnMount = true }: Props) {
   useStore();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
@@ -40,7 +39,7 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
     const canvas = canvasRef.current!;
     const wrap = wrapRef.current!;
     const r = new MapRenderer(canvas, overlayRef.current!, getGeom(), () => store.state, labelRef.current, battleRef.current);
-    r.night = isDesk();
+    r.night = isDesk(); r.framed = focusOnMount;
     rendRef.current = r;
     (window as unknown as { __renderer?: MapRenderer }).__renderer = r;
     const coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -150,7 +149,7 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
     if (!rr || !store.state || store.selected === null) return;
     if (lastFocus.current === store.focusRequest) return;
     lastFocus.current = store.focusRequest;
-    rr.focusBox(getGeom().focusBox(store.state, store.selected), insetBottom?.() ?? 0, insetRight?.() ?? 0);
+    rr.focusBox(getGeom().focusBox(store.state, store.selected, isDesk()), insetBottom?.() ?? 0, 0);
   });
 
   // pointer interaction
@@ -350,6 +349,7 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
   }, [onPick]);
 
   void s;
+  const zoomBy = (f: number) => { const rr = rendRef.current; if (rr) rr.zoomAt(rr.w / 2, rr.h / 2, f); };
   return (
     <div className="map-wrap" ref={wrapRef}>
       <canvas ref={canvasRef} className="map-canvas" aria-label="World map" />
@@ -363,8 +363,8 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
         </div>
       )}
       <div className="map-zoom">
-        <button aria-label="Zoom in" onClick={() => rendRef.current?.zoomAt((rendRef.current?.w ?? 0) / 2, (rendRef.current?.h ?? 0) / 2, 1.6)}>+</button>
-        <button aria-label="Zoom out" onClick={() => rendRef.current?.zoomAt((rendRef.current?.w ?? 0) / 2, (rendRef.current?.h ?? 0) / 2, 1 / 1.6)}>−</button>
+        <button aria-label="Zoom in" onClick={() => zoomBy(1.6)}>+</button>
+        <button aria-label="Zoom out" onClick={() => zoomBy(1 / 1.6)}>−</button>
         <button aria-label="Reset view" onClick={() => { const rr = rendRef.current; if (rr) rr.focusBox([...getGeom().bounds] as [number, number, number, number], 0, 0); }}>⌂</button>
         {!onPick && <PlanButton />}
       </div>

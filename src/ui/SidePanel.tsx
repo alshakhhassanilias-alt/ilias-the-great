@@ -55,7 +55,7 @@ export function SidePanel() {
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cycle(); } }}><i /></button>
       {c ? (
         <>
-          <div className="side-head" style={{ ['--nat' as string]: nationalColor(c) }}>
+          <div className={`side-head ${c.id === s.player ? 'mine' : ''}`} style={{ ['--nat' as string]: nationalColor(c) }}>
             <span className="chip" style={{ background: nationalColor(c) }} />
             <span className="desk-only head-emblem"><Emblem c={c} size={64} /></span>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -71,7 +71,7 @@ export function SidePanel() {
               {c.leader && c.id !== s.player && <div className="desk-only head-leader">Led by <b>{c.leader.name}</b> · {c.leader.traits.map((x) => traitById(x).title).join(', ')}</div>}
             </div>
             {(() => { const nm = c.id === s.player ? s.legacy?.leader : c.leader?.name; return nm ? <span className="desk-only head-portrait" title={nm}><Portrait f={faceFor(c, nm, 'leader')} size={58} /></span> : null; })()}
-            {c.id !== s.player && <button className="iconbtn" title="Back to your country" aria-label="Back to your country" onClick={() => store.select(s.player, null, true)}>⌂</button>}
+            {c.id !== s.player && <button className="iconbtn" title="Back to your country" aria-label="Back to your country" onClick={() => store.select(s.player, null, true)}>{isDesk() ? 'Close' : '⌂'}</button>}
           </div>
           <nav className="tabs" role="tablist">
             {TABS.map((t) => (t.id === 'overview' && c.id === s.player && isDesk() ? { ...t, label: 'Home' } : t)).filter((t) => (t.id !== 'goals' && t.id !== 'politics' && t.id !== 'research') || c.id === s.player).map((t) => (

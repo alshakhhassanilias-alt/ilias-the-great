@@ -3,6 +3,7 @@
  * With the live AI (src/ai) orders and answers are read by it; without it the built-in reader and leaders do the job.
  * On a wide screen it is a bar above the news line; on a phone one round button opens the same things in a window.
  */
+import { isDesk } from './desk';
 import { titleOf } from '../sim/cards';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { store, useStore } from '../state/store';
@@ -33,7 +34,7 @@ function OrderForm({ auto = false }: { auto?: boolean }) {
   const send = (e: React.FormEvent) => { e.preventDefault(); if (!text.trim() || store.waiting) return; const t = text; setText(''); (document.activeElement as HTMLElement | null)?.blur?.(); void store.giveOrder(t); };
   return (
     <form className="cmd-form" onSubmit={send}>
-      <input type="text" value={text} maxLength={1500} autoFocus={auto} onChange={(e) => setText(e.target.value)} aria-label="Your order" placeholder={aiOn() ? 'Give any order, in your own words' : 'Order: “embargo Russia”, “ally with France”'} disabled={!!store.waiting} />
+      <input type="text" value={text} maxLength={1500} autoFocus={auto} onChange={(e) => setText(e.target.value)} aria-label="Your order" placeholder={aiOn() ? 'Give any order, in your own words' : `${isDesk() ? 'Give an order' : 'Order'}: “embargo Russia”, “ally with France”`} disabled={!!store.waiting} />
       <button className="btn primary" type="submit" disabled={!text.trim() || !!store.waiting}>Order</button>
     </form>
   );
@@ -59,7 +60,7 @@ export function CommandBar({ desk }: { desk: boolean }) {
   const [open, setOpen] = useState(false);
   if (!store.state) return null;
   const btns = <><button className="btn" disabled={!!store.waiting} onClick={() => { setOpen(false); store.openRoom('talk'); }}>Call a leader</button><button className="btn" disabled={!!store.waiting} onClick={() => { setOpen(false); store.openRoom('jump'); }}>Jump ahead</button></>;
-  if (desk) return <div className="cmd"><OrderAnswer /><div className="cmd-bar"><OrderForm /><div className="cmd-row"><span className={`cmd-live ${ai.state}`} title={LIVE_TIP()}>{LIVE()}</span>{btns}</div></div></div>;
+  if (desk) return <div className="cmd"><OrderAnswer /><div className="cmd-bar"><OrderForm />{btns}<span className={`cmd-live ${ai.state}`} title={LIVE_TIP()}>{LIVE()}</span></div></div>;
   return (
     <>
       <button className="cmd-fab" aria-label="Give an order" onClick={() => { setOpen(true); store.hold('your order', true); }}>✎</button>

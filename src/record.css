@@ -104,3 +104,22 @@
 .sotn-feats { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
 .sotn-feats em { font-style: normal; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: var(--text); }
 .sotn-feats em.rec { color: #2a1c05; background: linear-gradient(180deg, #f6dd94, #d3a54a); border-color: transparent; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .rec-strip .g-S b, .rec-strip .g-A b { color: #f0dda9; text-shadow: 0 0 10px rgba(240, 221, 169, 0.5); }
+  .rec-strip .g-S { border-color: rgba(240, 221, 169, 0.6); box-shadow: 0 0 10px rgba(170, 198, 226, 0.25); }
+  .rec-strip .g-C b { color: #cddae8; }
+  .lc-year.g-S b, .lc-year.g-A b { color: #f0dda9; }
+  .rec-summary { background: linear-gradient(180deg, rgba(246, 232, 196, 0.06), rgba(0, 0, 0, 0.25)); border: 1px solid rgba(170, 198, 226, 0.22); }
+  .rs-facts em.g-S, .rs-facts em.g-A { color: #f0dda9; }
+  .rc-line { stroke: rgba(210, 222, 235, 0.65); }
+  .rc-heir { stroke: rgba(170, 198, 226, 0.45); }
+  .rec-year { border-left: 3px solid #8fa2b6; }
+  .rec-year.g-S { border-left-color: #f0dda9; background: linear-gradient(90deg, rgba(170, 198, 226, 0.09), rgba(0, 0, 0, 0.26) 50%); }
+  .rec-year.g-A { border-left-color: #f0dda9; }
+  .ry-rec { color: #f0dda9; }
+  .ry-headline { color: #d8e3ee; }
+  .ry-records li { color: #15202c; background: linear-gradient(180deg, #f6e8c4, #f0dda9); }
+  .sotn-feats em.rec { color: #15202c; background: linear-gradient(180deg, #f6e8c4, #f0dda9); }
+}

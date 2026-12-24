@@ -67,6 +67,21 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 70: a new look, step 2: the frame
+
+The desktop's frame of brass, leather and brown boxes is gone. The phone is unchanged, and so are the rules of the game.
+
+* **The map runs to every edge.** It used to be a picture in a frame; now the names, numbers and buttons simply stand on it.
+* **Your country's name is the title,** with the day beneath it. Then the numbers that matter, each with one plain word: place in the world,
+  treasury, stability, political capital, and war support in a war.
+* **The tabs are seven words** at the top right, the open one underlined. Your own panel starts straight away with what needs you.
+* **The clock is a few bare buttons,** and an order is one line to write on, with "Call a leader" and "Jump ahead" beside it.
+* **One set of colours and one typeface** in the panel, the cards and the windows: blue night, pale text, and warm daylight for the
+  button that matters. No capitals, no spaced-out letters, no corner fittings.
+* **Names keep clear.** Country and town names fade before they slide under the panel or the numbers.
+* **The map opens on the right spot.** The United States and the United Kingdom used to open on the whole world, because of islands an ocean away.
+* **It fits every window** from 901 pixels wide; in a narrow one the numbers move under the name.
+
 ## Round 69: a new look, step 1: the map
 
 The desktop gets a new look in five steps: the map, the frame, the papers, war, and the other tabs with the start screen. The idea is one
@@ -1278,7 +1293,7 @@ Found by long automated games (20 years, many countries and seeds) and by playin
 * **Supply lines and encirclement:** every army is fed from supply hubs (capital, big cities, 📦 supply-hub buildings, open ports). Pushing deep, through mountains or freshly conquered land, stretches the line; cut a region off and its defenders fight at half strength. Supply lines, convoys and ENCIRCLED pockets are drawn on the map.
 * **Generals:** every army at war has named (fictional) commanders with a trait (Blitz, Fortress, Logistician, Encircler, Gunner, Inspiring) and 1–5 stars earned in battle. They lead offensives, show on the army counters and in battle reports, get promoted, and can be killed in action. Recruit, reassign or retire yours in the Military tab.
 * **Special operations:** naval invasions (a new front from the sea), airborne assaults (paratroopers up to three regions behind the lines) and, when your land is occupied, partisans who wreck the occupier's supply lines and stop integration.
-* **A war room on desktop:** walnut-and-brass panels with engraved section titles and corner fittings, folder tabs with engraved icons, condensed military type for numbers (Barlow Condensed), Cinzel for titles, Cormorant italic for flavour, a procedurally generated **coat of arms** for every country (shield shape, heraldic division, charge and a crest that reflects its government), breaking news as a newspaper flash, and in "Beautiful" graphics: glowing shell bursts with sparks, shock rings and drifting smoke, aircraft with contrails and navigation lights, light pulses running down offensive arrows, army counters that glide with the front, and a burst of colour when a region falls. The phone layout keeps its own compact design.
+* **On the desktop:** a world map at night with your country in daylight and plain text on it (rounds 69 and 70), a procedurally generated **coat of arms** for every country (shield shape, heraldic division, charge and a crest that reflects its government), breaking news as a newspaper flash, and in "Beautiful" graphics: glowing shell bursts with sparks, shock rings and drifting smoke, aircraft with contrails and navigation lights, light pulses running down offensive arrows, army counters that glide with the front, and a burst of colour when a region falls. The phone layout keeps its own compact design.
 * **Big moments:** a WAR card when a war involving you starts (both sides, troops, power, war support), a VICTORY / DEFEAT / PEACE card when it ends (duration, casualties, regions), a war history, a war diary, captured regions swept in the conqueror's colour with a glowing new border and a planted flag, floating callouts on the map (CAPTURED, ENCIRCLED, AIR STRIKE ...), war drums, fanfares and distant artillery.
 * **War support:** the public's backing for each war rises with victories and an invaded homeland and falls with casualties, a long war and hardship. It changes army morale, stability and how soon a government wants peace; run propaganda, sell war bonds or censor the press to manage it.
 * **Conquest you can see:** captured regions flash, are hatched in the original owner's colours until integrated, borders re-draw instantly, armies and battle pulses are drawn on the map, regions have names ("North-East Poland").

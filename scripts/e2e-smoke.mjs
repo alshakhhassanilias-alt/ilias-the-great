@@ -74,6 +74,20 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
       return { night: r.night, mine: Math.round(avg(all.filter((q) => q[0] === s.player).map((q) => q[1]))), others: Math.round(avg(all.filter((q) => q[0] !== s.player).map((q) => q[1]))) };
     });
     check('the desktop map is dark, and your own country is in daylight', m.night && m.mine > 150 && m.others < 110, JSON.stringify(m));
+    // the frame: the map runs to every edge, and nothing in the frame lies on anything else, in windows of every width
+    const frame = () => pg.evaluate(() => {
+      const box = (q) => { const l = [...document.querySelectorAll(q)].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()); return l.length ? { q, l: Math.min(...l.map((b) => b.left)), t: Math.min(...l.map((b) => b.top)), r: Math.max(...l.map((b) => b.right)), b: Math.max(...l.map((b) => b.bottom)) } : { q, missing: true }; };
+      const parts = ['.who h1 button', '.who p', '.kpi', '.topbtns', '.tabs', '.side-body', '.timebox', '.cmd-form', '.map-zoom', '.mm-now'].map(box), bad = parts.filter((p) => p.missing).map((p) => `${p.q} is missing`), W = innerWidth, H = innerHeight, map = box('.map-wrap');
+      for (const p of parts) if (p.l < 0 || p.t < 0 || p.r > W + 1 || p.b > H + 1) bad.push(`${p.q} leaves the window`);
+      for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = parts[i], b = parts[j]; if (a.l < b.r - 1 && a.r > b.l + 1 && a.t < b.b - 1 && a.b > b.t + 1) bad.push(`${a.q} lies on ${b.q}`); }
+      const k = [...document.querySelectorAll('.kpi')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+      for (let i = 1; i < k.length; i++) if (k[i].left < k[i - 1].right) bad.push('two numbers overlap');
+      if (map.l > 0 || map.t > 0 || map.r < box('.side').l || map.b < H) bad.push('the map does not run to the edges');
+      return bad;
+    });
+    const bad = [];
+    for (const [w, h] of [[1920, 1080], [1240, 720], [1000, 700], [1440, 860]]) { await pg.setViewportSize({ width: w, height: h }); await sleep(350); for (const b of await frame()) bad.push(`${w}: ${b}`); }
+    check('the frame fits every window: the map behind it, nothing on top of anything else', bad.length === 0, bad.join('; '));
   }
   await pg.evaluate(() => { const s = window.__store.state; s.inbox.push({ uid: 99, id: 'tax_demand', tick: s.tick, expires: s.tick + 200, urgent: false, data: {} }); window.__store.notify(); });
   await clearSotn(pg); await pg.click('button[aria-label="Very fast"]');
@@ -553,6 +567,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   const layout = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, side: document.querySelector('.side').getBoundingClientRect().toJSON(), vh: innerHeight }));
   check('mobile: no horizontal overflow', layout.sw <= layout.cw);
   check('mobile: the map keeps its painted atlas', await pg.evaluate(() => !window.__map.night));
+  check('mobile: the phone keeps its own frame', await pg.evaluate(() => { const on = (q) => !!document.querySelector(q)?.offsetParent; return on('.brand') && !document.querySelector('.who') && getComputedStyle(document.body).fontFamily.includes('Segoe'); }));
   check('mobile: country details are a bottom sheet', layout.side.bottom >= layout.vh - 2 && layout.side.top > layout.vh * 0.3);
   const btn = await pg.locator('.speedrow button').first().boundingBox();
   check('mobile: touch targets are at least 40px', btn.height >= 40 && btn.width >= 40, `(${btn.width}x${btn.height})`);

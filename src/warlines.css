@@ -12,3 +12,9 @@
 @media (max-width: 560px) { .wl-help { grid-template-columns: 1fr; } }
 /* (the war council has a bar of the same name: in the campaign cards this is a line of text, which was cut off) */
 .wc-camp .wc-odds { height: auto; background: none; border-radius: 0; overflow: visible; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .wl-story { border-left: 3px solid var(--brass, #f0dda9); background: rgba(170, 198, 226, .07); }
+  .wl-help button.on { border-color: var(--brass, #f0dda9); background: rgba(170, 198, 226, .14); }
+}

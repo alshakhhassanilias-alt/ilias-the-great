@@ -113,3 +113,11 @@
 @media (prefers-reduced-motion: reduce) {
   .map-area.shake, .danger-vig, .night.close .night-call, .inbox-item.urgent:has(.soon) { animation: none; }
 }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .impact.boom { background: radial-gradient(ellipse at center, rgba(230, 238, 245, 0.5) 0%, rgba(170, 198, 226, 0.3) 45%, rgba(255, 70, 10, 0.4) 100%); }
+  .impact.glory { background: radial-gradient(ellipse at center, rgba(170, 198, 226, 0) 40%, rgba(240, 221, 169, 0.5) 100%); box-shadow: inset 0 0 110px 20px rgba(170, 198, 226, 0.4); }
+  .night.close { border-color: rgba(240, 221, 169, 0.55); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 44px rgba(170, 198, 226, 0.18); }
+  .night.won { border-color: rgba(240, 221, 169, 0.8); box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 70px rgba(170, 198, 226, 0.4); }
+}

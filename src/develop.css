@@ -39,3 +39,8 @@
 .dev-ladder li.building .dl-ic { border-color: var(--accent); }
 .dev-ladder li.later { opacity: 0.55; }
 .dl-wip { font-style: normal; font-size: 11px; color: var(--accent); }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .dev-ladder li.next .dl-ic { box-shadow: 0 0 10px rgba(170, 198, 226, 0.35); }
+}

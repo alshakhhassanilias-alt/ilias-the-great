@@ -13,3 +13,11 @@
 .tl-hist h4, .around h4 { margin: 0 0 4px; font: 600 15px var(--cond, inherit); color: #d9c79b; } .tl-hist p { margin: 0 0 4px; font-size: 13.5px; line-height: 1.4; }
 .around button { display: grid; grid-template-columns: 128px minmax(0, 1fr) 34px; gap: 10px; align-items: baseline; width: 100%; padding: 8px 4px; border: 0; border-top: 1px solid rgba(255, 255, 255, .08); background: none; color: inherit; text-align: left; cursor: pointer; }
 .around button:hover { background: rgba(255, 255, 255, .05); } .around b { font-size: 14px; } .around span { font-size: 13px; line-height: 1.4; color: #cdbf9f; } .around em { font-style: normal; color: #f0cf85; } .around i { font-style: normal; font-weight: 600; text-align: right; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .tl-law > div > small { color: #aec0d0; }
+  .tl-hist h4, .around h4 { color: #f0dda9; }
+  .around span { color: #aec0d0; }
+  .around em { color: #f0dda9; }
+}

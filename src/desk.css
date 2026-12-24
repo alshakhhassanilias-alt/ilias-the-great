@@ -228,20 +228,52 @@
   .sotn-go, .desk-item.t-urgent .desk-ic, .sr-score em { animation: none !important; }
 }
 
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .desk-item.t-promise { --tc: #f6e8c4; }
+  .desk-do { box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 0 0 rgba(170, 198, 226, 0); }
+  .desk-do:hover { box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 16px rgba(170, 198, 226, .45); }
+  .sotn-scrim { background: radial-gradient(ellipse at 50% 30%, rgba(18, 27, 38, .78), rgba(2, 2, 2, .93)); }
+  .sotn { background: radial-gradient(120% 60% at 50% -10%, rgba(170, 198, 226, .16), transparent 60%), linear-gradient(180deg, #14202e, #0b141e); border: 1px solid rgba(170, 198, 226, .45); box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 30px 80px rgba(0, 0, 0, .7), 0 0 60px rgba(170, 198, 226, .12); }
+  .sotn-top { border-bottom: 1px solid rgba(170, 198, 226, .22); }
+  .sotn-top h2 { color: #e5edf5; text-shadow: 0 2px 0 #000, 0 0 24px rgba(170, 198, 226, .25); }
+  .sotn-face svg { box-shadow: 0 0 0 2px var(--accent), 0 0 22px rgba(170, 198, 226, .35); }
+  .sotn-grade { background: radial-gradient(circle at 35% 30%, #e5edf5, #f0dda9 62%, #7a92aa); color: #15202c; box-shadow: 0 0 0 3px #101821, 0 0 0 5px rgba(240, 221, 169, .6), 0 0 30px rgba(170, 198, 226, .45); }
+  .sotn-report.g-S .sotn-grade { background: radial-gradient(circle at 35% 30%, #ffffff, #f0dda9 55%, #7a92aa); box-shadow: 0 0 0 3px #101821, 0 0 0 5px #f0dda9, 0 0 50px rgba(240, 221, 169, .8); }
+  .sotn-report.g-C .sotn-grade { background: radial-gradient(circle at 35% 30%, #e5edf5, #95a7ba 65%, #375576); box-shadow: 0 0 0 3px #101821, 0 0 0 5px rgba(202, 216, 230, .4); }
+  .sotn-report.g-D .sotn-grade, .sotn-report.g-F .sotn-grade { box-shadow: 0 0 0 3px #101821, 0 0 0 5px rgba(226, 86, 63, .6), 0 0 30px rgba(226, 86, 63, .35); }
+  .sotn-head { color: #e2ebf3; }
+  .sotn-hist .g-S b, .sotn-hist .g-A b { color: #f0dda9; text-shadow: 0 0 10px rgba(240, 221, 169, .5); }
+  .sotn-pledge:hover { border-color: #f6e8c4; }
+  .sotn-pledge.on { --tc: #f6e8c4; border-color: #f6e8c4; box-shadow: 0 0 0 1px #f6e8c4, 0 0 20px rgba(246, 232, 196, .25); background: rgba(246, 232, 196, .07); }
+  .sotn-pledged { border: 1px solid #f6e8c4; background: rgba(246, 232, 196, .07); }
+  .sotn-foot { border-top: 1px solid rgba(170, 198, 226, .22); }
+  .sotn-go { box-shadow: 0 0 22px rgba(170, 198, 226, .35); }
+  .scen-card.on { box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgba(170, 198, 226, .2); background: linear-gradient(100deg, rgba(170, 198, 226, .12), transparent 70%), var(--panel-2); }
+  .scen-chip { background: linear-gradient(180deg, rgba(170, 198, 226, .16), rgba(170, 198, 226, .05)); border: 1px solid rgba(170, 198, 226, .45); }
+  .scen-panel { background: radial-gradient(120% 80% at 100% 0%, rgba(170, 198, 226, .14), transparent 60%), var(--panel-2); border: 1px solid rgba(170, 198, 226, .4); }
+  .scen-goal.won .scen-star { color: #f0dda9; text-shadow: 0 0 10px rgba(240, 221, 169, .7); }
+  .scen-goal.won { --tc: #f0dda9; }
+  .scen-result { background: radial-gradient(100% 70% at 50% 0%, rgba(170, 198, 226, .25), transparent 70%), linear-gradient(180deg, #172434, #0b131c); border: 1px solid rgba(240, 221, 169, .6); box-shadow: 0 30px 80px rgba(0, 0, 0, .75), 0 0 70px rgba(170, 198, 226, .2); }
+  .scen-result h2 { color: #e4ecf4; text-shadow: 0 3px 0 #000, 0 0 30px rgba(240, 221, 169, .5); }
+  .sr-goals .won { color: #f6e8c4; }
+  .sr-score em { background: #f0dda9; --tc: #f0dda9; }
+}
+
 /* the desktop war-room theme: brass and walnut */
 @media (min-width: 901px) {
   .desk-item { background: linear-gradient(100deg, color-mix(in srgb, var(--tc) 12%, transparent), transparent 60%), var(--leather, var(--panel-2)); }
-  .desk-do { background: var(--brass-grad, var(--accent)); border-color: var(--brass-lo, var(--accent)); color: #1e1505; font-family: var(--cond, inherit); letter-spacing: .03em; font-size: 13.5px; }
+  .desk-do { background: var(--brass-grad, var(--accent)); border-color: var(--brass-lo, var(--accent)); color: #111a23; font-family: var(--cond, inherit); font-size: 13.5px; }
   .desk-title { font-size: 13.5px; }
   .rival-card { background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--rc) 20%, transparent), transparent 60%), var(--leather, var(--panel-2)); }
   .rv-who b { font-family: var(--display, inherit); font-size: 15px; letter-spacing: .02em; }
-  .sotn { background: radial-gradient(120% 60% at 50% -10%, rgba(214, 171, 82, .2), transparent 60%), var(--walnut, #14110d); border-color: var(--brass-lo, #7a5a22); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(245, 218, 143, .15), 0 30px 90px rgba(0, 0, 0, .8), 0 0 60px rgba(214, 171, 82, .12); }
-  .sotn-top { border-bottom-color: rgba(214, 171, 82, .3); }
-  .sotn-h { font-family: var(--display, inherit); letter-spacing: .14em; }
+  .sotn { background: radial-gradient(120% 60% at 50% -10%, rgba(170, 198, 226, .2), transparent 60%), var(--walnut, #101922); border-color: var(--brass-lo, #7a92aa); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(246, 232, 196, .15), 0 30px 90px rgba(0, 0, 0, .8), 0 0 60px rgba(170, 198, 226, .12); }
+  .sotn-top { border-bottom-color: rgba(170, 198, 226, .3); }
+  .sotn-h { font-family: var(--display, inherit); }
   .sotn-focus b { font-family: var(--display, inherit); font-size: 14.5px; }
   .sotn-go { background: var(--brass-grad, var(--accent)); border-color: var(--brass-lo); font-family: var(--display, inherit); }
-  .scen-panel { background: radial-gradient(120% 80% at 100% 0%, rgba(214, 171, 82, .16), transparent 60%), var(--leather, var(--panel-2)); }
-  .scen-result { background: radial-gradient(100% 70% at 50% 0%, rgba(255, 216, 107, .25), transparent 70%), var(--walnut, #14110d); }
+  .scen-panel { background: radial-gradient(120% 80% at 100% 0%, rgba(170, 198, 226, .16), transparent 60%), var(--leather, var(--panel-2)); }
+  .scen-result { background: radial-gradient(100% 70% at 50% 0%, rgba(170, 198, 226, .25), transparent 70%), var(--walnut, #101922); }
 }
 @media (max-width: 900px) {
   .desk-more, .rv-foot .linkbtn { min-height: 38px; padding: 8px 6px; }
@@ -468,3 +500,34 @@
 .gr-now small { display: block; color: var(--muted, #9a8f78); font-size: 11.5px; margin: 2px 0 4px; }
 .gr-mons { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; font-size: 12.5px; }
 .gr-mons small { margin-left: 8px; color: var(--muted, #9a8f78); }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .mode-card.on .mc-icon { filter: drop-shadow(0 0 8px rgba(240, 221, 169, .55)); }
+  .scen-ic { border: 1px solid rgba(240, 221, 169, .6); color: #f0dda9; }
+  .scen-chip-ic { color: #f0dda9; }
+  .walk-card { box-shadow: 0 18px 50px rgba(0, 0, 0, .6), 0 0 0 1px rgba(170, 198, 226, .15), 0 0 30px rgba(170, 198, 226, .12); }
+  .walk-face > svg { box-shadow: 0 0 0 2px #f0dda9, 0 0 14px rgba(170, 198, 226, .35); }
+  .walk-glyph { background: #101923; border: 1px solid #f0dda9; color: #f6e8c4; }
+  .walk-who { color: #f0dda9; }
+  .walk-dots i.done { background: #41658b; }
+  .walk-dots i.on { background: #f0dda9; box-shadow: 0 0 8px rgba(240, 221, 169, .6); }
+  .tab-tip { background: linear-gradient(100deg, rgba(170, 198, 226, .14), transparent 70%), var(--panel-2); border: 1px solid rgba(170, 198, 226, .45); }
+  .tab-tip .tt-ic { color: #f0dda9; border: 1px solid rgba(240, 221, 169, .5); }
+  .fx-pop.gold { color: #f0dda9; }
+  .sotn-news { background: linear-gradient(180deg, #dfe8f1, #d0ddea); color: #1b2a39; }
+  .sn-mast { border-bottom: 2px solid #1b2a39; }
+  .build-tabs button.on { box-shadow: 0 0 0 1px var(--accent), 0 0 16px rgba(170, 198, 226, .18); background: linear-gradient(100deg, rgba(170, 198, 226, .12), transparent 70%), var(--panel-2); }
+  .wp-react > small { color: var(--muted, #899cb0); }
+  .yf-strip { background: rgba(170, 198, 226, .06); border: 1px solid rgba(170, 198, 226, .18); }
+  .yf-strip span { color: var(--muted, #899cb0); }
+  .yf-race li.me { background: rgba(170, 198, 226, .12); }
+  .yf-n { color: var(--muted, #899cb0); }
+  .yf-fac small { color: var(--muted, #899cb0); }
+  .gr-card.on { border-color: var(--accent, #f0dda9); background: rgba(170, 198, 226, .08); }
+  .gr-card small { color: var(--muted, #899cb0); }
+  .gr-pips span.done { background: rgba(170, 198, 226, .3); color: #f0dda9; border-color: rgba(240, 221, 169, .6); }
+  .gr-pips span.now { border-color: var(--accent, #f0dda9); box-shadow: 0 0 10px rgba(170, 198, 226, .35); }
+  .gr-now small { color: var(--muted, #899cb0); }
+  .gr-mons small { color: var(--muted, #899cb0); }
+}

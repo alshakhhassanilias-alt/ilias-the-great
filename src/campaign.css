@@ -67,3 +67,15 @@
 .camp-trail li.foe { border-left-color: #c2412c; color: #e8cfc9; }
 .camp-trail li small { color: var(--faint); margin-right: 8px; font-size: 10.5px; }
 @media (max-width: 760px) { .camp-grid { grid-template-columns: 1fr; } .camp-issues { grid-template-columns: repeat(2, minmax(0, 1fr)); } .camp-moves { grid-template-columns: 1fr; } .camp-race { grid-template-columns: 1fr; } .cr-side.them { justify-content: flex-end; } }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .camp-banner.ready { border-color: rgba(240, 221, 169, 0.85); }
+  .cb-days i.on { background: #f0dda9; box-shadow: 0 0 6px #f0dda9; }
+  .cb-go { color: #f0dda9; }
+  .cr-meta .pip.on { background: #f0dda9; box-shadow: 0 0 6px #f0dda9; }
+  .camp-reg.on { border-color: #f0dda9; box-shadow: 0 0 0 1px rgba(170, 198, 226, 0.4) inset; background: rgba(170, 198, 226, 0.06); }
+  .camp-issue em { color: #f0dda9; }
+  .camp-move { background: linear-gradient(180deg, rgba(170, 198, 226, 0.1), rgba(0, 0, 0, 0.25)); border: 1px solid rgba(170, 198, 226, 0.35); }
+  .camp-move:hover:not(:disabled) { border-color: #f0dda9; }
+}
