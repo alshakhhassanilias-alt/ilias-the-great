@@ -10,6 +10,8 @@ export const TALK = {
   jack: [['Эй! Это моя машина!', 'Hey! That\'s my car!'], ['Она же в кредит!', 'I\'m still paying for that!'], ['Вор! Держите вора!', 'Thief! Stop the thief!'], ['Там же кот на заднем сиденье!', 'My cat is in the back seat!']],
   crash: [['Ну вот, бампер.', 'Great. The bumper.'], ['Ты видел знак?!', 'Did you see the sign?!'], ['Вызывай ГАИ.', 'Call the traffic police.'], ['Договоримся на месте?', 'Shall we settle this here?']],
   hello: [['Здравствуйте.', 'Hello.'], ['Чего тебе?', 'What do you want?'], ['Угу.', 'Mhm.'], ['Не подскажете, где метро?', 'Know where the metro is?'], ['Погода — огонь.', 'Lovely weather.'], ['Я спешу.', 'I\'m in a hurry.'], ['Привет, земляк!', 'Hi there, neighbour!'], ['Есть закурить?', 'Got a smoke?'], ['Закурить нету.', 'No, I don\'t have a smoke.'], ['Красиво у нас, да?', 'Pretty here, isn\'t it?']],
+  call: [['Алло, полиция?!', 'Hello, police?!'], ['Скорую! Быстрее!', 'Send an ambulance! Hurry!'], ['Тут человека сбили!', 'Someone\'s been hit!']],
+  help: [['Вы живой?!', 'Are you alive?!'], ['Держись, держись!', 'Hang in there!'], ['Есть тут врач?!', 'Is there a doctor here?!']],
   film: [['Вот это контент!', 'Now that\'s content!'], ['Щас выложу.', 'Posting this right now.'], ['Снимай, снимай!', 'Film it, film it!']],
   rain: [['Опять дождь…', 'Rain again…'], ['Зонт дома оставил.', 'Left my umbrella at home.']],
   snow: [['Опять не почистили.', 'They didn\'t clear it again.'], ['Морозец!', 'Nice and frosty!']],
