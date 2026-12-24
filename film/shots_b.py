@@ -320,10 +320,13 @@ def _sand(mat_only=False):
 
 def _co(o): v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', v); return v.reshape(-1, 3)
 def _lighter(o, faces):
-    """a museum scan with no more faces than the picture can show"""
+    """a museum scan with no more faces than the picture can show (worked out once, then remembered)"""
     n = len(o.data.polygons)
-    if n > faces: m = o.modifiers.new('d', 'DECIMATE'); m.ratio = faces / n; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me
-    return o
+    if n <= faces: return o
+    p = f'{A.WORK}/lite/{o.name.split(".")[0]}_{n}_{faces}.npz'; ms = list(o.data.materials)
+    if not os.path.exists(p):
+        m = o.modifiers.new('d', 'DECIMATE'); m.ratio = faces / n; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); me.calc_loop_triangles(); v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); f = np.empty(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', f); os.makedirs(os.path.dirname(p), exist_ok=True); np.savez(p + '.tmp.npz', v=v.reshape(-1, 3), f=f.reshape(-1, 3)); os.replace(p + '.tmp.npz', p)
+    z = np.load(p); me = bpy.data.meshes.new(o.name); me.from_pydata(z['v'], [], z['f']); me.update(); [me.materials.append(q) for q in ms]; o.data = me; return o
 
 def _gladiators():
     sk = skin_mat((.33, .18, .11), .4); br = flat('bronze', (.42, .24, .08), .35, Metallic=.9); st = flat('steel', (.45, .44, .42), .3, Metallic=.95); lc = flat('loin', (.45, .10, .06), .85); sh = flat('scutum', (.38, .05, .035), .5)
@@ -391,56 +394,96 @@ def _act(ar, keys):
     for t, P, x, y, z, h, p in keys:
         f = 1 + t * FPS; pose(ar, REST | P, f); ar.location = (x, y, z); ar.rotation_euler = (math.radians(p), 0, math.radians(h)); ar.keyframe_insert('location', frame=f); ar.keyframe_insert('rotation_euler', frame=f)
 
+def _bowl_sand():
+    """sixty metres of raked sand with a day's work written on it: rake rings, scuffs, damp patches, a drag mark to the gate"""
+    m = _sand(); nt = NT(m.node_tree); b = nt.n[m['_b']]; src = b.inputs['Base Color'].links[0].from_socket; at = nt.add('ShaderNodeVertexColor', layer_name='stain').outputs[0]; q = nt.add('ShaderNodeSeparateColor', {0: at}).outputs; w = coords(nt, 'World')
+    c = nt.mix(nt.math('MULTIPLY', q[0], .75), src, (.20, .145, .085, 1)); c = nt.mix(nt.math('MULTIPLY', q[1], nt.maprange(nt.noise(w, 5., 5, .7), .35, .6, .35, 1.)), c, (.13, .028, .014, 1)); c = nt.mix(nt.maprange(nt.noise(w, .22, 6, .65), .42, .66, 0, .38), c, (.33, .25, .155, 1)); nt.set(b, 'Base Color', c)
+    nx, ny = 760, 520; x = np.linspace(-43, 43, nx); y = np.linspace(-27, 27, ny); X, Y = np.meshgrid(x, y, indexing='ij'); r = np.random.default_rng(4); e = np.sqrt((X / 41.5) ** 2 + (Y / 25.5) ** 2)
+    wob = np_fbm(X, Y, 51, 4, .12); Z = np_fbm(X, Y, 52, 5, .16) * .07 + np_fbm(X, Y, 53, 3, 1.3) * .022; worn = np.clip(np_fbm(X, Y, 54, 4, .16) * 1.2 + 1.5 * np.exp(-((X / 9) ** 2 + (Y / 6.5) ** 2)), 0, 1); Z += .014 * np.sin((e * 41.5 + wob * 1.5) * 2 * np.pi / .62) * (1 - worn)
+    dirt = np.clip(np_fbm(X, Y, 55, 5, .30) * 1.3 - .25, 0, 1) * .8; blood = np.zeros_like(X)
+    for _ in range(1500): cx, cy = r.normal(0, 7.5), r.normal(0, 5); s = r.uniform(.12, .34); i0, i1 = np.searchsorted(x, (cx - 1, cx + 1)); j0, j1 = np.searchsorted(y, (cy - 1, cy + 1)); g = np.exp(-((X[i0:i1, j0:j1] - cx) ** 2 + (Y[i0:i1, j0:j1] - cy) ** 2 * r.uniform(.5, 2)) / s ** 2); Z[i0:i1, j0:j1] -= .035 * g; dirt[i0:i1, j0:j1] = np.maximum(dirt[i0:i1, j0:j1], .55 * g)
+    for cx, cy, s in ((3.4, 3.2, .75), (-5.2, 1.4, .55), (6.8, -3.1, .6), (1.0, 6.4, .8), (-9, -4.5, .5)): d = np.hypot(X - cx, (Y - cy) * 1.4) / s + np_fbm(X, Y, 56, 4, 1.6) * .55; blood = np.maximum(blood, np.clip(1.5 - d, 0, 1))
+    tr = np.linspace(0, 1, 60); px, py = 1.0 + 3.5 * np.sin(tr * 2.2), 6.4 + 18.6 * tr          # what was dragged to the gate
+    for a, c_ in zip(px, py): d = np.hypot(X - a, Y - c_); dirt = np.maximum(dirt, .9 * np.exp(-(d / .55) ** 2)); blood = np.maximum(blood, .55 * np.exp(-(d / .30) ** 2)); Z -= .004 * np.exp(-(d / .4) ** 2)
+    o = mesh('sand', [(0, 0, 0)], [], m); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(nx, ny)); o.data.shade_smooth(); co = o.data.color_attributes.new('stain', 'FLOAT_COLOR', 'POINT'); co.data.foreach_set('color', np.stack([dirt, blood, dirt * 0, dirt * 0 + 1], -1).astype(np.float32).ravel()); return o
+
+def _podium(a0, b0):
+    """the arena wall as writers describe it: coloured marbles between engaged columns, under a cornice, and timber doors for the beasts"""
+    M = lambda n, t, s=1.3, **k: pbr(n, A.ph_tex(t), s, .004, 'Object', **k); white = pbr('pale', A.acg('Travertine003'), 1.6, .006, 'World', tint=(1.1, 1.05, .98), sat=.55, val=1.12, var=.18, dirt=.38)
+    red = pbr('porphyry', A.ph_tex('marble_01'), 1.7, .003, 'World', tint=(.36, .165, .135), sat=.5, val=1., var=.4, dirt=.35); cip = pbr('cipollino', A.ph_tex('marble_01'), 1.3, .003, 'World', tint=(.66, .635, .55), sat=.45, val=1., var=.4, dirt=.35); gold = pbr('giallo', A.ph_tex('marble_01'), 2.1, .003, 'World', tint=(.84, .68, .45), sat=.6, val=1., var=.35, dirt=.3)
+    s_ = np.linspace(0, 2 * np.pi, 8001); d_ = np.r_[0, np.cumsum(np.hypot(np.diff(a0 * np.cos(s_)), np.diff(b0 * np.sin(s_))))]; per = d_[-1]; ang = lambda q: np.interp(np.asarray(q) % per, d_, s_)
+    def at(q, off, z): t = ang(q); nx, ny = np.cos(t) / a0, np.sin(t) / b0; k = np.hypot(nx, ny); return np.stack([a0 * np.cos(t) - off * nx / k, b0 * np.sin(t) - off * ny / k, np.broadcast_to(z, t.shape)], -1)
+    def sweep(name, prof, mat, q0=0, q1=None, step=.45, close=True):
+        q = np.linspace(q0, per if q1 is None else q1, max(3, int((per if q1 is None else q1 - q0) / step)) + 1); V = np.stack([at(q, o_, z_) for o_, z_ in prof], 1); return V.reshape(-1, 3), np.array(gridfaces(len(q), len(prof)))
+    def many(name, parts, mat, smooth_=False):
+        V, F, k = [], [], 0
+        for v, f in parts: V.append(v); F.append(np.asarray(f) + k); k += len(v)
+        o = mesh(name, [(0, 0, 0)], [], mat, smooth_); update_mesh(o, np.concatenate(V), np.concatenate(F)); return o
+    arc = lambda c, r, a, b, n: [(c[0] + r * math.cos(t), c[1] + r * math.sin(t)) for t in np.linspace(a, b, n)]
+    base = [(.02, 0), (.24, 0), (.24, .20)] + arc((.20, .25), .055, -1.2, 1.5, 6) + [(.15, .31), (.13, .40), (.09, .46), (.08, .50), (.02, .50)]
+    corn = [(.02, 2.86), (.10, 2.86), (.10, 2.94), (.13, 2.95), (.13, 3.06), (.17, 3.08)] + arc((.17, 3.18), .10, -1.5, -.1, 6) + [(.34, 3.19), (.35, 3.30), (.38, 3.34), (.40, 3.42), (-.5, 3.45)]
+    many('pod_mould', [sweep('b', base, white), sweep('c', corn, white)], white)
+    n = 56; bay = per / n; gates = {int(round(np.interp(a, s_, d_) / bay - .5)) % n for a in (.02, math.pi / 2 + .03, math.pi)}; P = {k: [] for k in range(4)}
+    for i in range(n):
+        q0, q1 = i * bay + .34, (i + 1) * bay - .34
+        if i in gates: continue
+        fr = [(.02, .62), (.075, .62), (.075, .70), (.045, .72)]; P[2] += [sweep('', [(.02, .60), (.07, .60), (.07, .70), (.03, .72)], None, q0, q1), sweep('', [(.03, 2.60), (.07, 2.62), (.07, 2.72), (.02, 2.72)], None, q0, q1)]
+        P[i % 2].append(sweep('', [(.035, .70), (.035, 2.62)], None, q0 + .10, q1 - .10)); mid = (q0 + q1) / 2; rr = .62          # a roundel of the other marble
+        th = np.linspace(0, 2 * np.pi, 41)[:-1]; ring_ = [at(mid + r_ * np.cos(th), o_, 1.66 + r_ * np.sin(th)) for r_, o_ in ((0.001, .055), (rr - .08, .055))]; P[0 if i % 2 else 3].append((np.concatenate(ring_), [(j, (j + 1) % 40, 40 + (j + 1) % 40, 40 + j) for j in range(40)]))
+        rg = [at(mid + r_ * np.cos(th), o_, 1.66 + r_ * np.sin(th)) for r_, o_ in ((rr - .08, .05), (rr - .06, .085), (rr, .085), (rr + .02, .03))]; P[2].append((np.concatenate(rg), [(k * 40 + j, k * 40 + (j + 1) % 40, (k + 1) * 40 + (j + 1) % 40, (k + 1) * 40 + j) for k in range(3) for j in range(40)]))
+    many('pod_a', P[0], red); many('pod_b', P[1], cip); many('pod_c', P[3], gold); many('pod_fr', P[2], white)
+    # engaged columns: a shaft that swells as Roman shafts do, and a real capital (museum scan)
+    H0, H1 = .50, 2.48; prof = [(.200, H0), (.205, H0 + .05)] + arc((.165, H0 + .085), .040, -1.2, 1.4, 5) + [(.150, H0 + .14)] + [(.145 - .020 * u ** 2.2, H0 + .16 + u * (H1 - H0 - .18)) for u in np.linspace(0, 1, 9)] + [(.140, H1 - .01), (.125, H1)]
+    k = 24; pa = np.linspace(0, 2 * np.pi, k + 1)[:-1]; V = np.array([(r_ * math.cos(a), r_ * math.sin(a), z_) for r_, z_ in prof for a in pa]); F = [(j * k + i, j * k + (i + 1) % k, (j + 1) * k + (i + 1) % k, (j + 1) * k + i) for j in range(len(prof) - 1) for i in range(k)]
+    sh = mesh('shaft', V, F, white, True); cp = _lighter(real_model('cap', A.objaverse('capital'), mat=white), 9000); v_ = _co(cp); v_ -= [np.median(v_[:, 0]), np.median(v_[:, 1]), v_[:, 2].min()]; v_ *= (.40 / np.ptp(v_[:, 2])); cp.data.vertices.foreach_set('co', (v_ + [0, 0, H1 - .01]).astype(np.float32).ravel()); cp.data.update(); cp.data.shade_smooth()
+    xf = [(Vector(at(np.array([i * bay]), .14, 0.)[0]), (0, 0, float(ang(i * bay))), 1.) for i in range(n)]; instancer('sh', sh, xf); instancer('cp', cp, xf); [setattr(o, 'hide_render', True) for o in (sh, cp)]
+    wood = pbr('door', A.ph_tex('green_rough_planks'), 1.6, .012, 'World', sat=.15, val=.55, tint=(.75, .50, .30), var=.4, dirt=.4); dk = flat('iron_', (.05, .045, .04), .6)
+    for g in gates:
+        q0, q1 = g * bay + .30, (g + 1) * bay - .30; m0 = (q0 + q1) / 2; w = 1.15; ar_ = [(m0 - w, .02)] + [(m0 - w * math.cos(t), 1.55 + w * .92 * math.sin(t)) for t in np.linspace(0, math.pi, 19)] + [(m0 + w, .02)]
+        lf = np.stack([at(np.array([a]), .05, z_)[0] for a, z_ in ar_]); mesh('leaf', lf, [tuple(range(len(ar_)))], wood); out_ = [(m0 + (a - m0) * 1.24, z_ if z_ < .1 else 1.55 + (z_ - 1.55) * 1.24 if z_ > 1.55 else z_) for a, z_ in ar_]
+        L4 = [np.stack([at(np.array([a]), o_, z_)[0] for a, z_ in pts]) for pts, o_ in ((ar_, .05), (ar_, .20), (out_, .20), (out_, .02))]; m_ = len(ar_); mesh('arch', np.concatenate(L4), [(r_ * m_ + i, r_ * m_ + i + 1, (r_ + 1) * m_ + i + 1, (r_ + 1) * m_ + i) for r_ in range(3) for i in range(m_ - 1)], white)
+        for z_ in (.45, 1.2, 1.95): v, f = sweep('', [(.05, z_ - .05), (.085, z_ - .05), (.085, z_ + .05), (.05, z_ + .05)], None, m0 - w * (.97 if z_ < 1.6 else .85), m0 + w * (.97 if z_ < 1.6 else .85), .2); mesh('strap', v, [tuple(q) for q in f], dk)
+
 def s09():
     """the bowl"""
+    import crowd as CR
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .55, .6); sn = sun(38, 0, 6.5, (1, .86, .66), .5); sn.rotation_euler = Vector((.70, .42, -.62)).to_track_quat('-Z', 'Y').to_euler()
-    a0, b0 = 41.5, 25.5; grid('sand', 90, 60, 2, 2, None, _sand())
-    st = travertine('steps', 2.2, .4, .1, kind='World', bump=.01, tint=(1.05, 1., .95)); n = 260; prof = [(0, 0), (0, 3.4), (.5, 3.6), (.5, 4.3), (.75, 4.3), (.75, 3.5), (3.2, 3.5)]; r, z = 3.2, 3.5
-    rows = []
+    a0, b0 = 41.5, 25.5; _bowl_sand(); _podium(a0, b0)
+    st = travertine('steps', 2.2, .4, .25, kind='World', bump=.01, tint=(1.0, .95, .88)); n = 260; r, z = 3.2, 3.5
+    prof = [(0, 0), (0, 3.42), (.0, 4.2), (.05, 4.26), (.34, 4.26), (.38, 4.2), (.38, 3.5), (.95, 3.5), (.95, 3.95), (1.55, 3.95), (1.55, 3.5), (2.10, 3.5), (2.10, 3.95), (2.70, 3.95), (2.70, 3.5), (3.2, 3.5)]; rows = [(1.40, 3.95), (2.55, 3.95)]          # senators have the marble terrace to themselves
     for k in range(52):
         if k in (14, 32): prof += [(r + .1, z), (r + .1, z + 1.9), (r + 2., z + 1.9)]; r += 2.; z += 1.9
         rows.append((r + .45, z + .45)); prof += [(r, z + .45), (r + .78, z + .45)]; r += .78; z += .45
     prof += [(r, z + 9.5), (r + 1.2, z + 9.5), (r + 1.2, 0)]; Rm, Zm = r, z + 9.5
     th = np.linspace(0, 2 * np.pi, n, endpoint=False); vs = [((a0 + d) * math.cos(t), (b0 + d) * math.sin(t), q) for t in th for d, q in prof]; k = len(prof)
     mesh('cavea', vs, [(i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + j + 1, i * k + j + 1) for i in range(n) for j in range(k - 1)], st)
-    # the people: seated wedges of cloth with a head, each its own colour, each restless
-    def person():
-        v = []; f = []
-        for zz, rx, ry, yy in ((0, .20, .30, -.10), (.26, .21, .24, -.02), (.52, .20, .13, .05), (.62, .07, .07, .05)):
-            for i in range(6): a = i / 6 * 6.283; v.append((rx * math.cos(a), yy + ry * math.sin(a), zz))
-        for r_ in range(3): f += [(r_ * 6 + i, r_ * 6 + (i + 1) % 6, (r_ + 1) * 6 + (i + 1) % 6, (r_ + 1) * 6 + i) for i in range(6)]
-        b = len(v)
-        for zz, q in ((.62, .05), (.70, .095), (.80, .095), (.87, .04)):
-            for i in range(6): a = i / 6 * 6.283; v.append((q * math.cos(a), .04 + q * math.sin(a), zz))
-        for r_ in range(3): f += [(b + r_ * 6 + i, b + r_ * 6 + (i + 1) % 6, b + (r_ + 1) * 6 + (i + 1) % 6, b + (r_ + 1) * 6 + i) for i in range(6)]
-        return np.array(v), np.array(f), b
-    pv, pf, hb = person(); rng = np.random.default_rng(6); pos = []; hd = []
-    for d, q in rows:
-        per = 2 * math.pi * math.sqrt(((a0 + d) ** 2 + (b0 + d) ** 2) / 2); m = int(per / .62)
-        t = (np.arange(m) + rng.uniform(-.25, .25, m)) / m * 2 * np.pi; ok = (rng.random(m) < .93) & (np.abs(((t / (2 * np.pi) * 16) % 1) - .5) > .035)
-        t = t[ok]; pos.append(np.stack([(a0 + d) * np.cos(t), (b0 + d) * np.sin(t), np.full(len(t), q)], 1)); hd.append(np.arctan2(np.sin(t) * (a0 + d), np.cos(t) * (b0 + d)))
-    pos = np.concatenate(pos); hd = np.concatenate(hd); vis = pos[:, 1] > -b0 - 14; pos, hd = pos[vis], hd[vis]; M = len(pos); print('spectators', M)
-    m_, nt, b, out = material('people'); at = nt.add('ShaderNodeAttribute', attribute_name='tone').outputs['Fac']; hh = nt.add('ShaderNodeAttribute', attribute_name='head').outputs['Fac']
-    c = nt.ramp(at, [(0, (.62, .56, .46)), (.35, (.74, .70, .62)), (.55, (.45, .33, .20)), (.70, (.55, .47, .34)), (.80, (.42, .12, .07)), (.88, (.16, .20, .24)), (.94, (.50, .34, .10)), (1., (.25, .28, .16))]); nt.set(b, 'Base Color', nt.mix(hh, c, (.20, .11, .065, 1))); nt.set(b, 'Roughness', .9)
-    crowd = mesh('crowd', [(0, 0, 0)], [], m_); tn = np.repeat(rng.random(M), len(pv)); hf = np.tile((np.arange(len(pv)) >= hb).astype(float), M); FF = (pf[None] + (np.arange(M) * len(pv))[:, None, None]).reshape(-1, 4)
-    ph = rng.uniform(0, 6.28, M); ex = rng.random(M); hsc = rng.uniform(.9, 1.1, M)
-    ca, sa = np.cos(hd - np.pi / 2), np.sin(hd - np.pi / 2)
-    # velarium: canvas strips drawn in from the masts
-    cv, nt, b, out = material('canvas'); nt.set(b, 'Base Color', (.78, .66, .48, 1)); nt.set(b, 'Roughness', .9); tl = nt.add('ShaderNodeBsdfTranslucent', {'Color': (.85, .62, .38, 1)}); mx = nt.add('ShaderNodeMixShader', {0: .45, 1: b.outputs[0], 2: tl.outputs[0]}); nt.l.new(mx.outputs[0], out.inputs[0])
-    vv = []; ff = []; nS = 72
+    # the people: real bodies, dressed, each its own colour, each restless (crowd.py)
+    rng = np.random.default_rng(6); pos = []; hd = []; wool = []
+    for i, (d, q) in enumerate(rows):
+        per = 2 * math.pi * math.sqrt(((a0 + d) ** 2 + (b0 + d) ** 2) / 2); m = int(per / (.92 if i < 2 else .64))
+        t = (np.arange(m) + rng.uniform(-.22, .22, m)) / m * 2 * np.pi; ok = (rng.random(m) < (.80 if i < 2 else .94)) & (np.abs(((t / (2 * np.pi) * 16) % 1) - .5) > .035)
+        t = t[ok]; pos.append(np.stack([(a0 + d) * np.cos(t), (b0 + d) * np.sin(t), np.full(len(t), q)], 1)); hd.append(np.arctan2(np.sin(t) * (a0 + d), np.cos(t) * (b0 + d))); u = rng.random(len(t)); wool.append(u * .26 if i < 2 else np.where(rng.random(len(u)) < .72, u * .45, u) if i < 16 else u)
+    pos, hd, wool = map(np.concatenate, (pos, hd, wool)); vis = pos[:, 1] > -b0 - 14; pos, hd, wool = pos[vis], hd[vis], wool[vis]; print('spectators', len(pos)); cr = CR.Crowd(pos, hd, 6, 1.25, wool)
+    # velarium: sailcloth drawn in on ropes from the masts, each length with its own belly; some are still furled
+    cv, nt, b, out = material('canvas'); w = coords(nt, 'World'); c = nt.mix(nt.maprange(nt.noise(w, .5, 6, .65), .35, .7, 0, .5), (.80, .69, .51, 1), (.62, .48, .31, 1)); nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .9); tl = nt.add('ShaderNodeBsdfTranslucent', {'Color': (.85, .62, .38, 1)}); mx = nt.add('ShaderNodeMixShader', {0: .55, 1: b.outputs[0], 2: tl.outputs[0]}); nt.l.new(mx.outputs[0], out.inputs[0])
+    vv = []; ff = []; nS = 72; rv = np.random.default_rng(9); nu, nw = 25, 7
+    hit = []          # where the sun must come through for the light to fall on the two men
+    for s_ in np.linspace(20, 120, 1200):
+        x, y, z_ = -.70 * s_, -.42 * s_, .62 * s_; d = np.linspace(-6, Rm, 400); d = d[np.argmin(np.abs((x / (a0 + d)) ** 2 + (y / (b0 + d)) ** 2 - 1))]; q = (Rm - d) / (Rm + 6); hit.append((abs(z_ - (Zm - 2.6 * math.sin(math.pi * q) - 6 * q)), q, math.atan2(y / (b0 + d), x / (a0 + d)) % (2 * math.pi)))
+    _, qh, th_ = min(hit); print('sun hole', _, qh, math.degrees(th_))
     for i in range(nS):
-        for u in range(9):
-            q = u / 8; d = Rm - q * (Rm + 6); sag = -2.6 * math.sin(math.pi * q) - 6 * q
-            for s_ in (-.5, .5): t = 2 * math.pi * (i + .5 + s_ * .80) / nS; vv.append(((a0 + d) * math.cos(t), (b0 + d) * math.sin(t), Zm + sag))
-        o0 = i * 18; ff += [(o0 + 2 * u, o0 + 2 * u + 1, o0 + 2 * u + 3, o0 + 2 * u + 2) for u in range(8)]
+        full = 1. if rv.random() > .07 else rv.uniform(.25, .6); wd = rv.uniform(.985, 1.07); sk = rv.normal(0, .010); near = abs((2 * math.pi * (i + .5) / nS - th_ + math.pi) % (2 * math.pi) - math.pi) / (2 * math.pi / nS)
+        if near < 2.6: full = max(.12, qh - .10 - .03 * (i % 2))
+        f1, f2 = rv.uniform(0, 6.28, 2); o0 = len(vv)
+        for u in range(nu):
+            q = u / (nu - 1) * full * rv.uniform(.995, 1.005); d = Rm - q * (Rm + 6); sag = -2.6 * math.sin(math.pi * q) - 6 * q
+            for j in range(nw): s_ = j / (nw - 1) - .5; edge = 1 - .05 * abs(math.sin(q * 22 + f1)); t = 2 * math.pi * (i + .5 + sk + s_ * wd * edge) / nS; wid = (a0 + b0 + 2 * d) / 2 * 2 * math.pi / nS; vv.append(((a0 + d) * math.cos(t), (b0 + d) * math.sin(t), Zm + sag - wid * .16 * (1 - (2 * s_) ** 2) * (1 + .3 * math.sin(q * 15 + f2)) - (.5 * math.sin(q * 60 + s_ * 3) if full < 1 else 0)))
+        ff += [(o0 + u * nw + j, o0 + u * nw + j + 1, o0 + (u + 1) * nw + j + 1, o0 + (u + 1) * nw + j) for u in range(nu - 1) for j in range(nw - 1)]
     mesh('velarium', vv, ff, cv, True)
     A1, A2, gear, hold = _gladiators(); A1.location = (-2.1, -2, .02); A1.rotation_euler = (0, 0, math.radians(90)); A2.location = (1.6, -1.2, .02); A2.rotation_euler = (0, 0, math.radians(-80)); pose(A1, GUARD1); pose(A2, GUARD2)
     def upd(f):
-        t = f / FPS; e = np.clip(np.sin(t * 2.2 + hd * 3 + ph * .25) * .5 + .3 + (ex - .5), 0, 1)
-        z = pos[:, 2] + .16 * e * np.abs(np.sin(t * 7 + ph)); lean = .06 * np.sin(t * 2.3 + ph)
-        L = pv[None] * np.array([1, 1, 1.]) ; x = L[..., 0] + (lean[:, None] * pv[None, :, 2]); y = np.broadcast_to(L[..., 1], x.shape); W = np.stack([pos[:, :1] + ca[:, None] * x - sa[:, None] * y, pos[:, 1:2] + sa[:, None] * x + ca[:, None] * y, z[:, None] + pv[None, :, 2] * hsc[:, None] * (1 + .35 * e[:, None])], -1).reshape(-1, 3)
-        set_mesh(crowd, W, FF, {'tone': tn, 'head': hf}, True) if len(crowd.data.vertices) != len(W) else (crowd.data.vertices.foreach_set('co', W.astype(np.float32).ravel()), crowd.data.update())
+        t = f / FPS; cr.at(t)
         A1.location.x = -2.1 + .5 * math.sin(t * .8); A2.location.x = 1.6 + .4 * math.sin(t * .8 + .6); A1.location.y = -2 + .4 * math.sin(t * .5); hold()
     camera([(-39, -34, 20), (-31, -28, 14.5)], [(9, 10, 2.5), (5, 6, 1.0)], [23, 26], shake=.0012)
     return dict(update=upd, spp=12)
