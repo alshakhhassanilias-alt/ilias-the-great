@@ -11,12 +11,18 @@ import shots_const as K
 # ------------------------------------------------------------------ 05  the title is cut in stone
 def s05():
     from PIL import Image, ImageDraw, ImageFont; from scipy import ndimage as ndi
-    frames(int(5.5 * FPS)); N = bpy.context.scene.frame_end; W_, H_ = 1500, 640; ft = ImageFont.truetype(f'{A.WORK}/dl/fonts/cinzel.ttf', 232); im = Image.new('L', (W_ * 2, H_ * 2), 0); d = ImageDraw.Draw(im); ft = ft.font_variant(size=464); x = 0; txt = 'SPOLIA'; tr = 74
+    frames(int(5.5 * FPS)); N = bpy.context.scene.frame_end; W_, H_ = 2700, 1152; ft = ImageFont.truetype(f'{A.WORK}/dl/fonts/cinzel.ttf', 232); im = Image.new('L', (W_ * 2, H_ * 2), 0); d = ImageDraw.Draw(im); ft = ft.font_variant(size=835); x = 0; txt = 'SPOLIA'; tr = 133
     wd = [d.textlength(c, ft) for c in txt]; x = W_ - (sum(wd) + tr * 5) / 2
-    for c, w in zip(txt, wd): d.text((x, H_ + 165), c, font=ft, fill=255, anchor='ls'); x += w + tr
-    m = np.asarray(im.resize((W_, H_), Image.LANCZOS)).astype(float) / 255; dt = ndi.distance_transform_edt(m > .5) + (m - .5) * (m > .5) * 0; dt = ndi.gaussian_filter(dt, .8); px = 2.6 / W_
+    for c, w in zip(txt, wd): d.text((x, H_ + 297), c, font=ft, fill=255, anchor='ls'); x += w + tr
+    m = np.asarray(im.resize((W_, H_), Image.LANCZOS)).astype(float) / 255; dt = ndi.distance_transform_edt(m > .5) + (m - .5) * (m > .5) * 0; dt = ndi.gaussian_filter(dt, 1.3); px = 2.6 / W_
     dep = np.minimum(dt * px * 1.35, .034); X, Z = np.meshgrid((np.arange(W_) - W_ / 2) * px, (H_ / 2 - np.arange(H_)) * px, indexing='ij'); dep = dep.T
-    r = .0016 * np_fbm(X, Z, 121, 5, 3.) + .0012 * np_fbm(X * 1., Z * 1., 122, 3, 60.) + .0005 * np.sin((X * .55 + Z * .83) * 420 + 3 * np_fbm(X, Z, 123, 3, 4.)) * np.clip(np_fbm(X, Z, 124, 3, 2.) + .4, 0, 1)
+    rt = lambda a: (X * math.cos(a) + Z * math.sin(a), Z * math.cos(a) - X * math.sin(a)); grit = sum(w_ * np_fbm(*rt(a_), 130 + n_, 2, f_) for n_, (a_, f_, w_) in enumerate(((.35, 34., 1.), (1.25, 57., .7), (2.2, 93., .45), (2.9, 150., .3))))
+    rng = np.random.default_rng(9); chis = np.zeros_like(X); kx = X[:, 0]; kz = Z[0]          # the mason's strokes: short, overlapping, each at its own slant
+    for _ in range(2600):
+        cx, cz = rng.uniform(-1.3, 1.3), rng.uniform(-.56, .56); an = .85 + .22 * math.sin(cx * 3.1 + 1.7 * cz) + rng.normal(0, .10); L_, w_ = rng.uniform(.018, .05), rng.uniform(.0030, .0052); R_ = L_ + .01
+        i0, i1 = np.searchsorted(kx, (cx - R_, cx + R_)); j1, j0 = H_ - np.searchsorted(kz[::-1], (cz - R_, cz + R_)); x_, z_ = X[i0:i1, j0:j1] - cx, Z[i0:i1, j0:j1] - cz; p_, q_ = x_ * math.cos(an) + z_ * math.sin(an), z_ * math.cos(an) - x_ * math.sin(an)
+        chis[i0:i1, j0:j1] = np.maximum(chis[i0:i1, j0:j1], np.exp(-(q_ / w_) ** 2) * np.clip(1 - (p_ / L_) ** 2, 0, 1) * rng.uniform(.5, 1.))
+    r = .0018 * np_fbm(X, Z, 121, 5, 3.) + .00042 * grit + .0011 * chis * np.clip(1 - dep / .004, 0, 1)
     v1 = np_fbm(X * 1.0, Z * 4.2, 125, 5, 9.); v2 = np_fbm(X, Z * 3.5, 126, 4, 26.); pit = np.clip((v1 - .98) * 5, 0, 1) * .010 + np.clip((v2 - .96) * 5, 0, 1) * .006
     Y = dep + r + pit; sm = stone_mat('t', age=.12, bump=.0012); o = mesh('title', [(0, 0, 0)], [], sm); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(W_, H_, True)); setattr_(o, 'cav', (-dep * .10 - pit * .4).ravel()); setattr_(o, 'pit', np.clip(pit * 160, 0, 1).ravel())
     world_flat((.30, .36, .46), .035); l = sun(20, 0, 9., (1, .78, .50), .5)

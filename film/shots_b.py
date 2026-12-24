@@ -17,17 +17,35 @@ def beam(name, a, b, r, mat, sq=False, col=None):
     a, b = Vector(a), Vector(b); v, f = cyl(r, (b - a).length, 4 if sq else 8); o = mesh(name, v, f, mat, not sq, col)
     o.location = (a + b) / 2; o.rotation_euler = (b - a).to_track_quat('Z', 'Y').to_euler(); return o
 
-def ropeline(name, pts, r, mat, closed=False):
-    """a laid rope through points: three strands twisted together"""
+_ROPE = {}
+def rope_mat(col=(.34, .275, .185)):
+    """scanned hemp rope (ambientCG Rope001), dusted by its own work"""
+    if col in _ROPE and _ROPE[col].name in bpy.data.materials: return _ROPE[col]
+    T = A.acg('Rope001'); m, nt, b, out = material('rope'); uv = nt.add('ShaderNodeTexCoord').outputs['UV']; im = {}
+    for k in ('diff', 'rough', 'disp'): n = nt.add('ShaderNodeTexImage', {'Vector': uv}); n.image = image(T[k], k != 'diff'); im[k] = n.outputs[0]
+    w = coords(nt, 'Object'); base = nt.mix(1., im['diff'], (*[c / q for c, q in zip(col, (.27, .215, .13))], 1), 'MULTIPLY'); worn = nt.ramp(nt.noise(w, 9., 4, .6), [(.35, (.62, .60, .56)), (.65, (1.12, 1.10, 1.06))])
+    c = nt.mix(1., base, worn, 'MULTIPLY'); at = nt.add('ShaderNodeAttribute'); at.attribute_name = 'fibre'; c = nt.mix(at.outputs['Fac'], c, (.62, .52, .34, 1)); nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .92); nt.set(b, 'Specular IOR Level', .2)
+    nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', im['disp'], nt.math('MULTIPLY', nt.noise(w, 900., 3, .7), .25)), 'Strength': .9, 'Distance': .0012}).outputs[0]); _ROPE[col] = m; return m
+
+def ropeline(name, pts, r, mat, closed=False, hairs=420):
+    """a laid rope through points: three strands twisted together, wearing the scanned surface groove for groove, with loose fibres standing off it"""
     P = [Vector(p) for p in pts]; Q = []; P = P + [P[0]] if closed else P
-    for a, b in zip(P, P[1:]): n = max(1, int((b - a).length / (r * .55))); Q += [a.lerp(b, i / n) for i in range(n)]
-    Q.append(P[-1]); Q = np.array([tuple(q) for q in Q]); K = 7                                       # corners ease round
+    for a, b in zip(P, P[1:]): n = max(1, int((b - a).length / (r * .42))); Q += [a.lerp(b, i / n) for i in range(n)]
+    Q.append(P[-1]); Q = np.array([tuple(q) for q in Q]); K = 9                                       # corners ease round
     if len(Q) > 3 * K: q2 = np.stack([np.convolve(np.pad(Q[:, i], K // 2, 'edge'), np.ones(K) / K, 'valid') for i in range(3)], 1); q2[0], q2[-1] = Q[0], Q[-1]; Q = q2
-    d = np.gradient(Q, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); m = 15; V = []; u = Vector(d[0]).orthogonal().normalized(); S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))])
-    for c, t, s_ in zip(Q, d, S):
-        t = Vector(t); u = (u - t * u.dot(t)).normalized(); w = t.cross(u)
-        for i in range(m): h = i / m * 6.2832; k = r * (.86 + .20 * abs(math.cos(1.5 * (h - s_ / r * .55)))); V.append(tuple(Vector(c) + u * k * math.cos(h) + w * k * math.sin(h)))
-    n = len(Q); F = [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(n - 1) for i in range(m)]; return mesh(name, V, F, mat, True)
+    d = np.gradient(Q, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]); n = len(Q); m = 42; U = np.zeros((n, 3)); u = Vector(d[0]).orthogonal().normalized()
+    for i, t in enumerate(d): t = Vector(t); u = (u - t * u.dot(t)).normalized(); U[i] = u
+    B = np.cross(d, U); phi = S / (r * 8.) * 6.28319; h = np.arange(m) / m * 6.28319; wob = 1 + .035 * np.sin(S / r * .37 + 1.3) * np.sin(S / r * .11)
+    k = r * (.74 + .30 * np.sqrt(np.abs(np.cos(1.5 * (h[None] - phi[:, None]))))) * wob[:, None]
+    V = Q[:, None] + (U[:, None] * np.cos(h)[None, :, None] + B[:, None] * np.sin(h)[None, :, None]) * k[..., None]
+    F = [(j * m + i, j * m + (i + 1) % m, (j + 1) * m + (i + 1) % m, (j + 1) * m + i) for j in range(n - 1) for i in range(m)]; tu = (3 * phi / 6.28319 + .5) / 8; uv = [(tu[a], 1 - 3 * b / m / 7) for j in range(n - 1) for i in range(m) for a, b in ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))]
+    V = [tuple(q) for q in V.reshape(-1, 3)]; nb = len(V); g = np.random.default_rng(int(S[-1] * 1e4) % 9973)
+    for _ in range(int(min(hairs * S[-1], 2500))):          # loose fibres: thin curved blades
+        i = g.integers(0, n); a = g.uniform(0, 6.283); o = U[i] * np.cos(a) + B[i] * np.sin(a); q = Q[i] + o * r * .95; along = d[i] * g.choice((-1, 1)) * g.uniform(.5, 1.6) + np.cross(d[i], o) * g.normal(0, .5); L = r * g.uniform(.35, 1.1); wd = np.cross(o, d[i]); wd = wd * r * .011; b0 = len(V)
+        for s_ in (0, .5, 1): c = q + along * L * s_ + o * L * (.55 * s_ - .22 * s_ * s_) + np.array([0, 0, -1]) * L * .12 * s_ * s_; V += [tuple(c - wd * (1.05 - s_)), tuple(c + wd * (1.05 - s_))]
+        F += [(b0, b0 + 1, b0 + 3, b0 + 2), (b0 + 2, b0 + 3, b0 + 5, b0 + 4)]; uv += [(tu[i], .5)] * 8
+    o = mesh(name, V, F, rope_mat(tuple(mat) if isinstance(mat, tuple) else (.34, .275, .185)), True); o.data.uv_layers.new(name='uv').data.foreach_set('uv', np.asarray(uv, np.float32).ravel())
+    at = o.data.attributes.new('fibre', 'FLOAT', 'POINT'); at.data.foreach_set('value', np.r_[np.zeros(nb), np.full(len(V) - nb, .7)].astype(np.float32)); return o
 
 def taut(o, x, r, ends=None):
     """how a tight rope lies round stone o in the plane x (world): hugging its outline, or drawn over it between two end points (y, z)"""
@@ -222,7 +240,7 @@ def s08a():
     rs = []
     for x in (-.55, .55):                                # a sling right round the stone, and its two legs up to the hook
         H = taut(hero, x, .015); top = max(q[2] for q in H); fr = min((q for q in H if q[2] > top - .05), key=lambda q: q[1]); bk = max((q for q in H if q[2] > top - .05), key=lambda q: q[1]); rs += [ropeline('r', H, .015, rope, True), ropeline('r', [fr, (0, 0, 2.2)], .015, rope), ropeline('r', [bk, (0, 0, 2.2)], .015, rope)]
-    rs.append(beam('r', (0, 0, 2.2), (0, 0, 9), .022, rope)); par = obj('H', None); hero.parent = par
+    rs.append(ropeline('r', (( 0, 0, 2.2), (0, 0, 4.5)), .022, rope)); par = obj('H', None); hero.parent = par
     for r in rs: r.parent = par
     sk = skin_mat(); cloth = flat('cl', (.36, .27, .18), .9); man, body, J = figure('setter', 'male', sk, 2, tunic=cloth); man.location = (2.08, -.30, -.42 + .0); man.rotation_euler = (0, 0, math.radians(-90))
     pose(man, {'spine': (24, 0, 0), 'chest': (12, 0, 0), 'head': (-5, 0, 0), 'thigh.L': (-35, 0, 0), 'shin.L': (30, 0, 0), 'thigh.R': (22, 0, 0)}); tl, tr = obj('a', None), obj('b', None); ik(man, 'L', tl); ik(man, 'R', tr); pose(man, {'hand': (-45, 0, 0)})

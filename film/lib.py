@@ -14,7 +14,7 @@ def reset():
     sc.render.engine = 'CYCLES'
     c = sc.cycles
     c.device = 'CPU'; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
-    c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = 'FAST'
+    c.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; c.denoising_prefilter = os.environ.get('PREF', 'ACCURATE')
     try: c.denoising_quality = 'BALANCED'
     except Exception: pass
     c.use_adaptive_sampling = True; c.adaptive_threshold = 0.06; c.adaptive_min_samples = 8
