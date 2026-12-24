@@ -1,6 +1,6 @@
 """Act I: water, sediment, iron, light, the mark."""
 from lib import *
-import stone as ST
+import stone as ST, props as PR
 
 def update_mesh(o, v, f=None):
     """replace geometry in place (numpy)"""
@@ -285,8 +285,7 @@ def s07():
     man, body, J = figure('mason', 'male', skin, 2, tunic=cloth); face_of(man, body)
     iron = flat('iron', (.10, .095, .09), .38, Metallic=.9); wood = pbr('wood', A.ph_tex('rough_wood'), .35, .01)
     CL, GRIP, HL = .27, .105, .25                        # chisel length, where the fist sits on it, mallet head to fist
-    ch = mesh('chisel', *cyl(.0085, CL, 10), iron); hm = mesh('mallet', *cyl(.046, .12, 32), wood); hh = mesh('handle', *cyl(.012, .36, 10), wood)
-    for o_ in (hm,): bv = o_.modifiers.new('b', 'BEVEL'); bv.width = .006; bv.segments = 3; bv.limit_method = 'ANGLE'
+    ch = PR.chisel(CL); hh = PR.handle(); hm = PR.mallet(wood)                    # a real worn iron, a real old handle, a head that has been used
     tl = obj('tL', None); tr = obj('tR', None)
     ik(man, 'L', tl); ik(man, 'R', tr)
     FD = {'L': fist(man, 'L', .0085), 'R': fist(man, 'R', .012)}

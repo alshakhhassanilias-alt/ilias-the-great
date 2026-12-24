@@ -129,3 +129,37 @@ def weather(mats, tint):
     """one more wash of colour over stones that have stood outside"""
     for m in set(mats):
         nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); f = b.inputs['Base Color'].links[0].from_socket; x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1.; x.inputs[7].default_value = (*tint, 1); nt.links.new(f, x.inputs[6]); nt.links.new(x.outputs[2], b.inputs['Base Color'])
+
+def _rod(src, z0, z1, L, r, name, flip=False, splay=0., nib=0.):
+    """the straight length of a scanned tool between two heights, trued along its own axis, brought to length L and half-width r, both ends closed; lies along z about its middle"""
+    o, co = _parts(src); bm = bmesh.new(); bm.from_mesh(o.data)
+    for h, n in ((z0, 1), (z1, -1)):
+        cut = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, h), plane_no=(0, 0, n), clear_inner=True)['geom_cut']; e = [q for q in cut if isinstance(q, bmesh.types.BMEdge)]
+        if e: bmesh.ops.holes_fill(bm, edges=e, sides=0)
+    zs = np.linspace(z0, z1, 40)
+    for h in zs[1:-1]: bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, h), plane_no=(0, 0, 1))
+    me = o.data.copy(); bm.to_mesh(me); bm.free(); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); c = []; w = []
+    for h in zs: q = co[np.abs(co[:, 2] - h) < 1e-4][:, :2]; c.append((q.min(0) + q.max(0)) / 2 if len(q) else c[-1]); w.append(np.ptp(q, axis=0).max() / 2 if len(q) else w[-1])
+    c = np.array(c); k = r / np.median(w); u = (co[:, 2] - z0) / (z1 - z0); u = 1 - u if flip else u; x = (co[:, 0] - np.interp(co[:, 2], zs, c[:, 0])) * k; y = (co[:, 1] - np.interp(co[:, 2], zs, c[:, 1])) * k; s = 1 + splay * np.clip((u - .965) / .035, 0, 1) ** 2; x = x * (1 - nib * np.clip(1 - u / .16, 0, 1) ** .8)
+    me.vertices.foreach_set('co', np.stack([x * s, y * s, (u - .5) * L], 1).astype(np.float32).ravel()); me.update(); _done(o)
+    if flip: me.flip_normals()
+    q = _new(name, me); m = q.modifiers.new('b', 'BEVEL'); m.width = r * .10; m.segments = 2; m.limit_method = 'ANGLE'; return q
+
+def chisel(L=.27, r=.0095): return _rod('crowbar_01', -.292, -.02, L, r, 'chisel', splay=.38, nib=.55)
+def handle(L=.36, r=.0150): return _rod('picke_dirty_01', .06, .56, L, r, 'handle')
+
+def mallet(mat, R=.046, H=.12):
+    """a turned beech head after years of hitting iron: bellied, its rims broomed over, dents where the chisel lands"""
+    n, m = 96, 56; V = []; F = []
+    for k in range(m + 1):
+        z = (k / m - .5) * H
+        for i in range(n): a = 6.2832 * i / n; e = min(1, (H / 2 - abs(z)) / .010); r = R * (1 + .045 * math.cos(math.pi * z / H) - .11 * (1 - e) ** 2.2 + .02 * (1 - abs(1 - 2 * e))); V.append((r * math.cos(a), r * math.sin(a), z))
+    F += [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(m) for i in range(n)]
+    for sg, base in ((-1, 0), (1, m * n)):
+        prev = list(range(base, base + n))
+        for q in range(1, 13):
+            f = 1 - q / 13; ring = []
+            for i in range(n): x, y, _ = V[base + i]; ring.append(len(V)); V.append((x * f, y * f, sg * (H / 2 - .006 * (1 - f ** 2) ** 1.5)))
+            F += [((prev[i], prev[(i + 1) % n], ring[(i + 1) % n], ring[i]) if sg > 0 else (prev[i], ring[i], ring[(i + 1) % n], prev[(i + 1) % n])) for i in range(n)]; prev = ring
+        F.append(tuple(prev if sg > 0 else prev[::-1]))
+    P = np.array(V); from shots_a import np_fbm; d = .0022 * np_fbm(P[:, 0] * 38 + P[:, 2] * 9, P[:, 1] * 38 + P[:, 2] * 13, 5, 4, 1.); rr = np.linalg.norm(P[:, :2], axis=1, keepdims=True); P[:, :2] += P[:, :2] / np.maximum(rr, 1e-6) * d[:, None]; P[:, 2] += np.sign(P[:, 2]) * np.where(rr[:, 0] < R * .9, d, 0); return mesh('mallet', P.tolist(), F, mat, True)
