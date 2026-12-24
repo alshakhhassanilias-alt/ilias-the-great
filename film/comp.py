@@ -74,6 +74,18 @@ def soft_depth(Z, m, D):
     if m is None: return None
     d = D * m * m; return np.where((m > .985) & (Z > D * .95), Z, d).astype(np.float32)
 
+CLEAN = {'s01'}             # shots full of reeds, where mist and thin stems meet
+def follow(q, img, r=2, eps=4e-5):
+    '''layers (h, w, n) worked out from grainy distances, made to follow the edges of the clean picture (a guided filter)'''
+    I = np.clip(img, 0, 4) ** .4545; bx = lambda v: cv2.boxFilter(v.astype(np.float32), cv2.CV_32F, (2 * r + 1, 2 * r + 1), borderType=cv2.BORDER_REFLECT)
+    h, w, n = q.shape; mI = bx(I); mq = np.stack([bx(q[..., k]) for k in range(n)], -1); R = np.empty((h, w, 3, n), np.float32); S = np.empty((h, w, 3, 3), np.float32)
+    for i in range(3):
+        for k in range(n): R[..., i, k] = bx(I[..., i] * q[..., k]) - mI[..., i] * mq[..., k]
+        for j in range(i, 3): S[..., i, j] = S[..., j, i] = bx(I[..., i] * I[..., j]) - mI[..., i] * mI[..., j]
+    S[..., range(3), range(3)] += eps; K = np.linalg.solve(S, R); b = mq - (K * mI[..., None]).sum(-2); K5 = np.ones((5, 5)); out = np.empty_like(q)
+    for k in range(n): v = q[..., k].astype(np.float32); out[..., k] = np.clip((bx(K[..., k]) * I).sum(-1) + bx(b[..., k]), cv2.erode(v, K5), cv2.dilate(v, K5))
+    return out
+
 def haze(img, Z, cam, col, dens, h0=None, hfall=None, start=0., sun=None, suncol=(1, .7, .4), sunp=8, sunamt=0., maxa=1., noise=0., t=0.):
     Z = ZA[0] if ZA[0] is not None and ZA[0].shape == Z.shape else Z
     Zc = np.minimum(Z, 4000); L = np.maximum(Zc - start, 0); W_, d = cam.world(Zc)
@@ -121,7 +133,10 @@ def finish(img, Z, cam, shot, f, N, fx=True, m=None, D=60, post=None, gf=None):
     fn = getattr(FX, shot, None); g = {}; ZA[0] = soft_depth(Z, m, D)
     img = np.nan_to_num(img, nan=0, posinf=50, neginf=0)
     if fn and fx: 
-        r = fn(img.copy(), Z, cam, f, (f - 1) / 24., N); img, g = r if isinstance(r, tuple) else (r, {})
+        go = lambda im: (lambda r: r if isinstance(r, tuple) else (r, {}))(fn(im, Z, cam, f, (f - 1) / 24., N))
+        if shot in CLEAN:              # all it does is veil the picture: find the veil and its colour, tidy both, lay them on
+            B, g = go(np.zeros_like(img)); A = go(np.ones_like(img))[0] - B; q = follow(np.concatenate([A[..., 1:2], B], -1), img); img = img * q[..., :1] + q[..., 1:]
+        else: img, g = go(img.copy())
     b = dict(thr=1.1, amt=.10, hal=.08); b.update(g.pop('bloom', {})); img = bloom(img, **b)
     o = grade(img, **g); o = post(o) if post else o
     return grain(o, int(gf if gf is not None else f))
