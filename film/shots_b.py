@@ -1,6 +1,6 @@
 """Act II: quarry, wall, arena."""
 from lib import *
-import os
+import os, json
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat
 from colosseum import *
 import props as PR
@@ -537,17 +537,25 @@ def _point(prop, H, D, slide=0., up=(0, 0, 1)):
     """a weapon through the fist at H, pointing along D"""
     y = D.normalized(); x = y.cross(Vector(up)).normalized(); z = x.cross(y); M = Matrix((x, y, z)).transposed().to_4x4(); M.translation = H + y * slide; prop.matrix_world = M
 
+def _stop(sh, H, D, reach=1.47):
+    """how far a shaft held at H can run along D before its points meet the boards"""
+    I = sh.inverted(); h = I @ H; d = I.to_3x3() @ D
+    if d.y < .05: return 9.
+    s = (-.035 - h.y) / d.y; q = h + d * s; w = smooth((.60 - abs(q.x)) / .14) * smooth((.72 - abs(q.z)) / .14)
+    return max(-.75, s - reach) if w >= 1 else max(-.75, s - reach) * w + .5 * (1 - w) if w > 0 else 9.
+
 X10 = dict(jab=1.25, cut=-.79, jab2=1.95, thrust=1.36, kill=-.02)          # where each man must stand for iron to meet iron
 def s10():
     """two men, two shadows"""
     frames(int(8.5 * FPS)); N = bpy.context.scene.frame_end; sc = bpy.context.scene
     world_hdri('kloofendal_43d_clear_puresky', .28, .6); sn = sun(15, 0, 7.5, (1, .80, .54), .35); sn.rotation_euler = Vector((.10, .87, -.485)).to_track_quat('-Z', 'Y').to_euler()
-    _arena_sand(); A1, A2, gear, hold = _gladiators()
+    level, press = _arena_sand(); A1, A2, gear, hold = _gladiators()
     g = 90; X = X10; BRACE = GUARD1 | {'uarm.L': (-84, 0, 0), 'spine': (10, 0, -18)}
     _act(A1, [(0, GUARD1, -2.3, 0, -.06, g, 0), (1.1, GUARD1, -1.75, 0, -.06, g + 6, 0), (1.5, BRACE, -1.70, 0, -.08, g, 3), (1.72, BRACE, -1.86, 0, -.08, g, -3), (2.6, HIGH1, -1.55, .1, -.02, g - 6, 0), (2.8, HIGH1, -1.45, .1, -.02, g - 6, 0), (3.1, LUNGE1, X['cut'], .1, -.20, g, 6), (3.25, LUNGE1, X['cut'] + .03, .1, -.20, g, 6), (3.6, BRACE, -1.35, 0, -.07, g, 2), (3.8, BRACE, -1.45, 0, -.07, g, -2), (4.6, GUARD1, -1.45, 0, -.05, g - 4, 0), (5.3, BRACE, -1.25, 0, -.10, g + 4, 4), (5.5, BRACE, -1.36, 0, -.10, g + 4, -3), (6.05, HIGH1 | {'thigh.L': (-50, 0, 0)}, -1.0, 0, 0, g, 0), (6.2, HIGH1 | {'thigh.L': (-50, 0, 0)}, -.92, 0, 0, g, 0), (6.5, LUNGE1, X['kill'], 0, -.22, g, 10), (6.85, LUNGE1, X['kill'] + .05, 0, -.22, g, 10), (7.4, LUNGE1 | {'uarm.R': (-60, 0, 0)}, X['kill'] - .1, 0, -.2, g, 6), (8.6, GUARD1, X['kill'] - .3, 0, -.05, g, 0)])
     h = -90
     _act(A2, [(0, GUARD2, 2.1, .1, -.05, h, 0), (1.2, GUARD2, 1.8, .1, -.05, h - 5, 0), (1.55, THRUST2, X['jab'], .1, -.18, h, 8), (1.68, THRUST2, X['jab'], .1, -.18, h, 8), (2.5, GUARD2, 1.75, .1, -.05, h + 6, 0), (3.1, GUARD2 | {'spine': (-6, 0, 16)}, 1.0, .1, -.05, h, -4), (3.6, THRUST2, X['jab2'], .05, -.12, h, 4), (3.7, THRUST2, X['jab2'], .05, -.12, h, 4), (4.5, GUARD2, 1.7, 0, -.05, h, 0), (4.95, GUARD2, 1.75, 0, -.08, h, -3), (5.35, THRUST2, X['thrust'], 0, -.18, h, 8), (5.5, THRUST2, X['thrust'], 0, -.18, h, 8), (6.2, GUARD2, 1.25, 0, -.05, h, 0), (6.5, HIT2, 1.35, 0, -.05, h, -8), (7.3, HIT2 | {'thigh.L': (-10, 0, 0), 'shin.L': (80, 0, 0), 'shin.R': (85, 0, 0)}, 1.6, 0, -.28, h, -8), (8.6, KNEEL2, 1.6, 0, -.42, h, 4)])
-    plant(A1, 1, N); plant(A2, 1, N, until=1 + 6.75 * FPS)
+    feet = _marks(A1, plant(A1, 1, N), 1, N) + _marks(A2, plant(A2, 1, N, until=1 + 6.75 * FPS), 1, 1 + 6.75 * FPS); level([q[:2] for q in feet])
+    json.dump([[round(float(v), 4) for v in q[:3]] for q in feet], open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prints10.json'), 'w'))
     grip = lambda ar: in_fist(ar, 'R', gear['fd'][ar.name]); at = lambda ar, b: (ar.matrix_world @ ar.pose.bones[b].matrix).translation; rep = {}
     REL = 6.72; lie = Matrix.Translation((2.0, .75, .05)) @ Euler((.02, 0, 1.2)).to_matrix().to_4x4()
     def arms(t):
@@ -556,7 +564,7 @@ def s10():
         jab = max(_hit(t, 1.55, .2), _hit(t, 3.6, .18), _hit(t, 5.35, .22, .08)); par = _hit(t, 3.1, .3, .08, .28); boss = sh @ Vector((.10, -.035, .20)); flung = T.matrix_world.copy()
         K = at(A1, 'chest') + Vector((0, .10 + .06 * math.sin(t * 2.1), .20 + .07 * math.sin(t * 2.9))); K = K.lerp(boss, jab); D = (K - H2).normalized(); D = D.lerp(Vector((-.42, -.86, .30)).normalized(), par).normalized()
         thrown = _ease(t, [(6.12, 0.), (6.42, 1.)]); D = D.lerp(Vector((-.50, .52, .69)), thrown).normalized()          # arms fly up as the blade comes in
-        slide = jab * max(-.20, min(.42, (boss - H2).length - 1.47)); _point(T, H2, D, slide); rep['jab'] = (boss - T.matrix_world @ Vector((0, 1.47, 0))).length
+        slide = min(jab * max(-.20, min(.42, (boss - H2).length - 1.47)), _stop(sh, H2, D)); _point(T, H2, D, slide); rep['jab'] = (boss - T.matrix_world @ Vector((0, 1.47, 0))).length
         out = _ease(t, [(6.42, 0.), (6.72, 1.)])
         if out > 0: q = T.matrix_world.to_quaternion().slerp(flung.to_quaternion(), out); T.matrix_world = Matrix.Translation(H2) @ q.to_matrix().to_4x4()
         cut = _hit(t, 3.1, .16, .06, .2); kill = _hit(t, 6.5, .16, .42, .4); D0 = (S.matrix_world.to_3x3() @ Vector((0, 1, 0))).normalized(); P = H2 + D * .62; B = at(A2, 'chest') + Vector((-.12, -.06, -.10))
@@ -577,7 +585,7 @@ def s10():
     for c in hid: c.hide_viewport = False
     sc.frame_set(round(1 + REL * FPS)); arms(REL); held = gear['trident'].matrix_world.copy()
     def upd(f):
-        t = (f - 1) / FPS; arms(t)
+        t = (f - 1) / FPS; arms(t); press([(x, y, w, smooth((f - on + 2) / 3), smooth((f - off) / 3)) for x, y, w, on, off in feet if f > on - 2])
         if t > REL:                                            # it leaves the hand, turns over once in the air and lies down in the sand
             u = min(1, (t - REL) / .62); p = held.translation.lerp(lie.translation, u); z0, z1 = held.translation.z, lie.translation.z; p.z = z0 + (z1 - z0) * u * u + .5 * u * (1 - u); q = held.to_quaternion().slerp(lie.to_quaternion(), u); b = max(0, t - REL - .62); wob = .05 * math.exp(-b * 9) * abs(math.sin(b * 24)); p.z += wob
             gear['trident'].matrix_world = Matrix.Translation(p) @ q.to_matrix().to_4x4()
@@ -585,17 +593,46 @@ def s10():
     return dict(update=upd, spp=12, rep=rep, men=(A1, A2), gear=gear)
 
 def _arena_sand():
-    m = _sand(); r = np.random.default_rng(12); x = np.linspace(-11, 11, 560); y = np.linspace(-7, 13, 520); X, Y = np.meshgrid(x, y, indexing='ij'); Z = np_fbm(X, Y, 41, 5, .5) * .05 + np_fbm(X, Y, 42, 3, 6.) * .006
-    for _ in range(420):                                       # scuffs and footprints
-        cx, cy = r.normal(0, 2.6), r.normal(0, 1.5); a = r.uniform(0, 3.14); L, Wd = r.uniform(.10, .30), r.uniform(.05, .09); u = (X - cx) * math.cos(a) + (Y - cy) * math.sin(a); v = -(X - cx) * math.sin(a) + (Y - cy) * math.cos(a); d = np.sqrt((u / L) ** 2 + (v / Wd) ** 2)
-        Z += np.where(d < 1.6, -.030 * np.clip(1 - d, 0, 1) ** .7 + .012 * np.exp(-((d - 1.15) / .2) ** 2), 0)
-    o = mesh('sand', [(0, 0, 0)], [], m); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(560, 520)); grid('far', 200, 200, 1, 1, None, m, loc=(0, 0, -.06))
+    """sand fine enough, where they fight, to take a footprint. returns press(prints): the marks, each (x, y, yaw, how deep 0-1, left behind 0-1)"""
+    m = _sand(); r = np.random.default_rng(12); L_ = lambda a, b, n: np.linspace(a, b, n, endpoint=False)
+    x = np.concatenate([L_(-11, -3.4, 190), L_(-3.4, 3.2, 600), np.linspace(3.2, 11, 195)]); y = np.concatenate([L_(-7, -1.2, 150), L_(-1.2, 1.3, 230), np.linspace(1.3, 13, 300)]); nx, ny = len(x), len(y)
+    X, Y = np.meshgrid(x, y, indexing='ij'); Z = np_fbm(X, Y, 41, 5, .5) * .05 + np_fbm(X, Y, 42, 3, 6.) * .006
+    wear = np_fbm(X, Y, 44, 4, 9.)
+    for _ in range(170):                                       # older marks, half blown over
+        cx, cy = r.normal(0, 2.6), r.normal(0, 1.5); a = r.uniform(0, 3.14); L, Wd = r.uniform(.10, .30), r.uniform(.05, .09); u = (X - cx) * math.cos(a) + (Y - cy) * math.sin(a); v = -(X - cx) * math.sin(a) + (Y - cy) * math.cos(a); d = np.sqrt((u / L) ** 2 + (v / Wd) ** 2) + .45 * wear; k = r.uniform(.3, 1)
+        Z += np.where(d < 2.2, k * (-.013 * np.exp(-(d / .8) ** 2) + .004 * np.exp(-((d - 1.35) / .35) ** 2)), 0)
+    o = mesh('sand', [(0, 0, 0)], [], m); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(nx, ny)); grid('far', 200, 200, 1, 1, None, m, loc=(0, 0, -.06)); Zb = [Z]; crumb = np_fbm(X, Y, 43, 4, 22.)
+    def win(cx, cy, w): return slice(*np.searchsorted(x, (cx - w, cx + w))), slice(*np.searchsorted(y, (cy - w, cy + w)))
+    def level(spots):
+        """the ground comes up (or down) to where the feet will stand"""
+        num = np.zeros_like(Z); den = np.zeros_like(Z)
+        for cx, cy in spots: q = win(cx, cy, .9); g = np.exp(-((X[q] - cx) ** 2 + (Y[q] - cy) ** 2) / .20 ** 2); h = win(cx, cy, .12); num[q] -= g * Z[h].mean(); den[q] += g
+        Zb[0] = Z + num / np.maximum(1, den)
+    def press(prints):
+        H = Zb[0].copy()
+        for cx, cy, yaw, k, gone in prints:
+            q = win(cx, cy, .42); dx, dy = math.sin(yaw), -math.cos(yaw); a, b = X[q] - cx, Y[q] - cy; u = a * dx + b * dy - .072; v = a * -dy + b * dx; wd = .047 + .016 * np.clip(u / .13, -1, 1); d = (np.abs(u / .138) ** 2.6 + np.abs(v / wd) ** 2.6) ** (1 / 2.6) + .10 * crumb[q]
+            inn = np.clip((1.12 - d) / .22, 0, 1); H[q] = H[q] * (1 - inn * k) + inn * k * (-.009 - .010 * gone * np.clip(u / .13 + .4, 0, 1))          # the ball of the foot digs in as it leaves
+            H[q] += k * .010 * np.exp(-((d - 1.38) / .24) ** 2) * (1 + .5 * crumb[q]) + k * gone * .012 * np.exp(-((u + .17) / .05) ** 2 - (v / .055) ** 2) * (1 + crumb[q])
+        co = np.stack([X, Y, H], -1).astype(np.float32); o.data.vertices.foreach_set('co', co.ravel()); o.data.update()
+    return level, press
+
+def _marks(ar, rows, f0, end):
+    """from the baked steps: where each foot stood, when it came down, when it left"""
+    out = []
+    for s in 'LR':
+        on = None
+        for i, row in enumerate(rows + [None]):
+            up = row is None or row[s][2] > .002 or f0 + i > end
+            if on is None and not up: on = i
+            elif on is not None and up: P, yaw = rows[on][s][:2]; out.append((P.x, P.y, yaw, f0 + on if on else -99, f0 + i if row is not None and f0 + i <= end else 9999)); on = None
+    return out
 
 def s10b():
     """one shadow"""
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .24, .6); sn = sun(11, 0, 7., (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .93, -.38)).to_track_quat('-Z', 'Y').to_euler()
-    _arena_sand(); A1, A2, gear, hold = _gladiators(); STAND = STAND1 | {'uarm.R': (6, -26, 0), 'farm.R': (-20, 0, 0), 'thigh.L': (-10, -9, 0), 'thigh.R': (8, 9, 0)}
+    level, press = _arena_sand(); feet = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prints10.json'))); level([q[:2] for q in feet]); press([(*q, 1, 1) for q in feet]); A1, A2, gear, hold = _gladiators(); STAND = STAND1 | {'uarm.R': (6, -26, 0), 'farm.R': (-20, 0, 0), 'thigh.L': (-10, -9, 0), 'thigh.R': (8, 9, 0)}
     _act(A1, [(0, STAND, -.42, 0, 0, 78, 0), (1.6, STAND | {'chest': (12, 0, 0)}, -.42, 0, 0, 78, 0), (3.2, STAND | {'chest': (3, 0, 0)}, -.42, 0, 0, 78, 0), (4.6, STAND | {'chest': (10, 0, 0), 'head': (30, 0, 0)}, -.42, 0, 0, 78, 0), (7, STAND | {'chest': (4, 0, 0), 'head': (-8, 0, 20)}, -.42, 0, 0, 80, 0)])
     lie = {'spine': (6, 0, 0), 'head': (10, 0, 30), 'uarm.R': (-20, -70, 0), 'uarm.L': (-10, 40, 0), 'farm.L': (-40, 0, 0), 'thigh.L': (-24, 0, 0), 'shin.L': (44, 0, 0)}
     _act(A2, [(0, lie, 1.75, -.10, .14, -96, -90), (7, lie, 1.75, -.10, .14, -96, -90)])
