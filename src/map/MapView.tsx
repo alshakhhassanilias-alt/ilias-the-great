@@ -40,6 +40,7 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
     const canvas = canvasRef.current!;
     const wrap = wrapRef.current!;
     const r = new MapRenderer(canvas, overlayRef.current!, getGeom(), () => store.state, labelRef.current, battleRef.current);
+    r.night = isDesk();
     rendRef.current = r;
     (window as unknown as { __renderer?: MapRenderer }).__renderer = r;
     const coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -53,7 +54,7 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
       const rect = wrap.getBoundingClientRect();
       // backing resolution: up to 2x on desktops, 1.5x on phones, 1x in low quality (far cheaper to paint)
       const cap = quality === 0 ? 1 : coarse || quality === 1 ? 1.5 : 2;
-      r.quality = quality; store.quality = quality;
+      r.quality = quality; store.quality = quality; r.night = isDesk();
       // and a budget of pixels: the base layer (the view plus a margin) is redrawn whole, so on big high-DPI screens it is
       // drawn a little under full resolution rather than costing tens of milliseconds every time a border moves
       const m = Math.max(rect.width, rect.height) * 0.24, area = (rect.width + m) * (rect.height + m);

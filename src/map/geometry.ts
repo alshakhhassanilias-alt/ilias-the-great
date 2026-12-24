@@ -74,6 +74,8 @@ export class MapGeometry {
   }
 
   /** Province under a world-space point (with tolerance for tiny islands). */
+  /** Does this point lie in region p? */
+  holds(p: number, wx: number, wy: number): boolean { return this.hit.isPointInPath(this.provPaths[p], wx, wy, 'evenodd'); }
   pick(wx: number, wy: number, tol: number): number | null {
     const provs = this.geo.provinces;
     for (let i = 0; i < provs.length; i++) {

@@ -27,7 +27,9 @@ import { supplyNet, supplyPath } from '../sim/supply';
 import { generalAt, homeCommander, stars } from '../sim/generals';
 import { Fx } from './fx';
 import { Battlefield } from './battlefield';
+import { GLOW_REACH, Lights, NIGHT_FONT, RELIEF, nightSheet, paintNight, reliefTile } from './night';
 import { nationalColor } from './palette';
+import { isDesk } from '../ui/desk';
 import terrainUrl from '../data/generated/terrain.webp';
 import features from '../data/generated/features.json';
 
@@ -127,6 +129,8 @@ export class MapRenderer {
   hoverOwner = -1;
   mode: MapMode = 'political';
   plain = false;
+  /** the desktop's map: the world at night, your own country in daylight (night.ts). The phone keeps the painted atlas. */
+  night = false;
   selected: number | null = null;
   selectedProv: number | null = null;
   fitK = 1;
@@ -172,12 +176,19 @@ export class MapRenderer {
   private curves = new Map<number, { v: number; c: LabelCurve | null }>();
   private capCity = new Map<number, number>(); // province -> index into FEAT.cities of its national capital
   private grain: CanvasPattern | null = null;
+  private relief: CanvasPattern | null = null;
+  /** the colour of the sea at the edge of the night picture: the world beyond it is the same sea */
+  private labelOpacity = '1';
+  private nightSea = '#0d1a29';
   private landPath = new Path2D();
   private terrainCache = document.createElement('canvas');
   private terrainKey = '';
   /** terrain cache placement: zoom, translation (CSS px) and size (CSS px) */
   private tcK = 0; private tcX = 0; private tcY = 0; private tcW = 0; private tcH = 0;
   private terrainMips: (HTMLCanvasElement | HTMLImageElement)[] = [];
+  private nightMips: HTMLCanvasElement[] = [];
+  private lights: Lights | null = null;
+  private litCache: { key: string; path: Path2D } = { key: '', path: new Path2D() };
   private baseSel: number | null = -2;
   private baseMode = '';
   private lastTransform = '';
@@ -227,6 +238,8 @@ export class MapRenderer {
           mips.push(c);
         }
         this.terrainMips = mips;
+        // the night pictures are made while nothing else happens, so the first zoom does not wait for them
+        if (this.night) mips.forEach((_, i) => { setTimeout(() => this.nightMip(i), 400 * i); });
         this.terrain = img; this.baseSoftDirty = true; this.baseHardDirty = true; this.dirty = true;
       };
       img.src = terrainUrl;
@@ -239,8 +252,32 @@ export class MapRenderer {
     FEAT.cities.forEach((c, i) => { if (c.cap === 2 && c.prov >= 0 && !this.capCity.has(c.prov)) this.capCity.set(c.prov, i); });
     // web fonts load lazily: redraw labels once they are ready
     if (typeof document !== 'undefined' && document.fonts) {
-      void Promise.all([document.fonts.load(`600 20px ${LABEL_FONT}`), document.fonts.load(`italic 600 20px ${SEA_FONT}`)]).then(() => { this.dirty = true; }).catch(() => undefined);
+      void Promise.all([document.fonts.load(`600 20px ${LABEL_FONT}`), document.fonts.load(`italic 600 20px ${SEA_FONT}`), ...(isDesk() ? [document.fonts.load(`500 20px ${NIGHT_FONT}`, 'Ań')] : [])]).then(() => { this.dirty = true; if (this.night) { this.labelsStale = true; this.labelsNow = true; } }).catch(() => undefined);
     }
+  }
+
+  /** Who stands in daylight: you, or on the start screen the country you are looking at. */
+  private litCountry(state: GameState): number | null {
+    const c = this.plain ? this.selected : state.player;
+    return c !== null && state.countries[c]?.alive ? c : null;
+  }
+  private nightMip(i: number): HTMLCanvasElement {
+    if (this.nightMips[i]) return this.nightMips[i];
+    const c = nightSheet(this.terrainMips[i]);
+    if (i === 0) { const d = c.getContext('2d')!.getImageData(0, 0, c.width, 1).data, n = d.length / 4, t = [0, 0, 0]; for (let j = 0; j < d.length; j++) if (j % 4 < 3) t[j % 4] += d[j] / n; this.nightSea = `rgb(${t.map(Math.round).join(',')})`; this.baseSoftDirty = true; this.dirty = true; }
+    return (this.nightMips[i] = c);
+  }
+  private litPath(state: GameState): Path2D | null {
+    const c = this.litCountry(state);
+    if (c === null) return null;
+    const key = `${c}|${this.ownersVersion}`;
+    if (this.litCache.key !== key) { const path = new Path2D(); for (const p of state.countries[c].provinces) path.addPath(this.geom.provPaths[p]); this.litCache = { key, path }; }
+    return this.litCache.path;
+  }
+  /** The colour a region flashes in when it changes hands: at night the countries have no colours of their own. */
+  private flashColor(state: GameState, c: number): string {
+    if (!this.night || this.mode !== 'political') return this.colorFor(state, c);
+    return c === state.player ? '#f1e7bd' : areAtWar(state, c, state.player) ? '#9c3126' : '#3b5670';
   }
 
   // ------------------------------------------------------------------ view control
@@ -429,8 +466,8 @@ export class MapRenderer {
           const geo = this.geom.geo;
           const src = geo.adj[p].find((q) => state.owner[q] === state.owner[p]);
           const o = geo.provinces[src ?? p].seed;
-          this.effects.push({ prov: p, t0: now, color: this.colorFor(state, state.owner[p]), from: prev >= 0 ? this.colorFor(state, prev) : undefined, kind: prev === state.player ? 'lost' : 'capture', ox: o[0], oy: o[1], mine: state.owner[p] === state.player || prev === state.player });
-          if (this.quality === 2) { const sd = geo.provinces[p].seed; this.fx.capture(sd[0], sd[1], this.colorFor(state, state.owner[p]), now); }
+          this.effects.push({ prov: p, t0: now, color: this.flashColor(state, state.owner[p]), from: prev >= 0 ? this.flashColor(state, prev) : undefined, kind: prev === state.player ? 'lost' : 'capture', ox: o[0], oy: o[1], mine: state.owner[p] === state.player || prev === state.player });
+          if (this.quality === 2) { const sd = geo.provinces[p].seed; this.fx.capture(sd[0], sd[1], this.flashColor(state, state.owner[p]), now); }
         }
       }
       if (state.owner[p] !== state.core[p]) {
@@ -504,6 +541,9 @@ export class MapRenderer {
       const lv = this.labelView, f3 = v.k / lv.k;
       const tf = `translate3d(${(v.x - lv.x * f3).toFixed(2)}px, ${(v.y - lv.y * f3).toFixed(2)}px, 0) scale(${f3.toFixed(5)})`;
       if (tf !== this.labelTransform) { this.labelTransform = tf; this.labels.style.transform = tf; }
+      // names that a long zoom would blow up to the size of a country step aside until they are drawn again
+      const op = this.night ? clamp(1 - (Math.max(f3, 1 / f3) - 1.4) / 0.6, 0, 1).toFixed(2) : '1';
+      if (op !== this.labelOpacity) { this.labelOpacity = op; this.labels.style.opacity = op; }
     }
 
     {
@@ -604,7 +644,7 @@ export class MapRenderer {
     const W = this.base.width, H = this.base.height;
     // beyond the edge of the map: not a black void but deep water under a dark sky, lighter towards the middle
     const sky = ctx.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.75);
-    sky.addColorStop(0, '#0d2036'); sky.addColorStop(0.55, '#081627'); sky.addColorStop(1, '#040a13');
+    if (this.night) { sky.addColorStop(0, this.nightSea); sky.addColorStop(1, this.nightSea); } else { sky.addColorStop(0, '#0d2036'); sky.addColorStop(0.55, '#081627'); sky.addColorStop(1, '#040a13'); }
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
     ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * (x + m), dpr * (y + m));
@@ -621,7 +661,7 @@ export class MapRenderer {
     const pad = Math.round(Math.max(this.w, this.h) * 0.35);
     const T = this.terrainCache;
     let sx0 = this.tcX - (x + m), sy0 = this.tcY - (y + m);
-    const tkey = `${!!this.terrain}|${Wc}|${Hc}|${tsc}`;
+    const tkey = `${this.night && `${this.nightSea}${this.quality}`}|${!!this.terrain}|${Wc}|${Hc}|${tsc}`;
     const stale = this.terrainKey !== tkey || this.tcK !== k || sx0 < 0 || sy0 < 0 || sx0 + Wc > this.tcW || sy0 + Hc > this.tcH;
     // while the map moves, an out-of-date terrain picture is scaled and shifted into place (one copy) instead of being
     // painted again from the full texture at every step of a zoom; it is painted sharp once the map comes to rest
@@ -650,7 +690,7 @@ export class MapRenderer {
       if (T.width !== cw || T.height !== ch) { T.width = cw; T.height = ch; }
       const t2 = T.getContext('2d', { alpha: false })!;
       t2.setTransform(1, 0, 0, 1, 0, 0);
-      t2.fillStyle = '#03070c'; t2.fillRect(0, 0, cw, ch);
+      t2.fillStyle = this.night ? this.nightSea : '#03070c'; t2.fillRect(0, 0, cw, ch);
       t2.setTransform(tsc * k, 0, 0, tsc * k, tsc * this.tcX, tsc * this.tcY);
       const cx0 = -this.tcX / k, cy0 = -this.tcY / k, cx1 = (this.tcW - this.tcX) / k, cy1 = (this.tcH - this.tcY) / k;
       if (this.terrain) {
@@ -658,18 +698,24 @@ export class MapRenderer {
         t2.imageSmoothingQuality = 'low';
         // pick the smallest pre-scaled copy that still has enough detail, and copy only the part in view
         const need = k * tsc; // cache pixels per map unit
-        const lvl = this.terrainMips.find((c) => c.width / TEX_W >= need * 0.9) ?? this.terrainMips[this.terrainMips.length - 1];
+        const li = this.terrainMips.findIndex((c) => c.width / TEX_W >= need * 0.9), lv = li < 0 ? this.terrainMips.length - 1 : li;
+        const lvl = this.night ? this.nightMip(lv) : this.terrainMips[lv];
         const s = lvl.width / TEX_W;
         const ax0 = clamp(cx0, 0, TEX_W), ay0 = clamp(cy0, 0, TEX_H), ax1 = clamp(cx1, 0, TEX_W), ay1 = clamp(cy1, 0, TEX_H);
         if (ax1 > ax0 && ay1 > ay0) t2.drawImage(lvl, ax0 * s, ay0 * s, (ax1 - ax0) * s, (ay1 - ay0) * s, ax0, ay0, ax1 - ax0, ay1 - ay0);
         if (this.grain && zoomIn > 2.2 && this.quality === 2) {
+          if (this.night) { this.relief ??= this.ctx.createPattern(reliefTile(), 'repeat'); this.relief!.setTransform(new DOMMatrix().scale(RELIEF / 512)); }
           this.grain.setTransform(new DOMMatrix().scale(0.9 / 192));
           t2.globalCompositeOperation = 'soft-light';
-          t2.globalAlpha = clamp((zoomIn - 2.2) / 8, 0, 0.32);
-          t2.fillStyle = this.grain;
+          t2.globalAlpha = clamp((zoomIn - 2.2) / 8, 0, 0.32) * (this.night ? 0.62 : 1);
+          t2.fillStyle = this.night ? this.relief! : this.grain;
           t2.fillRect(cx0, cy0, cx1 - cx0, cy1 - cy0); // a plain rectangle: far cheaper than the land outline, and soft-light barely touches the dark sea
           t2.globalCompositeOperation = 'source-over';
           t2.globalAlpha = 1;
+        }
+        if (this.night) {
+          this.lights ??= new Lights(this.geom, FEAT.cities.map((c) => ({ x: c.x / 10, y: c.y / 10, pop: c.pop })), FEAT.towns.map((c) => ({ x: c[1] / 10, y: c[2] / 10, pop: 0 })));
+          this.lights.draw(t2, state, need, [cx0, cy0, cx1, cy1], this.quality > 0);
         }
       } else {
         t2.fillStyle = '#0b1b2b';
@@ -721,6 +767,16 @@ export class MapRenderer {
   private paintMap(ctx: CanvasRenderingContext2D, state: GameState, k: number, zoomIn: number, provs: number[], paths: { inner: Path2D; coast: Path2D; land: Path2D; ally: Path2D | null; enemy: Path2D | null; player: Path2D | null; front: Path2D | null }) {
     const colors = this.colorSnap;
     const political = this.mode === 'political';
+    if (this.night) {
+      const need = k * this.dpr, li = this.terrainMips.findIndex((c) => c.width / TEX_W >= need * 0.9);
+      const enemies = new Set<number>();
+      if (political && !this.plain) for (const c of state.countries) if (c.alive && c.id !== state.player && areAtWar(state, c.id, state.player)) enemies.add(c.id);
+      paintNight(ctx, state, k, zoomIn, provs, paths, {
+        geom: this.geom, day: this.terrainMips[li < 0 ? this.terrainMips.length - 1 : li] ?? null, relief: (this.relief ??= this.ctx.createPattern(reliefTile(), 'repeat')), dpr: this.dpr, lit: this.litCountry(state), litPath: this.litPath(state), enemies, political,
+        colors, stripe: (c) => this.stripeFor(c), rivers: this.riverPaths, lakes: this.lakePath, rich: this.quality > 0, draft: this.draftNow,
+      });
+      return;
+    }
     // 1b. shallow water: a soft pale band hugging every coast (drawn before the land, which covers its inner half)
     if (this.quality > 0 && !this.draftNow) {
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -842,7 +898,9 @@ export class MapRenderer {
     const grow = (p: number) => { const b = geo.provinces[p].bbox; x0 = Math.min(x0, b[0]); y0 = Math.min(y0, b[1]); x1 = Math.max(x1, b[2]); y1 = Math.max(y1, b[3]); };
     // every border run of a changed region lies on its own outline, so its own box (plus line widths) is enough
     for (const p of this.dirtyProvs) grow(p);
-    const padW = 7 / k; x0 -= padW; y0 -= padW; x1 += padW; y1 += padW;
+    // (the light around the player's country reaches further than its border line)
+    const glowW = this.night ? GLOW_REACH + 6 : 0, own1 = (p: number) => state.owner[p] === state.player || state.core[p] === state.player;
+    const padW = (this.night && [...this.dirtyProvs].some(own1) ? glowW : 7) / k; x0 -= padW; y0 -= padW; x1 += padW; y1 += padW;
     // to canvas pixels
     const W = this.base.width, H = this.base.height;
     const px0 = Math.max(0, Math.floor(dpr * (x0 * k + bv.x))), py0 = Math.max(0, Math.floor(dpr * (y0 * k + bv.y)));
@@ -863,8 +921,9 @@ export class MapRenderer {
     // the provinces under the patch, and their border runs classified with today's owners
     const wx0 = (px0 / dpr - bv.x) / k, wy0 = (py0 / dpr - bv.y) / k, wx1 = (px1 / dpr - bv.x) / k, wy1 = (py1 / dpr - bv.y) / k;
     const provs: number[] = [];
-    for (let p = 0; p < geo.provinces.length; p++) { const b = geo.provinces[p].bbox; if (!(b[2] < wx0 || b[0] > wx1 || b[3] < wy0 || b[1] > wy1)) provs.push(p); }
-    this.paintMap(ctx, state, k, k / this.fitK, provs, this.borderPaths(state, provs, edgeLod(k), [wx0 - 8 / k, wy0 - 8 / k, wx1 + 8 / k, wy1 + 8 / k]));
+    for (let p = 0; p < geo.provinces.length; p++) { const b = geo.provinces[p].bbox; if (!(b[2] < wx0 - glowW / k || b[0] > wx1 + glowW / k || b[3] < wy0 - glowW / k || b[1] > wy1 + glowW / k)) provs.push(p); }
+    const near = (8 + glowW) / k;
+    this.paintMap(ctx, state, k, k / this.fitK, provs, this.borderPaths(state, provs, edgeLod(k), [wx0 - near, wy0 - near, wx1 + near, wy1 + near]));
     ctx.restore();
     this.labelsStale = true;
     this.baseHardDirty = false;
@@ -880,13 +939,13 @@ export class MapRenderer {
    * copy of each run (see EDGE_TOL).
    */
   private borderPaths(state: GameState, provs: number[], lod: number, box: [number, number, number, number]) {
-    const own = state.owner, P = state.player;
+    const own = state.owner, P = this.night ? this.litCountry(state) ?? -1 : state.player;
     const inner = new Path2D(), coast = new Path2D(), land = new Path2D(), ally = new Path2D(), enemy = new Path2D(), player = new Path2D(), front = new Path2D();
     const showSides = !this.plain && this.mode === 'political';
     const en = new Set<number>(), al = new Set<number>();
     if (showSides) for (const c of state.countries) { if (!c.alive || c.id === P) continue; if (areAtWar(state, c.id, P)) en.add(c.id); else if (hasAlliance(state, c.id, P)) al.add(c.id); }
     const sides = state.wars.map((w) => [new Set(w.attackers), new Set(w.defenders)] as const);
-    const showPlayer = (!this.plain || this.selected === P) && !!state.countries[P]?.alive;
+    const showPlayer = this.night ? P >= 0 : (!this.plain || this.selected === P) && !!state.countries[P]?.alive;
     const outlineOf = (S: Set<number> | number, a: number, b: number) => { const has = (c: number) => (typeof S === 'number' ? c === S : S.has(c)); return (has(a) && (b < 0 || own[b] !== a)) || (b >= 0 && has(own[b]) && own[b] !== a); };
     const [x0, y0, x1, y1] = box;
     for (const p of provs) {
@@ -1849,6 +1908,7 @@ export class MapRenderer {
 
   // ------------------------------------------------------------------ labels
   private drawLabels(ctx: CanvasRenderingContext2D, state: GameState) {
+    if (this.night) { this.drawNightLabels(ctx, state); return; }
     const { k, x, y } = this.view;
     // drawn into the base layer, which extends `margin` px beyond the visible area on every side
     const m = this.margin, W = this.w + m, H = this.h + m;
@@ -2012,6 +2072,122 @@ export class MapRenderer {
         if (sx < -m || sx > W || sy < -m || sy > H) continue;
         const i = (slot[p] = (slot[p] ?? 0) + 1) - 1;
         ctx.fillStyle = state.owner[p] === state.player ? 'rgba(255,230,160,1)' : 'rgba(255,255,255,0.92)';
+        ctx.fillText(`${BDEF[t as BType].icon}${lv > 1 ? lv : ''}`, sx - 14 + i * 17, sy + 14);
+      }
+    }
+  }
+
+  /** The names on the night map: plain letters that stand level, pale on the dark and ink on your own sunlit land. */
+  private drawNightLabels(ctx: CanvasRenderingContext2D, state: GameState) {
+    const { k, x, y } = this.view;
+    const m = this.margin, W = this.w + m, H = this.h + m, zoomIn = k / this.fitK, lit = this.litCountry(state);
+    const placed: [number, number, number, number][] = [];
+    const free = (r: [number, number, number, number]) => !placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    const political = this.mode === 'political';
+    ctx.lineJoin = 'round'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+
+    const names = () => {
+      const order = state.countries.filter((c) => c.alive).map((c) => ({ c, cv: this.curveFor(state, c.id) })).filter((o) => o.cv).sort((a, b) => Number(b.c.id === lit) - Number(a.c.id === lit) || b.cv!.area - a.cv!.area);
+      const near = clamp(12 + zoomIn * 0.75, 12, 19);
+      for (const { c, cv } of order) {
+        const isP = c.id === lit;
+        if (isP && zoomIn > 3.4 && political) continue; // closer in your towns say where you are
+        const lc = cv!;
+        // the level line through the middle of the country's longest stretch of land, and how much room it has
+        const ax = Math.max(0.05, Math.abs(lc.ux)), ay = Math.max(0.05, Math.abs(lc.uy));
+        const wide = Math.min(lc.len / ax, lc.thick / ay) * k, high = Math.min(lc.len / ay, lc.thick / ax) * k;
+        let name = shortName(c.name);
+        const sizeFor = (nm: string) => Math.min((wide * 1.02) / (nm.length * 0.56), high * 0.5);
+        const abbr = MAP_ABBR[c.name], cap = near * clamp(0.62 + lc.area / 90, 0.72, 1.25);
+        if (abbr && sizeFor(name) < 11.5) name = abbr;
+        let fs = Math.min(cap, sizeFor(name));
+        const foe = areAtWar(state, c.id, state.player) && !this.plain;
+        if (isP || foe || c.id === this.selected) fs = Math.max(fs, 13);
+        // a small country's name may run over its borders once you are near enough to need it
+        else if (zoomIn > 5 && fs > 5) fs = Math.max(fs, 10.5);
+        if (fs < 9) continue;
+        const v = lc.a * lc.t0 * lc.t0 + lc.b * lc.t0 + lc.c;
+        const sx = (lc.mx + lc.ux * lc.t0 + lc.nx * v) * k + x, sy = (lc.my + lc.uy * lc.t0 + lc.ny * v) * k + y;
+        ctx.font = `${isP || foe ? 650 : 500} ${fs.toFixed(1)}px ${NIGHT_FONT}`;
+        const tw = ctx.measureText(name).width;
+        if (sx < -m - tw || sy < -m - 30 || sx > W + tw || sy > H + 30) continue;
+        const rect: [number, number, number, number] = [sx - tw / 2 - 3, sy - fs * 0.62, sx + tw / 2 + 3, sy + fs * 0.62];
+        if (!free(rect)) continue;
+        placed.push(rect);
+        ctx.globalAlpha = zoomIn > 12 && !isP ? clamp(1 - (zoomIn - 12) / 9, 0.45, 1) : 1;
+        if (isP) { ctx.fillStyle = '#17222d'; if (!political) { ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,250,235,0.65)'; ctx.strokeText(name, sx, sy); } } else {
+          ctx.lineWidth = Math.max(2.4, fs * 0.16); ctx.strokeStyle = political ? 'rgba(10,20,32,0.5)' : 'rgba(8,16,26,0.72)'; ctx.strokeText(name, sx, sy);
+          ctx.fillStyle = foe ? '#ffbca9' : political ? 'rgba(214,228,242,0.84)' : 'rgba(240,246,252,0.95)';
+        }
+        ctx.fillText(name, sx, sy);
+        ctx.globalAlpha = 1;
+      }
+    };
+
+    // the towns: ink with a dot in your own country, beside their light elsewhere
+    const capOf = new Map<number, number>();
+    for (const c of state.countries) if (c.alive) capOf.set(c.capital, c.id);
+    const town = (nm: string, wx: number, wy: number, prov: number, cap: boolean, fs: number) => {
+      const sx = wx * k + x, sy = wy * k + y;
+      if (sx < -m - 60 || sy < -m - 12 || sx > W + 60 || sy > H + 12) return;
+      const mine = state.owner[prov] === lit && political;
+      ctx.font = `${cap ? 700 : 500} ${fs}px ${NIGHT_FONT}`;
+      const tw = ctx.measureText(nm).width, gap = mine ? 8 : 9;
+      const on = (dir: 1 | -1): [number, number, number, number] => (dir > 0 ? [sx - 4, sy - fs * 0.6, sx + gap + tw, sy + fs * 0.6] : [sx - gap - tw, sy - fs * 0.6, sx + 4, sy + fs * 0.6]);
+      // a name on your own land should end on your own land: near the border it goes to the other side of its dot
+      let dir: 1 | -1 = 1;
+      if (mine) { const q = this.geom.pick(wx + (gap + tw) / k, wy, 0); if (q === null || state.owner[q] !== lit) { const l = this.geom.pick(wx - (gap + tw) / k, wy, 0); if (l !== null && state.owner[l] === lit) dir = -1; } }
+      if (!free(on(dir))) { dir = dir === 1 ? -1 : 1; if (!free(on(dir))) return; }
+      placed.push(on(dir));
+      ctx.textAlign = dir > 0 ? 'left' : 'right';
+      if (mine) {
+        ctx.fillStyle = '#17222d'; ctx.beginPath(); ctx.arc(sx, sy, cap ? 4.3 : 2.7, 0, 6.283); ctx.fill();
+        ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(240,240,208,0.55)';
+      } else { ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(8,16,26,0.7)'; ctx.fillStyle = cap ? 'rgba(236,243,250,0.92)' : 'rgba(196,212,228,0.78)'; }
+      ctx.strokeText(nm, sx + dir * gap, sy); ctx.fillText(nm, sx + dir * gap, sy);
+    };
+    const cities = (whose: boolean) => {
+      for (let i = 0; i < FEAT.cities.length; i++) {
+        const ct = FEAT.cities[i];
+        if (ct.prov < 0 || (state.owner[ct.prov] === lit) !== whose) continue;
+        const isCap = capOf.has(ct.prov) && this.capCity.get(ct.prov) === i;
+        // abroad the lights say where the cities are: their names come later than your own
+        const need = whose ? (isCap ? 2.6 : ct.r <= 3 ? 4 : ct.r <= 5 ? 7 : 10) : isCap ? 7.5 : ct.r <= 1 ? 9 : ct.r <= 3 ? 12 : 17;
+        if (zoomIn >= need) town(ct.n, ct.x / 10, ct.y / 10, ct.prov, isCap, isCap ? (whose ? 16 : 13) : whose ? 13 : 12);
+      }
+      if (zoomIn > (whose ? 11 : 20)) for (const [nm, tx, ty, prov] of FEAT.towns) if ((state.owner[prov] === lit) === whose) town(nm, tx / 10, ty / 10, prov, false, 11.5);
+    };
+    cities(true);
+    names();
+    cities(false);
+    ctx.textAlign = 'center';
+
+    // seas
+    for (const s of FEAT.seas) {
+      if (zoomIn < (s.r === 0 ? 0 : s.r === 1 ? 2 : s.r === 2 ? 4 : 6)) continue;
+      const sx = (s.x / 10) * k + x, sy = (s.y / 10) * k + y;
+      if (sx < -m - 100 || sy < -m - 20 || sx > W + 100 || sy > H + 20) continue;
+      const fs = clamp(11 + zoomIn * 0.5, 11, 16);
+      ctx.font = `400 ${fs.toFixed(1)}px ${NIGHT_FONT}`;
+      const tw = ctx.measureText(s.n).width;
+      const rect: [number, number, number, number] = [sx - tw / 2, sy - fs * 0.6, sx + tw / 2, sy + fs * 0.6];
+      if (!free(rect)) continue;
+      placed.push(rect);
+      ctx.fillStyle = 'rgba(128,160,192,0.6)'; ctx.fillText(s.n, sx, sy);
+    }
+
+    // buildings, close in
+    if (zoomIn > 4) {
+      ctx.font = `12px "Segoe UI Emoji","Apple Color Emoji",sans-serif`;
+      const slot: Record<number, number> = {};
+      for (const key of Object.keys(state.bld)) {
+        const lv = state.bld[key];
+        if (!lv) continue;
+        const [ps, t] = key.split(':'), p = Number(ps), sd = this.geom.geo.provinces[p].seed;
+        const sx = sd[0] * k + x, sy = sd[1] * k + y;
+        if (sx < -m || sx > W || sy < -m || sy > H) continue;
+        const i = (slot[p] = (slot[p] ?? 0) + 1) - 1;
+        ctx.fillStyle = state.owner[p] === lit ? '#17222d' : 'rgba(255,255,255,0.92)';
         ctx.fillText(`${BDEF[t as BType].icon}${lv > 1 ? lv : ''}`, sx - 14 + i * 17, sy + 14);
       }
     }

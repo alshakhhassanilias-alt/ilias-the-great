@@ -64,6 +64,17 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await startGame(pg, 'Poland');
   const s0 = await S(pg);
   check('game starts paused at tick 0', s0.tick === 0 && s0.speed === 0);
+  {
+    // the desktop's map: the world in the dark, your own country in daylight
+    const m = await pg.evaluate(async () => {
+      const r = window.__map, s = window.__store.state; r.draw(); await new Promise((q) => setTimeout(q, 900)); r.draw();
+      const v = r.baseView, d = r.bdpr, g = r.base.getContext('2d');
+      const lum = (p) => { const [wx, wy] = window.__store.geo.provinces[p].seed, x = Math.round((wx * v.k + v.x) * d), y = Math.round((wy * v.k + v.y) * d); if (x < 9 || y < 9 || x > r.base.width - 9 || y > r.base.height - 9) return null; const a = g.getImageData(x - 6, y - 6, 12, 12).data; let n = 0; for (let i = 0; i < a.length; i += 4) n += (a[i] + a[i + 1] + a[i + 2]) / 3; return n / (a.length / 4); };
+      const avg = (l) => l.reduce((x, y) => x + y, 0) / Math.max(1, l.length), all = s.owner.map((o, p) => [o, lum(p)]).filter((q) => q[1] !== null);
+      return { night: r.night, mine: Math.round(avg(all.filter((q) => q[0] === s.player).map((q) => q[1]))), others: Math.round(avg(all.filter((q) => q[0] !== s.player).map((q) => q[1]))) };
+    });
+    check('the desktop map is dark, and your own country is in daylight', m.night && m.mine > 150 && m.others < 110, JSON.stringify(m));
+  }
   await pg.evaluate(() => { const s = window.__store.state; s.inbox.push({ uid: 99, id: 'tax_demand', tick: s.tick, expires: s.tick + 200, urgent: false, data: {} }); window.__store.notify(); });
   await clearSotn(pg); await pg.click('button[aria-label="Very fast"]');
   await sleep(1500);
@@ -541,6 +552,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await sleep(1200);
   const layout = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, side: document.querySelector('.side').getBoundingClientRect().toJSON(), vh: innerHeight }));
   check('mobile: no horizontal overflow', layout.sw <= layout.cw);
+  check('mobile: the map keeps its painted atlas', await pg.evaluate(() => !window.__map.night));
   check('mobile: country details are a bottom sheet', layout.side.bottom >= layout.vh - 2 && layout.side.top > layout.vh * 0.3);
   const btn = await pg.locator('.speedrow button').first().boundingBox();
   check('mobile: touch targets are at least 40px', btn.height >= 40 && btn.width >= 40, `(${btn.width}x${btn.height})`);

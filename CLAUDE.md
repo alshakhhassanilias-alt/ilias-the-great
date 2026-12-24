@@ -311,6 +311,12 @@ approval boost of up to +4), never silently lost.
 `src/state/store.ts` owns the game loop, speed, drawers and the log-driven reactions (pauses, cinematic moments). The
 interface is React in `src/ui/`, and the map canvas renderer is in `src/map/`.
 
+The desktop's map is `src/map/night.ts` (`renderer.night`, set from `isDesk()` in `MapView`): the world at night, and `litCountry` (you, or the
+country chosen on the start screen) in daylight. `nightSheet` and the city lights (`Lights`) are painted into the terrain cache, never per frame;
+`paintNight` replaces the body of `paintMap`, and `drawNightLabels` the names. The phone's atlas is everything else in `paintMap` and `drawLabels`:
+do not change it. In the political mode countries have no colour at night, so use `flashColor`, not `colorFor`, for effects. Anything that reaches
+past the border must stay within `GLOW_REACH`, or `repaintDirty` leaves an edge. New desktop styles go into `night.css` (loaded last).
+
 Desktop (from 901 px, `isDesk()` in `ui/desk.ts`) and phone differ on purpose; the phone layout must not change. On the
 desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/needs.ts`) ranks everything that needs the
 player and shows `NEEDS_SHOWN` (3); a new kind of thing to do goes into `deskItems` (`tabs/Desk.tsx`) and gets its rank in

@@ -67,6 +67,21 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 69: a new look, step 1: the map
+
+The desktop gets a new look in five steps: the map, the frame, the papers, war, and the other tabs with the start screen. The idea is one
+sentence: *whatever is yours is in the light.* The phone keeps its look and its layout, and the rules of the game do not change.
+
+* **The world lies in the dark.** Real mountains in slate blue, the seas nearly black, and the lights of about 1,250 cities, 2,600 towns
+  and the villages between them. A rich country shines more than a poor one of the same size.
+* **Your country is in daylight.** Natural land instead of a flat colour, a white border, and light that spills over to the neighbours. On
+  the start screen the light follows the country you look at.
+* **Quieter lines and names.** Foreign borders are thin and pale, names stand level in one plain letter, and your own towns are written in ink.
+  Countries at war with you glow red. The other maps (blocs, relations, wealth, power, stability) keep their colours, dimmed for the night.
+* **Sharp from close up.** The terrain picture used to turn to a blur; now a fine relief takes over as you zoom in.
+* **Faster than the old map**: the whole world is redrawn in 160 instead of 970 ms on a machine without a graphics card, and the worst
+  hitch while dragging it fell from 260 to 45 ms.
+
 ## Round 68: the clean-up
 
 * **Cards scroll.** On the desktop a card that was taller than the screen was cut off, and its last answers could not be reached. Now the
@@ -1328,7 +1343,8 @@ randomness comes from a seeded generator whose state is saved — **the same see
 world**, and a save resumes identically (both are tested).
 
 ### Map rendering (`src/map/renderer.ts`)
-The map is drawn in the style of a grand-strategy atlas, all in Canvas 2D:
+On the desktop the map is drawn by `src/map/night.ts` (round 69: the world at night, your country in daylight). The phone's map is in the
+style of a grand-strategy atlas. All of it is Canvas 2D:
 - **Painted terrain**: a 4000×2080 texture (`src/data/generated/terrain.webp`, ~480 KB) made from Natural Earth's land-cover raster with shaded relief and its sea-floor relief, reprojected into the game's projection and masked with the game's own coastlines, so mountains, deserts, forests, ice and continental shelves show through.
 - **Translucent national colours** over the terrain (hand-picked for about 50 well-known countries, generated for the rest), occupied land hatched in the original owner's colour.
 - **Real geography**: rivers (more appear as you zoom), lakes, about 1,250 cities and 2,600 towns, sea and ocean names; regions are named after their real capital or largest town (Warsaw, Kraków, Lviv ...).
