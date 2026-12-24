@@ -148,17 +148,24 @@ def s11():
 def s12():
     frames(int(8 * FPS)); N = bpy.context.scene.frame_end; t = 0
     world_flat((.10, .16, .30), .06); sn = sun(35, 0, .22, (.5, .65, 1.), 1.); sn.rotation_euler = Vector((.5, .6, -.6)).to_track_quat('-Z', 'Y').to_euler()
-    m, nb = _wall_set(.6); sm = stone_mat('m', age=.55); a_ = load_stone('marked', sm); b_ = load_stone('marked', sm, name='robbed')
+    m, nb = _wall_set(.6); sm = stone_mat('m', age=.55, grit=.7); a_ = load_stone('marked', sm); b_ = load_stone('marked', sm, name='robbed')
     # the same stone, every pore of it, with only the socket torn open where the iron was
     from shots_a import verts_; V_ = verts_(b_); q_ = np.stack([V_[:, 0] - .80, (V_[:, 2] - .24) * 1.15], 1); d_ = np.hypot(q_[:, 0], q_[:, 1]) + .016 * np_fbm(V_[:, 0], V_[:, 2], 171, 4, 14.); fr = V_[:, 1] < -.40; sm_ = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1))
     dep = .105 * sm_((.056 - d_) / .016) + .013 * sm_((.105 - d_) / .012) * (d_ > .03) + .005 * sm_((.150 - d_) / .006) * (np_fbm(V_[:, 0], V_[:, 2], 172, 3, 9.) > .05); dep = np.where(fr, dep, 0); V_[:, 1] += dep.astype(V_.dtype)
     b_.data.vertices.foreach_set('co', V_.ravel()); c_ = np.zeros(len(V_), np.float32); b_.data.attributes['cav'].data.foreach_get('value', c_); b_.data.attributes['cav'].data.foreach_set('value', c_ - np.clip(dep, 0, .05).astype(np.float32) * .6); b_.data.update(); b_.data.shade_smooth()
-    iron = pbr('iron', A.ph_tex('rust_coarse_01'), .12, .003, val=.55); 
-    def cramp():
-        V, F = [], []
-        def add(c, h): v = CS * np.array(h) - CS * CM * .004 + np.array(c); k = len(V); V.extend(map(tuple, v)); F.extend([tuple(i + k for i in dict.fromkeys(q)) for q in CF])
-        add((0, 0, 0), (.13, .016, .02)); add((-.115, .05, 0), (.016, .05, .02)); add((.115, .05, 0), (.016, .05, .02)); return mesh('cramp', V, F, iron)
-    cr = cramp(); cr.location = (.86, -.455, .24)
+    iron = pbr('iron', A.ph_tex('rust_coarse_01'), .16, .006, sat=.50, val=.62, tint=(1., .86, .74), var=0.); 
+    def cramp(W=.205):                                       # forged iron, from one stone into the next, both ends turned down and set in lead
+        pth = [(-W, .085), (-W, .03), (-W + .004, .012), (-W + .014, .003)] + [(x, 0.) for x in np.linspace(-W + .03, W - .03, 60)] + [(W - .014, .003), (W - .004, .012), (W, .03), (W, .085)]; P = np.array(pth); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; n = 40; a = np.arange(n) * 2 * math.pi / n; V = []
+        for i, (p, tn) in enumerate(zip(P, T_)):
+            nm = np.array([-tn[1], tn[0]]); s_ = np.array([i * .13]); hw = .0165 + .0022 * float(np_fbm(s_, s_ * 0, 51, 3, 1.)[0]); hd = .0085 + .0016 * float(np_fbm(s_, s_ * 0 + 4, 52, 3, 1.)[0]); se = lambda v: np.sign(v) * np.abs(v) ** .42
+            w_ = hw * se(np.sin(a)); d_n = hd * se(np.cos(a)); no = .0011 * np_fbm(a * 1.6 + 3, a * 0 + i * .35, 53, 4, 1.); w_ = w_ + no * np.sin(a); d_n = d_n + no * np.cos(a); V += [(p[0] + nm[0] * d, p[1] + nm[1] * d, w) for w, d in zip(w_, d_n)]
+        m = len(P); return mesh('cramp', V, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m - 1) for i in range(n)], iron, True)
+    cr = cramp(); cr.location = (1.005, -.457, .24)
+    ld = pbr('lead', A.ph_tex('rust_coarse_01'), .3, .004, sat=.05, val=1.7, rough=.42); LD = []          # the lead it was poured in
+    for x_, sd_ in ((.80, 1), (1.21, 2)):
+        q_ = np.linspace(0, 2 * np.pi, 72, endpoint=False); rg = np.linspace(0, 1, 9); r0 = .043 * (1 + .13 * np_fbm(np.cos(q_) * .7 + 7 * sd_, np.sin(q_) * .7, 160, 4, 1.)); V, F = [(x_, -.4535, .24)], []
+        for u in rg[1:]: V += [(x_ + a * u * math.cos(b) * 1.15, -.4535 + .0055 * u ** 4 + .0012 * float(np_fbm(np.array([u * 5 + b]), np.array([b * 2.]), 161, 3, 1.)[0]), .24 + a * u * math.sin(b)) for a, b in zip(r0, q_)]
+        F = [(0, 1 + (i + 1) % 72, 1 + i) for i in range(72)] + [(1 + j * 72 + i, 1 + j * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + i) for j in range(7) for i in range(72)]; LD.append(mesh('leadset', V, F, ld, True))
     lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045); 
     ps = []
     for i, (x, y, s_) in enumerate(((.52, -1.12, 1.), (-.72, -1.05, 1.))):
@@ -170,7 +177,7 @@ def s12():
     HIT = K.HIT12; OUT = K.OUT12
     def upd(f):
         t = f / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 120 * fl; lt.location = (-.55 + .22 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.95, .02 + .10 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
-        a_.hide_render = t >= OUT; b_.hide_render = t < OUT
+        a_.hide_render = LD[0].hide_render = t >= OUT; b_.hide_render = t < OUT
         nx = [h for h in HIT if h > t]; ph = 1 - min(1, (nx[0] - t) / .62) if nx else 0; up = math.sin(math.pi * ph ** 1.5) if nx else 0
         # the bar works the cramp loose
         hit = min([t - h for h in HIT if t >= h] + [9]); jolt = math.exp(-hit * 14) * math.cos(hit * 70); w = math.sin(t * 5.2) * min(1, max(0, (t - 1.0) / .8)) * (1 if t < OUT else 0) * (1 - up) * smooth(hit / .25); L = smooth((t - 1.2) / (OUT - 1.2)); tip = Vector((.86, -.45 - .02 * L, .20)); d = Vector((.62 + .10 * w + .03 * jolt, -.70 + .05 * w, -.34 + .16 * w + .05 * jolt)).normalized()
@@ -182,8 +189,8 @@ def s12():
         pk.location = hands + hv * (hl - .33); yv = hv.cross(sax); pk.rotation_quaternion = Matrix((sax, yv, hv)).transposed().to_quaternion(); hd_.location = hp; hd_.rotation_quaternion = sax.to_track_quat('Z', 'Y')
         ps[0].rotation_euler = (0, 0, math.radians(150 + 34 * up)); pose(ps[0], {'spine': (14 - 12 * up, 0, -8 + 14 * up), 'chest': (6 - 6 * up, 0, -6 + 10 * up), 'head': (4, 0, 8 - 16 * up), 'thigh.L': (-22, 0, 0), 'shin.L': (20, 0, 0)}); pose(ps[1], {'spine': (10 + 3 * math.sin(t), 0, -14), 'uarm.L': (-95, 0, 0), 'farm.L': (-35, 0, 0), 'uarm.R': (-20, 0, 0), 'farm.R': (-60, 0, 0), 'head': (-4, 0, -25 + 10 * math.sin(t * 1.3))})
         sh = ps[0].location + Vector((0, 0, 1.40)); grasp(ps[0], 'R', tg['R'], hands + hv * .10, hv, sh - hands, fd); grasp(ps[0], 'L', tg['L'], hands - hv * .03, hv, sh - hands, fd)
-        if t < OUT: cr.location = (.86, -.455 - .035 * L ** 2, .24); cr.rotation_euler = (.10 * L * (1 + w), .05 * w * L, .03 * w)
-        else: q = t - OUT; cr.location = Vector((.86, -.50, .24)) + Vector((-.10, -.55, .5)) * q + Vector((0, 0, -4.9)) * q * q; cr.rotation_euler = (q * 6, q * 9, q * 4)
+        if t < OUT: cr.location = (1.005, -.457 - .030 * L ** 2, .24); cr.rotation_euler = (.10 * L * (1 + w), .05 * w * L, .02 * w * L + .15 * L ** 2)
+        else: q = t - OUT; cr.location = Vector((1.005, -.487, .24)) + Vector((-.10, -.55, .5)) * q + Vector((0, 0, -4.9)) * q * q; cr.rotation_euler = (.10 + q * 6, q * 9, .15 + q * 4)
     camera([(-.28, -1.95, .16), (.02, -1.62, .20)], [(.36, -.45, .10), (.50, -.45, .16)], [34, 36], fstop=3.5, focus=[(.4, -.45, .1), (.7, -.45, .2)], shake=.008)
     return dict(update=upd, spp=14)
 

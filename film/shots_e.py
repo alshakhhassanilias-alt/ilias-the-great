@@ -6,7 +6,7 @@ from shots_c import leafmat, GREEN, ivy, ivy_mesh
 from shots_d import _fountain, water_mat, Film, Pool, Jet, MOUTH, GZ, _box, setattr_, verts
 from colosseum import *
 from people import figure, pose, curl, stride, legik, stand, plant
-import shots_const as K
+import shots_const as K, props as PR_
 
 # ------------------------------------------------------------------ 05  the title is cut in stone
 def s05():
@@ -67,12 +67,12 @@ def s19():
     # IV. a wasp, and another
     def scooter(i):
         e = obj(f'sc{i}', None); L = []
-        for y in (-.60, .62): m = wheel('w', .215, k, 5, .09); m.rotation_euler = (0, 0, math.pi / 2); m.location = (0, y, .215); L.append(m)
+        for y in (-.60, .62): m = mesh('w', *cyl(.215, .09, 40), k); m.rotation_euler = (0, math.pi / 2, 0); m.location = (0, y, .215); L.append(m)
         prof = [(-.40, .28), (-.46, .62), (-.50, 1.0), (-.44, 1.03), (-.36, .66), (-.28, .34), (.10, .30), (.20, .62), (.16, .74), (.30, .79), (.86, .74), (.93, .52), (.80, .30), (.55, .40), (.42, .28)]; n = len(prof); v = [(x, y, z) for x in (-.13, .13) for y, z in prof]; m = mesh('body', v, [tuple(range(n)), tuple(range(n, 2 * n))[::-1]] + [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)], k); L.append(m)
         L += [beam('hb', (-.30, -.42, 1.04), (.30, -.42, 1.04), .016, k), beam('fk', (0, -.60, .215), (0, -.45, 1.), .03, k), beam('mir', (.26, -.42, 1.04), (.32, -.44, 1.25), .008, k)]; m = mesh('hl', *cyl(.07, .10, 12), k); m.rotation_euler = (math.pi / 2, 0, 0); m.location = (0, -.53, 1.0); L.append(m); m = mesh('mr', *cyl(.055, .02, 12), k); m.location = (.32, -.44, 1.29); m.rotation_euler = (math.pi / 2, 0, 0); L.append(m)
         for j in range(1 + (i == 0)):
             ar, o, J = figure(f'rd{i}{j}', 'male' if j == 0 else 'female', k, 0); ar.location = (0, .28 + .34 * j, -.10); pose(ar, {'spine': (8, 0, 0), 'uarm': (-52 if j == 0 else -40, 0, 0), 'farm': (-26 if j == 0 else -75, 0, 0), 'thigh': (-84, 0, 0), 'shin': (84, 0, 0)}); L.append(ar)
-            if j == 0: bmh = bmesh.new(); bmesh.ops.create_uvsphere(bmh, u_segments=16, v_segments=10, radius=.135); me = bpy.data.meshes.new('hm'); bmh.to_mesh(me); bmh.free(); me.materials.append(k); m = obj('hm', me); m.location = (0, .26, 1.545); L.append(m)
+            if j == 0: m = beam('cap', (0, .10, 1.585), (0, .19, 1.60), .045, k); L.append(m)          # nobody wore a helmet; a flat cap
             else:
                 for q in range(7): m = beam('scarf', (0, .62 + q * .07, 1.36 + .02 * math.sin(q)), (0, .69 + q * .07, 1.36 + .02 * math.sin(q + 1)), .028 - .002 * q, k); L.append(m)
         for m in L: m.parent = e
@@ -86,17 +86,23 @@ def s19():
     wd = pbr('wood', A.ph_tex('rough_wood'), .8, .02, tint=(.6, .5, .4)); dark = flat('dk', (.03, .028, .025), .6); 
     for x in (-3.0, 3.05): fr = travertine(f'win{x}', 1., .5, .7); [setattr(o, 'location', l) for o, l in ((stone_block('w1', (.16, .14, 1.9), fr, 20, .004, .02, 1, bevel=.008), (x - .55, .42, 1.15)), (stone_block('w2', (.16, .14, 1.9), fr, 20, .004, .02, 2, bevel=.008), (x + .55, .42, 1.15)), (stone_block('w3', (1.42, .20, .16), fr, 20, .004, .02, 3, bevel=.008), (x, .40, 2.18)), (stone_block('w4', (1.46, .24, .12), fr, 20, .004, .02, 4, bevel=.008), (x, .38, .16)))]; mesh('vo', *_box((x - .48, .465, .22), (x + .48, .60, 2.1)), dark)
     def shutters(e, col, op):
-        m = pbr(f'sh{e}', A.ph_tex('rough_wood'), .5, .01, tint=col)
+        m = pbr(f'sh{e}', A.ph_tex('green_rough_planks'), .9, .006, tint=col, sat=.15, val=1.5, var=.15, dirt=.35, rough=.65)
         for x in (-3.0, 3.05):
             for sg in (-1, 1):
                 h = obj('hinge', None); h.location = (x + sg * .48, .44, 0); h.rotation_euler = (0, 0, sg * op)
-                q = mesh('leaf', *_box((-.46 if sg > 0 else 0, -.03, .24), (0 if sg > 0 else .46, .0, 2.08)), m); q.parent = h; PR[e].append(q)
-                for s_ in range(22): q = mesh('slat', *_box((-.42 if sg > 0 else .04, -.045, .32 + s_ * .078), (-.04 if sg > 0 else .42, -.028, .372 + s_ * .078)), m); q.parent = h; PR[e].append(q)
+                V, F = [], []; w0, w1 = (-.46, 0.) if sg > 0 else (0., .46)          # framed and louvred, the light falls through them
+                def pc(a, b_, M=None): v, f = _box(a, b_); k_ = len(V); V.extend([tuple(M @ Vector(p)) for p in v] if M else v); F.extend([tuple(n + k_ for n in t) for t in f])
+                for a, b_ in (((w0, -.034, .24), (w0 + .055, .0, 2.08)), ((w1 - .055, -.034, .24), (w1, .0, 2.08)), ((w0 + .055, -.034, .24), (w1 - .055, .0, .33)), ((w0 + .055, -.034, 2.0), (w1 - .055, .0, 2.08)), ((w0 + .055, -.034, 1.12), (w1 - .055, .0, 1.20))): pc(a, b_)
+                for s_ in range(44):
+                    z_ = .352 + s_ * .0378
+                    if abs(z_ - 1.16) > .055: pc((w0 + .055, -.024, -.0035), (w1 - .055, .024, .0035), Matrix.Translation((0, -.017, z_)) @ Matrix.Rotation(.72 + .05 * math.sin(s_ * 7.3 + x + sg), 4, 'X'))
+                q = mesh('leaf', V, F, m); q.parent = h; PR[e].append(q)
     shutters(0, (.55, .36, .20), .25); shutters(1, (.30, .22, .15), 0); shutters(2, (.35, .42, .40), .15); shutters(3, (.20, .42, .24), .5)
     for x in (-3.0, 3.05): PR[1] += [beam('plk', (x - .62, .30, .55 + .1 * (x > 0)), (x + .62, .30, 1.75), .05, wd, True), beam('plk', (x - .62, .28, 1.75), (x + .62, .28, .6), .05, wd, True)]     # nailed shut
     im = leafmat('ivy', GREEN, .3); iv = ivy_mesh(ivy(5, (-2.15, -.8), 1., 2600, lambda x, z: .45), im); PR[2] += iv; PR[3] += iv
     r = np.random.default_rng(4); paper = [flat(f'pp{i}', c, .85) for i, c in enumerate(((.70, .62, .46), (.62, .16, .10), (.16, .30, .42), (.75, .60, .22)))]
-    for i in range(7): x = 1.72 + (i % 3) * .30 + r.uniform(-.02, .02); z = .55 + (i // 3) * .42; q = mesh('poster', *_box((x, .455, z), (x + .26, .466, z + .37)), paper[i % 4]); PR[3].append(q); [PR[3].append(mesh('ln', *_box((x + .03, .452, z + .05 + .05 * j), (x + .23 - .04 * (j % 3), .4545, z + .07 + .05 * j)), dark)) for j in range(5)]
+    img = PR_.posters(A.acg('Paper001')['diff'])                     # printed, pasted over one another, half torn off again
+    for i, (pi, x, z, w_, ro, te) in enumerate(((5, 1.90, 1.44, .30, .02, 1.6), (3, 2.16, 1.10, .28, -.03, 1.5), (2, 1.86, .98, .31, -.015, .6), (6, 2.21, .70, .30, .03, .9), (0, 1.88, .55, .30, .012, .5), (4, 2.17, 1.50, .27, -.04, 1.1), (1, 2.05, 1.22, .32, .022, .5))): PR[3].append(PR_.poster_mesh(f'bill{i}', img[pi], x, z, w_, w_ * 740 / 520, .4665 - .0016 * i, ro, 60 + 5 * i, te))
     cb = [((-6 + i * .5), .40, 3.10 - .12 * math.sin(math.pi * ((i * .5) % 4) / 4)) for i in range(25)]; PR[3] += [beam('cable', p, q, .009, dark) for p, q in zip(cb, cb[1:])]
     e, ob = append_model('street_lamp_02', '1k'); bpy.context.view_layer.update(); PR[3] += [q for q in ob if q.type == 'MESH']; e.location = (-2.05, .30, 1.2); e['mark'] = 1
     for i, (x, s_) in enumerate(((-1.95, .9), (1.85, .8), (-2.35, .65))): e, ob = append_model(('potted_plant_01', 'potted_plant_02', 'potted_plant_04')[i], '1k'); e.location = (x, .05, GZ); e.scale = (s_,) * 3; PR[3] += [q for q in ob if q.type == 'MESH']
@@ -126,16 +132,25 @@ def s19():
     return dict(update=upd, spp=16)
 
 # ------------------------------------------------------------------ 21  the city
-def _tileroof(name, L, D, rise, mat, over=.35):
+def _tileroof(name, L, D, rise, mat, over=.35, hip=False):
     """gable roof, ridge along x, with real coppi: the light needs something to catch"""
     out = []; nx = int(min(L / .055, 520)); ny = int(min(D / 2 / .10, 90)); V = []; F = []; T = []
     for sg in (-1, 1):
         x = np.linspace(-L / 2 - over, L / 2 + over, nx); s = np.linspace(0, 1.06, ny); X, S_ = np.meshgrid(x, s, indexing='ij'); row = S_ * D / 2 / .36; wav = np.abs(np.sin(X * math.pi / .22)) ** .8 * .075; step = (1 - np.mod(row, 1)) * -.028
-        jit = np.random.default_rng(int(L * 100)).random((400, 200))[(np.floor(X / .22).astype(int) % 400), np.floor(row).astype(int) % 200]; Z = rise * (1 - S_) + wav + step + .022 * jit + .10 * np_fbm(X * .25, S_ * 1.5, int(L * 7), 3, 1.); Y = sg * S_ * (D / 2 + over); k = len(V) and sum(len(q) for q in V); V.append(np.stack([X, Y, Z], -1).reshape(-1, 3)); F.append(gridfaces(nx, ny, sg > 0) + (k or 0)); T.append(np.clip(jit * .8 + .1, 0, 1).ravel())
+        jit = np.random.default_rng(int(L * 100)).random((400, 200))[(np.floor(X / .22).astype(int) % 400), np.floor(row).astype(int) % 200]; Z = rise * (1 - S_) + wav + step + .022 * jit + .10 * np_fbm(X * .25, S_ * 1.5, int(L * 7), 3, 1.); Y = sg * S_ * (D / 2 + over)
+        if hip: Z = np.minimum(Z, Z - rise * (1 - S_) + rise * 1.02 * np.clip((L / 2 + over - np.abs(X)) / (D / 2 + over), 0, 2))
+        k = len(V) and sum(len(q) for q in V); V.append(np.stack([X, Y, Z], -1).reshape(-1, 3)); F.append(gridfaces(nx, ny, sg > 0) + (k or 0)); T.append(np.clip(jit * .8 + .1, 0, 1).ravel())
+    # the ridge: half-round tiles bedded one over the next, never quite in line
+    r_ = np.random.default_rng(int(L * 31 + D * 7)); n_ = int((L + 2 * over) / .36); a_ = np.linspace(-.35, math.pi + .35, 9); k = sum(len(q) for q in V); ends = [-L / 2 - over + (D / 2 + over) * .98, L / 2 + over - (D / 2 + over) * .98] if hip else [-1e9, 1e9]
+    for i in range(n_):
+        x0 = -L / 2 - over + i * .36
+        if not ends[0] <= x0 <= ends[1] - .2: continue
+        t_ = float(np.clip(r_.normal(.62, .16), .2, 1)); dy, dz = r_.normal(0, .012), r_.normal(0, .010); base = rise + .10 * float(np_fbm(np.array([x0 * .25]), np.array([0.]), int(L * 7), 3, 1.)[0])
+        P = [(x0 + u, dy + q * math.cos(a), base + .015 + dz + q * 1.05 * math.sin(a) + .02 * u) for u, q in ((0, .135), (.42, .115)) for a in a_]; V.append(np.array(P)); F.append(np.array([(k + j, k + j + 1, k + 9 + j + 1, k + 9 + j) for j in range(8)])); T.append(np.full(18, t_)); k += 18
     o = mesh(name, [(0, 0, 0)], [], mat); set_mesh(o, np.concatenate(V), np.concatenate(F), {'tone': np.concatenate(T)}, True); return o
 
 def _tilemat():
-    m, nt, b, out = material('coppi'); w = coords(nt, 'World'); at = nt.add('ShaderNodeAttribute', attribute_name='tone').outputs['Fac']; c = nt.ramp(at, [(0, (.21, .095, .050)), (.35, (.36, .17, .085)), (.7, (.46, .25, .13)), (1, (.55, .38, .24))]); c = nt.mix(nt.maprange(nt.noise(w, .9, 7, .7), .46, .68, 0, .75), c, (.115, .095, .065, 1)); c = nt.mix(nt.maprange(nt.noise(w, 5., 5, .7), .60, .70, 0, .6), c, (.33, .30, .14, 1)); nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .85); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.noise(w, 30, 4, .7), 'Strength': .5, 'Distance': .02}).outputs[0]); return m
+    m, nt, b, out = material('coppi'); w = coords(nt, 'World'); at = nt.add('ShaderNodeAttribute', attribute_name='tone').outputs['Fac']; c = nt.ramp(at, [(0, (.255, .118, .062)), (.18, (.335, .160, .082)), (.6, (.405, .205, .108)), (.88, (.455, .245, .132)), (1, (.50, .33, .21))]); c = nt.mix(nt.maprange(nt.noise(w, .55, 7, .66), .47, .72, 0, .62), c, (.150, .110, .072, 1)); c = nt.mix(nt.maprange(nt.noise(w, 5., 5, .7), .60, .70, 0, .6), c, (.33, .30, .14, 1)); oi = nt.add('ShaderNodeObjectInfo').outputs['Random']; c = nt.mix(1., c, nt.ramp(oi, [(0, (.74, .72, .70)), (.35, (1.0, .97, .92)), (.7, (1.16, 1.08, .98)), (1, (1.28, 1.30, 1.28))]), 'MULTIPLY'); nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .85); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.noise(w, 30, 4, .7), 'Strength': .5, 'Distance': .02}).outputs[0]); return m
 
 def _lathe(prof, n, mat, ribs=0, amp=0.):
     V = []; 
@@ -225,18 +240,33 @@ def s21():
             for v in np.arange(-wy / 2 + 1.5, wy / 2 - .6, 1.15):
                 if r8.random() < .5: put(PLN[int(r8.random() < .5)], sg * (wx / 2 - .65), v, r8.uniform(.95, 1.7), r8.uniform(0, 6))
         put(PLN[2], r8.uniform(-1, 1), (-wy / 2 + y0) / 2, 1., r8.uniform(0, 6))
+    def chimney(M, u, v, z, m):
+        k = int(r9.integers(0, 4)); a, b, t = r9.uniform(.20, .38), r9.uniform(.20, .30), z + r9.uniform(.75, 1.5); bx(m, (u - a, v - b, z - .5), (u + a, v + b, t), M); bx(m, (u - a - .05, v - b - .05, t - .16), (u + a + .05, v + b + .05, t - .06), M)
+        if k == 0: bx(fr, (u - a - .08, v - b - .08, t), (u + a + .08, v + b + .08, t + .08), M)
+        elif k == 1:                                         # a little house on top, open at the sides
+            for p, q in ((-1, -1), (1, -1), (-1, 1), (1, 1)): bx(m, (u + p * a - .06 * (p > 0), v + q * b - .06 * (q > 0), t), (u + p * a + .06 * (p < 0), v + q * b + .06 * (q < 0), t + .24), M)
+            for sg in (-1, 1): d = BX.setdefault(tm2.name, [tm2, [], []]); n = len(d[1]); d[1] += [tuple(M @ Vector(p)) for p in ((u - a - .1, v + sg * (b + .1), t + .23), (u + a + .1, v + sg * (b + .1), t + .23), (u + a + .1, v, t + .42), (u - a - .1, v, t + .42))]; d[2].append((n, n + 1, n + 2, n + 3))
+        else:                                                # clay pots
+            for i in range(k - 1 + (a > .3)):
+                pu = u + (i - (k - 2 + (a > .3)) / 2) * a * .9; vv, ff = cyl(.10, .42, 12, .078); d = BX.setdefault(terra.name, [terra, [], []]); n = len(d[1]); d[1] += [tuple(M @ Vector((p[0] + pu, p[1] + v, p[2] + t + .19))) for p in vv]; d[2] += [tuple(n + q for q in f) for f in ff]
+    tm2 = flat('coppo', (.36, .17, .09), .9)
     def house(x, y, wx, wy, h, rz, near, mi, skip=False):
+        if not near and y > 26 and y < 260 and r9.random() < .42:      # and built on to, more than once
+            sg = 1 if r9.random() < .5 else -1; w2, d2, h2 = r9.uniform(3.5, 6), r9.uniform(4.5, 7.5), h - r9.uniform(1.8, 5.); M = Matrix.Translation((x, y, GZ)) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Translation((sg * (wx / 2 + w2 / 2 - 1.), -r9.uniform(.2, wy * .35), 0)); m = wm[int(r9.integers(0, 6))]; bx(m, (-w2 / 2, -d2 / 2, 0), (w2 / 2, d2 / 2, h2), M); o = bpy.data.objects.new('roof', SR[int(r9.choice((0, 2, 4)))].data); bpy.context.scene.collection.objects.link(o); ri = w2 * .19; o.matrix_world = M @ Matrix.Translation((0, 0, h2)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Diagonal((d2 / 12.3, w2 / 9, ri / 1.6, 1)); d = BX.setdefault(m.name, [m, [], []])
+            for q in (-1, 1): n = len(d[1]); d[1] += [tuple(M @ Vector(p)) for p in ((-w2 / 2, q * d2 / 2, h2 - .05), (w2 / 2, q * d2 / 2, h2 - .05), (0, q * d2 / 2, h2 + ri - .02))]; d[2].append((n, n + 1, n + 2))
+            for cx in (-w2 * .22, w2 * .22): bx(gl, (cx - .4, -d2 / 2 - .02, h2 - 2.5), (cx + .4, -d2 / 2 + .1, h2 - 1.1), M); bx(fr, (cx - .52, -d2 / 2 - .09, h2 - 2.62), (cx + .52, -d2 / 2 + .1, h2 - 2.5), M); [bx(shm[mi % 3], (cx + e * .62 - .2, -d2 / 2 - .08, h2 - 2.5), (cx + e * .62 + .2, -d2 / 2 - .02, h2 - 1.1), M) for e in (-1, 1)]
         M = Matrix.Translation((x, y, GZ)) @ Matrix.Rotation(rz, 4, 'Z'); m = wm[mi % 6]; bx(m, (-wx / 2, -wy / 2, 0), (wx / 2, wy / 2, h), M); al = wx >= wy; L, D = (wx, wy) if al else (wy, wx); rise = D / 2 * rng.uniform(.30, .40); flat_ = rng.random() < .16 and not near
         bx(fr, (-wx / 2 - .28, -wy / 2 - .28, h - .30), (wx / 2 + .28, wy / 2 + .28, h - .02), M)
         if flat_:
             bx(m, (-wx / 2, -wy / 2, h), (wx / 2, -wy / 2 + .25, h + .95), M); bx(m, (-wx / 2, wy / 2 - .25, h), (wx / 2, wy / 2, h + .95), M); bx(m, (-wx / 2, -wy / 2, h), (-wx / 2 + .25, wy / 2, h + .95), M); bx(m, (wx / 2 - .25, -wy / 2, h), (wx / 2, wy / 2, h + .95), M); terrace(M, wx, wy, h, mi, y)
         else:
+            hip = False
             if near: o = _tileroof('roof', L, D, rise, tm)
-            else: o = SR[int(rng.integers(0, 5))]; o = bpy.data.objects.new('roof', o.data); bpy.context.scene.collection.objects.link(o); o.scale = (L / 12, D / 9, rise / 1.6)
+            else: ir = int(rng.integers(0, 5)); hip = ir in (1, 3); o = SR[ir]; o = bpy.data.objects.new('roof', o.data); bpy.context.scene.collection.objects.link(o); o.scale = (L / (12 + .13 * ir), D / 9, rise / 1.6)
             o.matrix_world = M @ Matrix.Translation((0, 0, h)) @ Matrix.Rotation(0 if al else math.pi / 2, 4, 'Z') @ (Matrix.Diagonal((*o.scale, 1)))
             tri = [(-L / 2, -D / 2, h - .05), (-L / 2, D / 2, h - .05), (-L / 2, 0, h + rise - .02)]; R2 = Matrix.Rotation(0 if al else math.pi / 2, 4, 'Z'); d = BX.setdefault(m.name, [m, [], []])
-            for sg in (1, -1): k = len(d[1]); d[1] += [tuple(M @ R2 @ Vector((p[0] * sg, p[1], p[2]))) for p in tri]; d[2].append((k, k + 1, k + 2))
-            for _ in range(rng.integers(1, 4)): u, v = rng.uniform(-L * .4, L * .4), rng.uniform(-D * .25, D * .25); z = h + rise * (1 - abs(v) / (D / 2)); M2 = M @ R2; bx(wm[(mi + 2) % 6], (u - .32, v - .26, z - .5), (u + .32, v + .26, z + 1.15), M2); bx(fr, (u - .40, v - .34, z + 1.15), (u + .40, v + .34, z + 1.25), M2)
+            for sg in (() if hip else (1, -1)): k = len(d[1]); d[1] += [tuple(M @ R2 @ Vector((p[0] * sg, p[1], p[2]))) for p in tri]; d[2].append((k, k + 1, k + 2))
+            for _ in range(rng.integers(1, 4)): u, v = rng.uniform(-L * .4, L * .4), rng.uniform(-D * .25, D * .25); z = h + rise * (1 - abs(v) / (D / 2)); M2 = M @ R2; chimney(M2, u, v, z, wm[(mi + (2, 1, 4)[int(r9.integers(0, 3))]) % 6])
             if near and rng.random() < .8: u = rng.uniform(-L * .3, L * .3); M2 = M @ R2; bx(dk, (u - .015, -.015, h + rise), (u + .015, .015, h + rise + 2.4), M2); [bx(dk, (u - .35 + .05 * q, -.01, h + rise + 1.9 + q * .09), (u + .35 - .05 * q, .01, h + rise + 1.915 + q * .09), M2) for q in range(5)]
         fl = max(2, int(h / 3.15)); s = shm[mi % 3]
         for face in range(4):
@@ -250,7 +280,7 @@ def s21():
                     else:
                         bx(lit if li else gl, (cx - .45, -.02, cz - .75), (cx + .45, .1, cz + .75), Mf)
                         if dr: bx(fr, (cx - .58, -.07, cz + .75), (cx + .58, .1, cz + .90), Mf); bx(fr, (cx - .58, -.10, cz - .88), (cx + .58, .1, cz - .75), Mf); [bx(s, (cx + sg * (.70 if op else .24) - .23, -.09, cz - .75), (cx + sg * (.70 if op else .24) + .23, -.03, cz + .75), Mf) for sg in (-1, 1)]
-    SR = [_tileroof(f'sr{i}', 12, 9, 1.6, tm) for i in range(5)]
+    SR = [_tileroof(f'sr{i}', 12 + .13 * i, 9, 1.6, tm, hip=i in (1, 3)) for i in range(5)]; r9 = np.random.default_rng(404)
     for o in SR: o.location.z = -200
     house(0, .47 + 5.2, 11.5, 10.4, 13.4, 0, True, 0, True)                         # the house behind the fountain
     near = [(-11.5, 5.0, 9.5, 11, 15.5, .04, 1), (11.8, 5.5, 10, 12, 14, -.03, 3), (-13.5, -9, 9, 13, 14.5, .08, 2), (14, -8.5, 9.5, 13, 16, -.06, 5), (-6, 19.5, 13, 9, 14.5, .10, 3), (8, 20, 12, 10, 16.5, -.05, 1), (-19.5, 18, 11, 12, 15, .16, 4), (21, 19, 11, 12, 14, .05, 0), (0, 33, 13, 10, 16, .02, 2), (-24, 4, 11, 14, 15, .1, 5), (25, 4, 12, 13, 16, -.08, 4)]

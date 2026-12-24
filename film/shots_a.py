@@ -268,7 +268,7 @@ def s07():
     frames(int(11.5 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('qwantani_puresky', .32, 2.1); 
     s = sun(26, 0, 6.5, (1, .80, .56), .35); d = Vector((-.88, .92, -.44)); s.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-    sm = stone_mat('fresh', dust=.12, val=1.05)
+    sm = stone_mat('fresh', dust=.10, val=1.02, grit=1.)
     big = load_stone('dressed', sm); bm = bmesh.new(); bm.from_mesh(big.data)      # everything outside the close-up window
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if abs(v.co.x) < .69 and abs(v.co.z) < .39 and v.co.y < -.42], context='VERTS'); bm.to_mesh(big.data); bm.free()
     faces = [np.load(f'{A.WORK}/stone/face_p{i:02d}.npz') for i in range(21)]

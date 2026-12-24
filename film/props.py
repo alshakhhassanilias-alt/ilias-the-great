@@ -1,6 +1,7 @@
 """Real things, cut out of CC0 scans and re-seated so the shots can use them: a wheelwright's wheel, a felled log, weathered boards."""
 from lib import *
 import assets as A
+from shots_const import np_fbm
 _C = {}
 def _parts(src, **k):
     o = real_model('src', src, **k); me = o.data; n = len(me.vertices); co = np.zeros(n * 3); me.vertices.foreach_get('co', co); return o, co.reshape(-1, 3)
@@ -163,3 +164,39 @@ def mallet(mat, R=.046, H=.12):
             F += [((prev[i], prev[(i + 1) % n], ring[(i + 1) % n], ring[i]) if sg > 0 else (prev[i], ring[i], ring[(i + 1) % n], prev[(i + 1) % n])) for i in range(n)]; prev = ring
         F.append(tuple(prev if sg > 0 else prev[::-1]))
     P = np.array(V); from shots_a import np_fbm; d = .0022 * np_fbm(P[:, 0] * 38 + P[:, 2] * 9, P[:, 1] * 38 + P[:, 2] * 13, 5, 4, 1.); rr = np.linalg.norm(P[:, :2], axis=1, keepdims=True); P[:, :2] += P[:, :2] / np.maximum(rr, 1e-6) * d[:, None]; P[:, 2] += np.sign(P[:, 2]) * np.where(rr[:, 0] < R * .9, d, 0); return mesh('mallet', P.tolist(), F, mat, True)
+
+def posters(paper):
+    """Seven bills somebody pasted up, printed here (type set with free fonts on a scanned paper), as (image path, aspect)."""
+    import os; from PIL import Image, ImageDraw, ImageFont, ImageFilter
+    D = f'{A.CACHE}/gen'; os.makedirs(D, exist_ok=True); FB = '/usr/share/fonts/truetype/'; ft = lambda n, z: ImageFont.truetype(FB + n, z)
+    SB, SR_, HB = 'liberation/LiberationSerif-Bold.ttf', 'liberation/LiberationSerif-Italic.ttf', 'freefont/FreeSansBold.ttf'
+    W, H = 520, 740; r = np.random.default_rng(8); pp = np.asarray(Image.open(paper).convert('L').resize((W, H)), np.float32); pp = pp / pp.mean(); out = []
+    JOB = [('TEATRO|POPOLARE', 'stagione 1961', 'venerd\u00ec ore 21', (.80, .72, .55), (.42, .07, .05), 0), ('FESTA|DE\u2019 NOANTRI', 'Trastevere', '16 \u2013 30 luglio', (.62, .13, .08), (.86, .78, .60), 1), ('CONCERTO', 'orchestra d\u2019archi', 'ingresso libero', (.13, .25, .34), (.86, .80, .66), 2),
+           ('AFFITTASI', 'camera con vista', 'rivolgersi al portiere', (.84, .81, .72), (.06, .055, .05), 3), ('CIRCO', 'due spettacoli al giorno', 'piazzale Clodio', (.80, .60, .17), (.45, .07, .05), 1), ('LIBRI|USATI', 'compro e vendo', 'ogni domenica', (.74, .70, .60), (.10, .19, .28), 0), ('GRAN|BALLO', 'sul Tevere', 'sabato notte', (.16, .28, .22), (.88, .78, .52), 2)]
+    for i, (big, mid, low, bg, ink, kind) in enumerate(JOB):
+        fn = f'{D}/poster{i}.png'; out.append(fn)
+        im = Image.new('RGB', (W, H), tuple(int(255 * c ** (1 / 2.2)) for c in bg)); d = ImageDraw.Draw(im); k = tuple(int(255 * c ** (1 / 2.2)) for c in ink); d.rectangle((22, 22, W - 22, H - 22), outline=k, width=6)
+        y = 60
+        for ln in big.split('|'):
+            z = 200
+            while ft(SB if kind % 2 == 0 else HB, z).getlength(ln) > W - 90: z -= 2
+            f = ft(SB if kind % 2 == 0 else HB, z); d.text((W / 2, y), ln, font=f, fill=k, anchor='ma'); y += int(z * 1.02) + 8
+        c = (W // 2, int((y + H - 150) / 2)); R = max(40, (H - 150 - y) // 2 - 16)
+        if kind == 0: [d.line((c[0] - 150, c[1] + o, c[0] + 150, c[1] + o), fill=k, width=w_) for o, w_ in ((-R // 2, 3), (R // 2, 3))]; d.text(c, '\u2726', font=ft('dejavu/DejaVuSans-Bold.ttf', max(40, R)), fill=k, anchor='mm')
+        elif kind == 1: [d.polygon([c, (c[0] + R * 1.5 * math.cos(a), c[1] + R * math.sin(a)), (c[0] + R * 1.5 * math.cos(a + .13), c[1] + R * math.sin(a + .13))], fill=k) for a in np.arange(24) * math.pi / 12]
+        elif kind == 2: [d.ellipse((c[0] - q, c[1] - q, c[0] + q, c[1] + q), outline=k, width=max(4, R // 11)) for q in range(R // 5, R, max(8, R // 5))]
+        else: [d.line((70, c[1] + o, W - 70 - (o * 37) % 90, c[1] + o), fill=k, width=5) for o in range(-R + 10, R, 26)]
+        for tx, yy, z in ((mid, H - 142, 46), (low, H - 86, 36)):
+            while ft(SR_, z).getlength(tx) > W - 80: z -= 1
+            d.text((W / 2, yy), tx, font=ft(SR_, z), fill=k, anchor='ma')
+        a = np.asarray(im.filter(ImageFilter.GaussianBlur(.8)), np.float32) / 255; U, V = np.meshgrid(np.linspace(0, 3, W), np.linspace(0, 4.2, H)); wear = np.clip(np_fbm(U * 1.2, V * 1.2, 90 + i, 6, 1.) * .5 + .5, 0, 1)[..., None]; fade = a.mean((0, 1)) * .4 + np.array([.62, .57, .47]) * .6
+        a = a * (1 - .42 * wear) + fade * .42 * wear; a *= np.clip(pp, .6, 1.25)[..., None] ** .8; run = np.clip(np_fbm(U * 5, V * .35, 120 + i, 5, 1.) - .25, 0, 1)[..., None]; a *= 1 - .45 * run; Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(fn)
+    return out
+
+def poster_mesh(name, img, x, z, w, h, y, rot, seed, tear=.5):
+    """one sheet, blistered by its paste, its corners gone"""
+    m, nt, b, o_ = material(name); im = nt.add('ShaderNodeTexImage'); im.image = bpy.data.images.load(img, check_existing=True); uvn = nt.add('ShaderNodeUVMap'); nt.set(im, 'Vector', uvn.outputs[0]); nt.set(b, 'Base Color', im.outputs['Color']); nt.set(b, 'Roughness', .85); nt.set(b, 'Specular IOR Level', .2)
+    nx, ny = 90, 128; U, V = np.meshgrid(np.linspace(0, 1, nx), np.linspace(0, 1, ny), indexing='ij'); q = np_fbm(U * 3, V * 4, seed, 5, 1.); cr = np.abs(np_fbm(U * 2.2 + 5, V * 1.2, seed + 1, 4, 1.)); lift = .0022 * np.clip(q, -.6, 1) + .0035 * np.clip(.10 - cr, 0, 1) / .10
+    corner = np.minimum(np.minimum(U, 1 - U) * w, 9) + np.minimum(np.minimum(V, 1 - V) * h, 9); e = np.minimum(np.minimum(U, 1 - U) * w, np.minimum(V, 1 - V) * h); lift = lift + .010 * np.exp(-corner / .035) * (np.sin(seed * 3. + 9 * U) > -.3); X = (U - .5) * w; Z = (V - .5) * h; c, s = math.cos(rot), math.sin(rot)
+    P = np.stack([x + X * c - Z * s, y - np.maximum(lift, -.0005), z + X * s + Z * c], -1).reshape(-1, 3); from shots_a import gridfaces; F = np.array(gridfaces(nx, ny)); gone = (e + corner * .35 < tear * .035 * np.clip(1 + 2.2 * np_fbm(U * 6, V * 8, seed + 2, 5, 1.), 0, 3)).ravel(); F = F[~gone[F].any(1)]
+    ob = mesh(name, P.tolist(), [tuple(int(i) for i in f) for f in F], m, True); uv = ob.data.uv_layers.new(name='UVMap'); li = np.empty(len(ob.data.loops), np.int32); ob.data.loops.foreach_get('vertex_index', li); uv.data.foreach_set('uv', np.stack([U.ravel()[li], V.ravel()[li]], 1).astype(np.float32).ravel()); return ob

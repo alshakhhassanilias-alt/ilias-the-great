@@ -417,8 +417,8 @@ def load_stone(which, mat=None, col=None, name=None):
     if mat: me.materials.append(mat)
     return obj(name or which, me, col)
 
-def stone_mat(name='hero', age=0., wet=0., dust=0., fresh=True, bump=.0022, val=1., line=0., wetattr=False):
-    """Cheap to shade: detail lives in the geometry, only colour lives here."""
+def stone_mat(name='hero', age=0., wet=0., dust=0., fresh=True, bump=.0022, val=1., line=0., wetattr=False, grit=0.):
+    """Cheap to shade: detail lives in the geometry, only colour lives here. grit: for a lens closer than the sculpture was meant for."""
     m, nt, b, out = material(name)
     v = coords(nt, 'Object', 1 / 1.35, loc=(.13, .4, .21))
     t9 = A.acg('Travertine009')
@@ -443,5 +443,9 @@ def stone_mat(name='hero', age=0., wet=0., dust=0., fresh=True, bump=.0022, val=
     nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', r); nt.set(b, 'Specular IOR Level', .42)
     if bump:
         h = nt.noise(coords(nt, 'Object'), 140., 2, .7)
+        if grit:                                             # crushed crystal, bruises, the scan's own relief
+            o_ = coords(nt, 'Object'); k = nt.maprange(nt.noise(o_, 7., 4, .6), .35, .65, .35, 1.); g1 = nt.noise(o_, 620., 3, .75); g2 = nt.maprange(nt.noise(o_, 210., 4, .7), .50, .72, 0, 1); sc = boximg(nt, t9['disp'], coords(nt, 'Object', 1 / .42, loc=(.3, .1, .7)), True)
+            h = nt.math('ADD', nt.math('MULTIPLY', h, .7), nt.math('ADD', nt.math('MULTIPLY', nt.math('MULTIPLY', g1, k), .55 * grit), nt.math('ADD', nt.math('MULTIPLY', g2, -.55 * grit), nt.math('MULTIPLY', sc, .9 * grit))))
+            c = nt.mix(nt.math('MULTIPLY', g2, .38 * grit), c, (.30, .22, .135, 1)); c = nt.mix(nt.maprange(g1, .56, .74, 0, .40 * grit), c, (.93, .88, .78, 1)); nt.set(b, 'Base Color', c)
         nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': h, 'Strength': .8, 'Distance': bump}).outputs[0])
     return m
