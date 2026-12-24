@@ -56,7 +56,7 @@ export function TopBar() {
           const ws = warSupport(c);
           const trend = Object.entries(c.mil.wsParts ?? {}).filter(([k]) => !k.startsWith('+')).reduce((t, [, v]) => t + v, 0);
           return (
-            <button className="kpi kpi-btn ws-kpi" role="listitem" title="War support: public backing for the war. Click for the home front." onClick={() => { store.select(s.player, null, false); store.setTab('military'); }}>
+            <button className="kpi kpi-btn ws-kpi" role="listitem" title="War support: public backing for the war. Click for the home front." onClick={() => store.openHomeFront()}>
               <label>War support</label><b className={ws < 0.3 ? 'bad' : ws < 0.45 ? 'warn' : 'good'}>{Math.round(ws * 100)}%</b><small className={trend < -0.0005 ? 'bad' : trend > 0.0005 ? 'good' : ''}>{trend > 0.0005 ? '▲ rising' : trend < -0.0005 ? '▼ falling' : 'steady'}</small>
             </button>
           );

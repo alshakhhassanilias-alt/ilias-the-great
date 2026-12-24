@@ -6,6 +6,7 @@ import { store, useStoreThrottled, type Tab } from '../state/store';
 import { OverviewTab } from './tabs/OverviewTab';
 import { GoalsTab } from './tabs/GoalsTab';
 import { ResearchTab } from './tabs/ResearchTab';
+import { ResearchDesk } from './tabs/ResearchDesk';
 import { EconomyTab } from './tabs/EconomyTab';
 import { MilitaryTab } from './tabs/MilitaryTab';
 import { DiplomacyTab } from './tabs/DiplomacyTab';
@@ -82,7 +83,7 @@ export function SidePanel() {
             {!opposition && c.id === s.player && !store.preview && !(store.tab === 'overview' && isDesk()) && <TabTip tab={store.tab} />}
             {opposition && c.id !== s.player && <div className="opp-wrap"><div className="note warn" style={{ marginBottom: 8 }}>Out of power, you can only watch the world.</div></div>}
             {(store.tab === 'overview' || ((store.tab === 'goals' || store.tab === 'politics' || store.tab === 'research') && c.id !== s.player)) && <OverviewTab id={c.id} />}
-            {store.tab === 'research' && c.id === s.player && <ResearchTab />}
+            {store.tab === 'research' && c.id === s.player && (isDesk() ? <ResearchDesk /> : <ResearchTab />)}
             {store.tab === 'politics' && c.id === s.player && <PoliticsTab />}
             {store.tab === 'goals' && c.id === s.player && <GoalsTab />}
             {store.tab === 'economy' && <EconomyTab id={c.id} />}

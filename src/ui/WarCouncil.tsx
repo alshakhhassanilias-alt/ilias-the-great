@@ -193,12 +193,14 @@ function Reactions({ s, w }: { s: GameState; w: War }) {
 function CouldJoin({ s, w }: { s: GameState; w: War }) {
   const mine = warSideOf(w, s.player), list = brinksOf(s, w.id).filter((b) => b.heat >= WATCH || b.go !== undefined).slice(0, 5), P = s.countries[s.player];
   const rs = warReactions(s, w).filter((r) => r.rung > 0 && !list.some((b) => b.c === r.f));
+  // whoever is close comes first; the others are only watching, and wait behind a click
+  const [all, setAll] = useState(false), near = Math.max(1, list.filter((b) => b.go !== undefined || b.heat >= 0.5).slice(0, 2).length), more = list.length - near;
   const said = (r: (typeof rs)[number]) => (r.rung === 3 && warSideOf(w, r.f) < 0 ? 'left' : RUNG_LABEL[r.rung]);
   return (
     <div className="wj">
       <h4>Who could join</h4>
       {!list.length && <p className="faint">Nobody is about to join. That changes when a side starts to lose, or when a great power steps in.</p>}
-      {list.map((b) => {
+      {[...list].sort((a, b) => Number(b.go !== undefined) - Number(a.go !== undefined) || b.heat - a.heat).slice(0, all ? 5 : near).map((b) => {
         const C = s.countries[b.c], us = b.side === mine, wait = swayWait(s, b), cost = swayCost(s, b.c), poor = (P.politics?.pc ?? 99) < SWAY_PC, n = weeksLeft(s, b);
         return (
           <div key={b.c} className={`wj-row ${us ? 'us' : 'them'}`}>
@@ -217,6 +219,7 @@ function CouldJoin({ s, w }: { s: GameState; w: War }) {
           </div>
         );
       })}
+      {more > 0 && <button className="linkbtn" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `${more} more ${more === 1 ? 'is' : 'are'} watching`}</button>}
       {rs.length > 0 && <>
         <h4>Who has stepped in</h4>
         {([mine, mine ? 0 : 1] as const).map((side) => { const xs = rs.filter((r) => r.side === side); return xs.length ? (

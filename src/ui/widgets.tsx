@@ -12,8 +12,8 @@ function readFold(k: string, dflt: boolean) { try { const v = localStorage.getIt
  * in `hint`: it is all one sees of a closed section.
  */
 export function Section({ title, hint, children, fold: named, closed: shut, quiet }: { title: string; hint?: ReactNode; children: ReactNode; fold?: string; closed?: boolean; quiet?: string }) {
-  const [hush] = useState(() => !!quiet && isDesk());
-  const fold = hush ? `q-${quiet}` : named, closed = hush || shut;
+  const [hush] = useState(() => (isDesk() ? quiet : undefined));
+  const fold = hush ? `q-${hush}` : named, closed = !!hush || shut;
   const [open, setOpen] = useState(() => (fold ? readFold(fold, !closed) : true));
   if (!fold) return (
     <section className="section">

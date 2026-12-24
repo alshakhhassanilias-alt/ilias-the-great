@@ -353,7 +353,9 @@ class Store {
     if (this.raf) return;
     this.last = performance.now();
     const loop = (t: number) => {
-      this.raf = requestAnimationFrame(loop);
+      // while the clock stands still a slow timer looks after it: asking for frames all the time keeps a laptop busy for nothing
+      if (this.state && (this.speed === 0 || this.heldBy) && !this.pending && !this.jumping && !this.saving) this.rest = window.setTimeout(() => loop(performance.now()), 60);
+      else this.raf = requestAnimationFrame(loop);
       const dt = Math.min(0.25, (t - this.last) / 1000);
       this.last = t;
       if (!this.state || this.state.victory?.achieved === false) return;
@@ -410,7 +412,8 @@ class Store {
     this.pending = null;
     this.processLog();
   }
-  private stopLoop() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; }
+  private rest = 0;
+  private stopLoop() { if (this.raf) cancelAnimationFrame(this.raf); clearTimeout(this.rest); this.raf = 0; }
   private runTicks(n: number, respectPause: boolean) {
     const s = this.state!;
     for (let i = 0; i < n; i++) {
@@ -570,7 +573,10 @@ class Store {
     if (c !== null && this.sheet === 'peek') this.sheet = 'half';
     this.notify();
   }
-  setTab(t: Tab) { if (t !== this.tab && this.state && !this.preview) sfx('tab'); this.tab = t; this.notify(); }
+  setTab(t: Tab) { if (t !== this.tab && this.state && !this.preview) sfx('tab'); this.tab = t; this.homeFront = false; this.notify(); }
+  /** the button in the top bar opens the Military tab with the home front unfolded */
+  homeFront = false;
+  openHomeFront() { this.select(this.state!.player, null, false); this.setTab('military'); this.homeFront = true; this.notify(); }
   setMapMode(m: MapMode) { this.mapMode = m; this.notify(); }
   setSheet(m: 'peek' | 'half' | 'full') { this.sheet = m; this.notify(); }
   openDrawer(d: Drawer['open'], worldTab?: Drawer['worldTab']) {

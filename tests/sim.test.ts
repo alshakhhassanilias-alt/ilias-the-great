@@ -5939,3 +5939,42 @@ describe('round 67: fairer ultimatums', () => {
     const s2 = deserialize(serialize(a), geo.provinces.length); expect(JSON.parse(JSON.stringify(s2.standoffs ?? []))).toEqual(JSON.parse(JSON.stringify(a.standoffs ?? [])));
   });
 });
+
+// ================================================================================================ round 68
+import { OPP_SITUATIONS as OPPS68 } from '../src/sim/events14';
+import { EVENTS21 as LEAGUE68 } from '../src/sim/leaguecards';
+import { stepWarEvents as warEvents68 } from '../src/sim/events6';
+describe('round 68: the clean-up', () => {
+  const game = (who = 'Poland', seed = 3) => createGame(geo, { ...DEFAULT_SETTINGS, seed, mode: 'sandbox' } as GameState['settings'], NAME_TO_ID[who]);
+  it('no story is told a second time while another one that fits has not been told at all', () => {
+    for (const who of ['Poland', 'Kenya']) {
+      const g = game(who), seen: Record<string, number> = {}; let last = '';
+      for (let w = 0; w < 52 * 10; w++) {
+        g.tick = w; g.inbox = []; g.scheduled = []; g.dir ??= { next: 0, opened: true, told: [], when: {} }; g.dir.next = Math.min(g.dir.next, w);
+        if (w % 5) continue;
+        stepDirector60(g, geo); const x = (g.scheduled as { id: string }[]).find((y) => y.id.startsWith('sit_')); if (!x) continue;
+        expect(x.id).not.toBe(last); last = x.id; seen[x.id] = (seen[x.id] ?? 0) + 1;
+        const theme = SITS38.find((q) => x.id.startsWith(`sit_${q.id}_`))!;
+        if (seen[x.id] > 1) { // then both of its tellings are used up, and it is at least six years old
+          expect(g.dir.times![theme.id]).toBeGreaterThan(theme.opens.length);
+        }
+      }
+      const twice = Object.values(seen).filter((n) => n > 1).length; expect(twice, who).toBeLessThan(Object.keys(seen).length / 4);
+    }
+    expect([...SITS38, ...OPPS68].every((q) => q.opens.length >= 2)).toBe(true);
+  });
+  it('the stories of a long war come back in other words, and the ones told least come first', () => {
+    const g = game('Poland'); g.countries[g.player].politics!.pc = 60; actDeclareWar(g, geo, g.player, NAME_TO_ID['Belarus']); const texts: string[] = [], ids: string[] = [];
+    for (let i = 0; i < 4000 && ids.length < 30; i++) {
+      g.tick += 1; g.inbox = []; warEvents68(g); const x = g.inbox[0]; if (!x) continue;
+      ids.push(x.id); const t = eventById(x.id).text(g, g.countries[g.player], x.data); texts.push(t.slice(0, 60));
+      expect(t).not.toMatch(/undefined|NaN|\p{Extended_Pictographic}/u); expect(t.replace(/“[^”]*”/g, '')).not.toMatch(/\b(our|we|us)\b/i);
+    }
+    expect(ids.length).toBe(30); expect(new Set(ids.slice(0, 5)).size).toBeGreaterThanOrEqual(4);
+    const n: Record<string, number> = {}; for (let i = 0; i < ids.length; i++) { const k = ids[i]; n[k] = (n[k] ?? 0) + 1; if (n[k] === 2) expect(texts[i]).not.toBe(texts[ids.indexOf(k)]); }
+  });
+  it('the pact never sends the same letter twice in a row', () => {
+    const g = game('Germany'), def = LEAGUE68.find((e) => e.id === 'league_ask')!, said = [1, 2, 3, 4].map((m) => def.text(g, g.countries[g.player], { q: 1, v: m % 2 ? 1 : 2, m }));
+    expect(new Set(said).size).toBe(4); expect(def.text(g, g.countries[g.player], { q: 1, v: 0 }).length).toBeGreaterThan(40);
+  });
+});

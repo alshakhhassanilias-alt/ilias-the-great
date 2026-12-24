@@ -67,8 +67,16 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
     let lastDraw = 0;
     // automatic graphics: if frames keep coming in slow while the clock runs, step the effects down (never back up on its own)
     let lastT = 0, samples = 0, slow = 0, drew = false;
+    // a map on which nothing moves asks for no frames: a timer looks for changes, and the hand on the mouse or a key wakes it at once
+    let resting = 0, active = performance.now();
+    const next = () => {
+      if (r.dirty || r.animating(store.state) || performance.now() - Math.max(lastDraw, active) < 500) raf = requestAnimationFrame(loop);
+      else resting = window.setTimeout(() => { resting = 0; loop(performance.now()); }, 60);
+    };
+    const wake = (e: Event) => { if (e.type !== 'keydown' && !(e.target instanceof HTMLCanvasElement)) return; active = performance.now(); if (resting) { clearTimeout(resting); resting = 0; raf = requestAnimationFrame(loop); } };
+    const WAKE = ['pointermove', 'pointerdown', 'wheel', 'keydown'] as const;
+    for (const e of WAKE) window.addEventListener(e, wake, { passive: true, capture: true });
     const loop = (t: number) => {
-      raf = requestAnimationFrame(loop);
       if (graphics !== store.graphics) { graphics = store.graphics; quality = pickQuality(); resize(); }
       const dt = t - lastT; lastT = t;
       // judged on frames that followed real drawing (the clock running, or the map being dragged or zoomed), so a slow
@@ -87,10 +95,11 @@ export function MapView({ onPick, insetBottom, insetRight, focusOnMount = true }
       if (r.dirty) { r.dirty = false; lastDraw = t; r.draw(); drew = true; }
       // ambient animation: every frame in Beautiful (about 30 fps while the clock runs, so the simulation gets its share), ~18 fps otherwise
       else if (r.animating(store.state) && t - lastDraw > (quality === 2 ? (store.speed > 0 ? 30 : 12) : 55)) { lastDraw = t; r.draw(); drew = true; }
+      next();
     };
     raf = requestAnimationFrame(loop);
     (window as unknown as { __map?: MapRenderer }).__map = r;
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+    return () => { cancelAnimationFrame(raf); clearTimeout(resting); for (const e of WAKE) window.removeEventListener(e, wake, { capture: true }); ro.disconnect(); };
   }, []);
 
   // sync renderer with store (runs every store notification)

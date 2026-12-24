@@ -2,6 +2,7 @@ import { OperationsSection } from '../Operations';
 import { PlanCard } from '../WarPlan';
 import { WarPanel } from '../WarCouncil';
 import { isDesk } from '../desk';
+import { Attacks } from './Attacks';
 import { GOALS_META, PROGRAMMES, actMissileStrike, actStartProgramme, goalOf, hasProg } from '../../sim/wargoals';
 import { nationalColor } from '../../map/palette';
 import { store } from '../../state/store';
@@ -57,12 +58,16 @@ export function MilitaryTab({ id }: { id: number }) {
   );
 
   const milCtl = ctl(s, 'military');
+  // the desktop in wartime: how it goes, where you attack, and the rest folded
+  const front = mine && isDesk() && wars.length > 0;
   return (
     <>
       {mine && <AutopilotBanner area="military" />}
       {mine && isDesk() && <WarPanel />}
       {mine && <PlanCard />}
+      {front && <Attacks />}
       {mine && <OperationsSection />}
+      {front && (store.homeFront || warSupport(c) < 0.45) && <HomeFront id={id} />}
       <Section quiet={mine && wars.length ? 'forces' : undefined} title="Forces" hint={`#${rank} in the world`}>
         <div className="grid2">
           <Stat label="Active troops" value={f(m.troops, 'troops')} sub={mine ? `manpower pool ${fmtNum(mpool)}` : undefined} />
@@ -102,7 +107,7 @@ export function MilitaryTab({ id }: { id: number }) {
             </div>
           </Section>
 
-          <Section title="Raise & equip forces" hint="effects are immediate">
+          <Section quiet={wars.length ? 'raise' : undefined} title="Raise & equip forces" hint={front ? `${fmtNum(mpool)} more could be called up` : 'effects are immediate'}>
             <div className="btnrow">
               {[0.05, 0.1, 0.25].map(recruitBtn)}
               <button className="btn" onClick={() => store.act((g) => demobilize(g, g.player, Math.max(1000, m.troops * 0.1)))}>Demobilise 10%<small>save pay, return workers</small></button>
@@ -131,7 +136,7 @@ export function MilitaryTab({ id }: { id: number }) {
           </div>
         </Section>
       )}
-      {mine && wars.length > 0 && <HomeFront id={id} />}
+      {mine && wars.length > 0 && !(front && (store.homeFront || warSupport(c) < 0.45)) && <HomeFront id={id} />}
       {mine && wars.length > 0 && <SupplyLines id={id} />}
       {mine && <ArmyGroups />}
       {mine && <Programmes />}
@@ -147,7 +152,7 @@ export function MilitaryTab({ id }: { id: number }) {
         );
       })()}
 
-      {mine && wars.length > 0 && (
+      {mine && wars.length > 0 && !front && (
         <Section title="Active offensives" hint="click a region on the map to inspect it">
           {wars.flatMap((w) => w.fronts.filter((f) => f.by === id)).length === 0 && <div className="faint" style={{ fontSize: 12.5 }}>No offensives under way yet. Your forces advance from your border into enemy regions.</div>}
           {wars.flatMap((w) => w.fronts.filter((f) => f.by === id).map((f) => ({ f, w }))).map(({ f, w }) => {

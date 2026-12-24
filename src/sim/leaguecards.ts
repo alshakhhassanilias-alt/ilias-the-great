@@ -84,6 +84,13 @@ const ASK: { text: (s: GameState, d: D) => string; yes: string; hint: string; do
   { text: () => 'The pact has sent you a bill. It is for the damage that you have done to its members by being so big, and there are nineteen pages of it. On page twelve somebody asks to be paid for “sleepless nights”. They would take the money, and calm down.',
     yes: 'Pay it', hint: `Costs 0.8% of GDP · approval −2 · ${sure('gave')}`, done: 'You pay, and ask for a receipt. It comes the next day. The sleepless nights are ticked off.' },
 ];
+/** the same letter from the next pact, in other words (`m` counts the letters) */
+const LATER = [
+  () => 'You know this letter: they have only changed the date. You are to lift your sanctions on its members. Then, it says, everybody could go back to their own business.',
+  () => 'The pact has sent a colonel with a folder. One soldier in twelve is to go home, and he would like to see them leave. He has brought his own folding chair.',
+  () => 'The bill has come by courier this time, and it has pictures. It is for the damage that you do to your neighbours just by standing there. They would take the money, it says at the bottom, and sleep better.',
+];
+const letter = (s: GameState, d: D) => ((((d.m ?? 1) - 1) >> 1) % 2 ? LATER[(d.v ?? 1) % ASK.length]() : askOf(d).text(s, d));
 const askOf = (d: D) => ASK[(d.v ?? 1) % ASK.length];
 
 export const EVENTS21: EventDef[] = [
@@ -131,7 +138,7 @@ export const EVENTS21: EventDef[] = [
   },
   {
     id: 'league_ask', icon: '📜', title: 'A letter from the pact', weight: 0, cooldown: 0, ttl: 9, eligible: () => null,
-    text: (s, _c, d) => askOf(d).text(s, d),
+    text: (s, _c, d) => letter(s, d),
     options: [
       option(ASK[1].yes, ASK[1].hint, (s, c, d) => {
         const L = mine(s, d), v = (d.v ?? 1) % ASK.length; if (!L) return OVER;
@@ -162,6 +169,7 @@ export const EVENTS21: EventDef[] = [
       const L = mine(s, d); if (!L) return 'The pact is no more. Its chairs are being sold.';
       const w = L.go - s.tick, at = L.aim === s.player ? 'you' : `your friend ${land(s, L.aim)}`;
       const what = `They have their eye on ${at}.`;
+      if (w <= 6 && L.met) return `The same hotel in ${seat(s, d)}, and the same chairs. A year ago they went home from here with nothing, and it still annoys them. ${what} They count their reasons once more, and this is the sum.`;
       return w <= 6 ? `Their delegations have booked rooms in ${seat(s, d)}, and this time the generals are coming too. ${what} At the end of the meeting they will add up their reasons and vote. Here is the sum, as your spies have it.`
         : `${COUNT[L.members.length] ?? L.members.length} countries sit at its table, and each has a reason of its own. ${what} Take away a reason, and a chair is empty. When fewer than three are left, it is over.${L.met ? ' This is the last time that they meet.' : ''}`;
     },

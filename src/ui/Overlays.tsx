@@ -266,6 +266,13 @@ function lapseOf(uid: number) {
   if (!v) { v = previewLapse(s, store.geo, uid); lapseMemo.clear(); lapseMemo.set(key, v); }
   return v;
 }
+/** What happens without an answer. Working it out copies the whole world, so the card is on the screen first and this line follows. */
+function LapseLine({ uid, label }: { uid: number; label: string }) {
+  const [ready, setReady] = useState(() => lapseMemo.has(`${uid}:${store.state!.tick}`));
+  useEffect(() => { if (ready) return; const t = window.setTimeout(() => setReady(true), 350); return () => clearTimeout(t); }, [ready]);
+  const lp = ready ? lapseOf(uid) : null, fx = lp?.fx.filter((f) => !lp.text.toLowerCase().includes(f.toLowerCase())) ?? [];
+  return <div className="lapse-line"><b>{label}:</b> {lp ? lp.text : '…'}{fx.length > 0 && <span className="lapse-fx"> {fx.join(' · ')}</span>}</div>;
+}
 /** "Costs 0.5% of GDP" → where the money would come from */
 function optionFunding(c: Country, hint: string) {
   const cost = hintCost(c, hint);
@@ -353,7 +360,7 @@ export function InboxTray() {
                     );
                   })}
                 </div>
-                {(() => { const lp = lapseOf(it.uid); const fx = lp.fx.filter((f) => !lp.text.toLowerCase().includes(f.toLowerCase())); return <div className="lapse-line"><b>{desk ? 'If you give no answer' : 'If you let it lapse'} ({dateLabel(it.expires)}):</b> {lp.text}{fx.length > 0 && <span className="lapse-fx"> {fx.join(' · ')}</span>}</div>; })()}
+                <LapseLine key={it.uid} uid={it.uid} label={`${desk ? 'If you give no answer' : 'If you let it lapse'} (${dateLabel(it.expires)})`} />
                 <button className="linkbtn" onClick={() => store.openInbox(null)}>Decide later{store.holdWhileReading ? ' (the clock is held while this is open)' : ' (the game keeps running)'}</button>
               </div>
               );

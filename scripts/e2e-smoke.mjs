@@ -31,7 +31,7 @@ async function startGame(pg, country, opts = {}) {
   await quiet(pg, true);
 }
 // quiet: no ordinary events and no new situations from the director (director.ts), so the checks see only what they set up
-const quiet = (pg, on) => pg.evaluate((o) => { const s = window.__store.state; s.lastEventTick = o ? 1e9 : s.tick; s.dir = o ? { next: 1e9, opened: true, told: [] } : { ...(s.dir ?? { opened: true, told: [] }), next: s.tick }; if (o && !s.crisis) s.nextCrisis = 1e9; }, on);
+const quiet = (pg, on) => pg.evaluate((o) => { const s = window.__store.state; s.stats.lawCard = o ? 1e9 : s.tick; s.lastEventTick = o ? 1e9 : s.tick; s.dir = o ? { next: 1e9, opened: true, told: [] } : { ...(s.dir ?? { opened: true, told: [] }), next: s.tick }; if (o && !s.crisis) s.nextCrisis = 1e9; }, on);
 // the desktop's tabs open short, the detail folded: open every fold of the tab on the screen
 const unfold = async (pg) => { for (let i = 0; i < 12; i++) { const f = pg.locator('.side-body .fold.shut > h3 > .fold-h').first(); if (!(await f.count())) break; await f.click(); } await new Promise((r) => setTimeout(r, 150)); };
 // a decision waits in the home screen's list and opens beside it
@@ -78,6 +78,19 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await readOne(pg);
   const ht = (await S(pg)).tick; await sleep(1200);
   check('the clock holds while a decision is open', (await S(pg)).tick === ht && (await pg.evaluate(() => window.__store.heldBy)) === 'a decision');
+  {
+    // a card taller than the window used to be cut off, with its last answers out of reach
+    const size = pg.viewportSize(); await pg.setViewportSize({ width: 1100, height: 560 }); await new Promise((r) => setTimeout(r, 600));
+    const bx = await pg.locator('.inbox-body').boundingBox(); await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
+    for (let i = 0; i < 6; i++) await pg.mouse.wheel(0, 400); await new Promise((r) => setTimeout(r, 300));
+    const tall = await pg.evaluate(() => { const b = document.querySelector('.inbox-body'), e = [...b.querySelectorAll('button')].pop(), r = e.getBoundingClientRect(), h = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { range: b.scrollHeight - b.clientHeight, top: b.scrollTop, reach: !!h && e.contains(h) }; });
+    check('a card taller than the window scrolls to its last button', tall.range > 0 && tall.top > 0 && tall.reach, JSON.stringify(tall));
+    await pg.setViewportSize(size); await new Promise((r) => setTimeout(r, 300));
+    // nothing moves while you read: then the page must not be painted either (it used to be, sixty times a second)
+    await pg.mouse.move(bx.x + bx.width / 2, bx.y + 20); await new Promise((r) => setTimeout(r, 7000));
+    const idle = await pg.evaluate(async () => { let n = 0; const raf = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { n++; return raf(f); }; await new Promise((r) => setTimeout(r, 1500)); window.requestAnimationFrame = raf; return { frames: n, moving: document.getAnimations().filter((a) => a.playState === 'running').map((a) => a.animationName) }; });
+    check('a page on which nothing happens rests', idle.frames < 20 && !idle.moving.length, JSON.stringify(idle));
+  }
   check('an open decision says what happens if it lapses', (await pg.locator('.lapse-line').count()) === 1);
   await answerEvent(pg); await sleep(800);
   check('the clock runs again once the decision is answered', (await S(pg)).tick > ht);
@@ -477,10 +490,10 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   // round 33: research, industries, influence, the coalition
   await pg.evaluate(() => { const st = window.__store; st.setSpeed(0); st.select(st.state.player, null, false); st.setTab('research'); });
   await sleep(500);
-  check('research: the tab shows five branches', (await pg.locator('.rs-branch').count()) === 5);
-  const pick = pg.locator('.rs-go').first();
+  check('research: the tab shows five branches', (await pg.locator('.rs-branch, .rd-row').count()) === 5);
+  const pick = pg.locator('.rs-go, .rd-line .btn:text-is("Research")').first();
   if (await pick.count()) { await pick.click(); await sleep(200); }
-  else { await pg.locator('.rs-alt').first().click(); await sleep(200); }
+  else { if (await pg.locator('.rd-head').count()) await pg.locator('.rd-line .btn').first().click(); await pg.locator('.rs-alt').first().click(); await sleep(200); }
   check('research: picking a technology sets the current research', (await pg.evaluate(() => window.__store.state.countries[window.__store.state.player].rs.cur)) >= 0);
   await pg.evaluate(() => window.__store.setTab('economy')); await sleep(400);
   check('industries: eight sectors with world ranks', (await pg.locator('.ind-card').count()) === 8);

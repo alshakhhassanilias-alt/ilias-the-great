@@ -18,6 +18,8 @@ export interface Director { next: number; opened: boolean; told: string[]; last?
 
 /** how long before a situation can be told again: about three years, less if nothing else fits */
 const AGAIN = [156, 104, 52];
+/** ... and before you read a story for the second time: six years, and only when no fresh one fits */
+const OLD = 312;
 
 function start(s: GameState, geo: Geo, opener: boolean, out: boolean): boolean {
   const c = s.countries[s.player];
@@ -31,14 +33,18 @@ function start(s: GameState, geo: Geo, opener: boolean, out: boolean): boolean {
   // the data each fitting situation needs, drawn now (a neighbour, a minister, a rich friend); never-told ones first,
   // then ones told long enough ago, so the director never runs dry however long the game
   let fit: { id: string; w: number; d: Record<string, number> }[] = [];
-  for (const gap of AGAIN) {
+  const times = (D.times ??= {}), told = (id: string) => times[id] ?? (when[id] === undefined ? 0 : 1);
+  // a story you have not read yet always comes before one you have: a theme told twice waits until nothing fresh fits,
+  // and then the one you read longest ago comes first
+  for (const [gap, old] of [...AGAIN.map((g) => [g, false] as const), [OLD, true] as const]) {
     fit = [];
     for (const x of list) {
       if ((opener && !x.opener) || busy.has(x.id) || !freshTopic(s, `sit_${x.id}`)) continue;
       const last = when[x.id];
       if (last !== undefined && s.tick - last < gap) continue;
+      if (!old && told(x.id) >= x.opens.length) continue;
       const d = x.pick(s, c, geo);
-      if (d) fit.push({ id: x.id, w: x.weight * (last === undefined ? 3 : 1), d: { p: place, k: Math.floor(nextRand(s) * 97), ...d } });
+      if (d) fit.push({ id: x.id, w: old ? (s.tick - last!) ** 4 : x.weight * (last === undefined ? 3 : 1), d: { p: place, k: Math.floor(nextRand(s) * 97), ...d } });
     }
     if (fit.length || opener) break;
   }
@@ -48,7 +54,7 @@ function start(s: GameState, geo: Geo, opener: boolean, out: boolean): boolean {
   for (const x of fit) { r -= x.w; if (r <= 0) { pick = x; break; } }
   if (!D.told.includes(pick.id)) D.told.push(pick.id);
   // which of its two stories: they take turns, and which one is first differs from game to game
-  const last = when[pick.id], times = (D.times ??= {}), n = times[pick.id] ?? (last === undefined ? 0 : 1);
+  const last = when[pick.id], n = told(pick.id);
   const opens = list.find((x) => x.id === pick.id)!.opens;
   const stage = opens[(n + (hash01('telling', pick.id, s.settings.seed) < 0.5 ? 0 : 1)) % opens.length];
   const was = D.did?.[pick.id];

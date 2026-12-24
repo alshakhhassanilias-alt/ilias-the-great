@@ -67,6 +67,17 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 68: the clean-up
+
+* **Cards scroll.** On the desktop a card that was taller than the screen was cut off, and its last answers could not be reached. Now the
+  title stays in place and the rest scrolls.
+* **No more lag from standing still.** The page was painted sixty times a second even while the game was paused. Now it rests when nothing
+  happens, and wakes when you touch the map. A card also opens about three times as fast.
+* **No story twice while there are new ones.** The game used to pick stories at random, so some came back a third time while others were never
+  told. Now the ones that you have not read come first. The stories of a long war, threats and the letters of a pact come back in other words.
+* **Research is one question** on the desktop: what should your scientists work on next? Five lines, one button each. The rest is a click away.
+* **The Military tab in a war** starts with how the war goes, then where you attack. Everything else is folded, with its number beside it.
+
 ## Round 67: fairer ultimatums
 
 * **No more dice when somebody threatens somebody.** Whether a country attacks after a stand-off used to be luck, and so was whether you or

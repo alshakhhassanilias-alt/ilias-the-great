@@ -63,11 +63,17 @@ function offerIt(s: GameState, k: Standoff): string {
 const offerLabel = (s: GameState, d: D) => { const k = at(s, d); return k && !halfDoes(s, k) ? 'Give them what they want' : 'Offer them half'; };
 const offerHint = (s: GameState, d: D) => { const k = at(s, d); return k ? `${halfDoes(s, k) ? 'They take it · ' : ''}${priceHint(s, k, halfDoes(s, k))}` : 'It ends here'; };
 
+/** The same step of another quarrel in other words. */
+const turn = (k: Standoff, ...told: string[]) => told[k.id % told.length];
 export const EVENTS15: EventDef[] = [
   {
     id: 'standoff_demand', icon: '⚑', title: '{From} makes a demand', weight: 0, cooldown: 0, ttl: 8, urgent: true, eligible: () => null, speaker,
     titled: (s, _c, d) => { const k = at(s, d); return !k ? 'A demand' : k.ask?.k === 'land' && k.ask.p !== undefined ? `${Nm(s, k.a)} wants ${placeName(k.ask.p)}` : k.ask?.k === 'tribute' ? `${Nm(s, k.a)} wants to be paid` : `${Nm(s, k.a)} makes a demand`; },
-    text: (s, _c, d) => { const k = at(s, d); return k ? `${Nm(s, k.a)} wants ${askText(s, k)}. ${aimText(s, k)} Say no, and ${k.quick ? 'it will decide within five weeks' : 'it will decide in three or four months'}. On the day it adds up its reasons once more. Here they are.` : over; },
+    text: (s, _c, d) => { const k = at(s, d); if (!k) return over; const aim = aimText(s, k), when = k.quick ? 'within five weeks' : 'in three or four months';
+      return turn(k, `${Nm(s, k.a)} wants ${askText(s, k)}. ${aim} Say no, and it will decide ${when}. On the day it adds up its reasons once more. Here they are.`,
+        `The ambassador would not sit down, and read it from a sheet: ${nm(s, k.a)} wants ${askText(s, k)}. ${aim} After a no it decides ${when}. This is its sum today.`,
+        `The letter has no greeting at the top. ${Nm(s, k.a)} wants ${askText(s, k)}. ${aim} Refuse, and it makes up its mind ${when}. These are the reasons it will count.`,
+        `You heard it on television before you heard it from them: ${nm(s, k.a)} wants ${askText(s, k)}. ${aim} If you say no, it decides ${when}, by this sum.`); },
     options: [
       { label: 'Say no', hint: 'Relations −8 · both armies get ready · you still have time to change their sum', apply: (s, _c, d) => { const k = at(s, d); if (!k) return over; refuse(s, k); return 'Your answer is one word long. In the ministry they are already ordering maps.'; } },
       { label: 'Offer them half', hint: 'It ends here', says: (s, _c, d) => offerLabel(s, d), tells: (s, _c, d) => offerHint(s, d), enabled: (s) => { const it = s.inbox.find((x) => x.id === 'standoff_demand'), k = it && at(s, it.data); return affords(s, k, !!k && halfDoes(s, k)); }, apply: (s, _c, d) => { const k = at(s, d); return k ? offerIt(s, k) : over; } },
@@ -85,7 +91,11 @@ export const EVENTS15: EventDef[] = [
     text: (s, _c, d) => {
       const k = at(s, d), g = geoRefGet(); if (!k || !g) return over;
       const t = marchSums(s, g, k).total;
-      return `Its soldiers are at the border over ${k.about}. It still wants ${askText(s, k)}. ${t >= NEED ? `As things stand, it attacks. ${aimText(s, k)}` : t >= HALF ? 'As things stand, it does not dare a war, and closes its markets instead.' : 'As things stand, it is a bluff, and it goes home.'}`;
+      const now = turn(k, `Its soldiers are at the border over ${k.about}. It still wants ${askText(s, k)}.`,
+        `Its trains run at night, without lights, and all of them come your way. It is about ${k.about}, and it still wants ${askText(s, k)}.`,
+        `They have put up field hospitals, and that is not something one does for a parade. Over ${k.about} it still wants ${askText(s, k)}.`,
+        `Its soldiers have been told to write home. The quarrel is over ${k.about}, and it still wants ${askText(s, k)}.`);
+      return `${now} ${t >= NEED ? `As things stand, it attacks. ${aimText(s, k)}` : t >= HALF ? 'As things stand, it does not dare a war, and closes its markets instead.' : 'As things stand, it is a bluff, and it goes home.'}`;
     },
     options: [
       {
@@ -129,7 +139,10 @@ export const EVENTS15: EventDef[] = [
     text: (s, _c, d) => {
       const k = at(s, d), g = geoRefGet(); if (!k || !g) return over;
       const n = Math.max(1, k.next - s.tick);
-      return `${Nm(s, k.a)} wants ${askText(s, k)}. ${Nm(s, k.b)} has said no, and both have called up men. ${k.stage === 3 ? `In ${weeks(n)}` : 'In a few months'} ${nm(s, k.a)} adds up its reasons and decides. ${aimText(s, k)} You are strong enough to change that sum.`;
+      const day = k.stage === 3 ? `In ${weeks(n)}` : 'In a few months';
+      return turn(k, `${Nm(s, k.a)} wants ${askText(s, k)}. ${Nm(s, k.b)} has said no, and both have called up men. ${day} ${nm(s, k.a)} adds up its reasons and decides. ${aimText(s, k)} You are strong enough to change that sum.`,
+        `Both ambassadors have asked to see you today, and neither wants to meet the other in the corridor. ${Nm(s, k.a)} wants ${askText(s, k)}, and ${nm(s, k.b)} will not hear of it. ${day} it comes to a decision. ${aimText(s, k)} What you do counts in the sum.`,
+        `The airlines have stopped flying over ${nm(s, k.b)}. ${Nm(s, k.a)} wants ${askText(s, k)}, and has been told no. ${aimText(s, k)} ${day} it decides, and one strong country could still tip the scales. That is you.`);
     },
     options: [
       {

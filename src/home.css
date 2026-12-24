@@ -64,10 +64,55 @@
 
   /* what you chose to read opens beside the list, on the right of the map */
   .inbox { left: auto; right: 12px; top: 56px; bottom: auto; width: 390px; max-height: calc(100% - 200px); z-index: 29; }
-  .inbox-body { max-height: none; }
+  /* a card taller than the screen: its title stays, and the rest scrolls (it used to be cut off) */
+  .inbox .inbox-item.open { display: flex; flex-direction: column; min-height: 0; width: 100%; }
+  .inbox-row { flex: none; }
+  /* a glow that never stops makes the browser paint the page sixty times a second, also while the game is paused: it calls three times, then rests */
+  .desk-item.t-urgent .desk-ic, .inbox-item.urgent:has(.soon), .kpi b.bad, .recon-step.now i, .path-node.active, .bill-banner.ready, .camp-banner.ready, .war-strip.t4, .war-strip.t5, .sr-score em, .sotn-go { animation-iteration-count: 3 !important; }
+  .inbox-body { max-height: none; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--brass, #d6ab52) transparent; }
   .inbox-item.open .inbox-title b { white-space: normal; font-size: 16px; line-height: 1.25; }
   .inbox-icon { color: var(--brass-hi, #e7c98a); display: grid; place-items: center; }
   .inbox-body .event-text { font-size: 15px; line-height: 1.55; margin: 4px 0 12px; }
+
+  /* research: one question, five lines */
+  .rd-ask { margin: 0; font-size: 15px; line-height: 1.5; }
+  .rd-now { display: flex; gap: 14px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--bc) 50%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--bc) 9%, transparent); }
+  .rd-now > .glyph { color: var(--bc); flex: none; margin-top: 4px; }
+  .rd-now b { display: block; font-size: 17px; margin: 1px 0 3px; }
+  .rd-now p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+  .rd-now small { display: block; font-size: 12.5px; color: var(--muted); }
+  .rd-now .meter + small { margin-top: 5px; }
+  .rd-row { border-left: 3px solid var(--bc); margin-bottom: 8px; border-radius: 4px; background: rgba(255, 255, 255, .025); }
+  .rd-row.on { background: color-mix(in srgb, var(--bc) 10%, transparent); }
+  .rd-line { display: flex; align-items: center; gap: 10px; padding-right: 10px; }
+  .rd-line .btn { min-width: 86px; }
+  .rd-head { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+  .rd-head .glyph { color: var(--bc); flex: none; }
+  .rd-head b { display: block; font-size: 14.5px; }
+  .rd-head small { display: block; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+  .rd-head i { font-style: normal; }
+  .rd-head:hover b { color: var(--brass-hi, #e7c98a); }
+  .rd-tag { font: 600 12px var(--cond); letter-spacing: .08em; text-transform: uppercase; color: var(--bc); padding: 0 12px; }
+  .rd-body { padding: 0 12px 10px 14px; }
+  .rd-body p { margin: 2px 0 8px; font-size: 13px; line-height: 1.5; }
+  .rd-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .rd-two .rs-alt { align-content: start; }
+  .rd-steps { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 5px; font-size: 13px; }
+  .rd-steps li { display: flex; gap: 10px; color: var(--muted); }
+  .rd-steps li > span { width: 16px; text-align: right; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .rd-steps b { font-weight: 600; color: var(--text); }
+  .rd-steps small { color: var(--teal); font-size: 12.5px; }
+  .rd-steps .done b { color: var(--muted); }
+
+  /* the attacks under way, one row each */
+  .atk { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .atk-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; padding: 8px 12px; text-align: left; color: inherit; background: rgba(255, 255, 255, .025); border: 1px solid var(--line-soft); border-radius: 6px; cursor: pointer; }
+  .atk-main:hover { border-color: var(--brass, var(--accent)); }
+  .atk-main b { font-size: 14.5px; }
+  .atk-main > span { font-size: 13px; color: var(--muted); }
+  .atk-main > *:nth-child(n+3) { grid-column: 1 / -1; }
+  .atk-main small { font-size: 12.5px; color: var(--muted); }
+  .atk-main small i { font-style: normal; }
 
   /* an answer: what you do, then each effect by itself */
   .event-opt { padding: 10px 12px; }

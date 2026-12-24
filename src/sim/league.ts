@@ -291,12 +291,12 @@ function nextMove(s: GameState, L: League) {
       return;
     }
   }
-  if (!full && !L.asked && s.tick - L.set > 20) { L.asked = true; pushInbox(s, 'league_ask', { n: L.lead, q: L.id, v: askKind(s, L) }, 9); }
+  if (!full && !L.asked && s.tick - L.set > 20) { L.asked = true; pushInbox(s, 'league_ask', { n: L.lead, q: L.id, v: askKind(s, L), m: L.id + L.met }, 9); }
 }
 /** 0: lift your sanctions on them; 1: send part of your army home; 2: pay for what you have done to them. */
 function askKind(s: GameState, L: League): number {
   if (L.members.some((m) => sanctionLevel(s, s.player, m.c) > 0)) return 0;
-  return hash01('ask', s.settings.seed, L.id) < 0.6 ? 1 : 2;
+  return (L.id + L.met) % 2 ? 1 : 2; // (never the same wish twice in a row)
 }
 export function stepLeague(s: GameState, geo: Geo) {
   const c = s.countries[s.player];

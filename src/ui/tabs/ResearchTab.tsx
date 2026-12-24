@@ -13,8 +13,30 @@ import {
   espionageTarget, fxText, isChoice, pickKey, researchFactor, researchPoints, rungCost, techAt,
 } from '../../sim/research';
 
-const BRANCH_NOTE = ['each rung closed on the frontier: output +1.6%', 'each rung closed on the frontier: output +1%', 'each rung closed on the frontier: output +1.6%', 'each rung closed on the frontier: output +1%', 'each rung: stronger forces'];
-const months = (weeks: number) => (weeks > 104 ? `${(weeks / 52).toFixed(1)} years` : `${Math.max(1, Math.round(weeks / 4.33))} month${Math.round(weeks / 4.33) === 1 ? '' : 's'}`);
+export const BRANCH_NOTE = ['each rung closed on the frontier: output +1.6%', 'each rung closed on the frontier: output +1%', 'each rung closed on the frontier: output +1.6%', 'each rung closed on the frontier: output +1%', 'each rung: stronger forces'];
+export const months = (weeks: number) => (weeks > 104 ? `${(weeks / 52).toFixed(1)} years` : `${Math.max(1, Math.round(weeks / 4.33))} month${Math.round(weeks / 4.33) === 1 ? '' : 's'}`);
+
+/** What makes research faster: the points and where they come from, the budget, grants and spies. */
+export function ResearchPace() {
+  const s = store.state!, c = s.countries[s.player], rs = ensureResearch(c), rp = researchPoints(s, c), cur = rs.cur;
+  const grantWait = Math.max(0, GRANT_COOLDOWN - (s.tick - (rs.grants ?? -999)));
+  const spyWait = Math.max(0, SPY_COOLDOWN - (s.tick - (s.stats.spyAt ?? -999)));
+  const spy = espionageTarget(s, c);
+  return (
+    <>
+        <ul className="rs-parts">
+          {rp.parts.map((p, i) => <li key={i}><span>{p.label}</span><b className={p.v >= 0 ? '' : 'bad'}>{p.v >= 0 ? '+' : '−'}{Math.abs(p.v).toFixed(2)}</b></li>)}
+        </ul>
+        <Slider label="Education & research budget" value={c.budget.education} min={0} max={0.12} step={0.0025} format={fmtPct}
+          onChange={(v) => store.act((g) => setBudget(g, g.player, 'education', v))}
+          hint={`${fmtMoney(c.budget.education * c.eco.gdp)} a year. The main lever: research points rise with it (with diminishing returns), and so does the bill.`} />
+        <div className="btnrow">
+          <button className="btn" disabled={grantWait > 0 || cur < 0} onClick={() => store.act((g) => actResearchGrant(g))}>Crash research grants<small>{cur < 0 ? 'choose a research first' : grantWait ? `again in ${grantWait} wk` : `${fmtMoney(0.003 * c.eco.gdp)} · a quarter of the current rung`}</small></button>
+          <button className="btn" disabled={spyWait > 0 || !spy} onClick={() => store.act((g) => actEspionage(g, nextRand(g)))}>Industrial espionage<small>{!spy ? (cur < 0 ? 'choose a research first' : 'nobody has it yet') : spyWait ? `agents lie low ${spyWait} wk` : `10 political capital · steal from ${s.countries[spy.id].name} · ${Math.round(spy.p * 100)}% odds · caught: relations −20`}</small></button>
+        </div>
+    </>
+  );
+}
 
 export function ResearchTab() {
   const s = store.state!;
@@ -27,9 +49,6 @@ export function ResearchTab() {
   const curTier = cur >= 0 ? rs.lv[cur] + 1 : 0;
   const curCost = cur >= 0 ? rungCost(s, c, cur) : 0;
   const eta = cur >= 0 ? Math.max(0, (curCost - rs.acc[cur]) / Math.max(0.01, rp.v)) * 52 : 0;
-  const grantWait = Math.max(0, GRANT_COOLDOWN - (s.tick - (rs.grants ?? -999)));
-  const spyWait = Math.max(0, SPY_COOLDOWN - (s.tick - (s.stats.spyAt ?? -999)));
-  const spy = espionageTarget(s, c);
   return (
     <>
       <Section title="Research" hint={`${rp.v.toFixed(2)} points a year · ${rs.got ?? 0} breakthroughs so far${rs.firsts ? ` · ${rs.firsts} world first${rs.firsts > 1 ? 's' : ''}` : ''}`}>
@@ -50,16 +69,7 @@ export function ResearchTab() {
             <Note tone="warn">Choose what your scientists work on below. Until you do, the ministry spreads the work where it sees fit.</Note>
           )}
         </div>
-        <ul className="rs-parts">
-          {rp.parts.map((p, i) => <li key={i}><span>{p.label}</span><b className={p.v >= 0 ? '' : 'bad'}>{p.v >= 0 ? '+' : '−'}{Math.abs(p.v).toFixed(2)}</b></li>)}
-        </ul>
-        <Slider label="Education & research budget" value={c.budget.education} min={0} max={0.12} step={0.0025} format={fmtPct}
-          onChange={(v) => store.act((g) => setBudget(g, g.player, 'education', v))}
-          hint={`${fmtMoney(c.budget.education * c.eco.gdp)} a year. The main lever: research points rise with it (with diminishing returns), and so does the bill.`} />
-        <div className="btnrow">
-          <button className="btn" disabled={grantWait > 0 || cur < 0} onClick={() => store.act((g) => actResearchGrant(g))}>Crash research grants<small>{cur < 0 ? 'choose a research first' : grantWait ? `again in ${grantWait} wk` : `${fmtMoney(0.003 * c.eco.gdp)} · a quarter of the current rung`}</small></button>
-          <button className="btn" disabled={spyWait > 0 || !spy} onClick={() => store.act((g) => actEspionage(g, nextRand(g)))}>Industrial espionage<small>{!spy ? (cur < 0 ? 'choose a research first' : 'nobody has it yet') : spyWait ? `agents lie low ${spyWait} wk` : `10 political capital · steal from ${s.countries[spy.id].name} · ${Math.round(spy.p * 100)}% odds · caught: relations −20`}</small></button>
-        </div>
+        <ResearchPace />
       </Section>
 
       {BRANCHES.map((br, b) => {

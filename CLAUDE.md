@@ -316,7 +316,9 @@ desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/n
 player and shows `NEEDS_SHOWN` (3); a new kind of thing to do goes into `deskItems` (`tabs/Desk.tsx`) and gets its rank in
 `needsOf`, never a pop-up of its own. Decisions and offers open only when the player reads them (`store.inboxOpen`,
 `store.offerOpen`). `Section quiet="key"` starts folded on the desktop only: use it for whatever is not a tab's main job,
-with the key number in `hint`. The styles are in `home.css`. Out of power, only what is inside `.opp-wrap` can be clicked.
+with the key number in `hint`. The styles are in `home.css`. Research and the attacks have desktop components of their own (`ResearchDesk.tsx`, `Attacks.tsx`). A page on
+which nothing moves must ask for no frames: `MapView` and the store loop rest on a timer, and no animation may run for ever (e2e checks it).
+Out of power, only what is inside `.opp-wrap` can be clicked.
 
 ## Rules for changes
 - Keep the sim deterministic and free of DOM access. Test new mechanics in `tests/sim.test.ts` and check them with

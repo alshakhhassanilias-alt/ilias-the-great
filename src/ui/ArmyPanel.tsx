@@ -1,3 +1,4 @@
+import { isDesk } from './desk';
 import { store, useStore } from '../state/store';
 import { ORDERS, MAX_ARMIES, actArmyGeneral, actArmyOrder, actArmyTarget, actArmyWeight, actDisbandArmy, actRaiseArmy, ensureArmies } from '../sim/armies';
 import { activeGenerals, gtrait, starText } from '../sim/generals';
@@ -68,7 +69,7 @@ export function ArmyGroups() {
   const armies = s.armies ?? [];
   const geo = store.geo;
   return (
-    <Section title="Army groups" hint="drag them on the map">
+    <Section quiet={armies.length ? 'armies' : undefined} title="Army groups" hint={isDesk() && armies.length ? `${armies.length} · drag them on the map` : 'drag them on the map'}>
       {armies.length === 0 && <button className="btn primary" style={{ width: '100%' }} onClick={() => store.act((g) => { ensureArmies(g); return { ok: true, message: 'Your field forces are organised into three armies.' }; })}>Form army groups<small>three armies you command directly</small></button>}
       {armies.map((a, i) => (
         <button key={a.id} className={`army-row ${store.selectedArmy === a.id ? 'on' : ''}`} onClick={() => store.selectArmy(a.id)}>

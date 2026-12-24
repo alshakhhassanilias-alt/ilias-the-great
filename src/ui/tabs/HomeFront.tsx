@@ -1,3 +1,4 @@
+import { isDesk } from '../desk';
 import { Portrait, faceFor } from '../art/Portrait';
 import { store } from '../../state/store';
 import { Meter, Note, Section } from '../widgets';
@@ -24,7 +25,7 @@ export function HomeFront({ id }: { id: number }) {
   const guide = guideLevel(s);
   const mor = morale(c);
   return (
-    <Section title="Home front" hint="war support">
+    <Section key={store.homeFront ? 'open' : 'as-is'} quiet={ws >= 0.45 && !store.homeFront ? 'homefront' : undefined} title="Home front" hint={isDesk() ? `${Math.round(ws * 100)}% are behind the war${trend < -0.0005 ? ', and falling' : trend > 0.0005 ? ', and rising' : ''}` : 'war support'}>
       <div className="card ws-card">
         <div className="ws-head">
           <div className={`ws-big ${wsTone(ws)}`}>{Math.round(ws * 100)}%</div>

@@ -27,7 +27,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
    claude/jolly-pascal-bfgefn` (if the new session gives you a different branch name, work there and push there, but
    start from this branch's history).
 2. `npm ci` (dependencies are not in the repository).
-3. Sanity check: `npm run typecheck`, `npx vitest run` (433 tests, a few minutes; one heavy story test has a 4-minute
+3. Sanity check: `npm run typecheck`, `npx vitest run` (436 tests, a few minutes; one heavy story test has a 4-minute
    limit) and `npm run sim_test` (exit code 0; six AI-vs-AI wars, about 1 s each).
 4. Chromium for the browser scripts: `/opt/pw-browsers/chromium` with `playwright-core` (already a dependency). Do not
    run `playwright install`.
@@ -100,6 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
+  - **68** The clean-up: cards scroll, the page rests when nothing moves, unread stories first, short Research and wartime Military screens (desktop).
   - **67** Fairer ultimatums: one visible sum decides whether a threat ends in war (`reckon.ts`), demands are concrete, answers say what they change, wars stop when the attacker has what it asked for.
   - **66** Laws in other countries: every country has laws, votes on them for a reason, and becomes something; that changes its numbers, relations, treaties and wars. You can meddle, speak up, or ask a friend for a law.
   - **64** A pact against strong players: three to seven countries with a reason each, their sum, your friends worked on, closed markets or war; you take it apart one by one.
@@ -135,9 +136,11 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - **Which wars start** (round 58, 12 worlds × 10 years without a player): still about three wars per world, but 24 different
   pairs instead of 14, the five most common make up 41% instead of 71%, and half come from hostility that did not exist
   at the start (6 of 38 before). Russia and China are still in most stand-offs, and the strong still pick weak neighbours.
-- **Still long on the desktop:** Research (about 1,900 pixels) and the Military tab during a war (about 2,600).
-- **Situations** (round 60): every theme has two stories, so the third time a theme comes up (after about seven years) you read
-  the first one again, with other names and places (23% of the situation cards in a 14-year game). What you did last time is
+- **Lengths on the desktop** (round 68): Research 1,560 → 470 pixels, the Military tab in a war 2,610 → 1,680.
+- **Rest** (round 68, processor slowed four times): paused home screen 74% → 1% busy, opening a card 356 → about 130 ms. While the clock runs
+  the map and the simulation still use what they need.
+- **Situations** (rounds 60 and 68): every theme has two stories, and a story comes back only when no unread one fits: 1% of the situation
+  cards in the first 12 years (9% before), 8% in 15 (18% before), with other names and places. What you did last time is
   mentioned, and about fifty answers come back as a story of their own (round 61), but a returning theme still has the same odds. The phone still shows the emoji icons.
 - **Choices that come back** (round 61): 57 comebacks in 84 simulated years, only two of them during a war; somebody who loses
   office sees none until they return. Answers to the ordinary (non-situation) cards leave no marks yet.

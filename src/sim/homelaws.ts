@@ -347,7 +347,9 @@ function voteCard(s: GameState, geo: Geo, c: Country) {
   if (!neighborsOf(s, geo, s.player).includes(c.id) && nextRand(s) < 0.5) return;
   if (openVote(s, c) === null) return;
   s.stats[`voted:${v.id}:${v.on ? 1 : 0}`] = s.tick;
-  s.stats.lawCard = s.tick + 48;
+  // once a year at first, later every second year: by then you know what such a card asks of you
+  const n = (s.stats.lawCards = (s.stats.lawCards ?? 0) + 1);
+  s.stats.lawCard = s.tick + (n < 4 ? 48 : 96);
   if (s.dir) s.dir.next = Math.max(s.dir.next, s.tick + 5);
 }
 /** A new kind of state does not keep the old one's laws. */
