@@ -232,10 +232,25 @@ def s13():
     V2, F2, I2, C2, T2 = ring(rest, keep=kp); o2 = mesh('stand', [(0, 0, 0)], [], tr); set_mesh(o2, V2, F2, {'tone': T2}); inner_mass(27, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.6, sat=.8))
     V3, F3, I3, C3, T3 = ring(range(56, 82), (0, 1), keep=lambda i, t, c, cw: rng.random(len(c)) > .03); Nn = np.array([bay_frame(i)[2] for i in range(80)]); cc = V3[:, :2]; dn = np.stack([cc[:, 0] / A_ ** 2, cc[:, 1] / B_ ** 2], 1); dn /= np.linalg.norm(dn, axis=1, keepdims=True); V3[:, :2] -= dn * 6.5; o3 = mesh('second', [(0, 0, 0)], [], tr); set_mesh(o3, V3, F3, {'tone': T3})
     grid('g', 700, 700, 2, 2, None, pbr('gr', A.ph_tex('rocky_terrain_02'), 8, .1, 'World', sat=.45, val=1.25, tint=(1.2, 1., .74)))
-    L = V - C[I]
+    L = V - C[I]; n = len(C); FM = S['M']; FQ = S['Q']; r = np.random.default_rng(17)
+    # a stone that tears loose stops being a neat block: it becomes one, two or more lumps with the broken face of real rock, each with its own delay and tumble
+    away = np.linalg.norm(FM - FM[:1], axis=2) > .11; loose = away[-1]; lag = r.uniform(0, 7, n) * loose; tum = r.normal(0, 1, (n, 3)); tum /= np.linalg.norm(tum, axis=1, keepdims=True); amp = r.uniform(.5, 1.7, n) * r.choice((-1, 1), n); yawr = r.normal(0, .30, n)
+    sp = np.linalg.norm(np.diff(FM, axis=0), axis=2) * FPS; sp = np.concatenate([sp[:1] * 0, sp]); K_ = np.exp(-.5 * (np.arange(-10, 11) / 4.) ** 2); K_ /= K_.sum(); air = np.stack([np.convolve(np.pad(np.clip(sp[:, q] / 7, 0, 1), 10, mode='edge'), K_, 'valid') for q in range(n)], 1)
+    HW = [PR.hewn(f'k{q}', q, (1, 1, 1), .20 + .09 * (q % 3), .60) for q in range(5)]; PR.weather([m for a_, b_ in HW for m in a_.materials], (.97, 1.0, 1.03)); PC = []; od = np.argsort(I, kind='stable'); st_ = np.searchsorted(I[od], np.arange(n + 1))
+    for p in np.nonzero(loose)[0]:
+        q = V[od[st_[p]:st_[p + 1]]] - C[p]; nx = np.array([C[p][0] / A_ ** 2, C[p][1] / B_ ** 2]); nx /= np.linalg.norm(nx); R0 = np.array([[-nx[1], nx[0], 0], [nx[0], nx[1], 0], [0, 0, 1.]]).T; R0 = R0 * np.array([1 if np.linalg.det(R0) > 0 else -1, 1, 1]); l_ = q @ R0; lo, hi = l_.min(0), l_.max(0); s_ = hi - lo; ax = int(np.argmax(s_)); m_ = 1 if s_[ax] < 1.3 else int(r.choice((1, 2, 2, 3))) if s_[ax] < 3.4 else int(r.integers(2, 5))
+        cut = np.concatenate([[0], np.sort(np.clip((np.arange(1, m_) + r.uniform(-.28, .28, m_ - 1)) / m_, .15, .85)), [1]])
+        for a_, b_ in zip(cut[:-1], cut[1:]):
+            lo2, hi2 = lo.copy(), hi.copy(); lo2[ax] = lo[ax] + a_ * s_[ax]; hi2[ax] = lo[ax] + b_ * s_[ax]; me_ = HW[int(r.integers(5))][0]; o_ = bpy.data.objects.new('lump', me_); bpy.context.scene.collection.objects.link(o_); o_.hide_render = True; sg = np.diag(r.choice((-1, 1), 3).astype(float)); sg[2, 2] *= np.linalg.det(sg); B4 = np.eye(4); B4[:3, :3] = R0 @ np.diag((hi2 - lo2) * r.uniform(.94, 1.06, 3)) @ sg; B4[:3, 3] = R0 @ ((lo2 + hi2) / 2); d_ = R0[:, ax] * ((a_ + b_) - 1) * r.uniform(.25, .9); PC.append((o_, p, B4, d_, r.normal(0, .35, 3) * (m_ > 1)))
+    print('lumps', len(PC), 'from', loose.sum())
+    qx = lambda ax_, an: np.concatenate([np.cos(an / 2)[:, None], ax_ * np.sin(an / 2)[:, None]], 1)
     def upd(f):
-        s = 1 + max(0, (f / FPS - 1.5)) * FPS * .92; i = min(int(s) - 1, 258); u = s - 1 - i; i = min(i, 258); M = S['M'][i] * (1 - u) + S['M'][i + 1] * u; q0, q1 = S['Q'][i], S['Q'][i + 1]; q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 * (1 - u) + q1 * u; q /= np.linalg.norm(q, axis=1, keepdims=True)
-        W = quat_rot(q[I], L) + M[I]; o.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); o.data.update()
+        s = np.clip(1 + max(0, (f / FPS - 1.5)) * FPS * .92 - lag, 1, 259.9) - 1; i = s.astype(int); u = (s - i)[:, None]; a = np.arange(n); M = FM[i, a] * (1 - u) + FM[np.minimum(i + 1, 259), a] * u; q0, q1 = FQ[i, a], FQ[np.minimum(i + 1, 259), a]; q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 * (1 - u) + q1 * u; q /= np.linalg.norm(q, axis=1, keepdims=True)
+        gone = np.linalg.norm(M - FM[0], axis=1) > .11; W = quat_rot(q[I], L) + M[I]; W[gone[I]] = (0, 0, -60); o.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); o.data.update()
+        ai = air[i, a]; fell = np.clip(np.linalg.norm(M - FM[0], axis=1) / 5, 0, 1); from mathutils import Matrix as Mx, Quaternion, Euler
+        for o_, p, B4, d_, w_ in PC:
+            o_.hide_render = not gone[p]
+            if gone[p]: R = Quaternion((0, 0, 1), float(yawr[p] * fell[p])) @ Quaternion(tum[p], float(amp[p] * ai[p])) @ Quaternion(q[p]); X = Mx.Translation(M[p]) @ R.to_matrix().to_4x4() @ Mx.Translation(d_ * fell[p]) @ Euler(w_ * fell[p]).to_matrix().to_4x4() @ Mx(B4); o_.matrix_world = X
     camera([P0 + N0 * 58 - T0 * 24 + Vector((0, 0, 1.9)), P0 + N0 * 61 - T0 * 25 + Vector((0, 0, 2.3))], [P0 + Vector((0, 0, 19)), P0 + Vector((0, 0, 15))], [24, 24], shake=.006)
     cam = bpy.context.scene.camera
     return dict(update=upd, spp=12)
@@ -247,7 +262,7 @@ def s14():
     H = lambda x, y: 2.4 * np.exp(-((x + 1) / 11) ** 2 - ((y - 9) / 8) ** 2) + np_fbm(x, y, 51, 5, .16) * .7 + np_fbm(x, y, 52, 3, 1.1) * .05
     x = np.linspace(-34, 34, 420); y = np.linspace(-6, 62, 420); X, Y = np.meshgrid(x, y, indexing='ij'); Z = H(X, Y); gm = pbr('turf', A.ph_tex('sparse_grass'), 3.2, .05, 'World', val=.75, sat=.35, tint=(.92, 1., .62)); o = mesh('hill', [(0, 0, 0)], [], gm); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420)); grid('far', 900, 900, 1, 1, None, gm, loc=(0, 300, -.4))
     hero = load_stone('old', stone_mat('m', age=.6)); hz = float(H(np.array(.55), np.array(1.9))); hero.location = (.55, 1.9, hz + .30); hero.rotation_euler = (.10, -.13, -.30)
-    tr = travertine('rub', 1.5, .8, .8, jitter=True); r = np.random.default_rng(6); src = [stone_block(f's{i}', (r.uniform(1., 2.2), r.uniform(.7, 1.1), r.uniform(.6, .9)), tr, 36, .025, .11, i) for i in range(8)]
+    tr = travertine('rub', 1.5, .8, .8, jitter=True); r = np.random.default_rng(6); HW = [PR.hewn(f's{i}', i, (r.uniform(1., 2.2), r.uniform(.7, 1.1), r.uniform(.6, .9)), .5 + .05 * (i % 4)) for i in range(8)]; PR.weather([m for q_ in HW for m in q_[0].materials], (.92, .92, .84)); src = [bpy.data.objects.new('s', q_[0]) for q_ in HW]
     for i in range(120):
         px, py = r.normal(-1, 8), r.normal(9.5, 5.5)
         if abs(px - .4) < 1.7 and py < 3.4 or py < 1.2: continue

@@ -93,17 +93,39 @@ def board(name, lo, hi, k=0, worn=.004):
     if (np.linalg.det(np.eye(3)[:, od]) < 0) ^ bool(k & 1) ^ bool((k >> 1) & 1): me.flip_normals()
     me.vertices.foreach_set('co', out.astype(np.float32).ravel()); me.update(); o = _new(name, me); o.location = (lo + hi) / 2; m = o.modifiers.new('s', 'SUBSURF'); m.subdivision_type = 'SIMPLE'; m.levels = m.render_levels = 3; t = bpy.data.textures.get('worn') or bpy.data.textures.new('worn', 'CLOUDS'); t.noise_scale = .16; d = o.modifiers.new('d', 'DISPLACE'); d.texture = t; d.texture_coords = 'GLOBAL'; d.strength = worn; d.mid_level = .5; return o
 
-ROCKS = ('namaqualand_boulder_02', 'namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_06')
+ROCKS = ('rock_07', 'namaqualand_boulder_03', 'namaqualand_boulder_04', 'namaqualand_boulder_05', 'namaqualand_boulder_06')
 def pale(mats, sat=.62, val=1.28, tint=(1.05, 1., .86)):
     """a brown boulder becomes travertine: same relief, same stains, paler stone"""
     for m in mats:
         nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); l = b.inputs['Base Color'].links
         if l: f = l[0].from_socket; g = nt.nodes.new('ShaderNodeGamma'); g.inputs[1].default_value = .62; h = nt.nodes.new('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = sat; h.inputs['Value'].default_value = val; x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1.; x.inputs[7].default_value = (*tint, 1); nt.links.new(f, g.inputs[0]); nt.links.new(g.outputs[0], h.inputs['Color']); nt.links.new(h.outputs[0], x.inputs[6]); nt.links.new(x.outputs[2], b.inputs['Base Color'])
 
-def hewn(name, k, size, square=.66, mats=None):
+def _whole(me, at=.34):
+    """scans have no underside: cut the stone above its foot and close it with its own mirror image"""
+    z = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', z); z = z.reshape(-1, 3)[:, 2]; h = float(np.percentile(z, .5) + at * np.ptp(np.percentile(z, [.5, 99.5]))); bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, h), plane_no=(0, 0, 1), clear_inner=True); seen = set(); best = []
+    for v in bm.verts:                                         # one stone only, not the crumbs round it
+        if v in seen: continue
+        st = [v]; seen.add(v); c = [v]
+        while st:
+            for e in st.pop().link_edges:
+                for q in e.verts:
+                    if q not in seen: seen.add(q); st.append(q); c.append(q)
+        if len(c) > len(best): best = c
+    bs = set(best); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in bs], context='VERTS'); g = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])['geom']; nf = [q for q in g if isinstance(q, bmesh.types.BMFace)]
+    for q in g:
+        if isinstance(q, bmesh.types.BMVert): q.co.z = h - (q.co.z - h) * .8
+    bmesh.ops.reverse_faces(bm, faces=nf); bmesh.ops.remove_doubles(bm, verts=[v for v in bm.verts if abs(v.co.z - h) < 1e-5], dist=1e-5); bm.to_mesh(me); bm.free(); me.update()
+
+def hewn(name, k, size, square=.66, low=.72):
     """a scanned boulder, and the same boulder knocked square with a pick: (block of the given size, loose rock about 1 across). Meshes only."""
-    o = real_model('rk', ROCKS[k % len(ROCKS)], res='1k'); me = o.data; co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); lo, hi = np.percentile(co, 1, axis=0), np.percentile(co, 99, axis=0); p = (co - (lo + hi) / 2) / ((hi - lo) / 2); od = np.argsort(np.argsort(-(hi - lo))); want = np.argsort(np.argsort(-np.array(size))); P = [int(np.where(od == q)[0][0]) for q in want]; p = p[:, P]
+    o = real_model('rk', ROCKS[k % len(ROCKS)], res='1k'); me = o.data; _whole(me); co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); lo, hi = np.percentile(co, 1, axis=0), np.percentile(co, 99, axis=0); p = (co - (lo + hi) / 2) / ((hi - lo) / 2); od = np.argsort(np.argsort(-(hi - lo))); want = np.argsort(np.argsort(-np.array(size))); P = [int(np.where(od == q)[0][0]) for q in want]; p = p[:, P]
     if np.linalg.det(np.eye(3)[:, P]) < 0: p[:, 0] *= -1
     pale(me.materials); me.materials  # one paler stone for both
-    d = np.linalg.norm(p, axis=1, keepdims=True); u = p / np.maximum(d, 1e-6); box = u / np.abs(u).max(1, keepdims=True); q = 22.; sup = u / (np.abs(u) ** q).sum(1, keepdims=True) ** (1 / q); from_ = np.clip(d / np.maximum((np.linalg.norm(sup, axis=1, keepdims=True)), 1e-6), .72, 1.06); b = sup * (square + (1 - square) * from_); blk = me.copy(); blk.name = name; blk.vertices.foreach_set('co', (b * np.array(size) / 2).astype(np.float32).ravel()); blk.update(); blk.shade_smooth()
+    d = np.linalg.norm(p, axis=1, keepdims=True); u = p / np.maximum(d, 1e-6); box = u / np.abs(u).max(1, keepdims=True); q = 22.; sup = u / (np.abs(u) ** q).sum(1, keepdims=True) ** (1 / q); from_ = np.clip(d / np.maximum((np.linalg.norm(sup, axis=1, keepdims=True)), 1e-6), low, 1.06); b = sup * (square + (1 - square) * from_); blk = me.copy(); blk.name = name; blk.vertices.foreach_set('co', (b * np.array(size) / 2).astype(np.float32).ravel()); blk.update(); blk.shade_smooth()
     raw = me.copy(); raw.name = name + 'raw'; raw.vertices.foreach_set('co', ((co - (lo + hi) / 2) / (hi - lo).max()).astype(np.float32).ravel()); raw.update(); _done(o); return blk, raw
+
+def weather(mats, tint):
+    """one more wash of colour over stones that have stood outside"""
+    for m in set(mats):
+        nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); f = b.inputs['Base Color'].links[0].from_socket; x = nt.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1.; x.inputs[7].default_value = (*tint, 1); nt.links.new(f, x.inputs[6]); nt.links.new(x.outputs[2], b.inputs['Base Color'])
