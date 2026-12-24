@@ -81,7 +81,7 @@ vec3 o=uintBitsToFloat(a.xyz);float fh=uintBitsToFloat(a.w);vec2 d=uintBitsToFlo
 vec3 h=o+vec3(d.x,fh,d.y)*.5-uRc.xyz;float k=1.-smoothstep(.7,1.,length(h)/uRc.w);
 float u=aV.x/16384.,v=max(aV.y/16384.,float(e.z)/255.),z=aZ/20000.*k;int fg=int(aM.w+.5);
 float mu=z>0.?z*(float(e.y-128)/64.*u-float(e.x-128)/64.*(1.-u)):0.;
-vec2 ov=vec2(u<1e-4?-.004:u>.9999?.004:0.,v<1e-4?-.004:v>.9999?.004:0.);vec3 p=o+T*(u*bw+mu+ov.x)+N*z+vec3(0,v*fh+ov.y,0);if(fg>0&&(vCel.w&fg)==0)p=o;
+vec2 ov=vec2(u<1e-4?-.004:u>.9999?.004:0.,v<1e-4?-.004:v>.9999?.004:0.);vec3 p=o+T*(u*bw+mu+ov.x)+N*z+vec3(0,v*fh+ov.y,0);bool hid=fg>0&&(vCel.w&fg)==0;
 vec3 n=aM.xyz/127.;vQ=vec2(u,v);if(n.z<.5)vQ=clamp(vQ-n.xy*.014/vec2(bw,fh),.002,.998);
 vW=p;vU=(vec2(vCel.xy)+vQ)*vec2(bw,fh);vN=N;vNs=T*n.x+vec3(0,n.y,0)+N*n.z;vK=0;vA=by4(c.x);vB=vec3(float(c.w),vec2(c.y&65535u,c.y>>16)*.02);vC=vec4(by4(c.z))/255.;vR=vec3(0);
 #else
@@ -91,6 +91,9 @@ vec3 p=vec3(aP.xyz)*.02+vec3(org.x,100.,org.y);vW=p;vU=vec2(aU)*.02;vN=aN.xyz*(1
 gl_Position=uSh*vec4(p,1);
 #else
 gl_Position=VP*vec4(p,1);
+#endif
+#ifdef RELIEF
+if(hid)gl_Position=vec4(2,2,2,1); // off screen: a triangle squeezed to a point can still leak a pixel
 #endif
 }`;
 export const depthFS = `

@@ -49,6 +49,8 @@ Gamepads and touch screens work too.
 | `js/crowd.js`, `js/chars.js`, `js/talk.js` | pedestrians: skinning, motion-captured animation, IK, ragdolls, reactions, speech |
 | `js/life.js` | everyday life: roaming squares, meeting, sitting, doors, jogging, noticing the player |
 | `js/dress.js`, `js/props.js` | café tables, scooters, skips; loading of furniture, tree and landmark models |
+| `js/nerve.js` | how people react to danger: run, freeze, fight back, call for help, drive off |
+| `js/relief.js` | real facade geometry around the viewer (windows, sills, cornices, balconies) in place of flat walls |
 | `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
 | `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
@@ -66,7 +68,7 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Characters and animation**: Microsoft Rocketbox Avatar Library, MIT, see `licenses/Microsoft-Rocketbox-MIT.txt`.
 - **Vehicles, weapons, street furniture, broadleaf trees, St Basil's, Spasskaya and Beklemishevskaya towers**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
 - **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
-- **Firs, benches, bins, café tables, planters, some lamps**: Poly Haven, CC0.
+- **Firs, benches, bins, café tables, planters, some lamps, air conditioners, chalkboards, crates, boxes, bags, picnic tables, covered cars**: Poly Haven, CC0.
 - **Surface textures**: Poly Haven and ambientCG, CC0.
 - **Fonts**: Golos Text and Unbounded, SIL Open Font Licence.
 - **Triangulation**: `vendor/earcut.js` by Mapbox, ISC.

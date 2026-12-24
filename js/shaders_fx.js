@@ -116,9 +116,10 @@ export const litFS = `
 #include <skycol>
 uniform samplerCube env;uniform sampler2D aoT,ssT,vlT;uniform float uCover;uniform vec2 uWindK;uniform sampler2D noiseT;in vec2 uv;out vec4 o;
 #include <cloudcov>
-void main(){float d=textureLod(dT,uv,0.).r;vec3 wp=wpos(uv,d),V0=wp-cam.xyz;float dist=length(V0);vec3 rd=V0/dist;
+void main(){ivec2 P=ivec2(gl_FragCoord.xy),E=ivec2(res.xy)-1;float d=texelFetch(dT,P,0).r;
+ vec3 wp=wpos(uv,d),V0=wp-cam.xyz;float dist=length(V0);vec3 rd=V0/dist;
  if(d>=1.){vec3 far=wpos(uv,.9999);rd=normalize(far-cam.xyz);vec3 c=skyFull(rd,true);float f=1.-exp(-fog.x*9000.*exp(-max(rd.y,0.)*22.));c=mix(c,skyBase(normalize(vec3(rd.x,.06,rd.z)))*.95+fogC.rgb,f*fog.z);o=vec4(c,1);return;}
- vec4 a0=texelFetch(g0,ivec2(gl_FragCoord.xy),0),a1=texelFetch(g1,ivec2(gl_FragCoord.xy),0),a2=texelFetch(g2,ivec2(gl_FragCoord.xy),0);vec3 alb=a0.rgb*a0.rgb,N=octD(up24(a1.rgb)),Vv=-rd;float r=a1.a,m=a2.r,s=a2.g*4.,t=a2.b,e=a2.a*a2.a*64.;
+ vec4 a0=texelFetch(g0,P,0),a1=texelFetch(g1,P,0),a2=texelFetch(g2,P,0);vec3 alb=a0.rgb*a0.rgb,N=octD(up24(a1.rgb)),Vv=-rd;float r=a1.a,m=a2.r,s=a2.g*4.,t=a2.b,e=a2.a*a2.a*64.;
  float ao=a0.a,sao=1.;{vec2 px=1./vec2(textureSize(aoT,0));sao=textureLod(aoT,uv,0.).r;}ao=min(ao,1.)*sao;float nv=max(dot(N,Vv),.02);vec3 f0=mix(vec3(min(.04*s,.3)),alb,m),dif=alb*(1.-m);float rnd=ign(gl_FragCoord.xy+5.588238*mod(misc.x,64.));
  vec3 c=alb*e;
  // key light: sun by day, moon by night
@@ -175,7 +176,7 @@ void main(){ // rebuilds the picture at screen size from smaller, shifted ones; 
  vec2 h=uv-v;if(uReset>.5||h.x<0.||h.y<0.||h.x>1.||h.y>1.){o=vec4(it(cy(soft)),.25);return;}
  m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.));float mo=length(v*uO.xy),mv=sat(mo*.4),gm=mix(up>1.05?1.7:1.25,up>1.05?1.05:.85,mv);vec3 mn=max(m1-gm*sg,lo),mxx=min(m1+gm*sg,hi);vec3 H=yc(tm(hist(h)));vec3 ce=(mn+mxx)*.5,ex=(mxx-mn)*.5+1e-4,dv=H-ce;vec3 u=abs(dv/ex);float k=max(u.x,max(u.y,u.z));if(k>1.)H=ce+dv/k;
  // a sample that falls right on this screen pixel counts fully, one from between pixels only a little
- float cf=up>1.05?mix(.08,1.,cw*cw):1.,N=textureLod(hT,h,0.).a;N=min(N,mix(11.,5.,mv))*(1.-.75*sat((k-1.)*.5)*mv);float al=cf/(N+cf);vec3 r=mix(H,mix(c,soft,sat((k-1.)*.6)*mv),min(al,.62));r=it(cy(r));if(any(isnan(r))||any(isinf(r)))r=it(cy(soft));o=vec4(min(max(r,0.),vec3(400.)),N+cf);}`;
+ float un=max(mv,sat((k-1.)*1.5)),cf=up>1.05?mix(mix(.08,1.,cw*cw),.75,un):1.,N=min(textureLod(hT,h,0.).a,12.);c=mix(c,soft,un*sat((up-1.)*2.5)*.85);N=min(N,mix(11.,5.,mv))*(1.-.75*sat((k-1.)*.5)*mv);float al=cf/(N+cf);vec3 r=mix(H,mix(c,soft,sat((k-1.)*.6)*mv),min(al,.62));r=it(cy(r));if(any(isnan(r))||any(isinf(r)))r=it(cy(soft));o=vec4(min(max(r,0.),vec3(400.)),N+cf);}`;
 export const mbFS = `
 #include <frame>
 uniform sampler2D cT,dT;uniform vec4 uDof;in vec2 uv;out vec4 o; // uDof focus dist, strength
