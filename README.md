@@ -1,6 +1,16 @@
 # ilias-the-great
 a great efficient repository ,down to do all your tasks like a bro to bro
 
+## Download the game for Windows
+
+### [⬇ Sadovoye-Setup-1.8.0.exe](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51861281395/artifacts/17878412176) (211 MB)
+
+1. Sign in to GitHub (a free account is enough), then click the link above.
+2. Open the file. If Windows shows "Windows protected your PC", choose *More info*, then *Run anyway*: the app has no paid signature.
+3. Start Sadovoye from the desktop.
+
+Without installing: [Sadovoye-Portable-1.8.0.zip](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51861281395/artifacts/17878726583) (240 MB). For 64-bit Windows. These links work until 25 March 2027.
+
 ## Садовое (Sadovoye)
 
 An open-world game set in central Moscow. It runs in a web browser, and as a Windows app. The map is everything inside the Garden Ring, built from OpenStreetMap: real streets, real building outlines and heights, metro entrances, bridges, the river. It has a voiced story of 59 missions, eleven side stories and a free-roam mode. You walk, drive, fly a helicopter, and the city reacts.
@@ -9,7 +19,7 @@ An open-world game set in central Moscow. It runs in a web browser, and as a Win
 
 The app is a normal installer: `Sadovoye-Setup-1.8.0.exe` (or `Sadovoye-Portable-1.8.0.zip`, which needs no installation: unpack it and start `Sadovoye.exe`). It works without the internet and keeps your progress in files, with older copies in case one breaks. The app is not signed, so Windows shows a blue "Windows protected your PC" window the first time: choose *More info*, then *Run anyway*.
 
-Every push builds the app on a real Windows machine, plays the start of it, installs it, plays it again and removes it (`.github/workflows/windows-app.yml`). The files are under *Actions*, *Windows app*, *Artifacts*. To build it yourself, with Node.js 22 or newer:
+Every push builds the app on a real Windows machine, plays the start of it, installs it, plays it again and removes it (`.github/workflows/windows-app.yml`). The newest files are under *Actions*, *Windows app*, *Artifacts*. To build it yourself, with Node.js 22 or newer:
 
 ```bash
 cd desktop && npm ci && npm run win
