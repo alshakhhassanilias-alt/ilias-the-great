@@ -37,5 +37,6 @@ import './war.css';
 import './start.css';
 import './tabs.css';
 import './career.css';
+import './guide.css';
 
 createRoot(document.getElementById('root')!).render(<CrashGuard><App /></CrashGuard>);

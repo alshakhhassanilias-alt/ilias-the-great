@@ -1,3 +1,4 @@
+import { Guide, openGuide } from './learn/Guide';
 import { NewsTab } from './News';
 import { nationalColor } from '../map/palette';
 import { RecordPanel } from './Record';
@@ -57,7 +58,7 @@ export function Drawers() {
   if (open === 'menu') return <MenuDrawer onClose={close} />;
   if (open === 'settings') return <SettingsDrawer onClose={close} />;
   if (open === 'peace') return <PeaceDrawer onClose={close} />;
-  if (open === 'help') return <HelpModal onClose={close} />;
+  if (open === 'help') return isDesk() ? <Guide onClose={close} /> : <HelpModal onClose={close} />;
   if (open === 'legacy' && store.state.legacy) return <LegacyDossier onClose={close} />;
   if (open === 'record') return <RecordPanel onClose={close} />;
   if (open === 'campaign') return <CampaignHQ onClose={close} />;
@@ -257,8 +258,14 @@ function MenuDrawer({ onClose }: { onClose: () => void }) {
         <button className="btn" onClick={() => store.openDrawer('load')}>📂 Load game<small>{keyName(prefs.keys.quickLoad)} quick load</small></button>
         <button className="btn" onClick={() => store.openDrawer('record')}>📜 Your years<small>every year's grade, numbers and story</small></button>
         <button className="btn" onClick={() => store.openDrawer('settings')}>⚙ Settings<small>game, display, sound, controls</small></button>
-        <button className="btn" onClick={() => { store.helpStep = 0; store.openDrawer('help'); }}>❓ How to play</button>
-        <button className="btn" onClick={() => { setPrefs({ walk: 0, tips: [] }); onClose(); }}>🧭 Replay the walkthrough</button>
+        {isDesk() ? <>
+          {store.state?.settings.drill && <button className="btn" onClick={() => { setPrefs({ lesson: '', lessonAt: 0 }); void store.endDrill(); }}>End the exercise<small>{prefs.drillBack ? 'your own game waits' : 'back to the first screen'}</small></button>}
+          <button className="btn" onClick={() => openGuide()}>Guide and lessons<small>{keyName(prefs.keys.help)}</small></button>
+          <button className="btn" onClick={() => { onClose(); store.pointing = true; store.notify(); }}>What is this?<small>point at anything</small></button>
+        </> : <>
+          <button className="btn" onClick={() => { store.helpStep = 0; store.openDrawer('help'); }}>❓ How to play</button>
+          <button className="btn" onClick={() => { setPrefs({ walk: 0, tips: [] }); onClose(); }}>🧭 Replay the walkthrough</button>
+        </>}
         <button className="btn" onClick={() => void quit()}>Quit to main menu</button>
         {isDesktop && <button className="btn danger" onClick={() => void exit()}>Quit to desktop</button>}
       </div>

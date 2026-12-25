@@ -29,8 +29,8 @@ export function thrillOf(e: Pick<LogEntry, 'text' | 'kind' | 'countries' | 'big'
   if (/nuclear (strike|weapon is used|detonat|attack)|NUCLEAR (STRIKE|WAR)/i.test(t) && !/secretly building|warns|threat/i.test(t)) return { jolt: { kind: 'boom', power: 1.6 }, cine: { kicker: 'The unthinkable', title: 'NUCLEAR FIRE', sub: clean(t), tone: 'red' }, ...(e.prov !== undefined ? { strike: e.prov } : {}) };
   if (!mine && !near) return {};
   // --- war
-  if (/CAPITAL FALLS/.test(t)) {
-    if (first) return { jolt: { kind: 'glory', power: 1.1 }, cine: { kicker: 'Your flag flies over it', title: 'THE CAPITAL FALLS', sub: after(t, 'CAPITAL FALLS'), tone: 'gold' }, ...(e.prov !== undefined ? { strike: e.prov } : {}) };
+  if (/CAPITAL FALLS/.test(t)) { // the first country on the line is the one that lost it (war.ts)
+    if (mine && !first) return { jolt: { kind: 'glory', power: 1.1 }, cine: { kicker: 'Your flag flies over it', title: 'THE CAPITAL FALLS', sub: after(t, 'CAPITAL FALLS'), tone: 'gold' }, ...(e.prov !== undefined ? { strike: e.prov } : {}) };
     if (mine) return { jolt: { kind: 'hit', power: 1.4 }, cine: { kicker: 'A black day', title: 'YOUR CAPITAL HAS FALLEN', sub: after(t, 'CAPITAL FALLS'), tone: 'red' }, ...(e.prov !== undefined ? { strike: e.prov } : {}) };
     return { jolt: { kind: 'boom', power: 0.6 } };
   }

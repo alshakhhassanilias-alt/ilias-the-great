@@ -69,11 +69,15 @@ export interface Prefs {
   uiSounds: boolean; uiVol: number;
   /** the first-visit tips already read (one per tab) */
   tips: string[];
+  /** the lessons (desktop): the one open and its step, those finished, and whether the card on the home screen is put away */
+  lesson: string; lessonAt: number; learnt: string[]; learnHide: boolean;
+  /** the save that waits while a practice war is played */
+  drillBack: string;
 }
 export const DEFAULT_PREFS: Prefs = {
   master: 0.8, music: 0.55, sfx: 0.8, musicOn: true, soundOn: true, duck: true, muteUnfocused: false,
   uiScale: 1, fullscreen: false, autosaveMonths: 6, autosaveSlots: 3, keys: { ...DEFAULT_KEYS }, edgeScroll: false, calm: false, walk: -1,
-  uiSounds: true, uiVol: 0.6, tips: [],
+  uiSounds: true, uiVol: 0.6, tips: [], lesson: '', lessonAt: 0, learnt: [], learnHide: false, drillBack: '',
 };
 
 const KEY = 'wo-prefs';

@@ -1,3 +1,4 @@
+import { LESSONS } from './learn/lessons';
 import { prefs, setPrefs } from '../prefs';
 import { desktop, isDesktop } from '../platform';
 import { nationalColor } from '../map/palette';
@@ -64,7 +65,12 @@ export function StartScreen() {
       </div>
       <div className="start-side">
         <div className="scroll">
-          {prefs.walk < 0 && kind !== 'scenario' && (
+          {desk && (
+            <button className="newhere" onClick={() => { store.guidePage = ''; store.openDrawer('help'); }}>
+              <span><b>{prefs.walk < 0 && !prefs.learnt.length ? 'New here? Learn to play' : 'Learn to play'}</b><small>{prefs.learnt.length ? `${prefs.learnt.length} of ${LESSONS.length} lessons done. The guide answers the rest.` : 'Seven short lessons, a practice war, and a guide that answers everything.'}</small></span>
+            </button>
+          )}
+          {!desk && prefs.walk < 0 && kind !== 'scenario' && (
             <button className="newhere" onClick={() => { const sc = SCENARIOS.find((x) => x.tutorial)!; setKind('scenario'); upd({ mode: 'sandbox', scenario: sc.id, startYear: sc.year, victory: 'none', endYear: null, difficulty: 'easy' }); onPick(scenarioPlayer(sc)); }}>
               <span className="nh-ic" aria-hidden="true"><Glyph name="book" size={22} /></span>
               <span><b>New to World Order?</b><small>Start with First Steps: a ten-minute guided game with your chief of staff.</small></span>
@@ -177,7 +183,7 @@ export function StartScreen() {
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) store.importText(await f.text()); }} />
           <button className="btn primary" disabled={picked === null || (kind === 'scenario' && !scen)} onClick={() => {
             if (picked === null) return;
-            if (scen?.tutorial) setPrefs({ walk: 0, tips: [] }); // the tutorial always starts with the walkthrough
+            if (scen?.tutorial) setPrefs(desk ? { walk: 99, tips: [], lesson: 'first', lessonAt: 0 } : { walk: 0, tips: [] }); // the tutorial always starts with the walkthrough
             store.newGame({ ...settings, ...(scen?.id.startsWith('daily:') ? { seed: dailySeed(scen.id.slice(6)), difficulty: 'normal' as Difficulty } : {}), liveWars: (scen?.year ?? settings.startYear ?? 2021) === 2024, scenario: scen?.id, leaderName: settings.mode === 'legacy' && c ? (leaderName.trim() || personName(c, 'me', 1)) : undefined, ...(desk && settings.mode === 'legacy' && c ? { leaderLook: withPaint(c, leaderName.trim() || personName(c, 'me', 1), settings.leaderLook, settings.leaderAge) } : {}) }, scen ? scenarioPlayer(scen) : picked);
           }}>
             {kind === 'scenario' ? (scen ? `Begin: ${scen.title}` : 'Choose a scenario') : c ? (settings.mode === 'legacy' ? `Take office in ${c.name}` : `Lead ${c.name}`) : 'Choose a country'}

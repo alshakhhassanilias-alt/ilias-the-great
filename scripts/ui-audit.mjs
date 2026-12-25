@@ -60,7 +60,7 @@ for (const [tag, vp, country] of [['desk', { width: 1440, height: 900 }, 'Poland
     }).catch((e) => note('no bill', String(e).slice(0, 160)));
     await pg.evaluate(([d, wt, other]) => { const st = window.__store; if (d === 'summit') st.openSummit(other); else st.openDrawer(d, wt); }, [d, wt, ids.other]);
     await sleep(350);
-    const page = tag !== 'phone' && (d === 'bill' || d === 'summit') ? `.scene.${d}` : '.modal, .drawer, .scrim'; // (on the desktop these two are pages over the map)
+    const page = tag !== 'phone' && (d === 'bill' || d === 'summit') ? `.scene.${d}` : tag !== 'phone' && d === 'help' ? '.guide' : '.modal, .drawer, .scrim'; // (on the desktop these two are pages over the map)
     const txt = await pg.evaluate((q) => (document.querySelector(q)?.textContent ?? ''), page);
     if (!txt.trim()) note('drawer empty or missing');
     if (/undefined|NaN|\[object/.test(txt)) note('bad text', txt.match(/.{0,60}(undefined|NaN|\[object).{0,40}/)?.[0]);

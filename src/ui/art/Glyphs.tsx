@@ -59,6 +59,7 @@ export const GLYPHS: Record<string, ReactNode> = {
   leaf: <><path d="M5 19C5 10 10 4.5 20 4c-.4 10-6 15-15 15z" {...F} /><path d="M5 19c3.5-4.5 7-8 11-10.5" /></>,
   volcano: <><path d="M2.5 20.5 9 10h6l6.5 10.5z" {...F} /><path d="M9 10c.8 1.2 2 1.2 3 0s2.2-1.2 3 0" /><path d="M12 7V4M9.2 7.6 7.5 5.5M14.8 7.6l1.7-2.1" /></>,
   pyramid: <><path d="M2.5 20 12 4l9.5 16z" {...F} /><path d="M12 4l2.5 16M6.2 14h9.3M8.6 10h5.1" /></>,
+  ask: <><circle cx="12" cy="12" r="9" {...F} /><path d="M9.3 9.4a2.8 2.8 0 1 1 4 2.7c-.9.5-1.3 1-1.3 2.1" /><path d="M12 17v.2" /></>,
   eye: <><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" {...F} /><circle cx="12" cy="12" r="3" /></>,
 };
 export type GlyphName = keyof typeof GLYPHS;

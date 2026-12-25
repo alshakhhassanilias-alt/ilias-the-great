@@ -32,6 +32,7 @@ import { nationalColor } from './palette';
 import { drawVote, tally } from './votemap';
 import { PEN_FONT, armyMark, clearSpot, ember, markRoom, onName, pencilArrow, pencilNote, townInFire, type Box, type Mark, type Said } from './nightwar';
 import { isDesk } from '../ui/desk';
+import { isLate, late } from '../late';
 import terrainUrl from '../data/generated/terrain.webp';
 import features from '../data/generated/features.json';
 
@@ -251,7 +252,7 @@ export class MapRenderer {
         if (this.night) mips.forEach((_, i) => { setTimeout(() => this.nightMip(i), 400 * i); });
         this.terrain = img; this.baseSoftDirty = true; this.baseHardDirty = true; this.dirty = true;
       };
-      img.src = terrainUrl;
+      if (isLate()) void late('wo-land').then((t) => { if (t) img.src = t; }); else img.src = terrainUrl; // (late.ts)
     }
     // rivers grouped by importance so they can appear progressively as you zoom in
     const groups = [new Path2D(), new Path2D(), new Path2D()];
@@ -261,7 +262,8 @@ export class MapRenderer {
     FEAT.cities.forEach((c, i) => { if (c.cap === 2 && c.prov >= 0 && !this.capCity.has(c.prov)) this.capCity.set(c.prov, i); });
     // web fonts load lazily: redraw labels once they are ready
     if (typeof document !== 'undefined' && document.fonts) {
-      void Promise.all([document.fonts.load(`600 20px ${LABEL_FONT}`), document.fonts.load(`italic 600 20px ${SEA_FONT}`), ...(isDesk() ? [document.fonts.load(`500 20px ${NIGHT_FONT}`, 'Ań'), document.fonts.load(`italic 600 20px ${PEN_FONT}`, 'Ań')] : [])]).then(() => { this.dirty = true; if (this.night) { this.labelsStale = true; this.labelsNow = true; } }).catch(() => undefined);
+      const lettered = () => Promise.all([document.fonts.load(`600 20px ${LABEL_FONT}`), document.fonts.load(`italic 600 20px ${SEA_FONT}`), ...(isDesk() ? [document.fonts.load(`500 20px ${NIGHT_FONT}`, 'Ań'), document.fonts.load(`italic 600 20px ${PEN_FONT}`, 'Ań')] : [])]).then(() => { this.dirty = true; if (this.night) { this.labelsStale = true; this.labelsNow = true; } }).catch(() => undefined);
+      void lettered(); if (isLate()) void late('wo-late').then(lettered); // some letters come after the game
     }
   }
 

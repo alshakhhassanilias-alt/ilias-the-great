@@ -3589,8 +3589,8 @@ describe('no two tellings alike, and a pulse (round 38)', () => {
   });
   it('the screen knows a blow from a triumph', () => {
     const me = 5;
-    expect(thrillOf({ text: '🏛 CAPITAL FALLS: A has taken B.', kind: 'war', countries: [me, 9], big: true, prov: 3 }, me).cine?.tone).toBe('gold');
-    const lost = thrillOf({ text: '🏛 CAPITAL FALLS: A has taken B.', kind: 'war', countries: [9, me], big: true, prov: 3 }, me);
+    expect(thrillOf({ text: '🏛 CAPITAL FALLS: A has taken B.', kind: 'war', countries: [9, me], big: true, prov: 3 }, me).cine?.tone).toBe('gold');
+    const lost = thrillOf({ text: '🏛 CAPITAL FALLS: A has taken B.', kind: 'war', countries: [me, 9], big: true, prov: 3 }, me);
     expect(lost.cine?.tone).toBe('red');
     expect(lost.jolt?.kind).toBe('hit');
     expect(lost.strike).toBe(3);
@@ -6246,4 +6246,76 @@ describe('round 78: the map in few words', () => {
     expect(back).toEqual(raw);
     expect(unpackWorld(raw)).toBe(raw);
   });
+});
+
+describe('round 79: learning the game', () => {
+  it('nobody comes to power with a face that somebody in power already has', async () => {
+    const { castFrom, paintingOf } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait');
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed: 3 }, N58.Poland), me = g.countries[g.player], fr = g.countries[N58.France], de = g.countries[N58.Germany];
+    const you = faceFor(me, 'Jan Test', 'leader'), first = faceFor(fr, 'Paul Un', 'leader'), met = faceFor(de, 'Karl Zwei', 'leader'), minister = faceFor(me, 'Adam Test', 'minister'), back = faceFor(me, 'Piotr Test', 'minister');
+    const book: Record<string, [string, number]> = {}; let week = 1, leaders = [{ f: first, from: 0 }], people = [you, minister];
+    castFrom(() => ({ key: 'r79', week, book, people, leaders }));
+    paintingOf(you); const face = paintingOf(met); // met on a paper, not in power
+    book[first.seed] = [face.id, 0]; week = 2; paintingOf(you); // meanwhile somebody else in power has that face
+    leaders = [{ f: first, from: 0 }, { f: met, from: 3 }]; week = 3;
+    expect(paintingOf(first).id).toBe(face.id); expect(paintingOf(met).id).not.toBe(face.id);
+    book[back.seed] = [book[minister.seed][0], 1]; people = [you, minister, back]; week = 4; // a minister who comes back
+    expect(paintingOf(back).id).not.toBe(paintingOf(minister).id);
+    castFrom(null);
+  });
+  const files = async (dir: string): Promise<string[]> => { const { readdirSync } = await import('node:fs'); return readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? [] : /\.tsx$/.test(f.name) ? [`${dir}/${f.name}`] : [])); };
+  it('every part of a tab has its explanation, and every explanation a page', async () => {
+    const { readFileSync } = await import('node:fs'), { explainSection, SECTIONS, THINGS, pageOfTab } = await import('../src/ui/learn/what'), { pageById } = await import('../src/ui/learn/pages');
+    const missing: string[] = []; let n = 0;
+    for (const f of [...(await files('src/ui/tabs')), 'src/ui/Feuds.tsx', 'src/ui/Quarrel.tsx', 'src/ui/TheirLaws.tsx', 'src/ui/People.tsx', 'src/ui/Charter.tsx']) {
+      const text = readFileSync(f, 'utf8');
+      for (const m of text.matchAll(/<Section\b[^>]*?\btitle=(?:"([^"]+)"|\{([^}]*)\})/g)) {
+        const words = m[1] ? [m[1]] : [...m[2].matchAll(/'([A-Z][^']+)'/g)].map((x) => x[1]);
+        for (const w of words) { n++; if (!explainSection(w.replace(/^[^A-Za-z]+/, '').replace(/&amp;/g, '&'))) missing.push(`${f}: ${w}`); }
+      }
+    }
+    expect(n).toBeGreaterThan(60); expect(missing).toEqual([]);
+    for (const [title, text, page] of [...SECTIONS, ...THINGS.map((t) => t.slice(1) as (typeof SECTIONS)[number])]) { expect(pageById(page), title).toBeTruthy(); expect(text.split(' ').length, title).toBeLessThan(36); expect(text, title).toMatch(/[.!?]$/); }
+    for (const t of ['overview', 'politics', 'goals', 'research', 'economy', 'military', 'diplomacy'] as const) for (const mine of [true, false]) expect(pageById(pageOfTab(t, mine))).toBeTruthy();
+  });
+  it('the pages of the guide hang together, are short, and are found by the words people type', async () => {
+    const { GROUPS, PAGES, pageById, searchPages } = await import('../src/ui/learn/pages'), { lessonById, LESSONS } = await import('../src/ui/learn/lessons');
+    expect(new Set(PAGES.map((p) => p.id)).size).toBe(PAGES.length);
+    for (const p of PAGES) {
+      expect(GROUPS).toContain(p.group); expect(p.also.length, p.id).toBeGreaterThan(0);
+      for (const a of p.also) { expect(pageById(a), `${p.id} → ${a}`).toBeTruthy(); expect(a).not.toBe(p.id); }
+      if (p.lesson) expect(lessonById(p.lesson), p.id).toBeTruthy();
+      const words = [p.short, ...p.how, ...(p.more ?? []), ...(p.watch ?? [])].join(' ');
+      expect(words.split(' ').length, p.id).toBeLessThan(330); expect(words, p.id).not.toMatch(/undefined|NaN|\$\{/);
+      for (const x of p.how) expect(x, p.id).toMatch(/[.!?:]$/);
+    }
+    for (const l of LESSONS) { expect(pageById(l.page)).toBeTruthy(); expect(l.end.length).toBe(3); for (const s of l.steps) expect(!!s.todo, `${l.id}: ${s.title}`).toBe(!!s.done); }
+    for (const [q, id] of [['tax', 'money'], ['supply', 'war'], ['alliance', 'treaties'], ['peace', 'peace'], ['law', 'laws'], ['save', 'keys'], ['coup', 'stability'], ['draw attack', 'plan'], ['factory', 'build'], ['election', 'modes']]) expect(searchPages(q).slice(0, 3).map((p) => p.id), q).toContain(id);
+    expect(searchPages('xyzzy')).toEqual([]);
+  });
+  it('what the guide says about your own game can be read in every country, in peace and in war', async () => {
+    const { PAGES, nowOf } = await import('../src/ui/learn/pages'), { LESSONS } = await import('../src/ui/learn/lessons'), { store } = await import('../src/state/store');
+    store.geo = geo;
+    const read = (g: GameState) => {
+      store.state = g; const c = g.countries[g.player];
+      for (const p of PAGES) for (const t of nowOf(p, g, c, geo)) { expect(t, `${c.name}, ${p.id}: ${t}`).not.toMatch(/undefined|NaN|null|Infinity|\[object|  |\.\.|, and and/); expect(t, `${c.name}, ${p.id}: ${t}`).toMatch(/^[\p{Lu}\d].*[.!?]$/u); }
+      for (const l of LESSONS) for (const s of l.steps) if (!s.can || s.can(g, c)) expect(s.say(g, c), `${c.name}: ${s.title}`).not.toMatch(/undefined|NaN|null|Infinity|\[object/);
+    };
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed: 4 }, N58.Poland);
+    for (const c of g.countries) if (c.alive) { g.countries[g.player].isPlayer = false; g.player = c.id; c.isPlayer = true; read(g); }
+    for (const who of ['France', 'Iran', 'Ukraine']) { const h = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2024, seed: 9 }, N58[who]); for (let i = 0; i < 30; i++) tick(h, geo); read(h); }
+    store.state = null;
+  }, 60000);
+  it('the practice war: nobody joins, nothing disturbs, a region falls and they sign', async () => {
+    const { drillFoe, drillPlayer, drillSettings, startDrill } = await import('../src/sim/drill'), { actWarCouncil } = await import('../src/sim/warmode'), { attackCandidates, evaluatePeace } = await import('../src/sim/war'), { actPeace } = await import('../src/sim/actions'), { warBetween, isAtWar } = await import('../src/sim/relations');
+    const g = createGame(geo, drillSettings(), drillPlayer()); startDrill(g, geo);
+    const w = warBetween(g, drillPlayer(), drillFoe())!, me = g.countries[g.player], had = me.provinces.length;
+    expect(g.warx![w.id].council).toBe(true); // the general's order opens the lesson
+    actWarCouncil(g, w.id, { goal: 1, mob: 1, strat: 'balanced' });
+    expect(attackCandidates(g, geo, me, w).some((x) => geo.provinces[x.prov].name === 'Asunción' && !x.amphibious)).toBe(true); // the lesson names it
+    let weeks = 0; while (me.provinces.length === had && weeks < 30) { tick(g, geo); weeks++; expect(g.inbox).toEqual([]); expect(g.offers.every((o) => o.kind === 'peace')).toBe(true); expect(w.attackers).toEqual([g.player]); expect(w.defenders).toEqual([drillFoe()]); }
+    expect(weeks).toBeLessThan(22);
+    while (!evaluatePeace(g, geo, g.player, drillFoe(), { kind: 'status_quo' }).accept && weeks < 40) { tick(g, geo); weeks++; }
+    expect(actPeace(g, geo, g.player, drillFoe(), { kind: 'status_quo' }).ok).toBe(true); expect(isAtWar(g, g.player)).toBe(false);
+  }, 60000);
 });

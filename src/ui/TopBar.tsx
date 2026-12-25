@@ -1,3 +1,4 @@
+import { openGuide } from './learn/Guide';
 import { store, useStore, useStoreThrottled } from '../state/store';
 import { fmtMoney, pct, signedPct } from './format';
 import { fiscalNow } from '../sim/economy';
@@ -88,6 +89,8 @@ export function TopBar() {
       </div>
       <div className="topbtns">
         <button className="iconbtn" aria-label="World rankings, wars and news" onClick={() => store.openDrawer('world')}><span className="desk-only tb-g"><Glyph name="globe" size={17} /></span><span className="desk-hide">🌍</span><span className="hide-m"> World</span>{store.unread > 0 && <span className="badge">{Math.min(store.unread, 99)}</span>}</button>
+        <button className="iconbtn desk-only guide-btn" aria-label="Guide and lessons" title="Guide and lessons" onClick={() => openGuide()}><span className="tb-g"><Glyph name="book" size={18} /></span></button>
+        <button className="iconbtn desk-only what-btn" aria-label="What is this?" title="What is this? Point at anything." onClick={() => { store.pointing = true; store.notify(); }}><span className="tb-g"><Glyph name="ask" size={18} /></span></button>
         <button className="iconbtn" aria-label={store.sound ? 'Mute sound' : 'Turn sound on'} aria-pressed={store.sound} onClick={() => store.setSound(!store.sound)}><span className="desk-only tb-g"><Glyph name={store.sound ? 'speaker' : 'mute'} size={18} /></span><span className="desk-hide">{store.sound ? '🔊' : '🔇'}</span></button>
         <button className="iconbtn" aria-label="Menu" onClick={() => store.openDrawer('menu')}><span className="desk-only tb-g"><Glyph name="menu" size={18} /></span><span className="desk-hide">☰</span></button>
       </div>

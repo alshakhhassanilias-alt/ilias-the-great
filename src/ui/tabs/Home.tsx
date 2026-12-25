@@ -17,6 +17,7 @@ import { WarBrief } from '../WarCouncil';
 import { ScenarioPanel } from '../Scenario';
 import { ProvincePanel } from './ProvincePanel';
 import { YourPeople } from '../People';
+import { LearnHome } from '../learn/Guide';
 import { whoRemembers } from '../../sim/comebacks';
 
 function Needs() {
@@ -103,6 +104,7 @@ export function HomeTab({ children }: { children: ReactNode }) {
       <WarBrief />
       <ScenarioPanel />
       <Needs />
+      <LearnHome />
       <YourPeople />
       <Aim />
       <Headlines />

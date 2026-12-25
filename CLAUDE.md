@@ -12,7 +12,7 @@ A real-time grand-strategy game (React + TypeScript + Vite). The whole world sim
 | What | Command |
 |---|---|
 | Type check | `npm run typecheck` |
-| Unit tests (about 440, a few minutes) | `npx vitest run` |
+| Unit tests (about 460, a few minutes) | `npx vitest run` |
 | **Headless war test (run this after any change to the simulation)** | `npm run sim_test` |
 | Build the web app and the single-file game | `npm run build && python3 scripts/make-single-file.py` (writes `play/world-order.html`) |
 | Browser smoke test (needs a build) | `npm run e2e` |
@@ -362,6 +362,19 @@ player and shows `NEEDS_SHOWN` (3); a new kind of thing to do goes into `deskIte
 with the key number in `hint`. The styles are in `home.css`. Research and the attacks have desktop components of their own (`ResearchDesk.tsx`, `Attacks.tsx`). A page on
 which nothing moves must ask for no frames: `MapView` and the store loop rest on a timer, and no animation may run for ever (e2e checks it).
 Out of power, only what is inside `.opp-wrap` can be clicked.
+
+### Learning the game (`ui/learn/`, `sim/drill.ts`; round 79, desktop; the phone keeps `Walkthrough` and `HelpModal`)
+`pages.ts` is the guide (`PAGES`: `short`, `how`, `more`, `watch`, and `now`, sentences about this very game; `show` is the place on the screen), `lessons.ts` the seven lessons
+(a step has a `place`, `say`, and `todo` with `done`; `can` leaves it out where it does not apply), `what.ts` what "What is this?" says about sections (by title), numbers and buttons
+(by selector). `find.ts` opens a `Place` and finds it. **A new section in a tab needs a line in `SECTIONS`, and a new rule or changed number its page**: the test "round 79" reads every
+`<Section title>` in the sources and every `now` line in every country. Numbers in the texts were checked against the code; take constants from it where you can.
+The practice war is an ordinary game with `settings.drill` (never saved by itself): `startDrill` makes it easy and calls the war council, `quietDrill` (end of `tick`) keeps everybody else out.
+`store.startDrill` saves the player's own game as "Before the practice war", `endDrill` brings it back. The lesson card waits while something covers the map (`COVERS` in `LessonView.tsx`).
+
+### What comes last in the page (`late.ts`)
+In the built pages (`window.WO_LATE`) the picture of the land and the typefaces of papers and rare letters stand after the game (`#wo-land`, `#wo-late`, put there by `make-single-file.py`), so the
+first screen does not wait for them. Whatever draws with them must draw again when `late(id)` answers. Ask `isLate()`, not the address of the picture: the build works that out in advance.
+The play file's faces are AVIF; `art/canpaint.ts` tries one, and a browser that cannot read it gets the drawn faces.
 
 ## Rules for changes
 - Keep the sim deterministic and free of DOM access. Test new mechanics in `tests/sim.test.ts` and check them with

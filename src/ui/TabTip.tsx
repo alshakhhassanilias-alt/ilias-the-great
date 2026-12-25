@@ -22,7 +22,7 @@ const TIPS: Partial<Record<Tab, { icon: string; title: string; text: string; fir
 export function TabTip({ tab }: { tab: Tab }) {
   const p = usePrefs();
   const tip = TIPS[tab];
-  if (!tip || p.tips.includes(tab) || (p.walk >= 0 && p.walk < WALK_STEPS)) return null;
+  if (!tip || p.tips.includes(tab) || (p.walk >= 0 && p.walk < WALK_STEPS) || p.lesson) return null;
   const close = () => { sfx('tick'); setPrefs({ tips: [...prefs.tips, tab] }); };
   return (
     <div className="tab-tip" role="note">

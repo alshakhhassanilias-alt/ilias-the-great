@@ -4,6 +4,7 @@ import { stepLeague } from './league';
 import { stepCharter } from './charter';
 import { stepPeople } from './people';
 import { stepFeuds } from './feuds';
+import { quietDrill } from './drill';
 import { stepNews } from './newsroom';
 import { stepOngoing } from './ongoing';
 import { stepGreat } from './great';
@@ -264,6 +265,7 @@ export function* tickSlices(s: GameState, geo: Geo): Generator<void> {
   stepLegacy(s, geo);
   checkVictory(s, geo);
   stepNews(s, geo);
+  if (s.settings.drill) quietDrill(s);
 }
 
 export const yearOf = (tick: number) => START_YEAR + tick / TICKS_PER_YEAR;

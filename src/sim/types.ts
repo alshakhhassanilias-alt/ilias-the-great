@@ -45,6 +45,8 @@ export interface Settings {
   liveWars?: boolean;
   /** open the State of the Nation at the start of every year (default on) */
   yearPlan?: boolean;
+  /** the practice war of the lessons (drill.ts): no decisions arrive, nothing is saved by itself */
+  drill?: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {

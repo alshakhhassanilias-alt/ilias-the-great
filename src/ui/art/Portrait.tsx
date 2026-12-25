@@ -10,6 +10,7 @@ import { nationalHsl } from '../../map/palette';
 import type { Country } from '../../sim/types';
 import { isFemaleName } from '../../sim/names';
 import { isDesk } from '../desk';
+import { useCanPaint } from './canpaint';
 import { ageNow, greyOf, paintingOf, placeOf, sheetOf, type Painting } from './paintings';
 
 const h = (seed: string, salt: number) => {
@@ -238,7 +239,7 @@ export function Face({ p, size, title, close, grey = 0 }: { p: Painting; size: n
   );
 }
 function PortraitImpl({ f, size = 64, title }: { f: FaceSpec; size?: number; title?: string }) {
-  const desk = isDesk();
+  const can = useCanPaint(), desk = isDesk() && can;
   // the look a player designed is part of the face: without it in the key, a redesigned leader kept the old picture
   const look = f.look ? JSON.stringify(f.look) : '';
   const src = useMemo(() => (desk ? '' : faceUrl(f)), [desk, f.seed, f.region, f.female, f.age, f.dress, f.accent, f.cap, look]); // eslint-disable-line react-hooks/exhaustive-deps

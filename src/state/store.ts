@@ -1,7 +1,9 @@
+import type { Place } from '../ui/learn/find';
 /**
  * Game store: owns the GameState, the simulation clock (pause / speeds), selection, notifications and saves.
  * The simulation itself is plain TypeScript (src/sim); React only reads from here.
  */
+import { drillPlayer, drillSettings, startDrill } from '../sim/drill';
 import { justNow } from '../sim/people';
 import { isDesk } from '../ui/desk';
 import { MAX_ARROWS, readStroke, type PlanDraft } from '../sim/warplan';
@@ -230,6 +232,10 @@ class Store {
   private lastInboxUid = 0;
   rippleSeen = '';
   helpStep = 0;
+  /** the guide (desktop, ui/learn): the page that is open ('' = the contents), "What is this?" switched on, and a thing being shown */
+  guidePage = '';
+  pointing = false;
+  showing: { place: Place; until: number } | null = null;
   preview = true; // true while showing the start-screen world
   private listeners = new Set<() => void>();
   private lastSeq = -1;
@@ -268,7 +274,29 @@ class Store {
     this.preview = false;
     this.afterLoad(player);
     // the first game starts with the walkthrough (How to play stays in the menu)
-    if (prefs.walk < 0) setPrefs({ walk: 0 });
+    if (prefs.walk < 0) setPrefs(isDesk() ? { walk: 99, lesson: settings.drill ? '' : 'first', lessonAt: 0 } : { walk: 0 });
+  }
+  /** The practice war of the last lesson. The game being played is saved first, and `endDrill` brings it back. */
+  async startDrill() {
+    const s = this.state;
+    if (!this.preview && s && !s.settings.drill) {
+      const slot = 'Before the practice war';
+      if (!(await this.saveAs(slot, true))) return false; // the message says why; without a save the game would be lost
+      setPrefs({ drillBack: slot });
+    } else if (this.preview) setPrefs({ drillBack: '' });
+    this.drawer.open = 'none';
+    this.newGame(drillSettings(), drillPlayer());
+    startDrill(this.state!, this.geo);
+    this.lastSeq = this.state!.logSeq - 1; this.lastStory = this.state!.logSeq - 1;
+    this.notify();
+    return true;
+  }
+  /** Out of the exercise: back to the game that waited, or to the first screen. */
+  async endDrill() {
+    const back = prefs.drillBack;
+    setPrefs({ drillBack: '' });
+    this.planDraft = null;
+    if (!back || !(await this.loadSlot(back))) this.quitToMenu();
   }
   /** World shown behind the start screen (never simulated). */
   startPreview() {
@@ -305,6 +333,8 @@ class Store {
     this.voiceSeen = s.stats.voiceSeq ?? 0;
     this.bookSeen = false;
     this.room = 'none'; this.orderCard = null; this.report = null; this.talkWith = null; this.holds.delete('the command room');
+    this.pointing = false; this.showing = null; this.planDraft = null;
+    if (prefs.lesson === 'war' && !s.settings.drill) setPrefs({ lesson: '', lessonAt: 0 });
     this.planOpen = false;
     this.scenSeen = !!s.scen?.done;
     this.scenResultOpen = false;
@@ -781,7 +811,7 @@ class Store {
     if (ric) ric(write, { timeout: 2000 }); else setTimeout(write, 0);
   }
   /** autosave due this week? (every N months of game time) */
-  private autosaveDue(tick: number) { const m = prefs.autosaveMonths; return m > 0 && tick > 0 && tick % Math.max(4, Math.round(m * 52 / 12)) === 0; }
+  private autosaveDue(tick: number) { const m = prefs.autosaveMonths; return m > 0 && !this.state?.settings.drill && tick > 0 && tick % Math.max(4, Math.round(m * 52 / 12)) === 0; }
   async loadSlot(name: string): Promise<boolean> {
     try {
       const txt = await saves.read(name);

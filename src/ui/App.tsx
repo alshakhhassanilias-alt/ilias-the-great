@@ -7,6 +7,8 @@ import { desktop, setFullscreen } from '../platform';
 import { music } from '../music';
 import { AskDialog } from './SystemScreens';
 import { Walkthrough } from './Walkthrough';
+import { LessonView } from './learn/LessonView';
+import { WhatView } from './learn/WhatView';
 import { MapView } from '../map/MapView';
 import { TopBar } from './TopBar';
 import { TimeControls } from './TimeControls';
@@ -61,6 +63,7 @@ export function App() {
       if (e.code === 'Escape' && store.planDraft) { e.preventDefault(); store.closeWarPlan(); return; }
       if (e.code === 'Escape' && store.room !== 'none') { e.preventDefault(); store.stopWaiting(); store.openRoom('none'); return; }
       if (typing && t.closest('.cmd')) { t.blur(); return; }
+      if (e.code === 'Escape' && store.pointing) { e.preventDefault(); store.pointing = false; store.notify(); return; }
       const a = actionFor(e.code);
       if (!a) return;
       if (a === 'fullscreen') { e.preventDefault(); const on = !prefs.fullscreen; setPrefs({ fullscreen: on }); void setFullscreen(on); return; }
@@ -79,7 +82,7 @@ export function App() {
         case 'quickSave': void store.quickSave(); break;
         case 'quickLoad': void store.quickLoad().then((ok) => { if (!ok) store.toast('No quick save yet.', 'info'); }); break;
         case 'saves': store.openDrawer('load'); break;
-        case 'help': store.helpStep = 0; store.openDrawer('help'); break;
+        case 'help': if (isDesk() && store.drawer.open === 'help') { store.openDrawer('none'); break; } store.helpStep = 0; store.guidePage = ''; store.openDrawer('help'); break;
         case 'world': store.openDrawer(store.drawer.open === 'world' ? 'none' : 'world'); break;
         case 'warRoom': { const w = s.wars.find((x) => x.attackers.includes(s.player) || x.defenders.includes(s.player)); if (store.warRoom) { store.warRoom = null; store.notify(); } else if (w) store.openWarRoom(w.id); else store.toast('You are not at war.', 'info'); break; }
         case 'menu':
@@ -156,7 +159,7 @@ export function App() {
       {!desk && <NegotiationTable />}
       <WarRoom />
       {desk ? <><CareerWords /><Heirs /></> : <><CareerEnd /><Succession /></>}
-      <Walkthrough />
+      {desk ? <><LessonView /><WhatView /></> : <Walkthrough />}
       <CineBanner />
       <ImpactLayer />
       <AskDialog />

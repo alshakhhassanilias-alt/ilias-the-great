@@ -146,7 +146,8 @@ export function MapView({ onPick, insetBottom, focusOnMount = true }: Props) {
   if (r) r.sketch = begins && !begins.aside ? begins.w.id : null;
   // words over the map (desktop): no names behind them, and for a night of its own (an election, the end of a career, talks) the country in question beside them
   const scene = isDesk() ? sceneAt(s) : null, lastScene = useRef('');
-  if (r && isDesk()) r.wordsTo = store.preview || store.planDraft || !focusOnMount ? 0 : yearNow(s) === 'open' && s?.plan?.pending ? Math.min(r.w * 0.94, 740) : scene || (begins && !begins.aside) || store.splash ? (window.innerWidth < 1240 ? r.w * 0.62 + 24 : Math.min(r.w * 0.52, 700)) : 0; // (the widths of .talks and .scene-in in career.css)
+  const reading = store.drawer.open === 'help' && isDesk() ? Math.min(r ? r.w * 0.96 : 0, 700) : 0; // the guide (guide.css)
+  if (r && isDesk()) r.wordsTo = reading || (store.preview || store.planDraft || !focusOnMount ? 0 : yearNow(s) === 'open' && s?.plan?.pending ? Math.min(r.w * 0.94, 740) : scene || (begins && !begins.aside) || store.splash ? (window.innerWidth < 1240 ? r.w * 0.62 + 24 : Math.min(r.w * 0.52, 700)) : 0); // (the widths of .talks and .scene-in in career.css)
   useEffect(() => {
     const rr = rendRef.current, st = store.state;
     if (!isDesk() || !rr || !st) return;

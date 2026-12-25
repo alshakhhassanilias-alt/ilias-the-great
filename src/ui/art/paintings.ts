@@ -118,12 +118,18 @@ function sitDown(c: Cast) {
   const { book } = c, now = new Set<string>(), all = [...c.people.map((f) => ({ f, from: c.week })), ...c.leaders];
   const fits = (f: FaceSpec) => { const p = byId.get(book[f.seed]?.[0] ?? ''); return !!p && p.f === f.female; };
   here = new Set();
-  for (const { f } of all) if (!f.look?.paint && fits(f)) here.add(book[f.seed][0]);
+  // two can come to the same face (one of them was away while the other got it): the first keeps it, the other gets a new one
+  const sat = new Set<string>();
+  for (const { f } of all) {
+    if (sat.has(f.seed) || f.look?.paint || !fits(f)) continue;
+    sat.add(f.seed);
+    if (here.has(book[f.seed][0])) delete book[f.seed]; else here.add(book[f.seed][0]);
+  }
   for (const { f, from } of all) {
     if (now.has(f.seed)) continue;
     now.add(f.seed);
     const own = f.look?.paint && byId.has(f.look.paint) ? f.look.paint : undefined;
-    if (own) { if (book[f.seed]?.[0] !== own) book[f.seed] = [own, c.week]; } else if (!fits(f)) book[f.seed] = [(passers.get(f.seed) ?? choose(f, book)).id, from];
+    if (own) { if (book[f.seed]?.[0] !== own) book[f.seed] = [own, c.week]; } else if (!fits(f)) { const met = passers.get(f.seed); book[f.seed] = [(met && !here.has(met.id) ? met : choose(f, book)).id, from]; } // (whoever you met before keeps the face, if nobody in power has it by now)
     here.add(book[f.seed][0]);
   }
   for (const k of Object.keys(book)) if (!now.has(k) && landOf(k) !== home) { const p = byId.get(book[k][0]); if (p) passers.set(k, p); delete book[k]; }

@@ -1,3 +1,5 @@
+import { openGuide } from './learn/Guide';
+import { pageOfTab } from './learn/what';
 import { TabTip } from './TabTip';
 import { START_YEAR, type Country, type GameState } from '../sim/types';
 import { PoliticsTab } from './tabs/PoliticsTab';
@@ -80,6 +82,7 @@ export function SidePanel() {
           </nav>
           <div className={`side-body ${opposition ? 'locked' : ''}`} key={`${c.id}-${store.tab}`}>
             {opposition && c.id === s.player && <div className="opp-wrap"><div className="note warn" style={{ marginBottom: 8 }}>{isFree(c.gov) ? `You lead the opposition. ${s.legacy!.opposition!.gov}'s government runs ${c.name}; you can watch, campaign and wait for the vote.` : `You are in exile. ${s.legacy!.opposition!.gov} rules ${c.name}.`}</div><OppositionDesk /></div>}
+            {isDesk() && !(store.tab === 'overview' && c.id === s.player) && <button className="linkbtn how-link" onClick={() => openGuide(pageOfTab(store.tab, c.id === s.player))}>How this works</button>}
             {!opposition && c.id === s.player && !store.preview && !(store.tab === 'overview' && isDesk()) && <TabTip tab={store.tab} />}
             {opposition && c.id !== s.player && <div className="opp-wrap"><div className="note warn" style={{ marginBottom: 8 }}>Out of power, you can only watch the world.</div></div>}
             {(store.tab === 'overview' || ((store.tab === 'goals' || store.tab === 'politics' || store.tab === 'research') && c.id !== s.player)) && <OverviewTab id={c.id} />}

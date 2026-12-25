@@ -67,6 +67,22 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 79: learn the game inside the game
+
+The lessons, the guide and the pointer are on the desktop. The phone keeps its own tour and help, and the rules are the same.
+
+* **Seven short lessons, and you do everything yourself.** The first five minutes, money, power at home, growing, other countries, the army, and a
+  **practice war**: you draw the attack, take a region, read why it is slow, and make peace. It never happened: your own game is saved before it and comes
+  back after it. A lesson puts a ring round the thing it talks about, stops the clock, and goes on when you have done it. Start one from Home or the book at the top.
+* **A guide of 25 pages** beside the running game (the book, or F1): what it is, how you do it, what to watch out for, what it looks like **in your game right
+  now**, with your own numbers, and a button that shows you the place on the screen. Type a word and it finds the page. "How this works" in every tab opens the right one.
+* **"What is this?"** (the question mark): point at anything on the screen and read one or two sentences about it. A click opens its page.
+* **A message was the wrong way round**: whoever took an enemy capital was told "Your capital has fallen". Fixed. So is a mix-up in which two leaders could have the same face.
+* **Uniforms** in eight colours, from navy and air force blue to khaki, sand and grey; **scarves and headdresses** of their own; and 43 people with hair
+  combed, cut or coloured differently, among them the eight who had kept their old hair.
+* **The first screen comes sooner**: on a line of 10 Mbit/s after 2.6 seconds instead of 3.5 (same test), with the game's name there at once. The relief of the land and the
+  letters of the papers arrive just after it. A browser that cannot read the painted faces now shows the drawn ones.
+
 ## Round 78: a haircut of one's own, and a file of half the size
 
 The faces are desktop only. The phone and the rules of the game are the same.
