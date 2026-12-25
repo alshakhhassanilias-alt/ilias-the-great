@@ -67,13 +67,13 @@ def build():
         p = [-.15, .15, -.2, -.1, .2][i]
         if i < 4: y = clash([1., 1.12, .94, .88][i], [1., .55, 1., 1.15][i], [.9, .8, .8, 1.][i]); hall.add(t + b, st(y, p), .30); cl.add(t + b, st(y, p), .62); fx.add(t + b, st(boom(1.2, 62), p), .22)
         else:                                                                                   # the shaft knocked aside, the blade in, the breath out of him, the blade out, his knees
-            k = K.KILL10; cl.add(t + k['sweep'], st(clash(1.05, 1., .5), -.05), .34); cl.add(t + k['hit'], st(Y.stab(), p), .62); cl.add(t + k['hit'] + .02, st(Y.cut('340567', r=.62, d=.45, lo=45, hi=1800), p), .42); fx.add(t + k['hit'], st(boom(1.2, 50), p), .30)
-            cl.add(t + k['hit'] + .06, st(Y.grunt(), p), .20); cl.add(t + k['out'] - .06, st(Y.stab(out=True), p * .6), .40); cl.add(t + k['knees'], st(Y.fall(), .25), .55)
+            k = K.KILL10; cl.add(t + k['sweep'], st(clash(1.05, 1., .5), -.05), .34); cl.add(t + k['hit'], st(Y.stab(), p), 1.05); cl.add(t + k['hit'] + .02, st(Y.cut('340567', r=.62, d=.45, lo=45, hi=1800), p), .42); fx.add(t + k['hit'], st(boom(1.2, 50), p), .30)
+            cl.add(t + k['hit'] + .06, st(Y.grunt(), p), .34); cl.add(t + k['out'] - .06, st(Y.stab(out=True), p * .6), 1.0); cl.add(t + k['knees'], st(Y.fall(), .25), .55)
         cl.add(t + b - [.30, .24, .26, .30, .34][i], st(swish([.62, .9, .66, .6, .85][i]), p), .16)
     for who, p in (('net', .32), ('sword', -.32)):
         for b, v in K.FEET10[who]: cl.add(t + b - .015, st(step(), p * R.uniform(.7, 1.3)), .30 + .11 * v); v > 2.4 and cl.add(t + b - .06, st(scuff(.45), p), .05 * v); cl.add(t + b - .12, st(cloth(.34), p), .045 + .015 * v)
     for b, p in ((2.1, .3), (4.2, -.3), (4.7, .3), (6.0, -.3)): cl.add(t + b, st(scuff(.5), p), .10)
-    cl.add(t + K.KILL10['trident'], st(Y.cut('340567', r=.9, d=.4, lo=80), .3), .30); cl.add(t + K.KILL10['trident'], st(ting(1700, .3, .8), .3), .14); [cl.add(t + K.KILL10['trident'] + q, st(ting(1500, .12, .3), .3), .05 / (1 + i)) for i, q in enumerate((.13, .22))]                              # the trident comes down in the sand
+    cl.add(t + K.KILL10['trident'], st(Y.cut('340567', r=.9, d=.4, lo=80), .3), .42); cl.add(t + K.KILL10['trident'], st(ting(1700, .3, .8), .3), .14); [cl.add(t + K.KILL10['trident'] + q, st(ting(1500, .12, .3), .3), .05 / (1 + i)) for i, q in enumerate((.13, .22))]                              # the trident comes down in the sand
     cl.add(t + 7.35, st(Y.fall(), .3), .85); fx.add(t + 7.35, st(boom(1.6, 55), .2), .60); cl.add(t + 7.45, st(scuff(.9), .3), .26); cl.add(t + 7.5, st(debris(.7, 26, .02), .3), .05)
     t = F('s10b'); amb.add(t, wind(8, 9, 250, 1100) * env(8, .3, 1.)[:, None], .16); hall.add(t, lp(crowd(3, 14), 500) * env(3, .02, 2.9)[:, None], .16); [cl.add(t + s, st(cloth(1.1)), .05) for s in (.3, 1.9, 3.7)]
     # 11: wind goes round the year
