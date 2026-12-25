@@ -118,9 +118,15 @@ uniform samplerCube env;uniform sampler2D aoT,ssT,vlT;uniform float uCover;unifo
 #include <cloudcov>
 uniform vec4 rmA,rmB,rmC,rmL; // the open room: door point and wall axis | u0,u1,depth,on | floor,height,windows | light
 bool inRoom(vec3 p,out float v){vec2 q=p.xz-rmA.xy;v=dot(q,vec2(rmA.w,-rmA.z));float u=dot(q,rmA.zw);return rmB.w>0.&&v>.02&&v<rmB.z+.06&&u>rmB.x-.06&&u<rmB.y+.06&&p.y>rmC.x-.1&&p.y<rmC.x+rmC.y+.1;}
+// past the edge of the map the city goes on: districts and woods in the haze, lit windows and lamps at night
+vec3 beyond(vec3 rd){float t=min((cam.y-122.)/-rd.y,60000.),px=t*.0016/max(-rd.y,.02);vec2 p=cam.xz+rd.xz*t;
+ float wood=smoothstep(.44,.56,mix(.47,seas(p/1900.),1./(1.+px/2600.))),blk=mix(.5,seas(p/310.+9.),1./(1.+px/330.)),row=mix(.5,hash12(floor(p/74.)),1./(1.+px*px/9e3));
+ vec3 alb=mix(mix(vec3(.13,.13,.125),vec3(.34,.325,.3),blk*.6+row*.4),vec3(.045,.066,.03),wood*.9);
+ vec3 c=alb*(sunC.rgb*sunD.w*max(sunD.y,.04)*.32+skyBase(vec3(0,1,0))*.9+fogC.rgb*.6);c+=vec3(1.,.62,.3)*LAMPS*(1.-wood)*(.012+.07*pow(row,6.));
+ float hb=max(fog.y,1e-4),dy=min(rd.y,-1e-4),fa=fog.x*exp(-(cam.y-120.)*hb),od=fa*(1.-exp(-dy*hb*t))/(dy*hb);vec3 fc=skyBase(normalize(vec3(rd.x,.055,rd.z)))*.93+fogC.rgb;return mix(fc,c,exp(-od-t*2.6e-5));}
 void main(){ivec2 P=ivec2(gl_FragCoord.xy),E=ivec2(res.xy)-1;float d=texelFetch(dT,P,0).r;
  vec3 wp=wpos(uv,d),V0=wp-cam.xyz;float dist=length(V0);vec3 rd=V0/dist;
- if(d>=1.){vec3 far=wpos(uv,.9999);rd=normalize(far-cam.xyz);vec3 c=skyFull(rd,true);float f=1.-exp(-fog.x*9000.*exp(-max(rd.y,0.)*22.));c=mix(c,skyBase(normalize(vec3(rd.x,.06,rd.z)))*.95+fogC.rgb,f*fog.z);o=vec4(c,1);return;}
+ if(d>=1.){vec3 far=wpos(uv,.9999);rd=normalize(far-cam.xyz);if(rd.y<-.0004&&cam.y>124.){o=vec4(beyond(rd),1);return;}vec3 c=skyFull(rd,true);float f=1.-exp(-fog.x*9000.*exp(-max(rd.y,0.)*22.));c=mix(c,skyBase(normalize(vec3(rd.x,.06,rd.z)))*.95+fogC.rgb,f*fog.z);o=vec4(c,1);return;}
  vec4 a0=texelFetch(g0,P,0),a1=texelFetch(g1,P,0),a2=texelFetch(g2,P,0);vec3 alb=a0.rgb*a0.rgb,N=octD(up24(a1.rgb)),Vv=-rd;float r=a1.a,m=a2.r,s=a2.g*4.,t=a2.b,e=a2.a*a2.a*64.;
  float ao=a0.a,sao=1.;{vec2 px=1./vec2(textureSize(aoT,0));sao=textureLod(aoT,uv,0.).r;}ao=min(ao,1.)*sao;float nv=max(dot(N,Vv),.02);vec3 f0=mix(vec3(min(.04*s,.3)),alb,m),dif=alb*(1.-m);float rnd=ign(gl_FragCoord.xy+5.588238*mod(misc.x,64.));
  vec3 c=alb*e;
