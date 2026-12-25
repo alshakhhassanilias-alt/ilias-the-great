@@ -3,7 +3,7 @@ Local axes: x along the wall, y out of it towards the camera, z up.  Closed at t
 import os, sys, time, math, numpy as np, scipy.fft as sf, numba as nb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collapse as CO
-OUT = f'{CO.OUT}/dust'; LO = np.array([-72., -4., 0.]); DX = .75; N3 = (176, 120, 88); UP = 2; AIR = 23000.          # air cells of .75 m, dust cells of .375 m
+OUT = f'{CO.OUT}/dust'; LO = np.array([-72., -4., 0.]); DX = .75; N3 = (176, 120, 88); UP = 2; AIR = 36000.          # air cells of .75 m, dust cells of .375 m
 os.makedirs(OUT, exist_ok=True); nb.set_num_threads(int(os.environ.get('DUST_THREADS', 4)))
 jit = lambda f: nb.njit(parallel=True, fastmath=True, cache=True)(f)
 
@@ -140,7 +140,7 @@ def run(sub=3, seed=3, every=1):
     X, Y, ev, w, B = load(); P0 = w['P0']; loc = lambda p: (p - P0) @ B; rng = np.random.default_rng(seed); n = np.array(N3); m = n * UP; U, V, W = [np.zeros(N3, np.float32) for _ in range(3)]; D = np.zeros(tuple(m), np.float32); T = [np.zeros_like(U) for _ in range(3)]; D2 = np.zeros_like(D); Nz = np.stack([eddies(5, 64, 6.), eddies(6, 64, 2.2)])
     from collapse import FPS; F = len(X); dt = 1 / FPS / sub; blk = np.array([k for k in range(len(w['O'])) for _ in w['S'][k]]); svol = np.array([np.prod(np.ptp(v, axis=0)) * .5 for k in range(len(w['O'])) for v in w['S'][k]]); t0 = time.time(); el = loc(ev[:, 1:4])
     # the air that stood inside the falling storeys has to get out from under them: it leaves along the ground, as hard as the stone lands
-    sh = CO.shake(); sh = np.convolve(sh, np.hanning(11) / np.hanning(11).sum(), 'same'); sh /= sh.sum() / FPS; G = [LO[a] + (np.arange(n[a]) + .5) * DX for a in range(3)]; foot = np.exp(-(G[0] / 22.) ** 4)[:, None, None] * np.exp(-((G[1] - 4) / 6.) ** 2)[None, :, None] * np.exp(-(G[2] / 5.) ** 2)[None, None, :]; foot = (foot * AIR / (foot.sum() * DX ** 3)).astype(np.float32); low = (1.0 + 4.0 * np.exp(-(G[2] / 9.) ** 2)).astype(np.float32)
+    sh = CO.shake(); sh = np.convolve(sh, np.hanning(11) / np.hanning(11).sum(), 'same'); sh /= sh.sum() / FPS; G = [LO[a] + (np.arange(n[a]) + .5) * DX for a in range(3)]; foot = np.exp(-(G[0] / 22.) ** 4)[:, None, None] * np.exp(-((G[1] - 4) / 6.) ** 2)[None, :, None] * np.exp(-(G[2] / 5.) ** 2)[None, None, :]; foot = (foot * AIR / (foot.sum() * DX ** 3)).astype(np.float32); low = (1.2 + 8.0 * np.exp(-(G[2] / 9.) ** 2)).astype(np.float32)
     for f in range(F):
         if f < int(CO.T_HIT * FPS) - 2: np.savez_compressed(f'{OUT}/{f:04d}.npz', D=np.zeros(tuple(m), np.uint8)); continue          # nothing has moved yet
         a, b = max(0, f - 1), min(F - 1, f + 1); vx = (X[b, :, :3] - X[a, :, :3]) * FPS / max(1, b - a); vy = (Y[b, :, :3] - Y[a, :, :3]) * FPS / max(1, b - a); px, py = loc(X[f, :, :3]), loc(Y[f, :, :3])
@@ -148,9 +148,9 @@ def run(sub=3, seed=3, every=1):
         for q in range(sub):
             if len(P):
                 gg = (g + (q / sub) * S / FPS / DX).astype(np.float32); drag(U, V, W, gg, (S / DX).astype(np.float32), vo.astype(np.float32), dt); sp = np.linalg.norm(S, axis=1); pd = (P + S * (q / sub) / FPS + rng.normal(0, 1.5, P.shape) - LO) / DX * UP - .5
-                deposit(D, pd.astype(np.float32), (dt * .13 * np.minimum(vo, 3) ** .6 * np.clip(sp / 12, .1, 1.5) * rng.uniform(.0, 2, len(P))).astype(np.float32), rng.uniform(3., 6.5, len(P)).astype(np.float32))          # streaming off everything that falls
+                deposit(D, pd.astype(np.float32), (dt * .30 * np.minimum(vo, 3) ** .6 * np.clip(sp / 12, .1, 1.5) * rng.uniform(.0, 2, len(P))).astype(np.float32), rng.uniform(3., 6.5, len(P)).astype(np.float32))          # streaming off everything that falls
             if len(E):                                                   # a burst from every blow and every break
-                r_ = rng.uniform(1.6, 3.2, len(E)) + np.minimum(3.2, .16 * E[:, 4] * np.maximum(E[:, 5], .05) ** .33); am = .034 * np.minimum(E[:, 4], 16) * np.minimum(E[:, 5], 4) ** .55 / sub; deposit(D, ((EL + rng.normal(0, .5, EL.shape) - LO) / DX * UP - .5).astype(np.float32), am.astype(np.float32), r_.astype(np.float32))
+                r_ = rng.uniform(1.6, 3.2, len(E)) + np.minimum(3.2, .16 * E[:, 4] * np.maximum(E[:, 5], .05) ** .33); am = .085 * np.minimum(E[:, 4], 16) * np.minimum(E[:, 5], 4) ** .55 / sub; deposit(D, ((EL + rng.normal(0, .5, EL.shape) - LO) / DX * UP - .5).astype(np.float32), am.astype(np.float32), r_.astype(np.float32))
             sm = max(0, 1 - abs(f / FPS - CO.T_HIT - .5) / 1.) * (f / FPS > CO.T_HIT)
             if sm > 0: k = 60; O = loc(w['O'][rng.integers(0, len(w['O']), k)]) + np.array([0, 1.3, 0]); deposit(D, ((O - LO) / DX * UP - .5).astype(np.float32), (sm * .05 * rng.random(k)).astype(np.float32), rng.uniform(1.2, 2.6, k).astype(np.float32))          # shaken out of the joints all over
             Dl = D.reshape(N3[0], UP, N3[1], UP, N3[2], UP).mean((1, 3, 5)); W -= dt * low / DX * np.minimum(Dl, 4); curl(U, V, W, 11., dt); project(U, V, W, foot * sh[min(f, len(sh) - 1)]); s_ = 1 - .05 * dt; U *= s_; V *= s_; W *= s_

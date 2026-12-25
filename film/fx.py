@@ -162,7 +162,7 @@ def _dust13(i):
     if i not in _Q:
         for k in list(_Q):
             if abs(k - i) > 2: del _Q[k]
-        D = (np.load(f'{DU.OUT}/{i:04d}.npz')['D'].astype(np.float32) / 255) ** 2 * 4; g_ = ndi.gaussian_filter(D[:, :, :14], (1., 1., 1.6)); k_ = np.clip((np.arange(14) - 6) / 7., 0, 1); D[:, :, :14] = D[:, :, :14] * k_ + g_ * (1 - k_); s = np.array([-.75, .55, .48]); s /= np.linalg.norm(s); L = np.zeros(tuple(n // 2 for n in D.shape), np.float32); DU.light(D, s.astype(np.float32), 2.4, .27 * DU.DX / DU.UP, L); _Q[i] = (D, L)
+        D = (np.load(f'{DU.OUT}/{i:04d}.npz')['D'].astype(np.float32) / 255) ** 2 * 4; g_ = ndi.gaussian_filter(D[:, :, :14], (1., 1., 1.6)); k_ = np.clip((np.arange(14) - 6) / 7., 0, 1); D[:, :, :14] = D[:, :, :14] * k_ + g_ * (1 - k_); s = np.array([-.75, .55, .48]); s /= np.linalg.norm(s); L = np.zeros(tuple(n // 2 for n in D.shape), np.float32); DU.light(D, s.astype(np.float32), 2.4, .36 * DU.DX / DU.UP, L); _Q[i] = (D, L)
     return _Q[i]
 
 def s13(img, Z, cam, f, t, N):
@@ -172,7 +172,7 @@ def s13(img, Z, cam, f, t, N):
     # what stands in the shadow of the cloud darkens
     W_ = (o + d * np.minimum(Z, 400)[..., None] - DU.LO) / cell / 2 - .5; ins = ((W_ > -1) & (W_ < np.array(L.shape))).all(-1); l = ndi.map_coordinates(L, np.moveaxis(W_, -1, 0), order=1, mode='nearest'); img = img * (1 - .55 * (1 - np.where(ins, l, 1)))[..., None].astype(np.float32)
     img = haze(img, Z, cam, (.62, .57, .50), .0022, h0=0, hfall=25); c = np.zeros(img.shape, np.float32); T = np.zeros(Z.shape, np.float32); j = np.random.default_rng(int(f)).random(Z.shape).astype(np.float32)
-    DU.march(D, L, o, d.astype(np.float64), z.astype(np.float64), 0., DU.LO, cell, .11, .55, j, np.array([.86, .68, .47]), np.array([.155, .155, .16]), np.array([.035, .029, .021]), c, T); s = .9
+    DU.march(D, L, o, d.astype(np.float64), z.astype(np.float64), 0., DU.LO, cell, .17, .55, j, np.array([.86, .68, .47]), np.array([.155, .155, .16]), np.array([.035, .029, .021]), c, T); s = .9
     c, T = cv2.GaussianBlur(c, (0, 0), s), cv2.GaussianBlur(T, (0, 0), s); return img * T[..., None] + c, dict(exp=1.02, contrast=1.10, sat=.92)
 
 def s14(img, Z, cam, f, t, N):
