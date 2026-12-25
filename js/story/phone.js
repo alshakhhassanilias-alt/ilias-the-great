@@ -251,6 +251,23 @@ operator: This is Moscow. You want Saint Petersburg. They're seven hundred kilom
 mama: Ladies and gentlemen, this is the last one. It goes round once more, and then home. Hold on to something. Hold on to each other.`],
 };
 export const ALIAS = { '0333': 333, '03:33': 333, '24': 24, 911: 112, '01': 112, '02': 112, '03': 112 };
+// ---------- the Senator, at Tamaz's ----------
+export const BIRD = [
+{ id: 'bird', t: `
+parrot: Good evening, Nine! Shut the door, there's a draught!` },
+{ id: 'bird', t: `
+parrot: It's a carburettor! It's always a carburettor!` },
+{ id: 'bird', t: `
+parrot: Who took the ten-millimetre spanner? Who took it? Who took it?` },
+{ id: 'bird', t: `
+parrot: To friendship! To mothers! To the Volga! To the Volga!` },
+{ id: 'bird', t: `
+parrot: Pay on Friday! No! Never pay! Never pay on Friday!` },
+{ id: 'bird', t: `
+parrot: The jack's slipping! The jack's slipping! Oh, may your mother-in-law move in!` },
+{ id: 'bird', t: `
+parrot: Bravo! Encore! She's a lady! Don't scratch the lady!` },
+];
 // ---------- payphones ----------
 export const PAY = [
 { id: 'payphones', t: `

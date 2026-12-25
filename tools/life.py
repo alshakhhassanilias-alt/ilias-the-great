@@ -7,7 +7,7 @@ from skin import Rig
 S={
 'ush':dict(f='1046cd56',h=.30,lod=(760,200)),'bean':dict(f='3724de1e',h=.2,lod=(900,160)),'knit':dict(f='25cb3b05',h=.21,lod=(1100,160)),
 'tape':dict(f='11c329b7',h=.012,lod=(2600,200)),'payphone':dict(f='f5ba356c',h=.62,lod=(3200,300)),'matr':dict(f='1db8dacf',h=.16,lod=(900,)),'cat':dict(f='f668e55f',h=.46,lod=(4200,500)),
-'snowman':dict(f='1390c6ca',h=1.35,lod=(2600,300)),'elka':dict(f='f1c1e890',ex='pDisc1',h=9,lod=(99999,5200,1400)),
+'snowman':dict(f='1390c6ca',h=1.35,lod=(9000,1300)),'elka':dict(f='f1c1e890',ex='pDisc1',h=9,lod=(99999,5200,1400)),
 }
 CROW=[7.56,7.66,7.76,7.92,8.08,8.24]
 def rig(f,poses,length,an=0):
@@ -30,10 +30,15 @@ if __name__=='__main__':
         for t in np.arange(6.6,10.5,.08): v=np.vstack([p[0] for p in g.pose(t)]);h=v[np.abs(v[:,0]).argmax()];print(round(t,2),h.round(1),v[np.abs(v[:,0])<6].mean(0).round(1))
     P=CROW;it+=rig('d5a9b0df',[('crow',0,0),('crowp',3.15,0),('crowl',1.05,0)]+[(f'crow{i}',t,1) for i,t in enumerate(P)]+[('crowg',9.2,1)],.46)
     P=beat('0bb61160',0,.83);it+=rig('0bb61160',[(f'ara{i}',t,1) for i,t in enumerate(P)],.85);it+=rig('0bb61160',[('ara',0,0)],.85,1)
+    def parts(q,t): # a model in plain colours is thinned colour by colour, or the eyes run into the snow
+        cs=np.unique(q[3],axis=0);o=[];b=0;n=len(q[5])
+        for c in cs:
+            f=(q[3][q[5][:,0]]==c).all(1);us,r=np.unique(q[5][f],return_inverse=True);p=A.simp(*[a[us] for a in q[:5]],r.reshape(-1,3),max(60,int(f.sum()*t/n)),.05);o.append([*p[:5],p[5]+b]);b+=len(p[0])
+        return tuple(np.vstack([p[i] for p in o]) for i in range(6))
     for k,c in S.items():
         m=list(A.load(k,c));T=c['lod'];q=[A.simp(*m,T[0],.01)]
         for j in q if k in('ush','bean','knit','cat') else []: j[3][:,3]=1
-        for t in T[1:]: q.append(A.simp(*q[-1],t,.2))
+        for t in T[1:]: q.append(parts(q[-1],t) if k=='snowman' else A.simp(*q[-1],t,.2))
         it.append((k,q))
     A.write('life.bin',it)
     # pictures; the needles of the tree keep their cut-out shape in the alpha of the second sheet

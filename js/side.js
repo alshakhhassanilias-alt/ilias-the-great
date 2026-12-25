@@ -6,7 +6,7 @@ import { Veh } from './vehicles.js';
 import { CAST } from './story/cast.js';
 import { MISSIONS } from './story/missions.js';
 import { STRANGERS } from './story/strangers.js';
-import { CALLS, HOURS, MINUTES, CODES, ALIAS, PAY, TAPES, TAPE_END, CATS, NEWS, MEET } from './story/phone.js';
+import { CALLS, HOURS, MINUTES, CODES, ALIAS, PAY, TAPES, TAPE_END, CATS, NEWS, MEET, BIRD } from './story/phone.js';
 import { SPOTS } from './story/spots.js';
 import { rocket, chimes, thing } from './story/games.js';
 const R = Math.random, pick = a => a[R() * a.length | 0], T5 = [0, 0, 0, 0, 0], fmt = n => Math.round(n).toLocaleString('ru-RU');
@@ -37,7 +37,7 @@ export class Town {
   dots(all) { const S = this.S, L = []; if (!S) return L; for (const M of this.list()) { const w = this.T.W(M.at); L.push({ x: w.x + w.nx * 3, z: w.z + w.nz * 3, r: 5, c: '#4f9dff', n: all && M.name }); } if (this.ringing) L.push({ x: this.ringing.x, z: this.ringing.z, r: 4, c: '#b7f08a' }); return L; }
   // ---------- per frame ----------
   update(dt) {
-    const g = this.g, T = this.T, P = g.player; if (!T.S) return; this.t += dt; for (let i = this.sky.length - 1; i >= 0; i--) if (!this.sky[i](dt)) this.sky.splice(i, 1); this.tram(dt); this.arm();
+    const g = this.g, T = this.T, P = g.player; if (!T.S) return; this.t += dt; for (let i = this.sky.length - 1; i >= 0; i--) if (!this.sky[i](dt)) this.sky.splice(i, 1); this.tram(dt); this.arm(); this.bird(dt);
     { const h = g.r.hour; if (this.lastH > 23 && h < 1 && !T.cur) this.midnight(); this.lastH = h; } if (this.near2(dt) || (this.tk = (this.tk || 0) - dt) > 0) return; this.tk = .25; this.place();
     if ((this.aw = (this.aw || 0) + 1) % 12 === 0) this.awards(); const F = this.folk;
     if (!this.free()) { if (F && (T.cur || T.side)) this.drop(); this.at = null; this.say = null; if (T.cur) this.meetT = Math.max(this.meetT, 60); this.ringStop(); return; }
@@ -45,6 +45,12 @@ export class Town {
     if (!this.folk && !(this.shy > this.t)) for (const M of this.list()) { const q = this.spot(M); if (hyp(q.x - P.x, q.z - P.z) < 115) { this.stand(M, q); break; } }
     const f = this.folk, d = f ? hyp(f.a.x - P.x, f.a.z - P.z) : 99; if (f) { f.a.look = d < 7 ? P : null; if (d < 9 && f.a.cmd === null) f.a.fy = Math.atan2(P.x - f.a.x, P.z - f.a.z); if (d < 30 && !f.told && !f.meet) { f.told = 1; T.big('', f.M.note); } } this.at = f && d < 2.9 && !P.veh ? f.M : null;
     this.meets(); this.payphones(); this.tapes();
+  }
+  // the Senator lives on the tool cabinet at Tamaz's
+  bird(dt) {
+    const g = this.g, T = this.T, M = g.rooms, Q = M.cur; if (!T.S.flags.parrot || !M.inside || !Q || Q.id !== T.W('garage').door || T.cur?.id === 'sixty') { if (this.sen) { this.gone(this.sen); this.sen = null; } return; }
+    if (!this.sen) { const [x, z] = M.at(Q, 0, Q.dp - .52), t = g.world.ray(x, Q.y + 2.3, z, 0, -1, 0, 2.3); this.sen = this.put('bird', 'ara', [x, z, Q.y + 2.15 - Math.min(2.15, t), Math.atan2(-Q.ix, -Q.iz)], { far: 20 }); this.senT = 2.5; }
+    this.sen.a += (Math.atan2(g.player.x - this.sen.x, g.player.z - this.sen.z) - this.sen.a) * Math.min(1, dt * 2); this.senT -= dt; if (this.senT < 0 && !T.cur && !(this.talking > T.t)) { this.senT = 14 + Math.random() * 14; const i = this.senI = ((this.senI ?? Math.random() * BIRD.length | 0) + 1) % BIRD.length; this.voice(BIRD[i].t, 'bird'); }
   }
   // things that react to somebody standing next to them
   near2() { const P = this.g.player; if (P.veh) { this.say = null; return false; } let b = null, bd = 1.9; for (const o of this.obj) { if (!o.act) continue; const d = hyp(o.x - P.x, o.z - P.z); if (d < bd) { bd = d; b = o; } if (o.k === 'tape') { o.a += this.T.dt * 1.4; o.y = o.y0 + .55 + Math.sin(this.t * 2) * .06; if (hyp(o.x - this.g.cam.pos[0], o.z - this.g.cam.pos[2]) < 60) this.g.lights.add(o.x, o.y + .3, o.z, 4.5, 9, 5.5, 1.6); } } this.say = b; return false; }

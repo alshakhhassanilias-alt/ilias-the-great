@@ -16,8 +16,9 @@ def key(who,t):
 def cast():
     s=open(R+'/js/story/cast.js').read();o={}
     for m in re.finditer(r"(?m)^  (\w+): \{ name: .*?voice: '([^']+)', sp: ([\d.]+)(?:, pit: ([\d.]+))?",s): o[m[1]]=(m[2],float(m[3]),float(m[4] or 1))
-    s=open(R+'/js/story/rides.js').read()
-    for m in re.finditer(r"(\w+): P\('[^']*', '([^']*)', '([^']+)', ([\d.]+)",s): o[m[1]]=(m[3],float(m[4]),1.)
+    for f in('rides','strangers','phone'):
+        s=open(f'{R}/js/story/{f}.js').read()
+        for m in re.finditer(r"(\w+): P\('(?:[^'\\]|\\.)*', '([^']*)', '([^']+)', ([\d.]+)(?:, '[^']*')?(?:, \{[^}]*?pit: ([\d.]+))?",s): o[m[1]]=(m[3],float(m[4]),float(m[5] or 1))
     return o
 def lines():
     C=cast();L=[];seen=set()
@@ -27,15 +28,19 @@ def lines():
         k=key(who,t)
         if k in seen: return
         assert who in C,who; seen.add(k);L.append(dict(k=k,who=who,t=t,p=pk))
-    for f in('act1','act2','act3','act4','act5','rides'):
+    for f in('act1','act2','act3','act4','act5','extra','strangers','phone','rides'):
         s=open(f'{R}/js/story/{f}.js').read();pk='rides' if f=='rides' else None;pos=0
-        ids=[(m.start(),m[1]) for m in re.finditer(r"\{ id: '(\w+)'",s)]+([(s.index('export async function FINALE'),'finale')] if 'FINALE' in s else [])
+        ids=[(m.start(),m[1]) for m in re.finditer(r"\{ id: '(\w+)'",s)]+([(s.index('export async function FINALE'),'finale')] if 'async function FINALE' in s else [])+[(m.start(),'codes') for m in re.finditer(r'export const (?:HOURS|MINUTES|CODES)\b',s)]+[(m.start(),'zero') for m in re.finditer(r'export const FETCH\b',s)];ids.sort()
         for b in re.finditer(r'`([^`]*)`',s):
             p=pk or [i for a,i in ids if a<b.start()][-1]
-            for l in b[1].split('\n'):
+            for l in b[1].replace('\\n','\n').split('\n'):
                 m=re.match(r'\s*(\w+): (.+)$',l)
                 if m and m[1] in C: add(m[1],m[2],p)
-        for b in re.finditer(r"'(misha: (?:[^'\\\n]|\\.)+)'",s): add('misha',b[1][7:].replace("\\'","'"),[i for a,i in ids if a<b.start()][-1])
+        for b in re.finditer(r"'(\w+): ((?:[^'\\\n]|\\.)+)'",s):
+            for l in (b[1]+': '+b[2]).replace("\\'","'").split('\\n'):
+                m=re.match(r'\s*(\w+): (.+)$',l)
+                if m and m[1] in C and (pk or ids): add(m[1],m[2],pk or [i for a,i in ids if a<b.start()][-1])
+    add('operator',re.search(r"'operator: ((?:[^'\\\n]|\\.)+)'",open(R+'/js/side.js').read())[1].replace("\\'","'"),'codes')
     s=open(R+'/js/talk.js').read();n=set();st=[]
     for m in re.finditer(r"\['((?:[^'\\]|\\.)*[а-яёА-ЯЁ](?:[^'\\]|\\.)*)', '",s):
         t=m[1].replace("\\'","'")
