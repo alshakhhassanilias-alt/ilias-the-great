@@ -5,8 +5,8 @@ import * as X from './shaders_fx.js';
 import { stream } from './world.js';
 // scale is the share of the canvas that is drawn: always all of it, automatic quality may go down to min and no further
 export const PRESETS = {
-  low: { gr: [7, 18], near: .75, rl: 50, rln: 13, rlC: 2, scale: .62, min: .7, px: 1920 * 1080, envN: 5, shN: 3, sh: 1024, casc: 3, ssr: 0, ao: 1, vol: 0, contact: 0, taps: 4, tex: .5, peds: 150, cars: 44, draw: 1100, detail: 150, room: 60, trees: .6, bloom: 4, env: 64 },
-  medium: { gr: [11, 28], near: .85, rl: 75, rln: 20, rlC: 3, scale: .74, min: .7, px: 2560 * 1440, envN: 3, shN: 2, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 6, tex: 1, peds: 150, cars: 58, draw: 2200, detail: 240, room: 140, trees: .8, bloom: 5, env: 128 },
+  low: { gr: [7, 18], near: .85, rl: 66, rln: 13, rlC: 2, scale: .62, min: .7, px: 1920 * 1080, envN: 5, shN: 3, sh: 1024, casc: 3, ssr: 0, ao: 1, vol: 0, contact: 0, taps: 4, tex: .5, peds: 150, cars: 44, draw: 1100, detail: 250, room: 60, trees: .85, bloom: 4, env: 64 },
+  medium: { gr: [11, 28], near: .85, rl: 75, rln: 20, rlC: 3, scale: .74, min: .7, px: 2560 * 1440, envN: 3, shN: 2, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 6, tex: 1, peds: 150, cars: 58, draw: 2200, detail: 300, room: 140, trees: .95, bloom: 5, env: 128 },
   high: { gr: [16, 40], rl: 100, rln: 28, rlC: 3, scale: .87, min: .7, px: 3200 * 1800, envN: 1, shN: 1, sh: 2048, casc: 4, ssr: 24, ao: 1, vol: 1, contact: 1, taps: 6, tex: 1, peds: 200, cars: 72, draw: 3600, detail: 330, room: 280, trees: 1, bloom: 5, env: 128 },
   ultra: { gr: [22, 55], rl: 130, rln: 40, rlC: 3, scale: 1, min: .85, px: 3840 * 2160, envN: 1, shN: 1, sh: 3072, casc: 4, ssr: 40, ao: 1, vol: 1, contact: 1, taps: 8, tex: 1, peds: 240, cars: 84, draw: 6000, detail: 450, room: 420, trees: 1.3, bloom: 6, env: 256 }
 };
