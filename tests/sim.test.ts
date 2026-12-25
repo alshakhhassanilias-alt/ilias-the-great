@@ -6235,3 +6235,15 @@ describe('round 77: faces of their own, sheets, old games and short bills', () =
     expect(costOf(['visit'], 'nap', 1000, 'Norway', '')).toBe('It costs you 6 political capital.');
   });
 });
+
+describe('round 78: the map in few words', () => {
+  it('the packed map is a third of the size, and unpacked it is the same map to the last point', async () => {
+    const { packWorld, unpackWorld } = await import('../src/sim/worldpack');
+    const raw = JSON.parse((await import('node:fs')).readFileSync('src/data/generated/world.json', 'utf8'));
+    const text = JSON.stringify(packWorld(raw)), back = unpackWorld(JSON.parse(text));
+    expect(text.length).toBeLessThan(JSON.stringify(raw).length * 0.4);
+    const { packed: _, ...rest } = JSON.parse(text); expect(rest.width).toBe(raw.width);
+    expect(back).toEqual(raw);
+    expect(unpackWorld(raw)).toBe(raw);
+  });
+});

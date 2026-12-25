@@ -67,6 +67,19 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 78: a haircut of one's own, and a file of half the size
+
+The faces are desktop only. The phone and the rules of the game are the same.
+
+* **Far fewer people share a hairstyle or a jacket.** The 252 faces made from others had borrowed the hair of 123 paintings, one of them for eight people.
+  Now 156 paintings lend their hair, each at most three times (scarves and headdresses are as they were), and there are 135 different jackets, coats and dresses,
+  most of them worn by one or two of the 252. Pairs whose hair is nearly the same: 11 instead of 123. Uniforms still look alike, as uniforms do.
+* **They are the same people.** Only hair and clothes changed: measured with a face-recognition model, a face is typically 0.11 and at most 0.28 from what it was
+  (0.6 would be somebody else). Saved games keep who has which face.
+* **The file is 8.0 MB instead of 15.6.** The code and the map are packed in it, the faces are stored as AVIF, and a font that was in it twice is there once.
+  Every border of the map was written down twice; now it is once.
+* **It is all there sooner**: on a line of 10 Mbit/s after 5.0 seconds instead of 6.4, the first screen after 3.2 instead of 3.4.
+
 ## Round 77: people of their own, and a faster start
 
 Desktop only. The phone and the rules of the game are the same.

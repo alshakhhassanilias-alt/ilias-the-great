@@ -36,7 +36,8 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 
 - **After every round of work: build, commit, push** to the working branch, and **give both links** above (the mirror
   link and the GitHub file link). Rebuild with `npm run build && python3 scripts/make-single-file.py`; the single file
-  `play/world-order.html` is committed.
+  `play/world-order.html` is committed. Since round 78 its code, styles and map are packed (gzip; `scripts/unpack.js` unpacks and starts them, also in browsers that
+  cannot unpack by themselves) and its faces are AVIF; `dist-page/` stays plain and WebP, so that it can be reviewed. To read or search the code, look in `dist/` or `dist-page/`.
 - **The main version is the hosted page with the live AI** (the owner asked for this after round 51):
   https://claude.ai/artifact/XaSBmg4XxawyjYXcc1DktG (slug `f79d39b6-c139-43a4-b1ac-b84f1855c829`). After every round,
   publish `dist-page/` to it (written by `scripts/make-single-file.py`: `index.html`, `faces/*` and `music/*.mp3`; send the faces when they changed, the music only
@@ -101,6 +102,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
   - **77** The mixed faces made into people of their own, older pictures for the very old, old saves change only the faces that several leaders shared, faces on 38 sheets (first screen 8.2 → 3.8 s), the talks never scroll.
+  - **78** Hair and clothes of their own for the 252 mixed faces (same faces), the play file packed: 15.6 → 8.0 MB.
   - **76** 451 faces that grow old, nobody in power shares one, 47 women in uniform; the summit's list and the treaty after a counter-offer fit.
   - **75** Painted portraits for everybody (199, desktop), and the summit, the vote in parliament and the end of a scenario in the new look.
   - **74** The great moments in the new look (election night on the map, the end of a career, the oath, the talks as a draft treaty), line icons instead of emoji, chart numbers beside the line.
