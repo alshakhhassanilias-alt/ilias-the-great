@@ -144,6 +144,17 @@ def _embers(img, Z, cam, t, lo, hi, n, v=(.15, 0, .9), seed=4, r=.0045, col=(14,
     q = np.random.default_rng(seed).random(n); P = wrap(field(n, lo, hi, seed) + np.array(v) * t * (.6 + q[:, None]), lo, hi); P += np.stack([np.sin(t * 2.3 + q * 40), np.cos(t * 1.7 + q * 60), 0 * q], 1) * .09; h = (P[:, 2] - lo[2]) / (hi[2] - lo[2]); a = np.clip(1.25 - h * (1 + q), 0, 1) * (.55 + .45 * np.sin(t * 13 + q * 90)) * np.clip(h * 8, 0, 1)
     return splat(img, Z, cam, P, r * (.5 + q), np.array(col), a, sprite='dot', soft=6, add=True)
 
+def _sparks(img, Z, cam, t, org, spread, n, dur, poke, seed=9, r=.0034, col=(15, 4.6, .75)):
+    """sparks thrown out of a fire: born in the flames, lifted by the heat, tossed about, cooling to red; each one a short streak, as long as the shutter was open"""
+    g = np.random.default_rng(seed); b = g.uniform(-2.6, dur, n); u = g.random(n); push = .5 - .5 * np.cos(b * poke); keep = u < .28 + .72 * push ** 3; L = g.uniform(.5, 2.6, n) ** 1.15; P0 = np.array(org) + (g.random((n, 3)) - .5) * np.array(spread); v = np.stack([g.normal(0, .42, n), -g.uniform(.05, .95, n), g.uniform(.5, 1.7, n)], 1); w = g.uniform(.5, 1.5, n); ph = g.uniform(0, 6.3, (n, 6)); fq = g.uniform(3., 11., (n, 6)); am = g.uniform(.012, .055, (n, 1)); S = 9
+    size = r * g.uniform(.45, 1.15, n); hot = g.uniform(.5, 1.3, n)
+    for k in range(S):
+        a = t + (k / (S - 1) - .5) / 45 - b; m = keep & (a > 0) & (a < L)
+        if not m.any(): continue
+        a = np.maximum(a, 0)[:, None]; q = P0 + v * (1 - np.exp(-1.5 * a)) / 1.5 + np.stack([.10 * a[:, 0] ** 1.3, 0 * a[:, 0], w * a[:, 0]], 1) + am * np.stack([np.sin(fq[:, j] * a[:, 0] + ph[:, j]) + .5 * np.sin(2.3 * fq[:, j + 3] * a[:, 0] + ph[:, j + 3]) for j in range(3)], 1) * np.minimum(a * 2, 1); q[:, 2] = np.maximum(q[:, 2], .03); f = np.clip(1 - a[:, 0] / L, 0, 1)
+        c = np.array(col)[None] * np.stack([f ** .5, f ** 1.1, f ** 1.8], 1) * hot[:, None]; img = splat(img, Z, cam, q[m], size[m], c[m], (np.minimum(a[:, 0] * 14, 1) * .30)[m], sprite='dot', soft=6, add=True)
+    return img
+
 def s12(img, Z, cam, f, t, N):
     from shots_const import OUT12, HIT12
     img = haze(img, Z, cam, (.10, .055, .025), .10); img = _embers(img, Z, cam, t, (-1.2, -1.6, -.4), (.6, -.7, 1.1), 26, r=.0022, col=(9, 2.8, .5))
@@ -182,8 +193,7 @@ def s14(img, Z, cam, f, t, N):
     return img, dict(exp=1.05, contrast=1.06, bloom=dict(thr=1., amt=.14, hal=.14))
 
 def s15(img, Z, cam, f, t, N):
-    img = haze(img, Z, cam, (.13, .055, .022), .055); r = np.random.default_rng(3); n = 60; g = np.mod(t * .42 + r.random(n), 1) ; P = np.stack([r.normal(0, .5, n) + g * 1.4 * r.uniform(.2, 1, n), 4.6 + r.normal(0, .5, n), 3.6 + g * 6], 1); img = splat(img, Z, cam, P, .5 + 1.5 * g, np.array([1.1, .42, .14]) * (1.15 - g)[:, None] + .02, .22 * np.sin(np.pi * g), np.arange(n), rot=r.uniform(0, 6, n) + t * .3)
-    img = _embers(img, Z, cam, t, (-1.8, .2, .0), (2.0, 3.6, 3.4), 170, (.22, -.12, .8), r=.0050); img = _embers(img, Z, cam, t, (-1.6, -.6, .3), (.8, .6, 1.8), 26, (.2, -.1, .5), 8, .0026)
+    img = haze(img, Z, cam, (.13, .055, .022), .055); img = _sparks(img, Z, cam, t, (0, 2.62, .55), (1.1, .5, .9), 1500, N / 24, 1.7, r=.0046, col=(34, 11., 1.9))
     return img, dict(exp=1.10, contrast=1.06, sat=.94, vig=.42, bloom=dict(thr=.8, amt=.20, hal=.20), fade=max(0, (t - (N / 24 - .6)) / .6))
 
 def s16(img, Z, cam, f, t, N):
