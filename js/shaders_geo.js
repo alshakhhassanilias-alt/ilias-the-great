@@ -206,7 +206,7 @@ void main(){
     if(!gl_FrontFacing&&false)N=-N;
     weather(vW,N,alb,ro,me,m==3?0.:.8);
   }else if(vK==3){
-    int m=vA.x==0?0:vA.x==1?1:5;vec2 p=vW.xz*(m==0?.22:.4);vec4 a=texture(gC,vec3(p,m)),nr=texture(gN,vec3(p,m));alb=a.rgb*(m==0?.8:1.);ro=nr.b;vec2 t=nr.xy*2.-1.;N=normalize(N+vec3(t.x,0,t.y));float pud=smoothstep(.56,.68,fbm(vW.xz*.19))*WET;weather(vW,vec3(0,1,0),alb,ro,me,1.);ro=mix(ro,.04,pud);N=normalize(mix(N,vec3(0,1,0),pud));
+    int m=vA.x==0?0:vA.x==1?1:5;vec2 p=vW.xz*(m==0?.22:.4);vec4 a=texture(gC,vec3(p,m)),nr=texture(gN,vec3(p,m));if(m==0){/* bridges: the same even asphalt as the streets, cracked only here and there */float wo=smoothstep(.56,.74,fbm(vW.xz*.05))*.85+.06;vec4 c2=texture(gC,vec3(vW.xz*.27,2.)),n2=texture(gN,vec3(vW.xz*.27,2.));a=mix(vec4(c2.rgb*vec3(.86,.85,.83),1.),a,wo);nr=mix(n2,nr,wo);}alb=a.rgb;ro=nr.b;vec2 t=nr.xy*2.-1.;N=normalize(N+vec3(t.x,0,t.y));float pud=smoothstep(.56,.68,fbm(vW.xz*.19))*WET;weather(vW,vec3(0,1,0),alb,ro,me,1.);ro=mix(ro,.04,pud);N=normalize(mix(N,vec3(0,1,0),pud));
   }else{
     int m=vA.x;vec3 an=abs(N);vec2 p=an.y>.7?vW.xz:an.x>an.z?vW.zy:vW.xy;float n=fbm(p*.7+float(sd&63));
     if(vK==4){float s=float(vA.y)*.01,fw=fwidth(vU.x),x=abs(fract(vU.x/s)-.5)*s;float r=.014;float cov=vU.y>vB.z-.05||(vU.y>.08&&vU.y<.13)?1.:sat((x-(s*.5-r))/max(fw,1e-4)+.5);if(fw>s*.5)cov=max(cov*0.,2.*r/s);
