@@ -33,7 +33,7 @@ def gather(I, Z, V, N, J, O):
             if L < .7:
                 for c in range(3): O[y, x, c] = I[y, x, c]
                 continue
-            z0 = Z[y, x]; l0 = max(.5, math.sqrt(V[y, x, 0] ** 2 + V[y, x, 1] ** 2) / 2); s = 1. / l0; a0, a1, a2 = I[y, x, 0] * s, I[y, x, 1] * s, I[y, x, 2] * s; n = min(27, 2 * int(L / 2.2) + 5)
+            z0 = Z[y, x]; l0 = max(.5, math.sqrt(V[y, x, 0] ** 2 + V[y, x, 1] ** 2) / 2); s = 1. / l0; a0, a1, a2 = I[y, x, 0] * s, I[y, x, 1] * s, I[y, x, 2] * s; n = min(45, int(L / 1.1) + 7)
             for k in range(n):
                 t = (k + J[y, x]) / n - .5; px, py = int(x + vx * t + .5), int(y + vy * t + .5)
                 if px < 0 or py < 0 or px >= w or py >= h or (px == x and py == y): continue

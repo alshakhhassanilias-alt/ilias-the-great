@@ -51,11 +51,20 @@ class Plates:
         wa = lambda q, i: cv2.remap(q, gx - fa[..., 0] * u, gy - fa[..., 1] * u, i, borderMode=cv2.BORDER_REPLICATE); wb = lambda q, i: cv2.remap(q, gx - fb[..., 0] * (1 - u), gy - fb[..., 1] * (1 - u), i, borderMode=cv2.BORDER_REPLICATE)
         Z = wa(A[1], 0) if u < .5 else wb(B[1], 0); m = wa(A[2], 1) * (1 - u) + wb(B[2], 1) * u
         M = A[3] * (1 - u) + B[3] * u; q, _ = np.linalg.qr(M[:3, :3]); q = q * np.sign((q * M[:3, :3]).sum(0)); M[:3, :3] = q; return TW.dec(e), Z, m, C.Cam(dict(m=M, lens=A[4] * (1 - u) + B[4] * u, sensor=A[5]), w, h)
+def still(P, a, b, c=None):
+    """how the picture would move from a to b if nothing in it moved but the camera: known exactly, from distance and the two cameras.  And where that is the truth: seen in the frame after (b) or the one before (c)"""
+    A = P.load(a); h, w = A[1].shape; ca = C.Cam(dict(m=A[3], lens=A[4], sensor=A[5]), w, h); X = ca.world(A[1])[0].reshape(-1, 3); gy, gx = np.mgrid[0:h, 0:w].astype(np.float32); u = None; ok = np.zeros((h, w), bool); exact = np.ones((h, w), bool)
+    for o, d in ((b, lambda: P.flow(a, b)[0]), (c, lambda: P.flow(c, a)[1])):
+        if o is None: continue
+        B = P.load(o); mx, my, z = [q.reshape(h, w).astype(np.float32) for q in C.Cam(dict(m=B[3], lens=B[4], sensor=B[5]), w, h).project(X)]; mx -= .5; my -= .5; d = d(); g = lambda x, y, q, i=1: cv2.remap(q, x, y, i, borderMode=cv2.BORDER_REPLICATE)
+        if u is None: u = np.stack([mx - gx, my - gy], -1)
+        r = lambda x, y: cv2.GaussianBlur(np.abs(g(x, y, B[0]) - A[0]).mean(-1), (0, 0), 2.); e = np.abs(g(mx, my, B[1], 0) - z) / np.maximum(z, 1e-3); ok |= (e < .006) & (r(mx, my) < r(gx + d[..., 0], gy + d[..., 1]) * 1.25 + .010); exact &= e < .0012          # a shadow may pass over ground that itself stays where it is
+    k = cv2.medianBlur((ok | exact | (A[1] > 9e4)).astype(np.uint8), 5).astype(np.float32); return u, cv2.GaussianBlur(k, (0, 0), 1.)[..., None]
 def paths(P, s, f, dt):
     """how far every point travels, in final pixels, while the shutter is open (half of a frame); nothing is measured across a cut"""
     a = P.key[min(int((min(max(f, 1.), P.key[-1]) - 1) // P.step), len(P.key) - 2)]; b = a + P.step
     if any(a < c * FPS + 1 <= b for c in CUT.get(s, [])): a, b = a - P.step, a
-    v = P.flow(a, b)[0]; k = W / v.shape[1]; v = cv2.medianBlur(np.ascontiguousarray(v), 5); return cv2.resize(v, (W, H), interpolation=cv2.INTER_LINEAR) * (k * SHUTTER * dt / P.step)
+    v = cv2.medianBlur(np.ascontiguousarray(P.flow(a, b)[0]), 5); u, k = still(P, a, b, a - P.step if a > P.key[0] and not any(a - P.step < c * FPS + 1 <= a for c in CUT.get(s, [])) else None); v = u * k + v * (1 - k); return cv2.resize(v.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR) * (W / v.shape[1] * SHUTTER * dt / P.step)
 def picture(P, s, i):
     """output frame i (0-based) of the shot"""
     t = i / FPS; ts = source_time(s, t); f = ts * FPS + 1; img, Z, m, cam = P.at(f)
