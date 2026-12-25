@@ -56,10 +56,14 @@ jobs:
             desktop/out-*/*.png
             desktop/out-*/*.log
             desktop/out-*/data/game.log
-      - uses: actions/upload-artifact@v4
+      # as plain files, so that one click downloads the installer itself
+      - uses: actions/upload-artifact@v7
         with:
-          name: Sadovoye-Windows
-          compression-level: 0
-          path: |
-            desktop/dist/Sadovoye-Setup-*.exe
-            desktop/dist/Sadovoye-Portable-*.zip
+          archive: false
+          retention-days: 90
+          path: desktop/dist/Sadovoye-Setup-*.exe
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          retention-days: 90
+          path: desktop/dist/Sadovoye-Portable-*.zip
