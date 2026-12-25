@@ -39,13 +39,25 @@ Debt as a way of owning people, and what a name is worth against a number. Each 
 | I. The Meter | 12 | good money for not asking; the numbers get faces, starting with Six and Seven; then he meets the man who pays |
 | II. Number Nine | 17 | he collects, he carries, he keeps lovers apart by order, he burns down a stranger's book stall; the trip his brother never finished; a death that is his fault as well |
 | III. The Dispatcher | 10 | the voice gets a face; the diver who found the car is found; the money comes back out; the truth about the bridge |
-| IV. The Twelve | 11 | Savin starts to erase the numbers one by one; Misha collects them instead, and one of the people at the table is talking to Savin |
-| V. The Garden Ring | 6 of 8 | the city hears it, Lyosha's last night is played as Lyosha, and Misha decides what happens to the book |
+| IV. The Twelve | 12 | Savin starts to erase the numbers one by one; Misha collects them instead, and one of the people at the table is talking to Savin; Misha works Vera's switchboard himself for one night |
+| V. The Garden Ring | 7 of 9 | the city hears it, the first name in the book explains how it began, Lyosha's last night is played as Lyosha, and Misha decides what happens to the book |
 | Epilogue | 1 | one night shift, different for each ending |
 
 Three endings: **Zero** (wipe every debt, and nobody will know whom to thank), **The Witness** (hand the book to the court, and wait), **The Chair** (take Savin's place). Earlier choices return in all of them: who is spared, whether Vera gets out, what Mama is told, how the card game went, whether you found the right informer.
 
-A save from the 38-mission version keeps its place. The new missions that belong to parts already played are listed in the Story menu, where they can be played at any time.
+A save from an older version keeps its place. The new missions that belong to parts already played are listed in the Story menu, where they can be played at any time.
+
+## Around the story
+
+These parts can be missed, and the story never needs them. What Misha does in them still comes back.
+
+- **Strangers.** Eleven people with a request, each with a mission that has something no story mission has. They appear on the map as the story goes on.
+- **Meetings** in the street: three short ones that start by themselves.
+- **Lyosha's tapes.** Fifteen, near the sights. He recorded them for his brother's birthday, and the last one says where the present is.
+- **Contacts.** People from the story answer the phone, and say something different as things happen to them.
+- **Payphones, numbers and other secrets.** Listed in `js/story/phone.js` and `js/story/spots.js`; do not list them in the README.
+
+One lasting choice was added to the main story. Viktor, the first customer, is Savin's own brother, and he has brought him an envelope for years instead of telling him that the debt is paid. Misha tells him to go once without it, or to keep it; the endings remember which.
 
 ## How a mission is built
 

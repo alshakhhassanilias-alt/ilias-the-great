@@ -183,7 +183,7 @@ void main(){
     // architectural flood-lighting, a Moscow signature
     if(LAMPS>.01&&gls<.5&&fl!=1&&st!=4&&st!=10&&st!=11&&nf>2&&(sd%5)<3){float u=fract(g.x)-.5;float a=exp(-abs(vU.y-fh*1.02)*.16)*step(fh*.98,vU.y)*(.35+.65*exp(-u*u*14.));float b=exp(-abs(vB.z-vU.y)*.35)*.7*(st==2||st==1?1.:.4);float k=(a+b)*LAMPS*(.4+.6*sat(n2.y*-1.+.8))*NIGHT;vec3 wl=(sd%7)<5?vec3(1.,.74,.42):vec3(.95,.95,1.);em=k*.55;alb=mix(alb,alb*wl,sat(k*3.));}
     N=n2;if(st==9&&LAMPS>.0&&em==0.){em=LAMPS*NIGHT*.16*smoothstep(-2.,14.,vU.y);alb*=mix(vec3(1),vec3(1.,.82,.58),NIGHT);}
-    if(st==12&&L!=38)alb=mix(alb,alb*vec3(1.2,.75,.65),1.-gls);if(st==12&&LAMPS>0.&&em==0.){em=LAMPS*NIGHT*.4*(.35+.65*exp(-max(vU.y,0.)*.05));alb*=mix(vec3(1),vec3(1.,.8,.58),NIGHT);}
+    if(st==12&&L!=38)alb=mix(alb,alb*vec3(1.2,.75,.65),1.-gls);if(st==12&&LAMPS>0.&&em==0.){float bm=.5+.5*cos(vU.x*.7);em=LAMPS*NIGHT*.36*(.16+.84*exp(-max(vU.y,0.)*.075)*(.6+.4*bm*exp(-max(vU.y-3.,0.)*.12)));alb*=mix(vec3(1),vec3(1.,.82,.6),NIGHT);alb=mix(alb,vec3(lum(alb))*vec3(1.35,.95,.7),.3*NIGHT*LAMPS);}
     float w=WET*.35*smoothstep(6.,0.,vU.y);ro=mix(ro,ro*.6,w*(1.-gls));if(SNOW>0.){float k=SNOW*smoothstep(.25,.5,tn.y)*(1.-gls);alb=mix(alb,vec3(.85,.88,.93),k*.8);}
   }else if(vK==1){
     vec3 c=lin(vR);alb=c;vec2 u=vU;float n=fbm(vW.xz*.35);int m=vA.x;

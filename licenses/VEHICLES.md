@@ -1,4 +1,4 @@
-# Vehicle, tree, landmark and prop models
+# Vehicle, tree, landmark, prop, animal and clothing models
 
 All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: converted, decimated into levels of detail, re-materialised.
 
@@ -53,3 +53,15 @@ All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: co
 | `basil` | [Храм Василия Блаженного](https://sketchfab.com/3d-models/33fea90ec0ef4ba5979cda5e4818a27b) | Sn00py |
 | `spasskaya` | [Spasskaya tower of Moscow Kremlin, Russia](https://sketchfab.com/3d-models/spasskaya-tower-of-moscow-kremlin-russia-0f1aaa45f39b4156ad28b6b83580251a) | Mikhail Volkov |
 | `beklemishev` | [Beklemishevskaya Tower of Moscow Kremlin](https://sketchfab.com/3d-models/beklemishevskaya-tower-of-moscow-kremlin-ddb6f1d37dd645abb58435a07bc6aba0) | Mikhail Volkov |
+| `pigeon` | [Pigeon](https://sketchfab.com/3d-models/pigeon-5884a0f5200c44ceaa7d0399bea577f9) | FourthGreen |
+| `crow` | [Crow](https://sketchfab.com/3d-models/crow-d5a9b0df4da3493688b63ce42c8a83e2) | Alexei Ostapenko |
+| `parrot` | [Scarlet Macaw](https://sketchfab.com/3d-models/scarlet-macaw-0bb61160866b4811bd79b6d11e3d8907) | Mateus Schwaab |
+| `ushanka` | [Ushanka - Trapper Hat](https://sketchfab.com/3d-models/ushanka-trapper-hat-1046cd56a67d4b79902e47aa0daf3ccb) | PeteDeee |
+| `beanie` | [Beanie](https://sketchfab.com/3d-models/beanie-3724de1e56ba4f4bb0be2ca3170e39f2) | oscarherry3d |
+| `knit` | [Beanie Hat](https://sketchfab.com/3d-models/beanie-hat-25cb3b0549d049dfb4f180c81e43be90) | shedmon |
+| `tape` | [Cassette-Freepoly.org](https://sketchfab.com/3d-models/cassette-freepolyorg-11c329b74f8c4b1a95e44d8c475dd452) | blackrray |
+| `payphone` | [Payphone](https://sketchfab.com/3d-models/payphone-f5ba356c10624413ac881513175adbfd) | nika.tendetnik |
+| `matryoshka` | [Matryoshka doll](https://sketchfab.com/3d-models/matryoshka-doll-1db8dacfd0434b74ae06ccc37fa231f8) | FFeller |
+| `cat` | [Cat Sitting](https://sketchfab.com/3d-models/cat-sitting-f668e55f12d8460f898545855b0f244d) | Chaitanya Krishnan |
+| `snowman` | [Snowman - Low Poly](https://sketchfab.com/3d-models/snowman-low-poly-1390c6cae6b34933a06a88502e284236) | Bharad |
+| `newyear` | [Christmas Tree](https://sketchfab.com/3d-models/christmas-tree-f1c1e890de674fccabcad59e16e8e4d5) | Julia Lemke |

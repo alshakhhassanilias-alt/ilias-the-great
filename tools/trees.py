@@ -92,11 +92,14 @@ def load(f,bark,leaf,H,barkL,leafL,bareL,sel=None,cut=None):
     p,n,u,t=merge(B);lp,ln,lu,lt=merge(F);T=Tree();s=H/(max(p[:,1].max(),lp[:,1].max())-p[:,1].min());T.H=H
     T.bark=[(p,n,u,t,barkL,1.)];o=finish(T);u=u-np.floor(u.min(0));T.bark=[((p-o)*s,n,u,t,barkL,1.)];T.lp=(lp[lt]-o)*s;T.lu=lu[lt];T.lc=comps(T.lp.reshape(-1,3),np.arange(3*len(lt)).reshape(-1,3));T.leaf=leafL;T.bare=bareL;T.order=rng.permutation(T.lc.max()+1);T.view=.6;crown(T)
     print(f,sel,'bark',len(t),'leaf',len(lt),'sprays',T.lc.max()+1,'uv',lu.min(0).round(2),lu.max(0).round(2));return T
-def fir(tag,shift,H,rot,barkL,k):
+def cone(T,P,w):
+    """a forest fir grows uneven; one that was planted in the open is a cone with hanging branches"""
+    y=np.clip(P[...,1]/T.H,0,1);r=np.hypot(P[...,0],P[...,2]);k=np.interp(y,T.ry,T.rr);want=w*T.H/13.5*np.clip(1.02-y,0,1)**.82*np.clip(.72+y*3.2,0,1)*(1+.07*np.sin(P[...,1]*4.3));g=np.clip(want/k,.05,1.7);f=np.clip((r-.12)/.3,0,1);g=1+(g-1)*f;O=P.copy();O[...,0]*=g;O[...,2]*=g;O[...,1]-=.11*(r*g)**1.35*f*np.clip(1.1-y,0,1);return O
+def fir(tag,shift,H,rot,barkL,k,wide=2.75):
     g=GLTF('v3/ph/src/fir_tree_01');L=[p for p in g.prims() if tag in p['name']];tr=[p for p in L if 'trunk' in p['mat']['name']];br=[p for p in L if p['mat']['name'].endswith('_bark')];tw=[p for p in L if 'twig' in p['mat']['name']]
     T=Tree();tp,tn,tu,tt=merge(tr);bp,bn,bu,bt=merge(br);q=tp[tp[:,1]<.4];o=np.array([q[:,0].mean(),shift,q[:,2].mean()]);p,n,u,t=merge(tw);top=p[:,1].max();s=H/(top-shift);c,si=np.cos(rot),np.sin(rot);R=np.array([[c,0,-si],[0,1,0],[si,0,c]])*s
     keep=tp[tt][:,:,1].max(1)>shift-.3;T.bark=[((tp-o)@R.T,tn@R.T/s,tu*[2,3],tt[keep],barkL,.35),((bp-o)@R.T,bn@R.T/s,bu*3,bt,barkL,.65)];T.H=H
-    tex=cv2.imread('v3/ph/src/fir_tree_01/textures/fir_tree_01_twig_diff_1k.jpg');P=((p-o)@R.T)[t];U=u[t];C=P.mean(1);w=[1,1.7,1];sub=C[rng.choice(len(C),50000,False)]*w;cen,_=kmeans2(sub,k,12,minit='++',seed=3)
+    tex=cv2.imread('v3/ph/src/fir_tree_01/textures/fir_tree_01_twig_diff_1k.jpg');P=((p-o)@R.T)[t];U=u[t];C=P.mean(1);r=np.hypot(C[:,0],C[:,2]);T.ry=np.linspace(0,1,15);T.rr=np.array([np.percentile(r[m],93) if (m:=np.abs(C[:,1]/H-q)<.05).sum()>200 else .3 for q in T.ry]);T.rr[0]=T.rr[1];T.P0=P;P=cone(T,P,wide);T.bark=[(cone(T,b[0],wide),*b[1:]) for b in T.bark];C=P.mean(1);w=[1,1.7,1];sub=C[rng.choice(len(C),50000,False)]*w;cen,_=kmeans2(sub,k,12,minit='++',seed=3)
     from scipy.spatial import cKDTree
     lab=cKDTree(cen).query(C*w)[1];cards=[];
     for j in range(k):
@@ -106,20 +109,24 @@ def fir(tag,shift,H,rot,barkL,k):
         # along the branch: outward direction inside the flat plane of the spray
         nrm=e[2]*np.sign(e[2][1]+1e-9);a=out-nrm*(out@nrm);a=a/np.linalg.norm(a) if np.linalg.norm(a)>.25 else e[0];b=np.cross(nrm,a);A,B=(X-mu)@a,(X-mu)@b
         a0,a1=np.percentile(A,[.5,99.5]);b0,b1=np.percentile(B,[.5,99.5]);cards.append((mu+a*(a0+a1)/2+b*(b0+b1)/2,a*(a1-a0)/2,b*(b1-b0)/2,nrm,len(m),m))
-    n0=np.array([x[4]/(np.linalg.norm(x[1])*np.linalg.norm(x[2])) for x in cards]);asp=np.array([np.linalg.norm(x[1])/np.linalg.norm(x[2]) for x in cards]);sc=np.abs(asp-np.median(asp))/np.median(asp)-n0/np.percentile(n0,90)*1.2;T.reps=[cards[i] for i in np.argsort(sc)[:3]];T.P,T.U,T.tex=P,U,tex;T.cards=cards;T.view=.4;T.bare=None;return T
+    n0=np.array([x[4]/(np.linalg.norm(x[1])*np.linalg.norm(x[2])) for x in cards]);asp=np.array([np.linalg.norm(x[1])/np.linalg.norm(x[2]) for x in cards]);sc=np.abs(asp-np.median(asp))/np.median(asp)-n0/np.percentile(n0,90)*1.2;X0=T.P0.mean(1);R=[spray(X0,c[5]) for c in cards if .2<c[0][1]/H<.7];flat=[abs(np.linalg.eigvalsh(np.cov((X0[q[5]]-q[0]).T))[0])**.5/np.linalg.norm(q[1])-min(q[4],9000)/3e4 for q in R];T.reps=[R[i] for i in np.argsort(flat)[:3]];T.P,T.U,T.tex=P,U,tex;T.cards=cards;T.view=.4;T.bare=None;return T
+def spray(X0,m):
+    X=X0[m];mu=X.mean(0);e=np.linalg.eigh(np.cov((X-mu).T))[1][:,::-1].T;out=mu*[1,0,1];out/=np.linalg.norm(out)+1e-6;n=e[2]*np.sign(e[2][1]+1e-9);a=out-n*(out@n);a=a/np.linalg.norm(a) if np.linalg.norm(a)>.25 else e[0];b=np.cross(n,a);s=max(np.percentile(np.abs((X-mu)@a),97),np.percentile(np.abs((X-mu)@b),97));return mu,a*s,b*s,n,len(m),m
 def firtiles(T):
     ids=[]
     for i,(c,a,b,nr,_,m) in enumerate(T.reps):
-        la,lb=np.linalg.norm(a),np.linalg.norm(b);h=1.06;mm=np.abs((T.P.mean(1)-c)@(nr))<.5*max(la,lb);inside=(np.abs((T.P.mean(1)-c)@(a/la**2))<1.05)&(np.abs((T.P.mean(1)-c)@(b/lb**2))<1.05)&mm
-        P=T.P[inside];r=b/lb;up=a/la;Q=np.stack([(P-c)@r/lb,(P-c)@up/la,(P-c)@nr/la],-1);p,cc,n=sample(Q,T.U[inside],None,T.tex.astype(np.float32),None,9*(S/2/h)**2,rng,4000)
-        C,A,M=splat(p,cc,n,np.array([1,0,0.]),np.array([0,1.,0]),np.zeros(3),h,S,2,2);z=np.clip(A*1.2,0,1)
-        # round off the square cut of the spray
-        y,x=np.mgrid[0:S,0:S]/(S/2.)-1;ed=np.clip((1.02-np.abs(x)**3-np.clip(-y,0,1)**4*.9*np.abs(x)-np.clip(-y,0,1)**9)*6+cv2.GaussianBlur(rng.normal(size=(S,S)),(0,0),7)*14,0,1);ids.append(tile(f'fir{i}',C,z*ed*255,None,.055,.8,(1.12,1.03,.94)))
+        la,lb=np.linalg.norm(a),np.linalg.norm(b);h=1.06;C=T.P0.mean(1)-c;x,y,z=C@(b/lb**2),C@(a/la**2),C@nr;near=(np.abs(x)<1.1)&(np.abs(y)<1.1)&(np.abs(z)<.3*max(la,lb));P=T.P0[near];U=T.U[near]
+        # whole needles are kept or left out, so the outline of the spray is needles too, never a cut
+        k=comps(P.reshape(-1,3),np.arange(3*len(P)).reshape(-1,3));n=np.bincount(k);x,y=[np.bincount(k,v[near])/n for v in (x,y)]
+        w=np.clip((y+1.02)/.55+.25,0,1)*np.clip(1-np.clip((y+.25)/1.27,0,1)**1.5,0,1);d=(y-np.abs(x)*.75)*(4.2+i*.6)+(x>0)*.45+i*.31;w=w*(.62+.42*np.abs(2*(d-np.floor(d))-1));keep=(np.abs(x)<w)&(rng.random(len(n))<.8);P,U=P[keep[k]],U[keep[k]]
+        r=b/lb;up=a/la;Q=np.stack([(P-c)@r/lb,(P-c)@up/la,(P-c)@nr/la],-1);p,cc,nn=sample(Q,U,None,T.tex.astype(np.float32),None,9*(S/2/h)**2,rng,4000)
+        # new growth at the ends is lighter
+        cc=cc*(.72+.62*np.clip(.35*p[:,1:2]+.65*np.abs(p[:,:1])+.3,0,1));C,A,M=splat(p,cc,nn,np.array([1,0,0.]),np.array([0,1.,0]),np.zeros(3),h,S,2,2);ids.append(tile(f'fir{i}',C,np.clip(A*1.35,0,1)*255,None,.06,.85,(1.16,1.03,.92)))
     return ids
 def firleaves(T,ids,frac,grow=1.08,cross=.6):
-    o=rng.permutation(len(T.cards))[:int(len(T.cards)*frac)];P,U,Ly=[],[],[];s=grow*max(1,frac**-.5*.95)
+    o=rng.permutation(len(T.cards));o=np.array(sorted(o,key=lambda i:T.cards[i][0][1]<.8*T.H))[:int(len(T.cards)*frac)];P,U,Ly=[],[],[];s=grow*max(1,frac**-.5*.95)
     for j,i in enumerate(o):
-        c,a,b,n,_,_=T.cards[i];a,b=a*s,b*s*(1 if rng.random()<.5 else -1)
+        c,a,b,n,_,_=T.cards[i];e=np.clip((c[1]/T.H-.8)/.12,0,1);z=max(1,(.34-.16*e)/np.linalg.norm(a)) if e else 1;a,b=a*(s+(1.15-s)*e)*z,b*(s+(1.15-s)*e)*z*(1 if rng.random()<.5 else -1)
         for w in ([b,n*np.linalg.norm(b)*.75] if rng.random()<cross else [b]):
             q=[c-a-w,c-a+w,c+a+w,c+a-w];uv=np.array([[0,1],[1,1],[1,0],[0,0]])*.992+.004;P+=[[q[0],q[1],q[2]],[q[0],q[2],q[3]]];U+=[uv[[0,1,2]],uv[[0,2,3]]];Ly+=[ids[j%len(ids)]]*2
     return np.array(P),np.array(U),np.array(Ly)
@@ -142,10 +149,10 @@ if __name__=='__main__':
     tw=tile('twig_v',np.rot90(c),np.clip(np.rot90(a)*1.6,0,255),mean=.07,sat=.7);th=tile('twig_h',np.rot90(c,2),np.clip(np.rot90(a,2)*1.6,0,255),mean=.07,sat=.7)
     A=load('4b27adcf','sugar_maple_bark','sugar_maple_leaf',10.5,bm,lm,tw);B=load('caf08182','Oak_Bark','Leaf',13.5,bo,lc,th);C=load('ec7c1d30','Material.002','Material.001',19,bp,lp,tw)
     W=[load('de6263e5','bark','leaves',h,bb,lb,tw,sel=s) for s,h in (('birch-1',13),('birch-2',15.5),('birch-4',14))]
-    F=[fir('_a_LOD0',5.3,13.5,0,bf,520),fir('_b_LOD0',3.4,12.5,1.,bf,430),fir('_a_LOD0',7.2,12.,2.4,bf,430)];ids=firtiles(F[0])
+    F=[fir('_a_LOD0',5.3,13.5,0,bf,620,2.75),fir('_b_LOD0',3.4,12.5,1.,bf,560,2.35),fir('_a_LOD0',7.2,12.,2.4,bf,560,2.6)];ids=firtiles(F[0])
     R=[]
     for n,T,l0,l1,b0,b1 in (('maple',A,1,.16,4500,420),('linden',B,min(1,2600/(B.lc.max()+1)),500/(B.lc.max()+1),4200,420),('poplar',C,1,.3,3380,420),('birch1',W[0],1,.4,2200,260),('birch2',W[1],1,.36,2700,300),('birch4',W[2],1,.36,2500,280)): R.append([pack(barkmesh(T,b0,1 if b0>2000 and n!='linden' else 6)+[leafmesh(T,l0)]),pack(barkmesh(T,b1,8)+[leafmesh(T,l1)]),far(T,n)])
-    for i,T in enumerate(F): R.append([pack(barkmesh(T,2600)+[firmesh(T,ids,1.,.45)]),pack(barkmesh(T,260,8)+[firmesh(T,ids,.36,.3)]),firfar(T,f'spruce{i}',ids)])
+    for i,T in enumerate(F): R.append([pack(barkmesh(T,2600)+[firmesh(T,ids,1.,.45)]),pack(barkmesh(T,260,8)+[firmesh(T,ids,.62,.35)]),firfar(T,f'spruce{i}',ids)])
     J,D=[],b''
     for r in R:
         e=[]
