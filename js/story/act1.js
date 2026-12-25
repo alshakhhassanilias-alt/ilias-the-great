@@ -203,7 +203,7 @@ vera: Nine. There's a police car behind you. He's bored, and he's three tickets 
 misha: I've got a suitcase that wants to know who owes money.
 vera: Then I suggest that you drive very, very normally.`, { phone: 1 }); const stop = m.citizen({ why: 'The police stopped you, and the suitcase told them everything', bump: () => { } }); let whistled = 0; const talk = (async () => { await m.say(`
 parrot: Officer! Officer!
-misha: No. Shh. Nice bird.
+misha: No. Quiet. Nice bird.
 parrot: Nice bird! Four hundred thousand!
 misha: Is that what you cost, or what you owe?
 parrot: Bravo! Bravo! Encore! Pay on Friday!

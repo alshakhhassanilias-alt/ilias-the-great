@@ -183,7 +183,7 @@ misha: No, Pavel.
 edik: I've got a mother too! You think that you're the only ones who've got mothers?
 zina: Sit down, you silly boy. Nobody's going to kill you. It's much worse than that. We're going to know you.`); const d = await m.ask('What do you do with Edik?', ['Make him ring Savin, and give the wrong address', 'Take his phone and let him go']); m.flags.decoy = d === 0; await m.scene(d === 0 ? `
 edik: Gleb Arkadyevich? With respect. They're moving tonight. ...To the river port. The north one. ...Yes. ...Thank you. With respect.
-edik: He said, good boy.
+edik: He said that I was a good boy.
 misha: How does it feel?
 edik: I've lied to him. My hands are shaking. ...With respect, I think that I liked it.` : `
 misha: Go. Go to your mother.
