@@ -607,6 +607,8 @@ export interface GameState {
   leagues?: import('./league').Leagues;
   /** five ordinary citizens and their lives (people.ts) */
   people?: import('./people').People;
+  /** which painted face everybody has on the desktop (ui/art/paintings.ts); the simulation never reads it */
+  faces?: Record<string, [string, number]>;
   /** the nation's great ambition: three stages over decades (great.ts) */
   great?: import('./great').GreatState;
   /** Legacy: the house that rules across generations (dynasty.ts) */

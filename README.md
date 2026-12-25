@@ -67,6 +67,19 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 76: faces that grow old, and one face for each of them
+
+Desktop only. The phone and the rules of the game are the same.
+
+* **Faces grow old.** Each picture has a second one of the same person twenty-five years later: grey hair, deeper lines. It comes through a
+  little more every year, for you, your people and every leader abroad. The age you choose for yourself on the first screen shows at once.
+* **451 people instead of 199.** Nobody who governs a country, and nobody in your government, shares a face with another who does. Who has which
+  face is saved with the game.
+* **Women who command wear a uniform:** 47 paintings instead of 5, at least three for every country.
+* **The summit's list** fits without scrolling (measured with 66 countries, down to 1000 × 700): one short line for each thing you can ask for.
+* **The treaty after a counter-offer** fits too. Your ticks are set to what they asked for, and one signature makes it certain. Change the ticks, and
+  you make an offer of your own again; a link puts back what they asked for.
+
 ## Round 75: painted faces, and the last old screens
 
 Desktop only. The phone and the rules of the game are the same.
@@ -1549,7 +1562,9 @@ ultimatums, "honour your alliance?" decisions, buildings (fortresses, bases, por
 * **Game-generated:** everything derived — capital stock, productivity, tech and infrastructure levels, tax-rate
   split, equipment stocks, resource balances, terrain ruggedness, provinces and their weights, AI personalities.
 * Map data: Natural Earth (public domain) — borders, the NE1 land-cover/relief and sea-floor relief rasters, rivers, lakes, populated places and marine area names. The game starts at peace in 2024 (no scripted wars or events).
-* Portraits (`src/ui/art/faces/`): painted for this game with an image generator; none of the people exist.
+* Portraits (`src/ui/art/faces/`): painted for this game with an image generator; none of the people exist. Numbers 199 and up, and everything in
+  `old/`, were made from those paintings with image processing: the face of one person with the hair and clothes of another, a head on a painted
+  uniform, and hair and skin aged after an older person of the same region.
 * Fonts: Cinzel, Cormorant Garamond, Barlow and Barlow Condensed via Fontsource (SIL Open Font License), embedded in the build.
 * Leaders are fictional: names are generated, not real people.
 

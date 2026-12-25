@@ -6,20 +6,20 @@ import { useState, type ReactNode } from 'react';
 import { store, useStore } from '../state/store';
 import { traitsText } from '../sim/leaders';
 import { inText } from '../sim/log';
-import { GOAL_DESC, stanceOf, styleOf, type Goal } from '../sim/negotiate';
+import { stanceOf, styleOf, type Goal } from '../sim/negotiate';
 import { getTreaty, sanctionLevel } from '../sim/relations';
 import { APPROACHES, PLEDGE_TEXT, PRESS, SUMMIT_PC, actSummitApproach, actSummitBegin, actSummitClose, agendaOdds, approachValue, rapportWord, summitWhy, tieOf, trustWord, type Approach, type PledgeKind, type Press, type SummitResult, type Venue } from '../sim/summit';
 import { leaderFace } from './LookEditor';
 import { Portrait, faceFor } from './art/Portrait';
+import { ASK, GET } from './asks';
 import { Scene } from './Career';
 import { sfx } from '../audio';
 
 const GOALS: Goal[] = ['trade', 'nap', 'coop', 'alliance', 'aid', 'relief'];
-const ASK: Record<Goal, string> = { trade: 'A trade agreement', nap: 'A non-aggression pact', coop: 'Military cooperation', alliance: 'A defensive alliance', aid: 'Money', relief: 'An end to their sanctions' };
 const WHERE: [Venue, string, string][] = [
-  ['theirs', 'In their capital', 'It honours them. Proud nations, royal courts and strongmen notice it. Costs 2 more political capital.'],
-  ['neutral', 'In a neutral city', 'It reassures the cautious, and those who stand between the camps.'],
-  ['yours', 'In your capital', 'It shows your standing at home. A proud nation may take offence.'],
+  ['theirs', 'In their capital', 'It honours the proud. Costs 2 more political capital.'],
+  ['neutral', 'In a neutral city', 'It reassures the cautious and the neutral.'],
+  ['yours', 'In your capital', 'Good for your standing. The proud may take offence.'],
 ];
 const dot = (t: string) => (/[.!?”"]$/.test(t) ? t : `${t}.`), low = (t: string) => t.replace(/^[A-Z](?=[a-z ])/, (a) => a.toLowerCase());
 const and = (x: string[]) => (x.length < 2 ? x[0] ?? '' : `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`);
@@ -51,7 +51,7 @@ export function SummitDesk({ onClose }: { onClose: () => void }) {
         <>
           <h2>What came of it</h2>
           <ul className="vote-regions">
-            {r.signed.map((g) => <li key={g} className="up"><span><b>{ASK[g]}</b><small>{GOAL_DESC[g]}</small></span><em><i>Signed</i></em></li>)}
+            {r.signed.map((g) => <li key={g} className="up"><span><b>{ASK[g]}</b><small>{GET[g]}</small></span><em><i>Signed</i></em></li>)}
             {r.failed.map((g) => <li key={g} className="down"><span><b>{ASK[g]}</b><small>They did not agree to it.</small></span><em><i>Refused</i></em></li>)}
           </ul>
           <p className="scene-note">{close(r.rapport)}, and {them} {trustWord(t.trust)}. This meeting will be remembered.</p>
@@ -76,7 +76,7 @@ export function SummitDesk({ onClose }: { onClose: () => void }) {
             <div role="radiogroup" aria-label="Where you meet">{WHERE.map(([v, b, d]) => <Row key={v} radio="radio" b={b} small={d} on={venue === v} go={() => { setVenue(v); sfx('select'); }} />)}</div>
             <h2>What do you ask for? <small>One or two things</small></h2>
             {open.map((g) => { const o = stanceOf(s, geo, id, { goal: g, give: [] }), on = agenda.includes(g); return (
-              <Row key={g} radio="checkbox" cls="sm-ask" b={ASK[g]} small={o.blocked ? dot(o.blocked) : GOAL_DESC[g]} on={on} no={!!o.blocked || (!on && agenda.length >= 2)} end={!o.blocked && <em>{Math.round(o.p * 100)}%</em>} go={() => { setAgenda(on ? agenda.filter((x) => x !== g) : [...agenda, g]); sfx('select', 4); }} />); })}
+              <Row key={g} radio="checkbox" cls="sm-ask" b={ASK[g]} small={o.blocked ? dot(o.blocked) : GET[g]} on={on} no={!!o.blocked || (!on && agenda.length >= 2)} end={!o.blocked && <em>{Math.round(o.p * 100)}%</em>} go={() => { setAgenda(on ? agenda.filter((x) => x !== g) : [...agenda, g]); sfx('select', 4); }} />); })}
           </div>
           <p className="scene-note">The number is the chance that they agree today. Good talks can move it a long way.</p>
         </>

@@ -345,6 +345,8 @@ talks. The phone keeps `ElectionNight`, `Dynasty.tsx`, `AgendaDraft` and `Negoti
 The summit, a bill and the end of a scenario on the desktop (round 75): `ui/SummitDesk.tsx`, `ui/BillDesk.tsx` and the `isDesk()` part of `Scenario.tsx`; the phone keeps `Summit.tsx`, `BillRoom` and the old
 result. Faces: on the desktop `Portrait` shows a painting (`ui/art/paintings.ts`, files `faces/<group>-<m|f|n|w>-<age>-<number>.webp`, n and w in uniform), on the phone the drawn face. `paint` picks one from the name, the country (`COUNTRY`,
 `REGION`) and the age; `ui/cast.ts` lists who chooses first, so that nobody around the player shares a face. A chosen painting is `look.paint`. Never renumber the files: saves hold the number.
+`faces/old/<number>.webp` is the same person 25 years on (every painting up to age 68 has one: tested); `Portrait` lays it over the first with the opacity `greyOf`. Who has which face is `s.faces` (written only by
+`paintings.ts` on the desktop, never read by the simulation): `sitDown` gives the player's people and then all leaders a face nobody else in power has, once a week. A new screen needs only `Portrait`; new paintings get new numbers.
 Icons: write an emoji in the code as always. The desktop draws it from `fonts/icons.woff2` (`WOIcons`, second in every font stack), as a line drawing in the colour of the text; the phone shows
 the emoji. An emoji that is not in `fonts/icons.txt` fails the test: run `scripts/make-icon-font.py`. On a canvas, name the font: `13px WOIcons, sans-serif`.
 

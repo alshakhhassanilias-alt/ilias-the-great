@@ -5,12 +5,12 @@
  * a blazer and pearls, or a uniform with shoulder boards, ribbons and a peaked cap). Pure SVG, painted with
  * soft light from the upper left so it sits in the war-room look.
  */
-import { isValidElement, memo, useMemo, type ReactElement, type ReactNode } from 'react';
+import { isValidElement, memo, useMemo, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { nationalHsl } from '../../map/palette';
 import type { Country } from '../../sim/types';
 import { isFemaleName } from '../../sim/names';
 import { isDesk } from '../desk';
-import { paintingOf } from './paintings';
+import { ageNow, greyOf, paintingOf } from './paintings';
 
 const h = (seed: string, salt: number) => {
   let x = 2166136261 ^ salt;
@@ -30,7 +30,7 @@ const SKIN: Record<string, string[]> = {
 const HAIR = ['#1c1714', '#2b2019', '#3b2a1f', '#5a3e2a', '#7a5a3a', '#a07a4c', '#c8a468', '#8a3d22'];
 const HAIR_BY: Record<string, number[]> = { EU: [1, 2, 3, 4, 5, 6, 7], NA: [1, 2, 3, 4, 5, 6], RU: [2, 3, 4, 5, 6], OC: [2, 3, 4, 5, 6], LA: [0, 1, 2, 3], ME: [0, 1, 2], AF: [0, 1], SA: [0, 1], EA: [0, 0, 1], SEA: [0, 1] };
 
-export interface FaceSpec { seed: string; region: string; female: boolean; age: number; dress: 'suit' | 'uniform' | 'royal' | 'plain'; accent: string; cap?: boolean; look?: Look; /** the country's name, and the age at which the painting was made: a painting does not change with the years */ land?: string; since?: number }
+export interface FaceSpec { seed: string; region: string; female: boolean; age: number; dress: 'suit' | 'uniform' | 'royal' | 'plain'; accent: string; cap?: boolean; look?: Look; /** the country's name, and the age at which the painting was made (then `age` is how old they are today) */ land?: string; since?: number }
 /** A face the player designed: each field overrides what the name would have given (see sim/types Look). */
 export type { Look } from '../../sim/types';
 import type { Look } from '../../sim/types';
@@ -236,7 +236,10 @@ function PortraitImpl({ f, size = 64, title }: { f: FaceSpec; size?: number; tit
   if (desk) {
     const p = paintingOf(f), alt = title ?? 'portrait';
     // a citizen wears no suit, and a general no tie: then only the face
-    if (f.dress === 'plain' || (f.dress === 'uniform' && !p.uniform)) return <img className="portrait close" src={BLANK} style={{ backgroundImage: `url(${p.url})` }} width={size} height={size} alt={alt} title={title} draggable={false} />;
+    const close = f.dress === 'plain' || (f.dress === 'uniform' && !p.uniform), grey = greyOf(p, ageNow(f));
+    // the years: the same person, twenty-five years older, painted over the first picture as thinly as it takes
+    if (grey > 0) return <span className={`portrait aged${close ? ' close' : ''}`} role="img" aria-label={alt} title={title} style={{ '--w': `${size}px`, backgroundImage: `url(${p.url})` } as CSSProperties}><i style={{ backgroundImage: `url(${p.old})`, opacity: grey }} /></span>;
+    if (close) return <img className="portrait close" src={BLANK} style={{ backgroundImage: `url(${p.url})` }} width={size} height={size} alt={alt} title={title} draggable={false} />;
     return <img className="portrait" src={p.url} width={size} height={size} alt={alt} title={title} decoding="async" draggable={false} />;
   }
   return <img className="portrait" src={src} width={size} height={size} alt={title ?? 'portrait'} title={title} decoding="async" draggable={false} />;

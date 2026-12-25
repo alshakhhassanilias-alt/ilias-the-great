@@ -6092,8 +6092,8 @@ describe('round 74: the great moments and the icons', () => {
 describe('round 75: painted faces, and the last old screens', () => {
   it('there is a painting for everybody, and the same person always has the same one', async () => {
     const { PAINTINGS, paint, groupsOf } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait'), { personName } = await import('../src/sim/leaders');
-    expect(PAINTINGS.length).toBe(199);
-    expect(new Set(PAINTINGS.map((p) => p.id)).size).toBe(199);
+    expect(PAINTINGS.length).toBe(451);
+    expect(new Set(PAINTINGS.map((p) => p.id)).size).toBe(451);
     const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland), groups = new Set(PAINTINGS.map((p) => p.group));
     for (const c of g.countries) {
       for (const x of groupsOf({ region: c.region, land: c.name })) expect(groups.has(x), `${c.name}: ${x}`).toBe(true);
@@ -6109,7 +6109,8 @@ describe('round 75: painted faces, and the last old screens', () => {
     const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland);
     for (const land of ['Poland', 'Nigeria', 'Japan', 'Saudi Arabia', 'Brazil']) {
       const c = g.countries[N58[land]], people = Array.from({ length: 9 }, (_, i) => faceFor(c, personName(c, 'r75-cabinet', i), i ? 'minister' : 'leader')).filter((f, i, a) => a.findIndex((y) => y.seed === f.seed) === i);
-      castFrom(() => ({ key: `t-${land}`, people }));
+      const book = {};
+      castFrom(() => ({ key: `t-${land}`, week: 0, book, people, leaders: [] }));
       const ids = people.map((f) => paintingOf(f).id);
       expect(new Set(ids).size, land).toBe(ids.length);
       expect([...people].reverse().map((f) => paintingOf(f).id)).toEqual([...ids].reverse());
@@ -6126,5 +6127,59 @@ describe('round 75: painted faces, and the last old screens', () => {
   it('a share of the votes never reads fifty to fifty when it is not', async () => {
     const { votes } = await import('../src/map/votemap');
     expect(votes(49.7)).toBe('49.7'); expect(votes(50)).toBe('50'); expect(votes(53.4)).toBe('53');
+  });
+});
+
+describe('round 76: a face for everybody, and the years on it', () => {
+  it('no two people who govern share a face, in any year, and nobody changes theirs', async () => {
+    const { paintingOf, castFrom } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait'), { personName } = await import('../src/sim/leaders');
+    for (const [land, seed] of [['Poland', 5], ['Nigeria', 23]] as const) {
+      const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed }, N58[land]), me = g.countries[g.player];
+      let book: Record<string, [string, number]> = {};
+      const people = [faceFor(me, me.leader?.name ?? 'Test Leader', 'leader'), ...Array.from({ length: 6 }, (_, i) => faceFor(me, personName(me, 'r76', i), i > 3 ? 'general' : 'minister'))].filter((f, i, a) => a.findIndex((x) => x.seed === f.seed) === i);
+      const rulers = () => g.countries.filter((c) => c.alive && c.leader && c.id !== g.player).map((c) => ({ f: faceFor(c, c.leader!.name, 'leader'), from: Math.max(0, c.leader!.since) }));
+      const was = new Map<string, string>();
+      for (let week = 0; week <= 520; week += 26) {
+        // a third of the governments change every two years
+        if (week) for (const c of g.countries) if (c.leader && c.id !== g.player && (c.id * 7 + week / 26) % 12 === 0) c.leader = { ...c.leader, name: personName(c, `r76-${week}`, 0), since: week };
+        if (week === 260) book = JSON.parse(JSON.stringify(book)); // saved and loaded
+        const now = { key: `r76-${land}`, week, book, people, leaders: rulers() };
+        castFrom(() => now);
+        const all = [...people, ...now.leaders.map((x) => x.f)], ids = all.map((f) => paintingOf(f).id);
+        expect(all.length).toBeGreaterThan(150);
+        const twice = ids.filter((x, i) => ids.indexOf(x) !== i);
+        expect(twice, `${land} week ${week}`).toEqual([]);
+        all.forEach((f, i) => { const old = was.get(f.seed); if (old) expect(ids[i], f.seed).toBe(old); was.set(f.seed, ids[i]); expect(paintingOf(f).f).toBe(f.female); });
+        for (const k of was.keys()) if (!all.some((f) => f.seed === k)) was.delete(k);
+        expect(Object.keys(book).length).toBeLessThan(all.length + 10);
+      }
+      castFrom(null);
+    }
+  });
+  it('a woman who commands wears a uniform everywhere', async () => {
+    const { PAINTINGS, paint } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait');
+    expect(PAINTINGS.filter((p) => p.uniform && p.f).length).toBeGreaterThan(40);
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland);
+    for (const c of g.countries) {
+      const had = new Set<string>();
+      for (let i = 0; i < 3; i++) { const p = paint({ ...faceFor(c, `General Test ${i}`, 'general'), female: true }, had); expect(p.uniform && p.f, c.name).toBe(true); expect(had.has(p.id), c.name).toBe(false); had.add(p.id); }
+    }
+  });
+  it('faces grow old: a little every year, and never back', async () => {
+    const { PAINTINGS, greyOf, ageNow, castFrom, paintingOf } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait');
+    for (const p of PAINTINGS) {
+      expect(!!p.old, `${p.id} (${p.age})`).toBe(p.age <= 68);
+      let last = 0;
+      for (let a = 25; a < 100; a++) { const v = greyOf(p, a); expect(v).toBeGreaterThanOrEqual(last); expect(v).toBeLessThanOrEqual(1); last = v; }
+      expect(greyOf(p, p.age)).toBe(0); expect(last).toBe(p.old ? 1 : 0);
+    }
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland), c = g.countries[N58.France], f = faceFor(c, 'Anna Test', 'leader'), book = {};
+    let week = 0;
+    castFrom(() => ({ key: 'r76-age', week, book, people: [faceFor(g.countries[g.player], 'Jan Test', 'leader')], leaders: [{ f, from: 0 }] }));
+    const p = paintingOf(f);
+    expect(ageNow(f)).toBe(f.age);
+    week = 1040;
+    expect(paintingOf(f)).toBe(p); expect(ageNow(f)).toBe(f.age + 20);
+    castFrom(null);
   });
 });

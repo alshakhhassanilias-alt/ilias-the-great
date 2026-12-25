@@ -398,15 +398,17 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('Legacy: the chip opens the legacy dossier', dossier.includes('legacy') && dossier.includes('prosperity'));
   // designing your leader: on the desktop you choose a painting, and it shows at once, and the saved face is the one the game uses
   await pg.click('.ld-face'); await pg.waitForSelector('.look-ed');
-  const face0 = await pg.locator('.look-face img').getAttribute('src');
+  // a face with some years on it is two pictures, one over the other
+  const faceIn = (sel) => pg.locator(`${sel} .portrait`).evaluate((e) => (e.getAttribute('src') ?? e.style.backgroundImage).replace(/^url\(["']?|["']?\)$/g, ''));
+  const face0 = await faceIn('.look-face');
   await pg.click('.face-grid button >> nth=7');
-  const face1 = await pg.locator('.look-face img').getAttribute('src');
+  const face1 = await faceIn('.look-face');
   await pg.click('.face-grid button >> nth=2');
-  const face2 = await pg.locator('.look-face img').getAttribute('src');
+  const face2 = await faceIn('.look-face');
   check('Leader editor: a choice changes the face at once', face0 !== face1 && face1 !== face2);
   await pg.click('.leader-ed .btn.primary');
   await pg.waitForSelector('.legacy-modal');
-  check('Leader editor: the saved face is shown in the dossier', (await pg.locator('.ld-face img').getAttribute('src')) === face2);
+  check('Leader editor: the saved face is shown in the dossier', face2.length > 1000 && (await faceIn('.ld-face')) === face2);
   await pg.keyboard.press('Escape'); await pg.locator('.legacy-modal .iconbtn').click().catch(() => {});
   // your years: the pause menu opens the year-by-year record (empty in the first year, then one card per year)
   await pg.evaluate(() => window.__store.openDrawer('menu'));
@@ -439,6 +441,8 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.click('.sm-press-row >> nth=1');
   await pg.waitForSelector('.sm-home');
   check('Summit: it ends in a headline and is remembered', /summit in/i.test(await pg.locator('.scene.summit').innerText()) && (await pg.evaluate(() => Object.values(window.__store.state.ties ?? {}).some((t) => t.met === 1))));
+  const faces = await pg.evaluate(() => { const g = window.__store.state, f = g.faces ?? {}, ids = g.countries.filter((c) => c.alive && c.leader && c.id !== g.player).map((c) => f[`${c.leader.name}|${c.id}`]?.[0]); return { n: ids.length, own: new Set(ids.filter(Boolean)).size }; });
+  check('Faces: every leader in the world has a painted face of their own', faces.n > 100 && faces.own === faces.n, JSON.stringify(faces));
   await pg.click('.sm-home');
   await pg.evaluate(() => { const st = window.__store; st.select(st.state.player, null, false); st.setTab('overview'); });
   // the pulse of the game: a big moment takes the screen without taking a click; an election is a night of counting

@@ -3,7 +3,7 @@
  * given (skin, hair, beard, glasses, expression); "Surprise me" rolls a new face, "From the name" clears it all.
  */
 import { Portrait, faceFor, ALL_HAIR, ALL_SKIN, FACIAL, HAIR_STYLES, type FaceSpec } from './art/Portrait';
-import { PAINTINGS, groupsOf, paint, type Painting } from './art/paintings';
+import { PAINTINGS, groupsOf, paintingOf, taken, type Painting } from './art/paintings';
 import { isDesk } from './desk';
 import { isFemaleName } from '../sim/names';
 import type { Country, GameState, Look } from '../sim/types';
@@ -28,14 +28,14 @@ const FACIAL_LABEL: Record<string, string> = { none: 'Clean', stubble: 'Stubble'
 
 const AGE = 52; // when the player leaves it open
 /** A look with its painting written down, so that it stays whatever else changes. */
-export const withPaint = (c: Country, name: string, look: Look = {}, age?: number): Look => ({ ...look, paint: paint(faceOf(c, name, look, age ?? AGE)).id });
+export const withPaint = (c: Country, name: string, look: Look = {}, age?: number): Look => ({ ...look, paint: paintingOf(faceOf(c, name, look, age ?? AGE)).id });
 
 /** On the desktop you choose a painting: the people of your country first, and then everybody else. */
 function PaintEditor({ c, name, look, age, onChange, size }: { c: Country; name: string; look: Look; age?: number; onChange: (l: Look) => void; size: number }) {
-  const now = paint(faceOf(c, name, look, age ?? AGE)), named = isFemaleName(name), female = look.female ?? named, own = groupsOf({ region: c.region, land: c.name });
-  const all = PAINTINGS.filter((p) => !p.uniform && p.f === female).sort((a, b) => Number(own.includes(b.group)) - Number(own.includes(a.group)) || a.age - b.age);
+  const me = faceOf(c, name, look, age ?? AGE), now = paintingOf(me), named = isFemaleName(name), female = look.female ?? named, own = groupsOf({ region: c.region, land: c.name });
+  const all = PAINTINGS.filter((p) => !p.uniform && p.f === female && (p.id === now.id || !taken(p.id, me.seed))).sort((a, b) => Number(own.includes(b.group)) - Number(own.includes(a.group)) || a.age - b.age);
   const set = (p: Painting) => { const l: Look = { ...look, paint: p.id }; if (p.f === named) delete l.female; else l.female = p.f; onChange(l); };
-  const sex = (f: boolean) => { const l: Look = { ...look, female: f }; delete l.paint; set(paint(faceOf(c, name, l, age ?? AGE))); };
+  const sex = (f: boolean) => { const l: Look = { ...look, female: f }; delete l.paint; set(paintingOf(faceOf(c, name, l, age ?? AGE))); };
   return (
     <div className="look-ed paint-ed">
       <div className="look-face"><Portrait f={faceOf(c, name, { ...look, paint: now.id }, age ?? AGE)} size={Math.max(size, 128)} title={name} />
