@@ -133,25 +133,31 @@ def s19():
     return dict(update=upd, spp=16)
 
 # ------------------------------------------------------------------ 21  the city
+ROOF_ = {}; TP = 3.3          # one repeat of the scanned roof, in metres
 def _tileroof(name, L, D, rise, mat, over=.35, hip=False):
-    """gable roof, ridge along x, with real coppi: the light needs something to catch"""
-    out = []; nx = int(min(L / .055, 520)); ny = int(min(D / 2 / .10, 90)); V = []; F = []; T = []
+    """gable roof, ridge along x.  Its tiles are a real roof (clay_roof_tiles_02, a CC0 scan): shape from the scan's depth, colour from its picture"""
+    import cv2
+    if not ROOF_: d_ = cv2.imread(A.ph_tex('clay_roof_tiles_02')['disp'], -1); d_ = (d_ if d_.ndim == 2 else d_[..., 0]).astype(np.float32) / 255; ROOF_['d'] = cv2.GaussianBlur(np.tile(d_, (1, 1)), (0, 0), 5, borderType=cv2.BORDER_REFLECT)
+    dm = ROOF_['d']; ro = np.random.default_rng(int(L * 131 + D * 17)); nx = int(min(L / .036, 640)); ny = int(min(D / 2 / .055, 170)); V = []; F = []; T = []; UA = []; VA = []
     for sg in (-1, 1):
-        x = np.linspace(-L / 2 - over, L / 2 + over, nx); s = np.linspace(0, 1.06, ny); X, S_ = np.meshgrid(x, s, indexing='ij'); row = S_ * D / 2 / .36; wav = np.abs(np.sin(X * math.pi / .22)) ** .8 * .075; step = (1 - np.mod(row, 1)) * -.028
-        jit = np.random.default_rng(int(L * 100)).random((400, 200))[(np.floor(X / .22).astype(int) % 400), np.floor(row).astype(int) % 200]; Z = rise * (1 - S_) + wav + step + .022 * jit + .10 * np_fbm(X * .25, S_ * 1.5, int(L * 7), 3, 1.); Y = sg * S_ * (D / 2 + over)
+        x = np.linspace(-L / 2 - over, L / 2 + over, nx); s = np.linspace(0, 1.06, ny); X, S_ = np.meshgrid(x, s, indexing='ij'); u_ = X * -sg / TP + ro.random(); v_ = S_ * math.hypot(D / 2 + over, rise) / TP + ro.random(); hh = dm[(np.mod(v_, 1) * dm.shape[0]).astype(int) % dm.shape[0], (np.mod(u_, 1) * dm.shape[1]).astype(int) % dm.shape[1]]
+        Z = rise * (1 - S_) + (hh - .35) * .135 + .10 * np_fbm(X * .25, S_ * 1.5, int(L * 7), 3, 1.); Y = sg * S_ * (D / 2 + over); UA.append(u_.ravel()); VA.append(v_.ravel())
         if hip: Z = np.minimum(Z, Z - rise * (1 - S_) + rise * 1.02 * np.clip((L / 2 + over - np.abs(X)) / (D / 2 + over), 0, 2))
-        k = len(V) and sum(len(q) for q in V); V.append(np.stack([X, Y, Z], -1).reshape(-1, 3)); F.append(gridfaces(nx, ny, sg > 0) + (k or 0)); T.append(np.clip(jit * .8 + .1, 0, 1).ravel())
+        k = len(V) and sum(len(q) for q in V); V.append(np.stack([X, Y, Z], -1).reshape(-1, 3)); F.append(gridfaces(nx, ny, sg > 0) + (k or 0)); T.append(np.full(nx * ny, .5))
     # the ridge: half-round tiles bedded one over the next, never quite in line
     r_ = np.random.default_rng(int(L * 31 + D * 7)); n_ = int((L + 2 * over) / .36); a_ = np.linspace(-.35, math.pi + .35, 9); k = sum(len(q) for q in V); ends = [-L / 2 - over + (D / 2 + over) * .98, L / 2 + over - (D / 2 + over) * .98] if hip else [-1e9, 1e9]
     for i in range(n_):
         x0 = -L / 2 - over + i * .36
         if not ends[0] <= x0 <= ends[1] - .2: continue
         t_ = float(np.clip(r_.normal(.62, .16), .2, 1)); dy, dz = r_.normal(0, .012), r_.normal(0, .010); base = rise + .10 * float(np_fbm(np.array([x0 * .25]), np.array([0.]), int(L * 7), 3, 1.)[0])
-        P = [(x0 + u, dy + q * math.cos(a), base + .015 + dz + q * 1.05 * math.sin(a) + .02 * u) for u, q in ((0, .135), (.42, .115)) for a in a_]; V.append(np.array(P)); F.append(np.array([(k + j, k + j + 1, k + 9 + j + 1, k + 9 + j) for j in range(8)])); T.append(np.full(18, t_)); k += 18
-    o = mesh(name, [(0, 0, 0)], [], mat); set_mesh(o, np.concatenate(V), np.concatenate(F), {'tone': np.concatenate(T)}, True); return o
+        P = [(x0 + u, dy + q * math.cos(a), base + .015 + dz + q * 1.05 * math.sin(a) + .02 * u) for u, q in ((0, .135), (.42, .115)) for a in a_]; V.append(np.array(P)); F.append(np.array([(k + j, k + j + 1, k + 9 + j + 1, k + 9 + j) for j in range(8)])); T.append(np.full(18, t_)); k += 18; u0, v0 = r_.random(2); UA.append(np.array([u0 + a * .017 for u, q in ((0, 0), (.42, 0)) for a in a_])); VA.append(np.array([v0 + u / TP for u in (0, .42) for a in a_]))
+    o = mesh(name, [(0, 0, 0)], [], mat); set_mesh(o, np.concatenate(V), np.concatenate(F), {'tone': np.concatenate(T), 'ru': np.concatenate(UA), 'rv': np.concatenate(VA)}, True); return o
 
 def _tilemat():
-    m, nt, b, out = material('coppi'); w = coords(nt, 'World'); at = nt.add('ShaderNodeAttribute', attribute_name='tone').outputs['Fac']; c = nt.ramp(at, [(0, (.255, .118, .062)), (.18, (.335, .160, .082)), (.6, (.405, .205, .108)), (.88, (.455, .245, .132)), (1, (.50, .33, .21))]); c = nt.mix(nt.maprange(nt.noise(w, .55, 7, .66), .47, .72, 0, .62), c, (.150, .110, .072, 1)); c = nt.mix(nt.maprange(nt.noise(w, 5., 5, .7), .60, .70, 0, .6), c, (.33, .30, .14, 1)); oi = nt.add('ShaderNodeObjectInfo').outputs['Random']; c = nt.mix(1., c, nt.ramp(oi, [(0, (.74, .72, .70)), (.35, (1.0, .97, .92)), (.7, (1.16, 1.08, .98)), (1, (1.28, 1.30, 1.28))]), 'MULTIPLY'); nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .85); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.noise(w, 30, 4, .7), 'Strength': .5, 'Distance': .02}).outputs[0]); return m
+    m, nt, b, out = material('coppi'); w = coords(nt, 'World'); tx = A.ph_tex('clay_roof_tiles_02'); g_ = lambda k: nt.add('ShaderNodeAttribute', attribute_name=k).outputs['Fac']; uv = nt.add('ShaderNodeCombineXYZ', {0: g_('ru'), 1: nt.math('SUBTRACT', 1., g_('rv'))}).outputs[0]
+    def im(k, data=False): n = nt.add('ShaderNodeTexImage', {'Vector': uv}); n.image = image(tx[k], data); return n.outputs[0]
+    c = nt.add('ShaderNodeHueSaturation', {'Saturation': .70, 'Value': 1.08, 'Color': im('diff')}).outputs[0]; c = nt.mix(1., c, (1.0, 1.16, .92, 1), 'MULTIPLY'); c = nt.mix(nt.maprange(nt.noise(w, .55, 7, .66), .47, .72, 0, .45), c, (.150, .110, .072, 1)); c = nt.mix(nt.maprange(nt.noise(w, 5., 5, .7), .62, .72, 0, .4), c, (.33, .30, .14, 1)); oi = nt.add('ShaderNodeObjectInfo').outputs['Random']
+    c = nt.mix(1., c, nt.ramp(oi, [(0, (.74, .72, .70)), (.35, (1.0, .97, .92)), (.7, (1.16, 1.08, .98)), (1, (1.28, 1.30, 1.28))]), 'MULTIPLY'); c = nt.mix(.8, c, im('ao', True), 'MULTIPLY'); nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', im('rough', True)); nt.set(b, 'Specular IOR Level', .3); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': im('disp', True), 'Strength': .8, 'Distance': .045}).outputs[0]); return m
 
 def _lathe(prof, n, mat, ribs=0, amp=0.):
     V = []; 
