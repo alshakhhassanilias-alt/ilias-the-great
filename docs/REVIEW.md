@@ -5,7 +5,7 @@ A second full review of Sadovoye, made while turning it into a Windows app: what
 ## How it was checked
 
 - **On real Windows.** Every push builds the app on a Windows machine, starts it, plays the opening, pauses, quits and restarts it, checks that progress survives (also when the browser part is wiped), then does the same with the installed copy, and removes it again.
-- **All 57 missions** were played from start to end by a bot. "Cash in Transit" cannot be done by jumping between points, so a simulated driver with ordinary controls played it. The same driver played ten chases and getaways.
+- **All 57 missions** were played from start to end by a bot. "Cash in Transit" cannot be done by jumping between points, so a simulated driver with ordinary controls played it. The same driver played the chases and getaways most affected by this round's changes.
 - **The police** were measured: a simulated player ran from them by car and on foot, at one to four stars, in several parts of the city.
 - **Every lane of every road** was scanned for obstacles, and for railings between it and the rest of the road.
 - The car that waits at each of the 41 story places was put there and driven off.
@@ -16,10 +16,10 @@ A second full review of Sadovoye, made while turning it into a Windows app: what
 
 | Problem | What was done |
 | --- | --- |
-| **You could not get away from the police.** In 23 tries nobody escaped: they always knew where you were, their own ramming counted as your crime, and they shot at one star | They have to see you. When they lose you they search around the last place they saw you, a blue circle on the map; stay out of it and the stars go. One and two stars mean arrest, not bullets, unless you are armed. At three stars most escapes work; four is meant to be hard |
+| **You could not get away from the police.** In 23 tries nobody escaped: they always knew where you were, their own ramming counted as your crime, and they opened fire at low stars | They have to see you. When they lose you they search around the last place they saw you, a blue circle on the map; stay out of it and the stars go. One and two stars mean arrest, not bullets, unless you are armed. At three stars most escapes work; four is meant to be hard |
 | **Police on foot stopped 44 metres behind you for ever**, or stayed in the car when you were in a park | They get out, run, stop to fire, tire after half a minute, and catch you if you stand still |
 | **A graphics driver reset left a black screen with music** | The game says what happened, starts again by itself and keeps your progress; after repeated resets it lowers the graphics |
-| **A damaged save file lost everything** | There is always a spare copy, and the app keeps seven older ones on disk |
+| **A damaged save file lost everything** | There is always a spare copy, and the app keeps six older ones on disk |
 | **Traffic drove along the median and through the railings** on 30 bridge roads | Those lanes are closed; the next one keeps clear of the railing |
 | **Almost no bridge had lane lines**, and their asphalt was all cracks | Every bridge has lines, and the same surface as the streets |
 | **From the air, the city ended in a blue sea**, with empty fields near the edge of view | The districts beyond the map show in the haze, and the whole city is drawn when you are high up |
