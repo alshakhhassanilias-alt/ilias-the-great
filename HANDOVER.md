@@ -100,7 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
-  - **77** The mixed faces made into people of their own, older pictures for the very old, old saves keep their faces, faces on 38 sheets (first screen 8.2 → 3.8 s), the talks never scroll.
+  - **77** The mixed faces made into people of their own, older pictures for the very old, old saves change only the faces that several leaders shared, faces on 38 sheets (first screen 8.2 → 3.8 s), the talks never scroll.
   - **76** 451 faces that grow old, nobody in power shares one, 47 women in uniform; the summit's list and the treaty after a counter-offer fit.
   - **75** Painted portraits for everybody (199, desktop), and the summit, the vote in parliament and the end of a scenario in the new look.
   - **74** The great moments in the new look (election night on the map, the end of a career, the oath, the talks as a draft treaty), line icons instead of emoji, chart numbers beside the line.

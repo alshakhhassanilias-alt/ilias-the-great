@@ -77,7 +77,8 @@ Desktop only. The phone and the rules of the game are the same.
   (one pair in 638, in ten governments tested).
 * **Everybody grows older.** People painted at seventy or more have an older picture too, and a young face takes until seventy to go grey. Beards go
   grey without a hard edge.
-* **Games saved before keep their faces.** Where two people shared one, the bigger country keeps it and the other gets the face most like it.
+* **Games saved before change as little as possible.** Whoever had a face to themselves keeps it (29 of 33 leaders in a test game). But 166 of 199 leaders
+  shared 50 faces before round 76: for each of those one leader keeps it, and the others change once, to a face like it where one is free.
 * **The game starts sooner.** The faces are on 38 sheets at the end of the file, and the game starts while they load: on a line of 10 Mbit/s the first screen
   comes after 3.8 seconds instead of 8.2 (round 75: 5.6).
 * **The talks never scroll**, whatever is ticked (measured with 50 countries, three kinds of treaty and three window sizes, down to 1000 × 700). What a
