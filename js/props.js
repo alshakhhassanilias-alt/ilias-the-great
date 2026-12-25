@@ -26,6 +26,14 @@ export function join(L) {
     for (let k = 0; k < m.i.length; k += 3) { if (keep && ![0, 1, 2].every(j => { const o = m.i[k + j] * 8; return keep(src[o], src[o + 1], src[o + 2]); })) continue; I.push(m.i[k] + b, m.i[k + 1] + b, m.i[k + 2] + b); } b += m.n; }
   return { v, i: new Uint32Array(I), n: nv };
 }
+// a much lighter copy for far away: vertices that share a small cube become one
+export function coarse(m, want) {
+  const f = new Float32Array(m.v), n = m.v.byteLength / 32, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) { const v = f[i * 8 + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
+  let s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 40, I = [];
+  for (let t = 0; t < 12; t++, s *= 1.22) { const c = new Map(), id = new Uint32Array(n), seen = new Set(); for (let i = 0; i < n; i++) { const k = Math.round((f[i * 8] - lo[0]) / s) + Math.round((f[i * 8 + 1] - lo[1]) / s) * 128 + Math.round((f[i * 8 + 2] - lo[2]) / s) * 16384; let j = c.get(k); if (j === undefined) c.set(k, j = i); id[i] = j; }
+    I = []; for (let q = 0; q < m.i.length; q += 3) { const a = id[m.i[q]], b = id[m.i[q + 1]], d = id[m.i[q + 2]]; if (a === b || b === d || a === d) continue; const l = Math.min(a, b, d), h = Math.max(a, b, d), k = (l * n + h) * n + a + b + d; if (seen.has(k)) continue; seen.add(k); I.push(a, b, d); } if (I.length <= want * 3) break; }
+  const map = new Map(), out = []; for (const a of I) { let j = map.get(a); if (j === undefined) { map.set(a, j = out.length); out.push(a); } } const v = new Uint8Array(out.length * 32), src = new Uint8Array(m.v); out.forEach((a, j) => v.set(src.subarray(a * 32, a * 32 + 32), j * 32)); return { v: v.buffer, i: new Uint32Array(I.map(a => map.get(a))), n: out.length };
+}
 const IRON = [34, 38, 36], STEEL = [120, 126, 130], GRAN = [150, 140, 132], WOOD = [126, 78, 42];
 // what is left to draw by hand: plain poles, signs and flags. Everything else comes from S, the scanned set
 export function propMeshes(S) {
@@ -42,7 +50,7 @@ export function propMeshes(S) {
   const letterM = (p, x, y, z, s, d) => { const q = [[-1, -1], [-1, 1], [-.55, 1], [0, -.05], [.55, 1], [1, 1], [1, -1], [.58, -1], [.58, .28], [0, -.95], [-.58, .28], [-.58, -1]]; const T = [[0, 1, 2], [0, 2, 10], [0, 10, 11], [2, 3, 9], [2, 9, 10], [3, 4, 8], [3, 8, 9], [4, 5, 6], [4, 6, 8], [6, 7, 8]]; for (const e of [1, -1]) { const o = q.map(([a, b]) => p.v(x + e * d, y + b * s, z + a * s * .95, e, 0, 0)); for (const t of T) { e > 0 ? p.i.push(o[t[0]], o[t[2]], o[t[1]]) : p.i.push(o[t[0]], o[t[1]], o[t[2]]); const a = q[t[0]], b = q[t[1]], c = q[t[2]]; } } for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [0, -(b[0] - a[0]) / l, (b[1] - a[1]) / l]; for (const e of [1, -1]) p.quad([x - d, y + a[1] * s, z + a[0] * s * .95], [x + d, y + a[1] * s, z + a[0] * s * .95], [x + d, y + b[1] * s, z + b[0] * s * .95], [x - d, y + b[1] * s, z + b[0] * s * .95], n.map(v => v * e)); } };
   mk('metroM', p => { p.set([60, 62, 66], .4, .6).lathe(0, 0, [[.1, 0], [.08, 3.4]], 8); p.set([236, 238, 240], .4).box(0, 3.95, 0, .16, .56, .56); p.set([225, 18, 18], .4, 0, 2).box(0, 0, 0, .001, .001, .001); letterM(p, 0, 3.95, 0, .36, .175); });
   mk('plinth', p => { p.set([112, 96, 90], .35).lathe(0, 0, [[1.9, 0], [1.9, .25], [1.6, .28], [1.6, .5], [1.2, .55], [1.1, .62], [1.0, 2.5], [1.2, 2.62], [1.2, 2.8], [.001, 2.8]], 4, true); });
-  for (const k in S) M[k] ??= S[k]; return M;
+  for (const k in S) M[k] ??= S[k]; for (const k in M) { const L = M[k]; if (k !== 'sig' && L.length < 3 && L[L.length - 1].i.length > 1200) M[k] = [...L, coarse(L[L.length - 1], k === 'metro' ? 1100 : 260)]; } return M;
 }
 // ---------- trees: [species][level] meshes from tools/trees.py
 export async function loadTrees(url) {

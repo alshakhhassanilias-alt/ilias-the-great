@@ -1,4 +1,6 @@
 // Minimal WebGL2 layer: context, programs, textures, framebuffers, meshes, matrices.
+// distances are measured tens of thousands of times a frame, and the built-in is slow and leaves garbage behind
+{ const slow = Math.hypot, root = Math.sqrt; Math.hypot = function (a, b, c, d) { return d !== undefined || b === undefined ? slow.apply(Math, arguments) : c === undefined ? root(a * a + b * b) : root(a * a + b * b + c * c); }; }
 export let gl, caps = {};
 export function initGL(canvas) {
   gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });

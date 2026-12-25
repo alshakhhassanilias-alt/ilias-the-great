@@ -6,7 +6,7 @@ let C;
 const TS = 400;                       // building tile size (m)
 // ---------- 32-byte "building" vertex writer ----------
 class BW {
-  constructor(n = 4096) { this.cap = n; this.b = new ArrayBuffer(n * 32); this.v(); this.n = 0; this.ic = n * 2; this.i = new Uint32Array(this.ic); this.k = 0; this.f = []; this.see = false; this.ox = 0; this.oz = 0; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; }
+  constructor(n = 4096) { this.cap = n; this.b = new ArrayBuffer(n * 32); this.v(); this.n = 0; this.ic = n * 2; this.i = new Uint32Array(this.ic); this.k = 0; this.f = []; this.see = false; this.ps = []; this.p0 = 0; this.b0 = null; this.ox = 0; this.oz = 0; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; }
   v() { this.i16 = new Int16Array(this.b); this.u16 = new Uint16Array(this.b); this.i8 = new Int8Array(this.b); this.u8 = new Uint8Array(this.b); }
   grow() { const b = new ArrayBuffer(this.cap * 64); new Uint8Array(b).set(this.u8); this.b = b; this.cap *= 2; this.v(); }
   // S = shared attribute state {style,nb,nf,flag,seed,len,H,base,c:[r,g,b,a],r:[r,g,b,a]}
@@ -31,8 +31,10 @@ class BW {
     const d = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
     for (let q = 2; q < id.length; q++) d >= 0 ? this.tri(id[0], id[q - 1], id[q]) : this.tri(id[0], id[q], id[q - 1]); this.see = false;
   }
+  // pieces: runs of the index list with a box of their own, so that a view or a shadow only takes what it can see
+  part(end) { if (this.k > this.p0) { this.ps.push(this.p0, this.k - this.p0, ...this.bb); } const b = this.bb, a = this.b0; if (a) for (let i = 0; i < 3; i++) { b[i] = Math.min(b[i], a[i]); b[i + 3] = Math.max(b[i + 3], a[i + 3]); } this.p0 = this.k; if (end) { this.b0 = null; return; } this.b0 = b; this.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; }
   idx() { const o = new Uint32Array(this.k + this.f.length); o.set(this.i.subarray(0, this.k)); o.set(this.f, this.k); return o; }
-  done() { return { v: this.b.slice(0, this.n * 32), i: this.idx(), nf: this.f.length, bb: this.bb, o: [this.ox, this.oz] }; }
+  done() { return { v: this.b.slice(0, this.n * 32), i: this.idx(), nf: this.f.length, bb: this.bb, ps: this.ps.length > 8 ? new Float32Array(this.ps) : null, o: [this.ox, this.oz] }; }
 }
 // ---------- building record reader ----------
 function* solids(cx, cz) {
@@ -51,6 +53,8 @@ function* solids(cx, cz) {
     yield s;
   }
 }
+// the buildings of one square in four groups by quarter; false marks the end of a group
+function* quarters(cx, cz) { const mx = C.X0 + (cx + .5) * C.CS, mz = C.Z0 + (cz + .5) * C.CS, Q = [[], [], [], []]; for (const s of solids(cx, cz)) { const r = s.rings[0]; let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; } Q[(x * 2 / r.length > mx ? 1 : 0) + (z * 2 / r.length > mz ? 2 : 0)].push(s); } for (const q of Q) if (q.length) { yield* q; yield false; } }
 // colour discipline and hand-made corrections for the famous places
 const tame = (c, k, mx) => { if (!(c[0] >= c[1] - 6 && c[1] >= c[2] - 12)) mx *= .52; const l = c[0] * .3 + c[1] * .59 + c[2] * .11, m = Math.max(...c), n = Math.min(...c), sat = m ? (m - n) / m : 0, t = sat > mx ? mx / sat * k + (1 - k) * .0 + .0 : 1; return c.map(v => Math.max(8, Math.min(236, l + (v - l) * t))); };
 // Moscow's real limewash palette: whatever colour the map gives is drawn towards the nearest of these, a little different on every house
@@ -155,8 +159,8 @@ let SGM; function signsIn(tx, tz) { if (!SGM) { SGM = new Map(); const s = C.s.s
 function buildTile(tx, tz) {
   const w = new BW(16384), segs = [], feet = [], sg = [], SG = signsIn(tx, tz); w.ox = C.X0 + (tx + .5) * TS; w.oz = C.Z0 + (tz + .5) * TS;
   for (let cz = tz * 2; cz < tz * 2 + 2; cz++) for (let cx = tx * 2; cx < tx * 2 + 2; cx++) { if (cx >= C.NX || cz >= C.NZ) continue;
-    for (const s of solids(cx, cz)) {
-      const y0 = s.base, top = y0 + s.eave, bot = s.mn > .5 ? y0 + s.mn : y0 - 4;
+    for (const s of quarters(cx, cz)) {
+      if (!s) { w.part(); continue; } const y0 = s.base, top = y0 + s.eave, bot = s.mn > .5 ? y0 + s.mn : y0 - 4;
       s.rings.forEach((r, ri) => { const n = r.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = r[2 * i], az = r[2 * i + 1], bx = r[2 * j], bz = r[2 * j + 1], L = Math.hypot(bx - ax, bz - az), fl = s.scan ? 3 : s.fl[ri][i]; if (L < .04) continue;
         if (s.mn < 2.2) segs.push(ax, az, bx, bz, bot, y0 + s.H);
         if (s.mn < 1.5 && s.H > 3 && L > 3) for (const q of SG) if (!q.d && Math.abs((q.x - ax) * (bz - az) - (q.z - az) * (bx - ax)) / L < 1.6) { const t = ((q.x - ax) * (bx - ax) + (q.z - az) * (bz - az)) / L / L; if (t > -.02 && t < 1.02) { q.d = 1; sg.push(q.i, y0 + FH[s.style] * .83, FH[s.style]); } }
@@ -168,7 +172,7 @@ function buildTile(tx, tz) {
       if (s.rs === 6 || s.rs === 5 && s.style === 9 || s.rs === 9 && s.style === 9 || s.rs === 4 && s.style === 9 && s.rh > 4) cross(w, s, y0); }
       if (s.mn < 2.2 && s.H > 1.5) { let a = 0; const r = s.rings[0]; const q = [s.rings.length, y0 + s.eave, y0 + s.H]; for (const R of s.rings) { q.push(R.length / 2); for (const v of R) q.push(v); } feet.push(q); }
     } }
-  const m = w.done(), F = []; for (const q of feet) { F.push(q.length); for (const v of q) F.push(v); }
+  w.part(1); const m = w.done(), F = []; for (const q of feet) { F.push(q.length); for (const v of q) F.push(v); }
   return { ...m, segs: new Float32Array(segs), feet: new Float32Array(F), sg: new Float32Array(sg) };
 }
 function cross(w, s, y0) { // orthodox cross / spire finial
@@ -231,8 +235,8 @@ function buildCells(cx, cz, ox, oz) {
 }
 function buildDetail(cx, cz) {
   const w = new BW(4096), doors = [], acs = []; w.ox = C.X0 + (cx + .5) * C.CS; w.oz = C.Z0 + (cz + .5) * C.CS;
-  for (const s of solids(cx, cz)) {
-    const st = s.style, y0 = s.base, top = y0 + s.eave, white = [232, 228, 216], T = (m, c, a = 0) => ({ style: m, nb: 0, nf: 0, flag: 0, seed: s.seed, len: 0, H: s.eave, c: [...c.map(v => v | 0), a], r: [0, 0, 0, 0] });
+  for (const s of quarters(cx, cz)) {
+    if (!s) { w.part(); continue; } const st = s.style, y0 = s.base, top = y0 + s.eave, white = [232, 228, 216], T = (m, c, a = 0) => ({ style: m, nb: 0, nf: 0, flag: 0, seed: s.seed, len: 0, H: s.eave, c: [...c.map(v => v | 0), a], r: [0, 0, 0, 0] });
     if (s.rs >= 4 && s.rs !== 8 || s.eave < 2.4) continue; const H = s.eave - s.mn; const trimC = st === 2 ? mix(s.c, white, .35) : st === 7 ? mix(s.c, [170, 150, 130], .4) : mix(s.c, white, .82), trim = T(10, trimC), fh = s.eave / s.nf;
     const old = st === 0 || st === 1 || st === 2 || st === 3 || st === 7 || st === 9 || st === 10;
     s.rings.forEach((r, ri) => { const fl = s.fl[ri], n = r.length / 2;
@@ -266,7 +270,7 @@ function buildDetail(cx, cz) {
       if (s.rs === 0) { if (d < 1.6) continue; const y = top; if (st === 6 || st === 8 || st === 4 && t < .4) { if (t < .5) { box(w, x, y + .7, z, 1.1 + t * 2, .7, .8 + t, T(11, [168, 172, 174], 2), yaw, 0, 2, 1); } else box(w, x, y + .5, z, .5, .5, .5, T(11, [190, 192, 190], 2), yaw, 0, 2, 1); } else if (t < .45) box(w, x, y + .55, z, .35, .55, .35, T(12, [142, 88, 66]), yaw, 0, 2, 1); else if (t < .75) { box(w, x, y + 1.3, z, .025, 1.3, .025, T(14, [110, 112, 114])); box(w, x, y + 2.4, z, .5, .015, .015, T(14, [120, 122, 124]), t * 9); box(w, x, y + 2.1, z, .36, .015, .015, T(14, [120, 122, 124]), t * 9); } else box(w, x, y + 1.1, z, 1.3, 1.1, 1, T(10, mix(s.c, [170, 168, 160], .5)), yaw, 0, 2, 1); }
       else { let ry; if (s.rs === 1) { ry = Math.min(d * .52, s.rh); if (d < 1.2) continue; } else ry = s.rh * .5; const y = top + ry; if (t < .62) { box(w, x, y + .55, z, .32 + t * .4, .95, .32, T(12, h01(s.seed, 1, 1) < .5 ? [142, 84, 62] : [188, 180, 166]), yaw, 0, 2, 1); box(w, x, y + 1.55, z, .38 + t * .4, .06, .38, T(13, [120, 118, 114]), yaw); } else if (t < .8) { box(w, x, y + 1.2, z, .022, 1.6, .022, T(14, [110, 112, 114])); box(w, x, y + 2.6, z, .5, .014, .014, T(14, [120, 122, 124]), t * 9); box(w, x, y + 2.3, z, .4, .014, .014, T(14, [120, 122, 124]), t * 9); } else if (s.rs === 1) { box(w, x, y + .3, z, .55, .75, .7, T(10, trimC), yaw, 0, 2, 1); box(w, x, y + 1.08, z, .7, .05, .85, T(11, s.r), yaw); } } }
   }
-  return { ...w.done(), acs, ...buildCells(cx, cz, C.X0 + ((cx >> 1) + .5) * TS, C.Z0 + ((cz >> 1) + .5) * TS), doors: new Float32Array(doors) };
+  w.part(1); return { ...w.done(), acs, ...buildCells(cx, cz, C.X0 + ((cx >> 1) + .5) * TS, C.Z0 + ((cz >> 1) + .5) * TS), doors: new Float32Array(doors) };
 }
 function doorBay(seed, eid, nb) { if (nb < 3) return -1; return ihash(seed, eid, 77) % nb; }
 // ---------- ground ----------

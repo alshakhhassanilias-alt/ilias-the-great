@@ -2,9 +2,10 @@
 // comes near, only where a person could still walk past, and solid like everything else.
 import { h01 } from './citydata.js';
 import { propVAO, drawInst } from './world.js';
+import { sphIn } from './gl.js';
 const T5 = [0, 0, 0, 0, 0], KIND = { cafe: { r: .95, h: .9, d: 26, max: 230 }, scooter: { r: .5, h: 1, d: 16, max: 170 }, skip: { r: .75, h: 1.35, d: 28, max: 240 }, board: { r: .4, h: 1, d: 16, max: 110 }, bag: { r: 0, d: 14, max: 90 }, crate: { r: 0, d: 14, max: 90 }, carton: { r: 0, d: 14, max: 80 }, cover: { r: 2.3, h: 1.4, d: 40, max: 260 }, picnic: { r: 1.6, h: .8, d: 26, max: 180 }, planter: { r: .5, h: .6, d: 24, max: 180 }, ac: { r: 0, d: 26, max: 170 } };
 export class Dress {
-  constructor(world, street) { this.w = world; this.st = street; this.done = new Set(); this.it = {}; this.v = {}; for (const k in KIND) if (world.M[k]) { this.it[k] = []; this.v[k] = world.M[k].map(propVAO); } this.buf = new Float32Array(8 * 400); this.t = 0; }
+  constructor(world, street) { this.w = world; this.st = street; this.done = new Set(); this.it = {}; this.v = {}; for (const k in KIND) if (world.M[k]) { this.it[k] = []; this.v[k] = world.M[k].map(propVAO); } this.buf = new Float32Array(8 * 400); this.far = [[], [], []]; this.t = 0; }
   free(x, z, r) { const w = this.w, y = w.C.terr(x, z); if (w.surf(x, z) < 2 || w.inWater(x, z) || w.roofAt(x, z) > y + 1) return false; for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (w.surf(x + a, z + b) < 2 || Math.abs(w.C.terr(x + a, z + b) - y) > .16 * r + .05) return false; w.push(x, z, r + .1, y + .3, y + 1.6, T5); return Math.hypot(T5[0] - x, T5[1] - z) < .02; }
   put(k, x, z, yaw, s = 1) { const K = KIND[k], w = this.w; if (!this.it[k] || K.r && !this.free(x, z, K.r)) return false; const y = w.ground(x, z); this.it[k].push([x, y, z, yaw, 1, 1, 1, s]); if (K.r) { const a = K.r * .72, q = [[-a, -a], [a, -a], [a, a], [-a, a]], S = []; for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; S.push(x + p[0], z + p[1], x + n[0], z + n[1], y - .3, y + K.h); } w.addSegs(new Float32Array(S)); } return true; }
   pot(x, z, yaw) { // a wooden tub with three little firs or shrubs in it
@@ -22,6 +23,9 @@ export class Dress {
   draw(r, ps) {
     const sh = ps.kind === 's'; if (ps.kind === 'e' || sh && ps.casc > 1) return; const p = (sh ? r.p.propS : r.p.prop).use(), e = ps.eye, B = this.buf; if (sh) p.set('uSh', ps.m);
     { const L = this.it.ac; if (L) { L.length = 0; const R = KIND.ac.max * r.lodK; for (const m of this.w.det.values()) { const a = m.acs; if (!a || !a.length || Math.abs(m.cx - e[0]) > 100 + R || Math.abs(m.cz - e[2]) > 100 + R) continue; const I = m.aci ??= (() => { const o = []; for (let i = 0; i < a.length; i += 5) o.push([a[i], a[i + 1], a[i + 2], Math.atan2(a[i + 4], a[i + 3]), 1, 1, 1, 1]); return o; })(); for (const q of I) L.push(q); } } }
-    for (const k in this.it) { const K = KIND[k], L = this.v[k], n = [0, 0], far = [], R = sh ? 45 : K.max * r.lodK; let c = 0; for (const q of this.it[k]) { const d = Math.hypot(q[0] - e[0], q[2] - e[2]); if (d > R) continue; if (d > K.d * r.lodK || sh) { far.push(q); continue; } if (c < 400) B.set(q, 8 * c++); } if (c) drawInst(r, L[0], B, c, 2); c = 0; for (const q of far) if (c < 400) B.set(q, 8 * c++); if (c) drawInst(r, L[1] || L[0], B, c, 2); }
+    const N = r.lodK * (r.q.near || 1), fr = ps.fr, np = sh ? 4 : 6, f = this.far;
+    for (const k in this.it) { const K = KIND[k], L = this.v[k], nl = L.length, R = sh ? (ps.casc ? 45 : 24) : K.max * N, d0 = K.d * N, d1 = nl > 2 ? Math.max(45, K.max * .3) * N : 1e9; f[0].length = f[1].length = f[2].length = 0;
+      for (const q of this.it[k]) { const x = q[0] - e[0], z = q[2] - e[2], d = x * x + z * z; if (d > R * R || !sphIn(fr, q[0], q[1] + .8, q[2], 2.6, np)) continue; f[sh ? (ps.casc ? 2 : 1) : d < d0 * d0 ? 0 : d < d1 * d1 ? 1 : 2].push(q); }
+      for (let l = 0; l < 3; l++) { let c = 0; for (const q of f[l]) if (c < 400) B.set(q, 8 * c++); if (c) drawInst(r, L[Math.min(l, nl - 1)], B, c, 2); } }
   }
 }

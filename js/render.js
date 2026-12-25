@@ -5,8 +5,8 @@ import * as X from './shaders_fx.js';
 import { stream } from './world.js';
 // scale is the share of the canvas that is drawn: always all of it, automatic quality may go down to min and no further
 export const PRESETS = {
-  low: { rl: 50, rln: 13, rlC: 2, scale: .62, min: .7, px: 1920 * 1080, envN: 5, shN: 3, sh: 1024, casc: 3, ssr: 0, ao: 1, vol: 0, contact: 0, taps: 4, tex: .5, peds: 150, cars: 44, draw: 1100, detail: 150, room: 60, trees: .6, bloom: 4, env: 64 },
-  medium: { rl: 75, rln: 20, rlC: 3, scale: .74, min: .7, px: 2560 * 1440, envN: 3, shN: 2, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 6, tex: 1, peds: 150, cars: 58, draw: 2200, detail: 240, room: 140, trees: .8, bloom: 5, env: 128 },
+  low: { near: .75, rl: 50, rln: 13, rlC: 2, scale: .62, min: .7, px: 1920 * 1080, envN: 5, shN: 3, sh: 1024, casc: 3, ssr: 0, ao: 1, vol: 0, contact: 0, taps: 4, tex: .5, peds: 150, cars: 44, draw: 1100, detail: 150, room: 60, trees: .6, bloom: 4, env: 64 },
+  medium: { near: .85, rl: 75, rln: 20, rlC: 3, scale: .74, min: .7, px: 2560 * 1440, envN: 3, shN: 2, sh: 1536, casc: 4, ssr: 14, ao: 1, vol: 1, contact: 0, taps: 6, tex: 1, peds: 150, cars: 58, draw: 2200, detail: 240, room: 140, trees: .8, bloom: 5, env: 128 },
   high: { rl: 100, rln: 28, rlC: 3, scale: .87, min: .7, px: 3200 * 1800, envN: 1, shN: 1, sh: 2048, casc: 4, ssr: 24, ao: 1, vol: 1, contact: 1, taps: 6, tex: 1, peds: 200, cars: 72, draw: 3600, detail: 330, room: 280, trees: 1, bloom: 5, env: 128 },
   ultra: { rl: 130, rln: 40, rlC: 3, scale: 1, min: .85, px: 3840 * 2160, envN: 1, shN: 1, sh: 3072, casc: 4, ssr: 40, ao: 1, vol: 1, contact: 1, taps: 8, tex: 1, peds: 240, cars: 84, draw: 6000, detail: 450, room: 420, trees: 1.3, bloom: 6, env: 256 }
 };
@@ -35,7 +35,7 @@ export class Renderer {
     for (const k in this.p) this.p[k].start();
   }
   // cheaper settings that can change while playing; each stage also switches off effects by clearing their buffers once
-  setEco(e) { if (this.eco === e) return; const q = this.q, b = this.q0 ??= { ...q }; this.eco = e; this.lodK = [1, .92, .84, .76, .68][e]; q.envN = Math.max(b.envN, [1, 2, 4, 6, 10][e]); q.shN = Math.max(b.shN, [1, 1, 2, 3, 4][e]); q.ssr = e > 1 ? 0 : b.ssr; q.vol = e > 2 ? 0 : b.vol; q.ao = e > 3 ? 0 : b.ao; this.clearFx = 1; }
+  setEco(e) { if (this.eco === e) return; const q = this.q, b = this.q0 ??= { ...q }; this.eco = e; this.lodK = [1, .92, .84, .76, .68][e]; q.envN = Math.max(b.envN, [1, 2, 4, 6, 10][e]); q.shN = Math.max(b.shN, [1, 1, 2, 3, 4][e]); q.cldN = Math.max(b.cldN || 1, [1, 1, 2, 3, 4][e]); q.ssr = e > 1 ? 0 : b.ssr; q.vol = e > 2 ? 0 : b.vol; q.ao = e > 3 ? 0 : b.ao; this.clearFx = 1; }
   progress() { const a = Object.values(this.p); return a.filter(p => p.ready()).length / a.length; }
   staticTargets() {
     const T = o => texture(o), R = t => ({ ...t, fb: fbo([t]) }), q = this.q;
@@ -86,7 +86,7 @@ export class Renderer {
     const run = (dst, i) => { gl.enable(gl.SCISSOR_TEST); const s = cs / G; gl.scissor(i % G * s, (i / G | 0) * s, s, s); bind(dst.f); fullscreen(); gl.disable(gl.SCISSOR_TEST); };
     this.cj = ((this.cj || 0) + .618034) % 1; u.set('uJ', this.cj);
     if (full) { this.forceSky--; for (let k = 0; k < 2; k++) { const [a, b] = this.cld; u.use().tex('prevT', a.t).set('uMix', this.fresh ? 1 / (this.fresh + 1) : 1).set('uJ', (this.fresh || 0) * .618034 % 1); bind(b.f); fullscreen(); this.cld = [b, a, this.cld[2]]; this.fresh = (this.fresh || 0) + 1; } bind(this.cld[1].f); p.copy.use().tex('tT', this.cld[0].t); fullscreen(); this.cldTile = 0; if (!this.forceSky) this.fresh = 0; }
-    else { u.tex('prevT', this.cld[1].t).set('uMix', .2); run(this.cld[2], this.cldTile++); if (this.cldTile >= n) { this.cldTile = 0; this.cjT = 0; const [a, b, c] = this.cld; this.cld = [b, c, a]; } }
+    else if (this.frame % (this.q.cldN || 1)) return; else { u.tex('prevT', this.cld[1].t).set('uMix', .2); run(this.cld[2], this.cldTile++); if (this.cldTile >= n) { this.cldTile = 0; this.cjT = 0; const [a, b, c] = this.cld; this.cld = [b, c, a]; } }
     this.cb = full ? 0 : this.cldTile / n; if (full || !(this.cldTile & 3)) { bind(this.cldM.f); p.cmix.use().tex('cldA', this.cld[0].t).tex('cldB', this.cld[1].t).set('uCB', this.cb); fullscreen(); }
   }
   skyU(P) { P.tex('skyT', this.skyT).tex('cldT', this.cldM.t).set('uMoonDir', this.moonDir); }
