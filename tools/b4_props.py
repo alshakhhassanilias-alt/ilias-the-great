@@ -165,7 +165,7 @@ for i,refs,c,t in ways:
 log('fences',len(F),collections.Counter(f[0] for f in F),sum(len(f[2]) for f in F))
 # embankment parapets
 mainbank=[]
-for g in lines(river.buffer(.5).boundary.intersection(R).difference(deck.buffer(.3))):
+for g in lines(river.buffer(.5).boundary.intersection(R).difference(deck.buffer(.3)).difference(road.buffer(.3))):
     if g.length>4: mainbank.append([tuple(p) for p in g.simplify(.3).coords])
 # tram
 tram=[]

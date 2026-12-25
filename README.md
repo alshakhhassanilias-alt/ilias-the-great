@@ -17,6 +17,10 @@ Then go to `http://localhost:8000`. Opening `index.html` directly from disk does
 
 It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firefox or Safari). A dedicated graphics card is recommended for High and Ultra. If the frame rate drops, the game first thins out reflections, effects and distance, and lowers the resolution last.
 
+### Story
+
+*Play the story* on the title screen starts the campaign: four acts, three endings, all voiced. Drive to the yellow marker to start the next mission; every stage of a mission is a checkpoint, and progress saves in the browser. *Free roam* leaves the city as a sandbox. What was reviewed and what is still weak is in `docs/REVIEW.md`.
+
 ### Controls
 
 | Key | On foot | In a vehicle |
@@ -31,6 +35,7 @@ It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firef
 | Left / right mouse button | punch combo or shoot / block or aim (block + click kicks) | |
 | 1 2 3, wheel | fists, pistol, rifle | |
 | R | reload | |
+| B | | put a stuck car back on the road |
 | G | dance | |
 | L, Q, F | | lights, next radio station, siren |
 | V | camera | camera |
@@ -54,6 +59,9 @@ Gamepads and touch screens work too.
 | `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
 | `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
+| `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 39 missions themselves (see `docs/STORY.md`, spoilers) |
+| `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
+| `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |
 | `js/audio.js` | every sound and all radio music, synthesised at run time |
 | `js/ui.js`, `js/map.js`, `js/main.js` | HUD, phone, city map, input, settings |
 | `assets/` | packed city, characters, vehicles, textures, fonts |
@@ -67,6 +75,7 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Terrain heights**: Terrain Tiles on AWS (Mapzen, with SRTM and other public elevation data).
 - **Characters and animation**: Microsoft Rocketbox Avatar Library, MIT, see `licenses/Microsoft-Rocketbox-MIT.txt`.
 - **Vehicles, weapons, street furniture, broadleaf trees, St Basil's, Spasskaya and Beklemishevskaya towers**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
+- **Voices**: synthetic speech made with Kokoro-82M (Apache 2.0) and Piper Russian voices.
 - **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - **Firs, benches, bins, café tables, planters, some lamps, air conditioners, chalkboards, crates, boxes, bags, picnic tables, covered cars**: Poly Haven, CC0.
 - **Surface textures**: Poly Haven and ambientCG, CC0.

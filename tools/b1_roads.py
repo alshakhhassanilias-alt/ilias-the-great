@@ -113,7 +113,7 @@ for it in range(60):
             m=(nodey[a]*db+nodey[b]*da)/(da+db+1e-6)
             nodey[n]=max(nodey[n]*.6+m*.4, terr(*pos[n])+off[n]*.8 if off[n]>4.5 else -1e9)
 # densified centreline samples for every road, with y; flag elevated
-wetb=river.buffer(3);shapely.prepare(wetb)
+wetb=river.buffer(5);shapely.prepare(wetb)
 CL=[]  # per road list of (x,z,y,el)
 for o in roads:
     out=[]
@@ -125,7 +125,8 @@ for o in roads:
             y=ya+(yb-ya)*f if e>.02 else terr(x,z)
             el=e>.35 and not o.tunnel
             if e<=.35 and e>.02: y=terr(x,z)+e*0
-            if o.bridge and not o.tunnel and wetb.contains(Point(x,z)): y=max(y,ya+(yb-ya)*f);el=True # a straight bridge can have no map point over the water
+            if o.bridge and not o.tunnel: # a straight bridge can have no map point over the water
+                y=max(terr(x,z),ya+(yb-ya)*f);el=el or wetb.contains(Point(x,z)) or y-terr(x,z)>.35
             out.append((x,z,y,el))
     o.s=out
 # ---------- polygons

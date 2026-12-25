@@ -70,6 +70,16 @@ E=[]
 def yat(r): return nodey[r] if off.get(r,0)>.05 else terr(*pos[r])
 for o,c in segs:
     pts=[(pos[r][0],pos[r][1],yat(r),off.get(r,0)>.35) for r in c]
+    fine=[pts[0]] # follow the ground between far-apart map points
+    for p,q in zip(pts,pts[1:]):
+        n=int(math.dist(p[:2],q[:2])//12)+1
+        for i in range(1,n):
+            f=i/n;x=p[0]+(q[0]-p[0])*f;z=p[1]+(q[1]-p[1])*f;y=p[2]+(q[2]-p[2])*f;t=terr(x,z);up=p[3] or q[3]
+            if o.bridge: y=max(y,t);up=up or y-t>.35
+            elif not up: y=t
+            if abs(y-(fine[-1][2]+(q[2]-fine[-1][2])*(math.dist(fine[-1][:2],(x,z))/max(.1,math.dist(fine[-1][:2],q[:2])))))>.2: fine.append((x,z,y,up))
+        fine.append(q)
+    pts=fine
     ln=sum(math.dist(p[:2],q[:2]) for p,q in zip(pts,pts[1:]))
     if ln<.5: continue
     d0=(o.lb-o.lf)/2*o.lw
