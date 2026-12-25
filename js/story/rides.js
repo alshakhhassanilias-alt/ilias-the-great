@@ -8,162 +8,149 @@ export const RIDERS = {
 };
 export const RIDES = [
   ['student', 'locker', 'books', `
-student: Can you go slowly? I've got an exam at nine, and if I'm late enough, it doesn't count.
-misha: What's the subject?
+student: Can you go slow? I've got an exam at nine, and I'm not ready.
+misha: What's the exam?
 student: Ethics.
-misha: And you want me to help you skip it.
-student: See? You've passed.`],
+misha: And you want me to make you late on purpose.
+student: [groan] Okay, fine. Drive normal.`],
   ['bride', 'cafe', 'bar', `
 bride: Don't ask about the dress.
 misha: I wasn't going to.
-bride: Everybody asks. I'm not running away. I'm running to. It's a different groom.
+bride: I'm not running away, okay? I'm just marrying somebody else.
 misha: Does he know?
-bride: He's a cook. He's got a break until ten.`],
+bride: He will in about ten minutes.`],
   ['chess', 'books', 'flowers', `
-chess: You took the Ring. Interesting. I'd have sacrificed the boulevard.
-misha: There's a traffic jam on the boulevard.
-chess: There's always a jam. The question's who benefits from it.
-misha: Do you play all the time?
-chess: No. When I sleep, I only analyse.`],
+chess: Why did you take the Ring?
+misha: There's a jam on the boulevard.
+chess: Hm. I'd have gone by the river.
+misha: Do you want to drive?
+chess: I don't have a licence.`],
   ['nurse', 'clinic', 'kostya', `
-nurse: Just drive. I've been standing for twenty hours.
-misha: Would you like me to turn off the radio?
-nurse: No, leave it. Someone was born tonight, and someone else wasn't saved. I like it when somebody talks about the weather.
-misha: Rain till morning. Then clear.
-nurse: Thank you. That's exactly what I needed.`],
+nurse: Just drive, please. I've been on my feet for twenty hours.
+misha: Should I turn the radio off?
+nurse: No, leave it. I like it when somebody's just talking about the weather.
+misha: Rough night?
+nurse: One born, one died. So, normal.`],
   ['actor', 'club', 'cafe', `
-actor: Do you recognise me?
+actor: You don't recognise me, do you?
 misha: Should I?
-actor: I was the corpse in episode four. Everybody said that I had presence.
-misha: You looked very dead.
-actor: You saw it? Say it again. Say it slower.`],
+actor: I'm on TV! The detective show! I was the dead guy in episode four!
+misha: Oh yeah. You were good. Really still.
+actor: Thank you! Nobody notices that! It's hard!`],
   ['programmer', 'studio', 'hostel', `
-programmer: I wrote part of the app that you're using.
-misha: The part that says I've arrived when I haven't?
-programmer: That's a feature. It makes people come downstairs.
-misha: I've waited for eleven minutes under that feature.
-programmer: I'm giving you five stars. Please don't tell anyone where I live.`],
+programmer: I work on this app, you know. The one you're using.
+misha: So it's you. It always says I've arrived when I haven't.
+programmer: Yeah, that's on purpose. It gets people down the stairs.
+misha: I sat outside for eleven minutes last night because of that.
+programmer: I'm giving you five stars.`],
   ['granny', 'mama', 'clinic', `
-granny: Young man, I've got a melon with me. Drive as if it were a baby.
-misha: Is it for the hospital?
-granny: It's for the doctor. My blood pressure's fine. I'm worried about his.
-misha: He's a lucky man.
-granny: He's thin. He's a thin, thin doctor. Mind the bump! Mind the melon!`],
+granny: Drive nicely, dear, I've got a melon on my lap.
+misha: Is it for somebody in hospital?
+granny: It's for my doctor. He's so thin!
+misha: Isn't he meant to be looking after you?
+granny: Well, somebody has to look after him! Watch that bump!`],
   ['builder', 'store2', 'home', `
-builder: You see that building? I built it. And that one. And that one, but don't lean on it.
-misha: Which one do you live in?
-builder: None. I live in a wagon. I've got a view of all of them.
-misha: And if you could choose?
-builder: That one there, with the crooked balcony. That's my balcony. I was in love.`],
+builder: See that building? I built that. That one, too.
+misha: Do you live in one of them?
+builder: [laugh] On my pay? I live in a trailer.
+misha: Which one's the best?
+builder: The one with the crooked balcony. I was in love that week. Couldn't see straight.`],
   ['spy', 'lawyer', 'locker', `
-spy: Go round the block twice, please.
+spy: Go round the block again, please.
 misha: Is somebody following you?
-spy: No. That's what worries me. Somebody always used to.
-misha: Did you retire?
-spy: On Monday. Nobody's opened my letters since. It's very lonely.`],
+spy: No. That's what's bothering me.
+misha: What did you do for work?
+spy: I just retired. I can't tell you from what.`],
   ['singer', 'tsar', 'club', `
 singer: Do you mind if I warm up my voice?
 misha: Go ahead.
-singer: On second thoughts, no. If you like it, you'll cry, and if you don't, I will.
-misha: What do you sing?
-singer: Songs about taxi drivers. They always leave in the third verse.`],
+singer: Actually, no. I'm too nervous. What if I forget the words?
+misha: Do people notice?
+singer: No. I just go "la la la" and point the mic at them.`],
   ['cook', 'bar', 'store3', `
-cook: Smell my hands.
-misha: I'd rather not.
-cook: Dill! Fourteen hours, and it's still dill! My wife says that I'm a salad.
-misha: There are worse things to come home as.
-cook: You've got a good heart. I'm leaving you a cutlet. Don't thank me, it's from yesterday.`],
+cook: Do I smell of dill?
+misha: A little bit, yeah.
+cook: Fourteen hours! My wife makes me sleep on the couch when we do the dill soup!
+misha: Is it good, at least?
+cook: It's amazing. I hate it.`],
   ['poet', 'widow', 'bank', `
-poet: What rhymes with "overdraft"?
-misha: Giraffed.
-poet: That isn't a word.
-misha: It isn't my overdraft.
-poet: I'm going to use it. I'll send you a copy. Nobody'll read it, but you'll be in it.`],
+poet: What rhymes with overdraft?
+misha: I don't know. Daft?
+poet: Oh, that's good. That's really good. Can I use that?
+misha: Sure.
+poet: I'll put your name in the book. Nobody buys them, but still.`],
   ['boy', 'studio', 'tsar', `
-boy: Could you drive really, really smoothly? There's an owl in here. She's just gone to sleep.
-misha: It's the middle of the day.
-boy: That's what I mean.
-misha: Where did you get an owl?
-boy: She was on the tram. She'd gone past her stop. I'm taking her to the Kremlin, there are falcons there, they'll know what to do.`, 'gentle'],
+boy: Can you drive really quietly? I've got an owl in here.
+misha: You've got a what?
+boy: An owl! She was on the tram, all by herself. I'm taking her to the bird people at the Kremlin.
+misha: Does she bite?
+boy: Yeah. A lot.`, 'gentle'],
   ['judge', 'police', 'pent', `
-judge: Drive as you normally would. Pretend that I'm not a judge.
-misha: You weren't one until you said so.
-judge: Thirty years. People tell me the truth only when I've got a hammer.
-misha: I've got a meter. It works the same way.
-judge: And does anyone ever appeal?
-misha: Every Friday, after midnight.`],
+judge: Are you always this quiet, or is it because I'm a judge?
+misha: I didn't know you were a judge.
+judge: Oh. Well, now you do.
+misha: I wasn't speeding.
+judge: You were, a bit. It's fine. I'm off duty.`],
   ['groom', 'tailor', 'cafe', `
-groom: Faster! I've got the rings! I've got the rings, and he hasn't got the rings!
+groom: Faster! I've got the rings! I'm the best man, and I've got the rings!
 misha: How late are we?
-groom: They've already said yes! They're standing there with their hands out!
-misha: Hold on to something.
-groom: Not to the rings! I've dropped a ring! Don't brake! Yes, brake! I've got it! It was in my shoe!`, 'quick'],
+groom: They already said yes! They're just standing there!
+misha: Hold on.
+groom: Oh no. I dropped one. Don't brake! I dropped it! Okay, brake! Got it! It was in my shoe!`, 'quick'],
   ['diver2', 'bank', 'bar', `
-diver2: Do you mind if I sit on the floor? I've been on the forty-first storey since six. Seats feel like showing off.
-misha: What do you see up there?
-diver2: People, not working. They look so busy when the door opens.
-misha: Do they ever wave?
-diver2: One. On thirty-six. We've been waving for two years. Today she'd written something on the glass.
-misha: What?
-diver2: It was the wrong way round! I've got to look it up in a mirror!`],
+diver2: Do you mind if I lie down back here? I've been hanging off a building since six.
+misha: You wash windows?
+diver2: Forty-first floor. There's a girl on thirty-six. We've been waving at each other for two years.
+misha: Have you talked to her?
+diver2: She wrote something on the glass today. It was backwards! I couldn't read it!`],
   ['twin', 'hostel', 'clinic', `
 twin: Have I been in your car before?
 misha: I don't think so.
-twin: Good. Then it was my sister. Was she crying?
-misha: I can't tell you about other passengers.
-twin: You've got a kind face. I'm going to pretend that I'm her for an hour, so that she can sleep.
-misha: At the hospital?
-twin: Our dad's there. He knows perfectly well. He's never said a word.`],
+twin: Then that was my sister. We're twins. Was she crying?
+misha: Yeah. A bit.
+twin: Our dad's in hospital. We take turns, so she can sleep. He thinks we don't know that he knows.`],
   ['widower', 'sober', 'widow', `
-widower: Slowly round the corners, please. It's a honey cake. I made it myself.
-misha: Is it a birthday?
-widower: It's a Tuesday. She lives on the second floor. I've been meaning to go up for four years.
-misha: What stopped you?
-widower: I couldn't bake.`, 'gentle'],
+widower: Take the corners slowly, please. I made a cake.
+misha: Is it somebody's birthday?
+widower: No. It's for a lady on the second floor. I've been wanting to talk to her for four years.
+misha: What happened?
+widower: I had to learn how to make a cake.`, 'gentle'],
   ['teacher', 'books', 'four', `
-teacher: Do you know where the Moskva rises?
-misha: Somewhere to the left?
-teacher: In a bog, near Starkovo. It's about as wide as a trouser leg. Nobody believes me until I take them there.
-misha: You take them?
-teacher: Every June, the whole class. They step across it, one after the other. And then they come home, and they stand on the bridge, and for the first time in their lives they're quiet.`],
+teacher: Do you know where this river starts?
+misha: No idea.
+teacher: In a swamp. It's this wide. You can step over it. I take my class there every June.
+misha: Do they like it?
+teacher: They complain the whole way. And then they jump over it about a hundred times.`],
   ['magician', 'club', 'zina', `
 magician: Pick a card.
 misha: I'm driving.
-magician: Of course. Then think of one. ...Have you got it?
-misha: Yes.
-magician: It's in your glove compartment.
-misha: ...There's a queen of spades in my glove compartment.
-magician: Was that the one?
+magician: Okay, then think of one. Got it? Now look in your glove box.
+misha: There's a queen of spades in my glove box!
+magician: Was that your card?
 misha: No.
-magician: No. It never is. But everybody looks.`],
+magician: [sigh] No. It never is.`],
   ['mover', 'store2', 'kostya', `
-mover: I've sold the sofa, but the buyer's vanished. So I'm visiting it.
-misha: You're visiting a sofa?
-mover: I left it at a friend's. Eleven years, we had. You can't just put that on the internet.
-misha: Would you take it back?
-mover: My wife said, it's me or the sofa.
-misha: And?
-mover: I'm still thinking about it. That's why I'm in a taxi.`],
+mover: I sold my sofa today. I'm going to visit it.
+misha: You're visiting your sofa?
+mover: Eleven years, man! My wife said it's me or the sofa.
+misha: So you picked your wife.
+mover: Yeah. I mean, it's early days.`],
   ['linguist', 'lawyer', 'exact', `
-linguist: Please don't say anything. I've been speaking for two people since eight o'clock.
-misha: ...
-linguist: They were getting divorced. He'd say something terrible, and I'd have to say it too. In a nice voice.
-misha: ...
-linguist: At the end she said something, and I couldn't translate it. There isn't a word. It's when you're angry that you're going to miss someone.
-misha: Mama calls it Sunday.
-linguist: ...I'm going to write that down.`],
+linguist: Sorry, can we not talk? I've been talking for two people all day.
+misha: Sure.
+linguist: I'm an interpreter. It was a divorce. He'd say something horrible, and I had to say it to her, too.
+misha: That sounds awful.
+linguist: At the end she said she'd miss him. And he said, tell her I know. And I had to say that, too.`],
   ['night', 'store3', 'mama', `
-night: I guard an empty warehouse. Do you know what the worst thing is?
-misha: The cold?
-night: The echo. I cough, and somebody coughs.
-misha: What did they keep there?
-night: Paper. It burned down, or they took it away, nobody tells me anything. I asked, what am I guarding? They said, the door.
-misha: And is the door all right?
-night: It's a very good door.`],
+night: I'm a night guard at a warehouse. It's empty. There's nothing in it.
+misha: So what are you guarding?
+night: The door, they said.
+misha: And how's the door?
+night: Really good, actually.`],
   ['runner', 'thu', 'flowers', `
-runner: As fast as you can! I'm running a marathon!
+runner: Go, go! I'm running a marathon!
 misha: You're in a taxi.
-runner: Only for the middle part! Nobody looks at the middle part!
-misha: Isn't that cheating?
-runner: It's logistics! Wait. Is that my wife? With the water? Get down! No, you can't get down, you're driving! Go! Go!`, 'quick'],
+runner: Just for the middle bit! Nobody watches the middle bit!
+misha: That's cheating.
+runner: Oh no. That's my wife, with the water. Drive! Drive!`, 'quick'],
 ];

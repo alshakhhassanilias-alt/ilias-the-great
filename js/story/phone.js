@@ -13,173 +13,170 @@ export const CALLS = [
 { id: 'calls', who: 'mama', name: 'Mama', small: 'Line B, retired', L: [
   ['cake', `
 mama: Are you driving?
-misha: I'm standing.
-mama: Then why are you ringing? People ring when they're bored. Eat something.`],
+misha: No, I'm parked.
+mama: Then why are you calling? Are you hungry?`],
   ['quiet', `
-mama: Your voice is lower than it was yesterday.
-misha: I'm tired, Mama.
-mama: Tired's higher. Lower is something else. I'm not asking. I'm just telling you that I heard.`],
+mama: What's wrong with your voice?
+misha: I'm just tired, Mama.
+mama: That's not tired. I know what tired sounds like. You don't have to tell me.`],
   ['stars', `
-mama: I've been to the cemetery. I washed the stone. Somebody had been there before me.
+mama: I went to the cemetery today. Somebody had been there before me.
 misha: Who?
-mama: They'd left a tulip. One. Yellow. He hated flowers, he said that they looked at him. But I was glad.`],
+mama: I don't know. They left one yellow tulip. He hated flowers. [chuckle] But it was nice.`],
   ['distance', `
-mama: Do you know what I dreamt? I'm driving the B, and it's snowing, and you're both on the back seat with the blanket. And I can't stop, because the stops are all on the other side.
-misha: And how does it end?
-mama: It's a ring, Misha. It doesn't end. You two just fell asleep.`],
+mama: I had that dream again. I'm driving the bus, it's snowing, and you're both asleep in the back.
+misha: What happens?
+mama: Nothing. I just keep driving. It's a good dream.`],
   ['wake', `
-mama: I found his school report. "Aleksei is a capable boy who prevents others from working."
-misha: That's going on the stone.
-mama: I've already asked. They charge by the letter.`],
+mama: I found his school report. "Aleksei is a bright boy who stops everyone else from working."
+misha: [laugh] That sounds about right.
+mama: I'm keeping it on the fridge.`],
   ['truth', `
-mama: You told me, or you didn't tell me. I'm not going to say which, because then you'll start explaining. But I sleep now. Come on Sunday.
-misha: I'll come on Sunday.`],
+mama: You found out who did it. Don't tell me. I can hear it in your voice.
+misha: Mama...
+mama: Just come over on Sunday.`],
   ['onair', `
-mama: I heard you on the radio! "I drive a taxi." You could've said it with more pride! The neighbours were here!
-misha: Mama, there were three jeeps outside.
-mama: And you sounded hoarse. I told the neighbours that it was the microphone.`],
+mama: I heard you on the radio! The neighbours were all here!
+misha: Was it okay?
+mama: You sounded like you had a cold. Are you wearing a scarf?`],
   ['epilogue', `
-mama: So. It's over.
+mama: So it's over?
 misha: It's over, Mama.
-mama: Good. Now you can fix my balcony.`],
-  [0, `mama: Nothing's changed since you last rang. I'm alive, the cat's alive, the tap isn't. Drive carefully.`]] },
+mama: Good. Can you fix my balcony now?`],
+  [0, `mama: I'm fine, the cat's fine. Drive safe, okay?`]] },
 { id: 'calls', who: 'tamaz', name: 'Tamaz', small: 'Garage. Toasts', L: [
   ['envelope', `
-tamaz: My dear! What do you want, a carburettor or some advice? The carburettor's more expensive!
-misha: Just checking that you're there.
-tamaz: Where would I be? I'm a garage! I don't move, I've got wheels leaning on me!`],
+tamaz: Misha! What did you break?
+misha: Nothing! I just called to say hi.
+tamaz: You? To say hi? Are you dying?`],
   ['volga', `
-tamaz: She's asleep. I put a blanket on her bonnet last night. My wife asked who the blanket was for. I said, for a lady of sixty-four.
-misha: And your wife?
-tamaz: She sent a second blanket.`],
+tamaz: She's asleep. I put a blanket over her last night.
+misha: Your wife?
+tamaz: The Volga! My wife's got her own blanket.`],
   ['sixty', `
-tamaz: Your Senator has learned a new word.
-misha: Which one?
-tamaz: I can't say it, there's a customer here. It's what I said when the jack slipped. He says it with feeling, Misha! He's better than me!`, S => S.flags.parrot],
+tamaz: That bird of yours learned a new word.
+misha: What word?
+tamaz: I can't say it, I've got a customer here. I may have dropped a jack on my foot.`, S => S.flags.parrot],
   ['freight', `
-tamaz: I'd like to propose a small toast. By telephone.
-misha: I'm driving.
-tamaz: Then a very small one. To brakes! Because everybody drinks to the engine, and nobody thanks the thing that brought him home.`],
+tamaz: Hey, did you check your brakes this week?
+misha: I'm driving, Tamaz.
+tamaz: So that's a no. Bring it in tomorrow.`],
   ['hat', `
-tamaz: A man came by in a clean car. Nobody has a clean car in November. He asked whether I knew you.
-misha: And what did you say?
-tamaz: I said, know him? He owes me money! It's the best way to protect a friend. Nobody ever suspects that you love a man who owes you money.`],
+tamaz: Some guy came by today, asking if I knew you.
+misha: What did you say?
+tamaz: I said you owe me money, and if he finds you, I want half. He left.`],
   ['truth', `
 tamaz: You're quiet.
-misha: I'm thinking.
-tamaz: It's a bridge, Misha. It was a bridge before him, and it'll be a bridge after us. Come here. I'll cook. We'll be quiet in the same room, it's cheaper.`],
+misha: I'm at the bridge.
+tamaz: Get away from there. Come here. I'll make some food. We don't have to talk.`],
   ['rollcall', `
-tamaz: I've got eleven people in here! One's cooking, one's cheating at cards, and one's having a baby! It's the best that this garage has ever been!`],
+tamaz: I've got eleven people in here! One's cooking, one's cheating at cards, and one's having a baby! I love it!`],
   ['epilogue', `
-tamaz: So, neighbour. What do we drink to when it's all finished?
-misha: I don't know.
-tamaz: To Tuesday! To an ordinary Tuesday, with a flat tyre! May you have a hundred of them!`],
-  [0, `tamaz: I'm under a car! If it's urgent, shout! If it isn't, come and eat!`]] },
+tamaz: So, what are you going to do now that it's over?
+misha: Sleep. For about a week.
+tamaz: [laugh] And then come by and fix that bumper. It's embarrassing.`],
+  [0, `tamaz: I'm under a car! If it's urgent, shout! If not, come and eat!`]] },
 { id: 'calls', who: 'vera', name: S => S.done.includes('voice') ? 'Vera' : 'The Dispatcher', small: 'Traffic information', L: [
   ['envelope', `
-vera: Nine. You don't ring us. We ring you.
-misha: I only wanted to know whether it works in both directions.
-vera: ...It does. Don't do it again. Good night.`],
+vera: Nine. You don't call us. We call you.
+misha: I just wanted to see if it worked.
+vera: It works. Don't do it again.`],
   ['twelve', `
-vera: Is something wrong, Nine?
-misha: No. How are you?
-vera: ...
-vera: Nobody's asked that on this line before. I'll have to look up what one says.`],
+vera: What's wrong, Nine?
+misha: Nothing. How are you?
+vera: What?
+vera: Um. Nobody's ever asked me that on this line.`],
   ['tail', `
-misha: What can you see from your window?
-vera: There isn't a window, Nine. There's a map. You're the small yellow one.
+misha: What can you see from there?
+vera: A map. You're the little yellow dot.
 misha: And what am I doing?
-vera: You're standing still, and you're asking questions.`],
+vera: Parking badly.`],
   ['distance', `
-vera: "One's well", "one's fine", "one can't complain". I've looked it up. I didn't like any of them.
-misha: What's the honest one?
-vera: One's awake.`],
+vera: You asked me how I was. I've been thinking about it.
+misha: And?
+vera: I'm tired. I think I'm really tired.`],
   ['fare', `
-vera: There's black ice on the Yauza embankment, a lorry across two lanes at Dobryninskaya, and a man in a yellow car who hasn't eaten since noon.
+vera: There's ice on the embankment, a truck stuck at Dobryninskaya, and you haven't eaten since noon.
 misha: How do you know that?
-vera: You always turn off at the cheburek stand at seven. Today you didn't.`],
+vera: You always stop at that pie stand at seven. You didn't today.`],
   ['voice', `
-vera: Hello, Misha. It's strange to say it in this order.
+vera: Hi, Misha.
 misha: What are you doing?
-vera: I'm looking out of a window. I'd forgotten how badly organised everything is. A woman's just crossed on the red, and nothing happened.`],
+vera: Looking out of a window. A lady just crossed on red, and nobody even honked. It's amazing out here.`],
   ['one', `
-vera: I still say the street names in my sleep. My sister told me.
+vera: Your mother says I talk in my sleep. I say street names.
 misha: Which ones?
-vera: Yours, mostly.`],
+vera: All of them. In order.`],
   ['epilogue', `
-vera: Good evening. Where are you?
+vera: Hi. Where are you?
 misha: On the Ring.
-vera: Which part?
-misha: The good one.
-vera: Then once round, please. And home.`],
-  [0, `vera: The road's clear, Misha. For once. I'd use it.`]] },
+vera: Come home when you're done. There's soup.`],
+  [0, `vera: The road's clear, for once. Enjoy it.`]] },
 { id: 'calls', who: 'kostya', name: 'Kostya', small: 'Courier. Has a plan', no: 'minutes', L: [
   ['doctor', `
-kostya: Misha! Perfect! Quick question! If a scooter's under water, is that covered?
-misha: By whom?
-kostya: That's what I'm asking!`],
+kostya: Misha! Quick question! If a scooter falls in the river, does insurance cover that?
+misha: Kostya, what did you do?
+kostya: Nothing! It's for a friend!`],
   ['race', `
-kostya: I can't talk! I'm inventing an app! It tells you when you're about to do something stupid!
-misha: How does it know?
-kostya: It rings you! ...Wait. Did you just invent my app?`],
-  [0, `kostya: I'm on a delivery! It's sushi! It's a very sad sushi! I'll ring you back!`]] },
+kostya: I'm inventing an app! It tells you when you're about to do something stupid!
+misha: So it's me, calling you.
+kostya: [laugh] Oh my God. It is.`],
+  [0, `kostya: Can't talk, I'm on a delivery! It's sushi, and I think I sat on it! Bye!`]] },
 { id: 'calls', who: 'kostya', name: 'Kostya', small: 'Voicemail', after: 'minutes', vm: 1, L: [
   [0, `
-kostya: Hi! This is Kostya! I can't answer, because I'm rich, or because I'm asleep. Leave a message after the... Mum, how do you make it do the beep? ...Is it still recor
-misha: ...
-misha: It's me. I just wanted to hear the beep.`]] },
+kostya: Hi, it's Kostya! I can't talk right now, so leave a message after the beep! [chuckle] Wait, how do you make it do the...
+misha: Hey. It's me. I just wanted to hear your voice.`]] },
 { id: 'calls', who: 'lyosha', name: 'Lyosha', small: 'Last seen a year ago', vm: 1, L: [
   ['epilogue', `
-operator: The number you have dialled has been given to a new subscriber.
-misha: ...
-misha: Good. Let somebody have it. It's a good number.`],
+operator: The number you have dialled now belongs to a new customer.
+misha: Okay. Good. I hope they like it.`],
   [0, `
-operator: The number you have dialled is switched off, or outside the network area.
-misha: I know. I know it is.`]] },
+operator: The number you have dialled is switched off, or out of range.
+misha: Yeah. I know.`]] },
 { id: 'calls', who: 'dasha', name: 'Dasha', small: 'Podcast. Lawsuits', L: [
   ['interview', `
-dasha: Don't say anything interesting! The line's probably tapped! Say something boring!
-misha: I drive a taxi.
-dasha: Perfect. They'll be asleep in a minute.`],
+dasha: Is this a safe line?
+misha: I don't think so.
+dasha: Okay. Then, um. Nice weather!`],
   ['locker', `
-dasha: I've been sued again. It's my fourth. I'm thinking of getting them framed.
+dasha: I got sued again. That's four times now.
 misha: Are you scared?
-dasha: All the time. It's like the traffic here. You just leave the house earlier.`],
+dasha: All the time. I just do it anyway. You?`],
   ['hat', `
-dasha: Did you know that he's got a school named after him? Savin. In a town I've never heard of. They're good at chemistry.
-misha: And what does that prove?
-dasha: That it's going to be complicated. I hate it when they're good at chemistry.`],
+dasha: Did you know Savin paid for a school? A real one. With a pool.
+misha: So?
+dasha: So I hate it when bad people do nice things. It messes up my script.`],
   ['onair', `
-dasha: Two hundred and eleven thousand people, Misha. And one of them wrote, "Please speak more slowly, I'm looking for my mother's name."
-misha: Did you find it?
-dasha: Page three hundred. I read it to her twice.`],
-  [0, `dasha: I'm editing! You breathe very loudly, did you know that? You breathe like a man who's parking!`]] },
+dasha: Two hundred thousand people, Misha. One of them wrote, "Please slow down, I'm listening for my mum's name."
+misha: Was she on there?
+dasha: Page three hundred. I read it twice.`],
+  [0, `dasha: I'm editing you right now. You breathe so loud, did you know that?`]] },
 { id: 'calls', who: 'zina', name: 'Zinaida Petrovna', small: 'Six. Don\'t play', after: 'cards', L: [
   ['cards', `
 zina: Do you want to win your money back, dear?
-misha: No.
-zina: That's what they all say, just before. All right. I'll wait. I'm seventy-four, I've nothing on.`],
+misha: No, Zina.
+zina: Good boy. You'd lose.`],
   ['rollcall', `
-zina: I've taught the big one to play Durak. Pavel. He holds the cards as if they were evidence.
+zina: I taught Pavel how to play Durak. He's awful.
 misha: Do you let him win?
-zina: I let him think. It's crueller.`],
-  [0, `zina: If you've rung to borrow, I haven't got any. If you've rung to play, I've got plenty.`]] },
+zina: Of course not.`],
+  [0, `zina: Are you calling to play, or to borrow? I only do one of those.`]] },
 { id: 'calls', who: 'professor', name: 'The Professor', small: 'Old books, new things', after: 'books', L: [
   ['books', `
-professor: Tell me something. If a book's been read by nobody, is it new?
-misha: I suppose so.
-professor: Then I've got eleven thousand new books. I've been advertising this place all wrong.`],
+professor: I found a book in here that nobody's opened since nineteen thirty.
+misha: Is it any good?
+professor: No. I see why.`],
   ['odometer', `
-professor: Zero, nine, one, zero, six, four. I should've guessed. I sat there for three weeks thinking about the population of China, and it was a birthday present.`],
-  [0, `professor: I'm in check. Ring me in a week.`]] },
+professor: Zero nine, one zero, six four! The mileage! I thought about it for three weeks, and it was the mileage!`],
+  [0, `professor: Can't talk. I'm about to beat myself.`]] },
 { id: 'calls', who: 'borya', name: 'Borya', small: 'Orbita. Gravity', after: 'orbita', L: [
   ['orbita', `
-borya: Tonight it's foam night! And tomorrow it's the day of the plumber! Nobody planned it like that!`],
+borya: Misha! It's foam night! Come down! Bring a towel!`],
   ['heli', `
-borya: I've been thinking of a revolving floor. The engineer says that it's possible. The barman says that he'll leave. What do you say?
-misha: I say that people are already falling over.
-borya: Exactly! And they'd fall over in different places!`],
-  [0, `borya: I can't hear you! There's a woman dancing on the thing that you hear with!`]] },
+borya: What do you think about a dance floor that spins?
+misha: People already fall over, Boris.
+borya: Yeah, but this way it's on purpose!`],
+  [0, `borya: What? I can't hear you! There's somebody dancing on my phone!`]] },
 ];
 // ---------- numbers to dial: written on walls, said on payphones, or guessed by somebody who knows the city ----------
 export const HOURS = `
@@ -224,139 +221,135 @@ export const CODES = {
   100: ['The exact time', `nonna: Good evening. The exact time is...`],
   112: ['Emergency services', `
 operator: Emergency services. What's happened?
-misha: I'm just looking for somebody to talk to.
-operator: That's not an emergency, sir. That's Moscow. Next, please.`],
+misha: Nothing. Sorry. Wrong number.
+operator: Okay, sir. Have a good night.`],
   640: ['Twenty to seven', `
-operator: You have reached the balance enquiry line. Your brother's account contains six hundred and forty roubles.
-misha: Who is this?
-operator: It also contains one message. It says, "Buy her a coffee as well."`],
+operator: You've reached the balance line. This account contains six hundred and forty roubles.
+misha: Whose account? Who is this?
+operator: There's one message. It says, "Buy her a coffee as well."`],
   '091064': ['The birthday', `
-lyosha: If you're hearing this, you've guessed the number, and if you've guessed the number, you're Misha, because nobody else would sit there and try his own mother's Volga. Go outside. Look at the road. Now say, "It's a beautiful car, Lyosha." I'll wait.
-misha: ...
-misha: It's a beautiful car, Lyosha.`],
+lyosha: If you're hearing this, you guessed the number. So it's you, Misha. [laugh] Okay. Go outside. Look at the road. Now say, "It's a beautiful car, Lyosha." I'll wait.
+misha: [sigh] It's a beautiful car, Lyosha.`],
   24: ['Reka 24', `
-tamaz: A Volga? For you? At this hour? It's already standing outside, my dear! I felt it!`],
+tamaz: You want the Volga? At this hour? It's already outside! I had a feeling!`],
   1812: ['A bad year for guests', `
-baker: The French are asking where the food is. Tell them that we've burnt it. Tell them that it's going to snow.`],
+baker: The French are here, and they want dinner! Tell them we burned it! Tell them it's about to snow!`],
   1961: ['Off we go', `
-operator: Attention. Key to start. Ignition. Preliminary. Intermediate. Main. Lift-off!
+operator: Key to start. Ignition. Preliminary. Intermediate. Main. Lift-off!
 misha: Off we go.`],
   1147: ['Come to me, brother', `
-operator: Happy birthday, Moscow. You are eight hundred and seventy-something years old, and you look terrible. There'll be fireworks.`],
+operator: Happy birthday, Moscow! You're almost nine hundred years old, and you look terrible! There'll be fireworks!`],
   1935: ['The doors are closing', `
-operator: Careful. The doors are closing. The next station is... wherever you like.`],
+operator: Careful, the doors are closing. Next station, wherever you like.`],
   1703: ['Wrong city', `
-operator: This is Moscow. You want Saint Petersburg. They're seven hundred kilometres to the north-west, and they say "kerb" differently there.`],
+operator: This is Moscow, sir. You want Saint Petersburg. It's seven hundred kilometres that way.`],
   333: ['Line B', `
-mama: Ladies and gentlemen, this is the last one. It goes round once more, and then home. Hold on to something. Hold on to each other.`],
+mama: Ladies and gentlemen, this is the last bus. Once more around, and then we all go home. Hold on, please.`],
 };
 export const ALIAS = { '0333': 333, '03:33': 333, '24': 24, 911: 112, '01': 112, '02': 112, '03': 112 };
 // ---------- the Senator, at Tamaz's ----------
 export const BIRD = [
 { id: 'bird', t: `
-parrot: Good evening, Nine! Shut the door, there's a draught!` },
+parrot: Good evening, Nine! Shut the door!` },
 { id: 'bird', t: `
-parrot: It's a carburettor! It's always a carburettor!` },
+parrot: It's the carburettor! It's always the carburettor!` },
 { id: 'bird', t: `
-parrot: Who took the ten-millimetre spanner? Who took it? Who took it?` },
+parrot: Who took my wrench? Who took it? Who took it?` },
 { id: 'bird', t: `
-parrot: To friendship! To mothers! To the Volga! To the Volga!` },
+parrot: Cheers! Cheers! To the Volga!` },
 { id: 'bird', t: `
-parrot: Pay on Friday! No! Never pay! Never pay on Friday!` },
+parrot: Pay on Friday! Never pay! Never pay!` },
 { id: 'bird', t: `
-parrot: The jack's slipping! The jack's slipping! Oh, may your mother-in-law move in!` },
+parrot: My foot! My foot! Ow, my foot!` },
 { id: 'bird', t: `
-parrot: Bravo! Encore! She's a lady! Don't scratch the lady!` },
+parrot: Bravo! Don't scratch the lady!` },
 ];
 // ---------- payphones ----------
 export const PAY = [
 { id: 'payphones', t: `
-baker: Hello? Is that the bakery?
-misha: No. It's a payphone.
-baker: What a pity. I ring every Friday. It was the bakery until nineteen eighty-three. They used to keep a black loaf for me.
-misha: There's a bank here now.
+baker: Hello? Is this the bakery?
+misha: No, it's a payphone.
+baker: Oh, that's a shame. I call every Friday. They used to keep a loaf for me.
+misha: I think it's a bank now.
 baker: Do they do bread?` },
 { id: 'payphones', t: `
 numbers: Attention. Mikhail, Dmitri, Zhenya, Boris. One. Eight. One. Two.
-misha: Who are you?
-numbers: One. Eight. One. Two. Dress warmly.`, code: 1812 },
+misha: Who is this?
+numbers: One. Eight. One. Two. Dress warm.`, code: 1812 },
 { id: 'payphones', t: `
-seller: Congratulations! You're the thousandth person to pick up this telephone! Would you be interested in a bridge?
-misha: Which bridge?
-seller: The Crimean! It's very well kept! One owner! He only drove over it on Sundays!
-misha: I'm a taxi driver.
-seller: ...Then you'll know the other one that I've got. Dial one, nine, six, one, and say that Yura sent you.`, code: 1961 },
+seller: Congratulations! You're our thousandth caller! Can I interest you in a bridge?
+misha: You called me. This is a payphone.
+seller: Okay, okay. You're smart. Try this one. Dial one, nine, six, one. Tell them Yura sent you.`, code: 1961 },
 { id: 'payphones', t: `
-driver: Brother, listen. I'm in the cab, so I'll be quick. Are you ever on the Ring at half past three?
+driver: Hey, I'm in the cab, so I'll be quick. Are you ever on the Ring at half past three in the morning?
 misha: Every night.
-driver: Then at three thirty-three, look in the mirror. She goes round without any lights. The old B. They took the wires down, and nobody told her.
-misha: You're tired, four hundred and eleven.
-driver: Dial it, if you don't believe me. Three, three, three. Only don't get in. Wave. She likes it when you wave.`, code: 333 },
+driver: Then watch your mirror at three thirty-three. There's an old trolleybus, no lights on. They took the wires down twenty years ago.
+misha: You need some sleep, man.
+driver: Yeah? Dial it. Three, three, three. Just don't get in.`, code: 333 },
 { id: 'payphones', t: `
-vera: ...
+vera: Hello?
 misha: Hello?
-vera: Oh. I didn't think that anybody would pick up.
+vera: Oh. I didn't think anyone would pick up.
 misha: Dispatcher?
-vera: This isn't about work. I ring this one sometimes, at night. It's on a corner. If nobody answers, you can hear the street.
-misha: Shall I put it down again?
-vera: No. Hold it out for a moment. ...Thank you, Nine. That was a trolleybus stop. I'd know it anywhere.` },
+vera: This isn't work. I call this one sometimes. If nobody answers, I can hear the street.
+misha: Do you want me to hang up?
+vera: No. Just hold it out for a second. That's a bus stop. Thank you, Nine.` },
 { id: 'payphones', t: `
-above: Don't turn round.
-misha: Who's this?
-above: You won't see anybody. I'm above you, and a bit behind. About three metres. I've been there the whole time.
+above: Don't turn around.
+misha: Who is this?
+above: You won't see me. I'm right behind you, about three metres up. I've been here the whole time.
 misha: What do you want?
-above: Nothing. I just think that you could brake a little earlier. And eat something. And when it's over, once round, for no reason. All right? Go on. I've got you.` },
+above: Nothing. You're doing okay. Just brake a little earlier. Go on, I've got you.` },
 { id: 'payphones', t: `
-operator: Is that Mikhail Orlov? We've got a call for you, reverse charges. It's from two thousand and four.
-misha: From whom?
-operator: He says that he's nine, and that you've locked him out on the balcony, and it's cold, and he's going to tell Mama.
-misha: ...I'll accept the charges.
-operator: He's hung up, sir. He says that it's all right, he's climbed over to the neighbours. They've got television.` },
+operator: Is this Mikhail Orlov? I've got a call for you, from two thousand and four.
+misha: From when?
+operator: He says he's nine, you locked him out on the balcony, and he's telling Mama.
+misha: Put him through. Please. Put him through.
+operator: Sorry, sir. He hung up. He says it's okay, he climbed over to the neighbours.` },
 { id: 'payphones', t: `
-numbers: Eleven forty-seven. It's a year, and it's also a telephone number. In this city everything's also something else.
-misha: And what happens if I ring it?
-numbers: What always happens on birthdays. A great deal of noise, and somebody cries.`, code: 1147 },
+numbers: Eleven forty-seven. It's a year. It's also a phone number.
+misha: What happens if I call it?
+numbers: Same as any birthday. Lots of noise, and somebody cries.`, code: 1147 },
 ];
 // ---------- Lyosha's tapes: a tour of the city for somebody who only ever drives through it ----------
 export const TAPES = [
 { id: 'tapes', p: [96, -310], n: 'Red Square', t: `
-lyosha: Tape one! Red Square. You've driven round it four thousand times, and you've been on it twice, and once was at school, when you were sick. It isn't called red because it's red, by the way. It meant "beautiful". They've been telling us the wrong thing the whole time.` },
+lyosha: Tape one! Red Square! You've driven past it a thousand times, and I bet you've been on it twice. And once you threw up. [laugh] School trip, remember?` },
 { id: 'tapes', p: [-30, -870], n: 'The Bolshoi', t: `
-lyosha: This is where Mama met Dad. By the fountain. She says that he was forty minutes late, and he says that he was there all the time, but on the other side of the fountain. They walked round it, both of them, the same way. For forty minutes.` },
+lyosha: This is where Mama met Dad. She says he was forty minutes late. He says he was here the whole time, on the other side of the fountain. They walked round it for forty minutes, the same way. [laugh]` },
 { id: 'tapes', p: [640, -190], n: 'Zaryadye', t: `
-lyosha: They've built a bridge here that doesn't go anywhere. It goes out over the river, has a look, changes its mind and comes back. Everyone laughs at it. I think that it's the most honest bridge in Moscow.` },
+lyosha: So this is a bridge that doesn't go anywhere. It goes out over the river, turns around, and comes back. Who built this? I love it.` },
 { id: 'tapes', p: [-820, 640], n: 'The cathedral', t: `
-lyosha: When Mama was young, this was a swimming pool. An open one. In the winter, too. She says that you swam in the steam, and it was snowing on your head, and you couldn't see who was next to you, so everybody was polite.` },
+lyosha: When Mama was a kid, there was a swimming pool here. Outside! In the winter! She says you'd be swimming, with snow on your head.` },
 { id: 'tapes', p: [-1620, -1330], n: 'Patriarch\'s Ponds', t: `
-lyosha: "Ponds." There's one. I've counted. There used to be three, and they kept the name, in case the others come back. I like that. When I'm rich, I'm going to live here and feed the ducks something decent.` },
+lyosha: Patriarch's Ponds. There's only one pond. I checked. When I'm rich I'm going to live right here, and feed these ducks some proper food.` },
 { id: 'tapes', p: [-1660, 110], n: 'Old Arbat', t: `
-lyosha: I played here once! With Vitya's guitar! I earned forty roubles and a tangerine. You drove past, Misha. You did, I saw the car! I played louder, and you turned the radio up.
-misha: ...I thought that it was somebody who couldn't play.` },
+lyosha: I played here once! With Vitya's guitar! I made forty roubles. And you drove past me! I saw your car!
+misha: That was you? I turned the radio up.` },
 { id: 'tapes', p: [-850, -1530], n: 'Pushkin Square', t: `
-lyosha: Everyone in Moscow's waited here for somebody. By Pushkin. He looks down, and you can see what he's thinking: she isn't coming, brother. And then she comes. Not always. But he's been wrong often enough to keep standing there.` },
+lyosha: Everybody in Moscow's waited for somebody here. Under Pushkin. I waited two hours once. She never came. But the guy next to me shared his fries, so.` },
 { id: 'tapes', p: [-406, 800], n: 'The House on the Embankment', t: `
-lyosha: Look at the plaques on this house. There are so many that the wall's gone deaf. They were given flats here, with a telephone and a view, and then they were given a knock at the door. It's the same with a loan, really. First comes the view.` },
+lyosha: See all those plaques on the wall? Famous people lived here. The state gave them nice flats, with a view. And then one night, somebody knocked. [sigh] It's kind of how I feel about my loan.` },
 { id: 'tapes', p: [-1600, 1700], n: 'Park Kultury', t: `
-lyosha: You taught me to skate here. You said, "Don't look at your feet." I said, "Where should I look, then?" And you said, "At me." And you let go, and you skated backwards, the whole way round. I've never told you that I could already do it.` },
+lyosha: You taught me to skate here. You said, "Don't look at your feet, look at me." And you skated backwards the whole way round. I never told you this, but I already knew how. I just liked it.` },
 { id: 'tapes', p: [56, -2130], n: 'The circus', t: `
-lyosha: That's Nikulin, the clown. He's made of bronze, and he's got a car. And if you sit in the car, he looks as if he's going to say something. I've sat there for an hour. He's got excellent timing.` },
+lyosha: That's Nikulin, the clown. There's a car next to him, and you can sit in it. I sat there for an hour once. It was a bad day. It helped, actually.` },
 { id: 'tapes', p: [2560, -712], n: 'Kursky Station', t: `
-lyosha: You know the smell here? Chicken, coal and somebody else's holiday. We never went. Mama always said, next summer. So I used to come here and see the trains off. I waved. They wave back, Misha! They think that they know you!` },
+lyosha: I used to come here and wave at the trains. Mama always said we'd go to the sea next summer. We never went. But people wave back, you know? They think they know you.` },
 { id: 'tapes', p: [-2190, -1090], n: 'The Planetarium', t: `
-lyosha: They say here that the light from some of the stars is still coming, and the star's been gone for ages. The whole class was sad. I thought, that's pretty good going. You're not there any more, and somebody's finding his way home by you.` },
+lyosha: They told us at school that some of those stars are already gone. You're just seeing the light. All the other kids got sad. I thought it was pretty cool.` },
 { id: 'tapes', p: [2020, 1100], n: 'Taganka', t: `
-lyosha: The Ring's nineteen kilometres. No, listen! Fifteen point six! I measured it. With the Volga. It takes eleven minutes at night, and an hour and a half on a Friday. It's the same road. It just depends on who else needs it.` },
+lyosha: The Garden Ring's fifteen point six kilometres. I measured it! Eleven minutes at night. An hour and a half on a Friday.` },
 { id: 'tapes', p: [1540, 640], n: 'The tower at Kotelniki', t: `
-lyosha: Seven of these, and every one's got a star on top, and inside there are people who can't get the lift repaired. I love this city. It puts on a coat with gold buttons, and it's wearing slippers.` },
+lyosha: There's seven of these towers, and in every one the elevator's broken. [chuckle] I love this city. I really do.` },
 { id: 'tapes', p: [410, -960], n: 'Lubyanka', t: `
-lyosha: This is the most frightening building in the country, and opposite's the biggest toy shop. Whoever thought of that? I got my first car in there. It was red, one wheel fell off, and you glued it on back to front. It only ever went left. I've still got it.` },
+lyosha: Scariest building in the country, right there. And across the street, the biggest toy shop. You bought me a car in there, a red one. The wheel fell off, and you glued it on backwards. It only turned left. I've still got it.` },
 ];
 export const TAPE_END = { id: 'tapes', t: `
-lyosha: That's all of them. Fifteen. If you've got all fifteen, then you've been to every one of them on foot, because you can't hear the whistle from the car. Do you see? Do you see what I did?
-lyosha: You've been driving round this city for eight years, and you've never got out. I thought, what do you give to a man like that for his birthday? So. That's your present. It was only ever a trick to get you out of the car.
-lyosha: There's a second part to it. It's in Tamaz's garage, under a sheet. It's white, and it's ridiculous. Happy birthday, Misha. Don't say that it burns too much petrol.
-misha: ...
-misha: It does burn too much petrol.
+lyosha: That's all of them! Fifteen! You had to walk to every one, because you can't hear them from the car. [laugh] You see what I did?
+lyosha: You've been driving round this city for eight years, and you never get out. So that's your birthday present. I got you out of the car.
+lyosha: There's something else, too. It's in Tamaz's garage, under a sheet. Happy birthday, Misha. And don't say it uses too much gas.
+misha: [sniff] It does use too much gas.
 misha: Thank you, Lyosha.` };
 // ---------- the cats of Moscow ----------
 export const CATS = [
@@ -380,22 +373,18 @@ export const NEWS = {
 // ---------- small meetings in the street ----------
 export const MEET = {
   tourist: { id: 'meetings', a: `
-tourist: Excuse me! I'm looking for the underground river! It says in my guidebook that it's under this street!
-misha: The Neglinka. It is under this street.
-tourist: And how do I see it?
-misha: You don't. That's what makes it underground.
-tourist: I came nine thousand kilometres.
-misha: Get in. I'll show you something that's on top.`, b: `
-tourist: It's enormous! It looks like a dessert! Who lives there?
-misha: Nobody. It's a cathedral.
-tourist: In my city that would've been a car park. Thank you! Five stars! Do people still do stars?` },
-  robbed: { id: 'meetings', a: `robbed: My bag! He's got my bag! Stop him! It's got my whole life in it, and a yoghurt!`, b: `
-robbed: You ran! Nobody runs! Here, take this, please. And have the yoghurt. I insist.`, c: `robbed: Never mind. At least you ran. Most people take out their phones.` },
+tourist: Excuse me! I'm looking for the underground river! My guidebook says it's right here!
+misha: It is. It's under the street.
+tourist: So how do I see it?
+misha: You don't. It's underground.
+tourist: I flew nine hours for this!
+misha: [chuckle] Get in. I'll show you something better.`, b: `
+tourist: Oh wow. It looks like a cake! Thank you! This is so much better than a river!` },
+  robbed: { id: 'meetings', a: `robbed: Hey! He took my bag! Stop him! Somebody stop him!`, b: `
+robbed: Oh my God, thank you! Nobody ever helps! Here, take this. Please, take it.`, c: `robbed: It's okay. You tried. Everybody else just stood there filming.` },
   stuck: { id: 'meetings', a: `
-stuck: Brother! Give me a push! She won't start, and I've got a cake in here, and it's a cake with cream!
-misha: What's wrong with it?
-stuck: The cake? Nothing! ...Ah, the car. Everything!`, b: `
-stuck: She's alive! She's alive! God bless your bumper! What do I owe you?
-misha: Nothing.
-stuck: Then you owe me a birthday! Come to any of them!` },
+stuck: Hey! Can you give me a push? It won't start, and I'm really late!
+misha: Sure. Put it in neutral.`, b: `
+stuck: Yes! It's running! Thank you, man! What do I owe you?
+misha: Nothing. Go!` },
 };

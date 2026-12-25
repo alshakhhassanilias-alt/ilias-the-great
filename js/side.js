@@ -63,7 +63,7 @@ export class Town {
   }
   async last() { const g = this.g, S = this.S, T = this.T; S.flags.white = 1; if (!S.cars.includes('volga')) S.cars.push('volga'); T.save(); try { await T.wait(2.5); } catch { return; } await this.voice(TAPE_END.t, 'tapes'); g.ui.deliver('volga', [.93, .92, .88]); g.audio.whistle?.(); T.big('С днём рождения', 'Lyosha\'s present is parked right next to you'); }
   // a conversation on the telephone while the game goes on
-  hush(s) { const T = this.T; if (T.cur || T.side) return; T.waits = []; this.g.voice?.stop(); T.sub(null); this.talking = T.t + s; }
+  hush(s) { const T = this.T; if (T.cur || T.side) return; T.waits = []; T.convs = []; this.g.voice?.stop(); T.sub(null); this.talking = T.t + s; }
   async voice(t, pack) { const T = this.T, run = T.run; this.hush(t.length * .09 + 8); this.g.voice?.want(pack); const id = this.vid = (this.vid || 0) + 1; try { await T.talk(t, { phone: 1 }); } catch { return false; } if (id === this.vid) this.talking = 0; return run === T.run; }
   // ---------- objects in the streets ----------
   put(k, n, p, o) { const e = thing(this.g, n, p[0], p[1], { y: p[2], a: p[3] ?? 0, tmp: 0, k, ...o }); this.obj.push(e); return e; }
