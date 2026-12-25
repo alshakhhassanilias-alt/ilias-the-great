@@ -2,12 +2,13 @@
 In-betweens by optical flow; distance is carried along the same motion so haze and dust stay glued to things."""
 import numpy as np, cv2, json, os, sys, subprocess, argparse, time
 from functools import lru_cache
-import comp as C, tween as TW, shots_const as K
+import comp as C, tween as TW, shots_const as K, blur as BL
 from timeline import LEN, SHOTS, DISSOLVE
 WORK = C.WORK; W, H = 1920, 804; FPS = 24
 FRAMES, CLIPS = os.environ.get('SPOLIA_FRAMES', f'{WORK}/frames'), os.environ.get('SPOLIA_CLIPS', f'{WORK}/clips')
 CUT = dict(s19=[e for e in K.ERA19[1:]], s12=[K.OUT12])                                                     # never tween across these times
 JOLT = dict(s04=[(b, .8 + .5 * i / 6) for i, b in enumerate(K.BLOWS04)], s07=[(b, .10) for b in K.BLOW07], s08a=[(4.3, 1.3)], s10=[(b, .5) for b in K.CLASH10] + [(7.35, 1.1)], s12=[(b, .35) for b in K.HIT12], s13=[(1.5, 1.6)])
+SHUTTER = float(os.environ.get('SHUTTER', .5)); SHARP = ('s13',)                                               # the collapse is blurred by the renderer itself
 OVER = dict(s13=1.035)                                                                                  # room for the frame to be shaken in
 HOLD = dict(s22=K.LOOSE22 + .3)                                                                             # up to here a shot must stay in sync; its tail may slow down
 names = [s for s, _ in SHOTS]
@@ -50,11 +51,17 @@ class Plates:
         wa = lambda q, i: cv2.remap(q, gx - fa[..., 0] * u, gy - fa[..., 1] * u, i, borderMode=cv2.BORDER_REPLICATE); wb = lambda q, i: cv2.remap(q, gx - fb[..., 0] * (1 - u), gy - fb[..., 1] * (1 - u), i, borderMode=cv2.BORDER_REPLICATE)
         Z = wa(A[1], 0) if u < .5 else wb(B[1], 0); m = wa(A[2], 1) * (1 - u) + wb(B[2], 1) * u
         M = A[3] * (1 - u) + B[3] * u; q, _ = np.linalg.qr(M[:3, :3]); q = q * np.sign((q * M[:3, :3]).sum(0)); M[:3, :3] = q; return TW.dec(e), Z, m, C.Cam(dict(m=M, lens=A[4] * (1 - u) + B[4] * u, sensor=A[5]), w, h)
+def paths(P, s, f, dt):
+    """how far every point travels, in final pixels, while the shutter is open (half of a frame); nothing is measured across a cut"""
+    a = P.key[min(int((min(max(f, 1.), P.key[-1]) - 1) // P.step), len(P.key) - 2)]; b = a + P.step
+    if any(a < c * FPS + 1 <= b for c in CUT.get(s, [])): a, b = a - P.step, a
+    v = P.flow(a, b)[0]; k = W / v.shape[1]; v = cv2.medianBlur(np.ascontiguousarray(v), 5); return cv2.resize(v, (W, H), interpolation=cv2.INTER_LINEAR) * (k * SHUTTER * dt / P.step)
 def picture(P, s, i):
     """output frame i (0-based) of the shot"""
     t = i / FPS; ts = source_time(s, t); f = ts * FPS + 1; img, Z, m, cam = P.at(f)
     e = cv2.resize(TW.enc(img).astype(np.float32), (W, H), interpolation=cv2.INTER_LANCZOS4); e = np.clip(e + (.35 if img.shape[1] < W else .18) * (e - cv2.GaussianBlur(e, (0, 0), 1.1)), 0, 1.2); img = np.maximum(TW.dec(e), 0).astype(np.float32)          # upscale and a little acutance, in log
     Z = cv2.resize(Z, (W, H), interpolation=cv2.INTER_NEAREST); m = cv2.resize(m, (W, H), interpolation=cv2.INTER_LINEAR); cam = rescale(cam)
+    if s not in SHARP: V = paths(P, s, f, (source_time(s, max(t, .5 / FPS) + .5 / FPS) - source_time(s, max(t, .5 / FPS) - .5 / FPS)) * FPS); img = BL.smear(img, Z, V, i)
     x, y, r = shake(s, t); post = None
     if abs(x) + abs(y) > .05: A = cv2.getRotationMatrix2D((W / 2, H / 2), np.degrees(r), OVER.get(s, 1.012)); A[:, 2] += (x, y); post = lambda o: np.clip(cv2.warpAffine(o.astype(np.float32), A, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
     elif s in JOLT and s not in ('s07',): A = cv2.getRotationMatrix2D((W / 2, H / 2), 0, OVER.get(s, 1.012)); post = lambda o: np.clip(cv2.warpAffine(o.astype(np.float32), A, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
