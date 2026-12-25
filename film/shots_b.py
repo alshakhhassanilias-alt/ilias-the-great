@@ -635,11 +635,14 @@ def s10b():
     """one shadow"""
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .24, .6); sn = sun(11, 0, 7., (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .93, -.38)).to_track_quat('-Z', 'Y').to_euler()
-    level, press = _arena_sand(); feet = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prints10.json'))); level([q[:2] for q in feet]); press([(*q, 1, 1) for q in feet]); A1, A2, gear, hold = _gladiators(); STAND = STAND1 | {'uarm.R': (6, -26, 0), 'farm.R': (-20, 0, 0), 'thigh.L': (-10, -9, 0), 'thigh.R': (8, 9, 0)}
+    level, press = _arena_sand(); feet = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prints10.json'))); level([q[:2] for q in feet]); press([(*q, 1, 1) for q in feet]); A1, A2, gear, hold = _gladiators(); STAND = STAND1 | {'uarm.R': (-6, 24, 0), 'farm.R': (-26, 0, 0), 'thigh.L': (-10, -9, 0), 'thigh.R': (8, 9, 0)}
     _act(A1, [(0, STAND, -.42, 0, 0, 78, 0), (1.6, STAND | {'chest': (12, 0, 0)}, -.42, 0, 0, 78, 0), (3.2, STAND | {'chest': (3, 0, 0)}, -.42, 0, 0, 78, 0), (4.6, STAND | {'chest': (10, 0, 0), 'head': (30, 0, 0)}, -.42, 0, 0, 78, 0), (7, STAND | {'chest': (4, 0, 0), 'head': (-8, 0, 20)}, -.42, 0, 0, 80, 0)])
     lie = {'spine': (6, 0, 0), 'head': (10, 0, 30), 'uarm.R': (-20, -70, 0), 'uarm.L': (-10, 40, 0), 'farm.L': (-40, 0, 0), 'thigh.L': (-24, 0, 0), 'shin.L': (44, 0, 0)}
     _act(A2, [(0, lie, 1.75, -.10, .14, -96, -90), (7, lie, 1.75, -.10, .14, -96, -90)])
     def upd(f):
         hold(); gear['trident'].matrix_world = Matrix.Translation((2.0, .75, .05)) @ Euler((.02, 0, 1.2)).to_matrix().to_4x4()
     camera([(.60, -4.9, 6.4), (.75, -7.6, 11.6)], [(.78, .66, .30), (.85, 1.12, 0)], [44, 44], shake=.003, roll=[-.02, .03])
-    return dict(update=upd, spp=12)
+    def region():
+        bpy.context.view_layer.update(); P = [A1.matrix_world @ A1.pose.bones[k].matrix.translation for k in ('uarm.R', 'farm.R', 'hand.R')]; S = gear['sword'].matrix_world; P += [S.translation, S @ Vector((0, .62, 0))]
+        P += [p + Vector((.10, .93, -.38)) * (p.z / .38) for p in P]; return [p + Vector((a, b, c)) for p in P for a in (-.22, .22) for b in (-.22, .22) for c in (-.1, .2)]
+    return dict(update=upd, spp=12, region=region)
