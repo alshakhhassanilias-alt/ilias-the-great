@@ -4,7 +4,7 @@ import pyloudnorm as pl
 from scipy import signal as sg
 from timeline import *; from sfx import verb, hp, lp, bp, WORK, SR, n_
 M = pl.Meter(SR, block_size=.2)
-SFX = dict(s01=-33, s02=-33, s03=-31, s04=-20, s05=-31, s06=-32, s07=-27, s08a=-25, s08=-26, s09=-20, s10=-22, s10b=-33, s11=-30, s12=-27, s13=-15, s14=-31, s15=-26, s16=-27, s17=-27, s18=-25, s19=-25, s20=-29, s21=-31, s22=-29, s23=-32, end=-38, credits=-60)
+SFX = dict(s01=-33, s02=-33, s03=-31, s04=-20, s05=-31, s06=-32, s07=-27, s08a=-25, s08=-26, s09=-20, s10=-20, s10b=-33, s11=-30, s12=-27, s13=-15, s14=-31, s15=-26, s16=-27, s17=-27, s18=-25, s19=-25, s20=-29, s21=-31, s22=-29, s23=-32, end=-38, credits=-60)
 MUS = dict(s01=-28, s02=-26, s03=-22, s04=-27, s05=-20, s06=-26, s07=-28, s08a=-25, s08=-17, s09=-21, s10=-24, s10b=-31, s11=-28, s12=-28, s13=-19, s14=-26, s15=-24, s16=-26, s17=-22, s18=-24, s19=-23, s20=-26, s21=-17, s22=-25, s23=-27, end=-26, credits=-28)
 STEMG = dict(str=1., pad=2.2, kbd=3.2, wood=2.4, brass=.8, perc=.75, bell=1.6, pluck=2.6, ost=1.3, q19=1.5)
 HARD = {'s04', 's05', 's09', 's10b', 's12', 's13', 's18'}
