@@ -38,7 +38,7 @@ ipcMain.on('save', (e, k, s) => {
   if (!KINDS[k] || typeof s !== 'string' || s.length > 5e6) return; try { JSON.parse(s); } catch { return; }
   try { if (k === 'sadovoye-story' && Date.now() - (lastTurn[k] || 0) > 300e3 && fs.existsSync(fileOf(k, 0))) { lastTurn[k] = Date.now(); for (let i = 5; i >= 0; i--) if (fs.existsSync(fileOf(k, i))) fs.copyFileSync(fileOf(k, i), fileOf(k, i + 1)); } put(fileOf(k, 0), s); } catch (x) { log('saving failed', k, String(x)); }
 });
-ipcMain.on('load', (e, k) => { e.returnValue = null; if (!KINDS[k]) return; for (let i = 0; i < 7; i++) { const j = readJ(fileOf(k, i)); if (j) { if (i) log('used an older save', k, i); e.returnValue = JSON.stringify(j); return; } } });
+ipcMain.on('load', (e, k) => { let v = null; if (KINDS[k]) for (let i = 0; i < 7 && !v; i++) { const j = readJ(fileOf(k, i)); if (j) { if (i) log('used an older save', k, i); v = JSON.stringify(j); } } e.returnValue = v; /* set once: the first value is what gets sent */ });
 ipcMain.on('log', (e, s) => log('game', String(s).slice(0, 2000)));
 ipcMain.on('quit', () => { log('quit from the menu'); app.quit(); });
 ipcMain.on('full', (e, on) => full(on)); ipcMain.on('isfull', e => { e.returnValue = !!win?.isFullScreen(); });

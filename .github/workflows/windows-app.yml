@@ -1,0 +1,65 @@
+# Builds the Windows app on a real Windows machine, plays the start of it, installs and removes it.
+name: Windows app
+on:
+  push:
+    paths: ['desktop/**', 'js/**', 'css/**', 'assets/**', 'vendor/**', 'index.html', '.github/workflows/windows-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-app-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Build the installer and the portable version
+        run: npx electron-builder --win --x64 --publish never
+      - name: Play the packaged game
+        timeout-minutes: 9
+        run: node test.cjs dist/win-unpacked/Sadovoye.exe out-packaged
+      - name: Install, play, remove
+        if: success() || failure()
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/Sadovoye-Setup-*.exe)[0].FullName
+          $to = "$env:RUNNER_TEMP\Sadovoye"
+          $p = Start-Process $setup -ArgumentList '/S', "/D=$to" -PassThru -Wait
+          "installer finished with code $($p.ExitCode)"
+          Get-ChildItem $to | Select-Object Name, Length
+          if (!(Test-Path "$to\Sadovoye.exe")) { throw 'the installer did not put the game in place' }
+          if (!(Test-Path "$env:USERPROFILE\Desktop\Sadovoye.lnk")) { throw 'no desktop shortcut' }
+          node test.cjs "$to\Sadovoye.exe" out-installed
+          if ($LASTEXITCODE) { throw 'the installed game failed its checks' }
+          Start-Process "$to\Uninstall Sadovoye.exe" -ArgumentList '/S' -Wait
+          for ($i = 0; $i -lt 40 -and (Test-Path "$to\Sadovoye.exe"); $i++) { Start-Sleep 1 }
+          if (Test-Path "$to\Sadovoye.exe") { throw 'the uninstaller left the game behind' }
+          'installed, played and removed'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: |
+            desktop/out-*/*.png
+            desktop/out-*/*.log
+            desktop/out-*/data/game.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sadovoye-Windows
+          compression-level: 0
+          path: |
+            desktop/dist/Sadovoye-Setup-*.exe
+            desktop/dist/Sadovoye-Portable-*.zip
