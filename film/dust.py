@@ -21,6 +21,13 @@ def adv_vel(U, V, W, dt, oU, oV, oW):
                 hx, hy, hz = i - .5 * dt * U[i, j, k], j - .5 * dt * V[i, j, k], k - .5 * dt * W[i, j, k]; u, v, w = tri(U, hx, hy, hz), tri(V, hx, hy, hz), tri(W, hx, hy, hz); x, y, z = i - dt * u, j - dt * v, k - dt * w
                 oU[i, j, k] = tri(U, x, y, z); oV[i, j, k] = tri(V, x, y, z); oW[i, j, k] = tri(W, x, y, z)
 
+@nb.njit(fastmath=True, inline='always')
+def cr(t, q):
+    if q == -1: return ((-.5 * t + 1.) * t - .5) * t
+    if q == 0: return (1.5 * t - 2.5) * t * t + 1.
+    if q == 1: return ((-1.5 * t + 2.) * t + .5) * t
+    return (.5 * t - .5) * t * t
+
 @jit
 def adv_dens(D, U, V, W, dt, up, out, fall, Nz, ph, amp):
     """dust carried by the air (second order with a limiter, so that its billows keep their edges)"""
@@ -30,19 +37,22 @@ def adv_dens(D, U, V, W, dt, up, out, fall, Nz, ph, amp):
             for k in range(nz):
                 a, b, c = (i + .5) / up - .5, (j + .5) / up - .5, (k + .5) / up - .5; u, v, w = tri(U, a, b, c), tri(V, a, b, c), tri(W, a, b, c) - fall; h = .5 * dt
                 u, v, w = tri(U, a - h * u, b - h * v, c - h * w), tri(V, a - h * u, b - h * v, c - h * w), tri(W, a - h * u, b - h * v, c - h * w) - fall
-                g_ = amp * min(9., math.sqrt(u * u + v * v + w * w) + 1.2); i1, j1, k1 = int(i * .9 + ph) & 63, int(j * .9 + ph * .7) & 63, int(k * .9 + ph * .4) & 63; i2, j2, k2 = int(i * .33 + ph * .3) & 63, int(j * .33) & 63, int(k * .33 + ph * .2) & 63          # eddies too small for the air grid
-                u += g_ * (.5 * Nz[i1, j1, k1, 0] + Nz[i2, j2, k2, 0]); v += g_ * (.5 * Nz[i1, j1, k1, 1] + Nz[i2, j2, k2, 1]); w += g_ * (.5 * Nz[i1, j1, k1, 2] + Nz[i2, j2, k2, 2]) * min(1., k / 4.); x, y, z = i - dt * up * u, j - dt * up * v, k - dt * up * w
+                g_ = amp * min(9., math.sqrt(u * u + v * v + w * w) + 1.2); p = int(ph); i1, j1, k1 = (i + p) & 63, (j + p // 2) & 63, k & 63; i2, j2, k2 = (i + p // 3) & 63, j & 63, (k + p // 4) & 63          # eddies too small for the air grid
+                u += g_ * (.5 * Nz[0, i1, j1, k1, 0] + Nz[1, i2, j2, k2, 0]); v += g_ * (.5 * Nz[0, i1, j1, k1, 1] + Nz[1, i2, j2, k2, 1]); w += g_ * (.5 * Nz[0, i1, j1, k1, 2] + Nz[1, i2, j2, k2, 2]) * min(1., k / 4.); x, y, z = i - dt * up * u, j - dt * up * v, k - dt * up * w
                 if x < 0 or x > nx - 1 or y > ny - 1 or z > nz - 1: out[i, j, k] = 0.; continue
-                x = min(max(x, 0.), nx - 1.001); y = min(max(y, 0.), ny - 1.001); z = min(max(z, 0.), nz - 1.001); ii, jj, kk = int(x), int(y), int(z); f = tri(D, x, y, z); lo = 1e9; hi = -1e9
-                for q in range(2):
-                    for r in range(2):
-                        for s in range(2): e = D[ii + q, jj + r, kk + s]; lo = min(lo, e); hi = max(hi, e)
-                g = 1.9 * f - .9 * (tri(D, x - .5, y, z) + tri(D, x + .5, y, z) + tri(D, x, y - .5, z) + tri(D, x, y + .5, z) + tri(D, x, y, z - .5) + tri(D, x, y, z + .5)) / 6. if hi - lo > 1e-4 else f          # sharpen a touch, then keep it inside what was there
-                out[i, j, k] = min(max(g, lo), hi)
+                x = min(max(x, 0.), nx - 1.001); y = min(max(y, 0.), ny - 1.001); z = min(max(z, 0.), nz - 1.001); ii, jj, kk = int(x), int(y), int(z); a, b, c = x - ii, y - jj, z - kk; lo = 1e9; hi = -1e9; f = 0.
+                for q in range(-1, 3):                                   # a smooth curve through four neighbours each way: billows keep their edges, and nothing is made that was not there
+                    wq = cr(a, q); iq = min(max(ii + q, 0), nx - 1)
+                    for r in range(-1, 3):
+                        wr = wq * cr(b, r); jr = min(max(jj + r, 0), ny - 1)
+                        for s in range(-1, 3):
+                            e = D[iq, jr, min(max(kk + s, 0), nz - 1)]; f += wr * cr(c, s) * e
+                            if 0 <= q < 2 and 0 <= r < 2 and 0 <= s < 2: lo = min(lo, e); hi = max(hi, e)
+                out[i, j, k] = min(max(f, lo), hi)
 
-def eddies(seed=5, n=64):
+def eddies(seed=5, n=64, size=6.):
     """a block of swirls that repeats and neither gathers nor thins (curl of smooth noise)"""
-    r = np.random.default_rng(seed); k = np.fft.fftfreq(n) * n; K = np.stack(np.meshgrid(k, k, k, indexing='ij'), -1); m = np.sqrt((K ** 2).sum(-1)); f = np.exp(-((m - 6) / 3.) ** 2); P = [np.fft.fftn(r.standard_normal((n,) * 3)) * f for _ in range(3)]; c = np.stack([K[..., 1] * P[2] - K[..., 2] * P[1], K[..., 2] * P[0] - K[..., 0] * P[2], K[..., 0] * P[1] - K[..., 1] * P[0]], -1); v = np.fft.ifftn(1j * c, axes=(0, 1, 2)).real; return (v / v.std()).astype(np.float32)
+    r = np.random.default_rng(seed); k = np.fft.fftfreq(n) * n; K = np.stack(np.meshgrid(k, k, k, indexing='ij'), -1); m = np.sqrt((K ** 2).sum(-1)); f = np.exp(-((m - size) / (size / 2)) ** 2); P = [np.fft.fftn(r.standard_normal((n,) * 3)) * f for _ in range(3)]; c = np.stack([K[..., 1] * P[2] - K[..., 2] * P[1], K[..., 2] * P[0] - K[..., 0] * P[2], K[..., 0] * P[1] - K[..., 1] * P[0]], -1); v = np.fft.ifftn(1j * c, axes=(0, 1, 2)).real; return (v / v.std()).astype(np.float32)
 
 def poisson(div):
     """pressure: open sides in x (sine), wall at the building and open towards us in y, ground and open sky in z (quarter waves)"""
@@ -117,7 +127,7 @@ def light(D, d, step, sig, out):
         for j in range(ny):
             for k in range(nz):
                 x, y, z = (i + .5) * s - .5, (j + .5) * s - .5, (k + .5) * s - .5; o = 0.
-                for q in range(70):
+                for q in range(90):
                     x += d[0] * step; y += d[1] * step; z += d[2] * step
                     if x < 0 or y < 0 or z < 0 or x > D.shape[0] - 1 or y > D.shape[1] - 1 or z > D.shape[2] - 1: break
                     o += tri(D, x, y, z)
@@ -127,7 +137,7 @@ def load():
     z = np.load(f'{CO.OUT}/sim.npz'); w = CO.build(); B = np.stack([w['T0'], w['N0'], [0, 0, 1.]], 1); return z['X'], z['Y'], z['ev'], w, B
 
 def run(sub=3, seed=3, every=1):
-    X, Y, ev, w, B = load(); P0 = w['P0']; loc = lambda p: (p - P0) @ B; rng = np.random.default_rng(seed); n = np.array(N3); m = n * UP; U, V, W = [np.zeros(N3, np.float32) for _ in range(3)]; D = np.zeros(tuple(m), np.float32); T = [np.zeros_like(U) for _ in range(3)]; D2 = np.zeros_like(D); Nz = eddies()
+    X, Y, ev, w, B = load(); P0 = w['P0']; loc = lambda p: (p - P0) @ B; rng = np.random.default_rng(seed); n = np.array(N3); m = n * UP; U, V, W = [np.zeros(N3, np.float32) for _ in range(3)]; D = np.zeros(tuple(m), np.float32); T = [np.zeros_like(U) for _ in range(3)]; D2 = np.zeros_like(D); Nz = np.stack([eddies(5, 64, 6.), eddies(6, 64, 2.2)])
     from collapse import FPS; F = len(X); dt = 1 / FPS / sub; blk = np.array([k for k in range(len(w['O'])) for _ in w['S'][k]]); svol = np.array([np.prod(np.ptp(v, axis=0)) * .5 for k in range(len(w['O'])) for v in w['S'][k]]); t0 = time.time(); el = loc(ev[:, 1:4])
     # the air that stood inside the falling storeys has to get out from under them: it leaves along the ground, as hard as the stone lands
     sh = CO.shake(); sh = np.convolve(sh, np.hanning(11) / np.hanning(11).sum(), 'same'); sh /= sh.sum() / FPS; G = [LO[a] + (np.arange(n[a]) + .5) * DX for a in range(3)]; foot = np.exp(-(G[0] / 22.) ** 4)[:, None, None] * np.exp(-((G[1] - 4) / 6.) ** 2)[None, :, None] * np.exp(-(G[2] / 5.) ** 2)[None, None, :]; foot = (foot * AIR / (foot.sum() * DX ** 3)).astype(np.float32); low = (1.0 + 4.0 * np.exp(-(G[2] / 9.) ** 2)).astype(np.float32)
