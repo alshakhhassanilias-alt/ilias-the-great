@@ -72,6 +72,7 @@ Gamepads and touch screens work too.
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
 | `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 59 missions themselves (see `docs/STORY.md`, spoilers; plans for sequels are in `docs/FRANCHISE.md`) |
 | `js/side.js`, `js/wild.js` | the city around the story: strangers, calls, tapes, secrets, awards; birds, New Year trees, snowmen, winter clothes |
+| `js/cloud.js` | A private copy of the progress in the player's Claude account, when the game runs as a page on Claude |
 | `js/store.js` | saves with a spare copy, and progress as text to move between browser and app |
 | `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
 | `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |

@@ -1,49 +1,49 @@
-# Game review, round 7
+# Game review, round 8: the final version, 1.8.0
 
-A second full review of Sadovoye, made while turning it into a Windows app: what was found, what was done, and what is still weak. "Checked" means that it was run; nothing here is taken on trust. The findings of earlier rounds are at the end.
+The third full review of Sadovoye. The aim this time was depth: more to find, more people to talk to, and a last look for bugs. "Checked" means that it was run. The findings of earlier rounds are at the end.
 
 ## How it was checked
 
-- **On real Windows.** Every push builds the app on a Windows machine, starts it, plays the opening, pauses, quits and restarts it, checks that progress survives (also when the browser part is wiped), then does the same with the installed copy, and removes it again.
-- **All 57 missions** were played from start to end by a bot. "Cash in Transit" cannot be done by jumping between points, so a simulated driver with ordinary controls played it. The same driver played the chases and getaways most affected by this round's changes.
-- **The police** were measured: a simulated player ran from them by car and on foot, at one to four stars, in several parts of the city.
-- **Every lane of every road** was scanned for obstacles, and for railings between it and the rest of the road.
-- The car that waits at each of the 41 story places was put there and driven off.
-- A long trip across the city: memory stays level, no errors. Thousands of simulated seconds of random play: no errors.
-- Graphics driver resets, broken save files, arrest, leaving a mission, taxi shift, sleep, shops, phone.
+- **All 59 missions** were played from start to end by a bot, three times, with different choices. "Cash in Transit" cannot be done by jumping between points, so a simulated driver with ordinary controls played it, together with the hardest parts of six other missions.
+- **All eleven side stories, all 24 passengers**, every keypad code, the contacts and the last tape's reward were run as well.
+- **All 3,182 spoken lines** were compared with the recordings, and none is missing. The new recordings were transcribed by speech recognition, and everything it doubted was read by eye: only Russian names and numbers.
+- **On real Windows.** Every push builds the app on a Windows machine, installs it, plays the opening, restarts it and checks that progress survives.
+- Old save files with and without the new missions, a save kept in a Claude account (newer, older, missing, no answer), arrest, sleep, shops, phone, pause menu, random play in snow and clear weather.
+- **Speed**, against the version before, at four places: the picture costs 2 to 4 percent more, and the game's own work under half a millisecond more.
 
 ## Found and fixed
 
 | Problem | What was done |
 | --- | --- |
-| **You could not get away from the police.** In 23 tries nobody escaped: they always knew where you were, their own ramming counted as your crime, and they opened fire at low stars | They have to see you. When they lose you they search around the last place they saw you, a blue circle on the map; stay out of it and the stars go. One and two stars mean arrest, not bullets, unless you are armed. At three stars most escapes work; four is meant to be hard |
-| **Police on foot stopped 44 metres behind you for ever**, or stayed in the car when you were in a park | They get out, run, stop to fire, tire after half a minute, and catch you if you stand still |
-| **A graphics driver reset left a black screen with music** | The game says what happened, starts again by itself and keeps your progress; after repeated resets it lowers the graphics |
-| **A damaged save file lost everything** | There is always a spare copy, and the app keeps six older ones on disk |
-| **Traffic drove along the median and through the railings** on 30 bridge roads | Those lanes are closed; the next one keeps clear of the railing |
-| **Almost no bridge had lane lines**, and their asphalt was all cracks | Every bridge has lines, and the same surface as the streets |
-| **From the air, the city ended in a blue sea**, with empty fields near the edge of view | The districts beyond the map show in the haze, and the whole city is drawn when you are high up |
-| Your taxi could appear inside a parked car and be stuck, for example in "Line B" | Nothing is parked where a story car stands |
-| A mission you could not do blocked the story | After three failures there is "Skip this part"; each failed try also brings fewer police |
-| Full screen, quitting and a frame limit were missing | In the settings, plus "Steady 30" for a weaker laptop |
-| Clicking back into the game was not explained | A hint appears when the mouse is free |
-| The ending spoke of the wrong number of years | Corrected |
+| **The finale could fail for nothing.** The rule "do not leave the phone" stayed on after the phone was finished, so driving off to chase Savin failed you once. The same mistake was possible after the armoured van and after towing the van | What can go wrong in one part of a mission ends with that part |
+| "You left the phone behind" came without a warning | "Go back to the phone" and a marker appear well before |
+| **When a save was loaded, the camera stood inside the house** and looked out through the door | It looks along the street |
+| The Kremlin glowed flat red at night, and its spruces were round balls | Soft pools of light on the wall, and proper cone-shaped spruces |
+| Snow lay in hard patches, and people wore T-shirts in it | Even snow, winter coats and hats, breath in the cold |
+| Windows were flat pictures of light | Lit rooms with depth behind the glass |
+| One character in a new mission had no voice | Recorded; a check now compares every line with the recordings |
 
-## New in round 7
+## New in round 8
 
-- **The Windows app**, with an installer and a portable version. Works offline, full screen, saves in files.
-- Move your progress between the browser and the app: *Settings, Copy my progress* in one, *Paste progress* in the other.
-- Lawns with real grass blades that move in the wind and bend under your feet. They are the first thing the automatic quality switches off.
+- **Two story missions**: "Subjunctive" in Act IV and "First Customer" in Act V. The second changes the epilogue.
+- **Eleven side stories** with strangers, three chance meetings, and twelve new passengers with their own conversations.
+- **Fifteen lost cassettes** recorded by Lyosha, with a reward for the whole set, and twelve cats.
+- **A phone worth opening**: contacts you can ring, news that follows the story, a keypad with secret codes, and payphones in the street.
+- **A progress page and awards**, and parts for your taxi.
+- **Easter eggs.** Some hints: be on a tram line at the right minute of the night, be on Red Square at midnight, listen to the birds, and try the numbers that people mention.
+- Pigeons and crows, New Year trees, snowmen, new street conversations.
+- **Progress in your Claude account.** The browser version on Claude keeps a private copy there, so it follows you to another computer.
 
 ## Still weak
 
 - **The frame rate on your laptop is not measured.** The machines used here have no graphics card. The game measures itself and lowers its settings when it has to, but only playing it can tell.
 - **The app is not signed.** A certificate costs money every year, so Windows warns about an unknown publisher the first time.
 - **Voices are synthetic.** They are clear and each person has their own, but an actor would do the big scenes better.
-- **Length.** Seven to nine hours is an estimate from line lengths and distances; nobody has played it with a clock.
-- People do not change into winter clothes when it snows.
+- **Nobody has played it from start to end.** Bots prove that every mission can be finished, not that it is fun or fair.
+- **The Windows app does not share progress with the browser by itself.** Use *Settings, Copy my progress* in one and *Paste progress* in the other.
 
 ## Earlier rounds
 
+- Round 7: the Windows app, police that you can escape, spare copies of every save, recovery after a graphics reset, "Skip this part", bridge lane lines, the city from the air, real grass.
 - Round 6: 19 more missions and a fifth act, cars that survive knocks, 31 blocked roads cleared, 159 bridge joints smoothed, fairer chases, less lag.
 - Round 5: the voiced story, interiors without loading screens, taxi shifts, garage, saving, ten missing bridge decks.

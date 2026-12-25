@@ -39,7 +39,8 @@ export const CAST = {
   driver: { name: 'Car 411', id: 'male-adult-12', col: '#ffd84a', voice: 'am_fenrir:.6+am_santa:.4', sp: 1.05 },
   driver2: { name: 'Car 07', id: 'male-adult-09', col: '#ffd84a', voice: 'am_adam:.5+am_puck:.5', sp: 1.08, up: [.5, .3, .16, .7] },
   viktor: { name: 'Viktor', id: 'male-adult-03', col: '#b8a888', voice: 'bm_lewis:.6+bm_george:.25+am_santa:.15', sp: .88, up: [.1, .13, .19, .86], lo: [.13, .13, .14, .7] },
-  jeep: { name: 'A man in a jeep', id: 'male-adult-12', col: '#c08070', voice: 'am_adam:.7+am_fenrir:.3', sp: 1.06, up: [.05, .05, .06, .8] }, jeep2: { name: 'The other one', id: 'male-adult-10', col: '#c08070', voice: 'am_liam:.5+am_onyx:.5', sp: 1.08, up: [.06, .06, .07, .8] },
+  jeep: { name: 'A man in a jeep', id: 'male-adult-12', col: '#c08070', voice: 'am_adam:.7+am_fenrir:.3', sp: 1.06, up: [.05, .05, .06, .8] },
+  jeep2: { name: 'The other one', id: 'male-adult-10', col: '#c08070', voice: 'am_liam:.5+am_onyx:.5', sp: 1.08, up: [.06, .06, .07, .8] },
   radio: { name: 'Radio', id: 'female-adult-05', col: '#c0c0c0', voice: 'af_nova:.7+af_bella:.3', sp: 1.08 },
 };
 // x, z = the doorway; nx, nz = the direction out into the street; door = the room behind it
