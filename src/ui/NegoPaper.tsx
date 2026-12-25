@@ -40,6 +40,7 @@ export function NegoWords() {
   const s = store.state, n = store.nego;
   if (!s || !n || talksNow(s) !== 'open') return null;
   const T = s.countries[n.them], st = stanceOf(s, store.geo, n.them, { goal: n.goal, give: reply.give }), rel = getRelation(s, n.them, s.player), res = said();
+  const rx = n.goal !== 'aid' && n.goal !== 'relief' ? previewReactions(s, s.player, n.them, n.goal as Proposal).filter((r) => r.id !== s.player && r.id !== n.them && Math.abs(r.delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 4) : [];
   return (
     <div className={`moment talks ${res?.ok ? 'won' : 'even'}`} role="region" aria-label={`What ${T.name} says`}>
       <div className="moment-in">
@@ -48,6 +49,7 @@ export function NegoWords() {
         <p>{T.leader ? `${T.leader.name}, ${traitsText(T.leader).toLowerCase().replace(' & ', ' and ')}.` : `${upperFirst(inText(s, T.id))}.`} {dot(st.style.desc)} {dot(times(st.patience))}{st.detente ? ' Your two countries are making up.' : ''}</p>
         <dl>
           <div><dt>What they want</dt><dd>{st.interests.length ? st.interests.slice(0, 4).map((i) => dot(upperFirst(i.label))).join(' ') : 'Nothing in particular.'}</dd></div>
+          {rx.length > 0 && <div><dt>What others would think of you</dt><dd>{rx.map((r, i) => <span key={r.id}>{i > 0 && ', '}{s.countries[r.id].name} {r.delta > 0 ? '+' : '−'}{Math.abs(r.delta).toFixed(0)}</span>)}.</dd></div>}
           {st.redLines.length > 0 && <div className="no"><dt>What they will not accept</dt><dd>{st.redLines.map((r) => dot(upperFirst(r))).join(' ')}</dd></div>}
         </dl>
         <h2>{st.blocked ? 'They refuse outright.' : `Why the chance is ${Math.round(st.p * 100)}%`}</h2>
@@ -76,8 +78,8 @@ export function NegoPaper() {
     if (r.counter) reply.give = r.counter;
     store.notify();
   };
+  const cash = st.available.filter((k) => CASH[k]);
   const taste = (k: Term) => { const m = st.style.mult[CASH[k] ? 'cash' : k] ?? 1; return m >= 1.3 ? ' They like this kind of thing.' : m <= 0.7 ? ' They do not care much for this.' : ''; };
-  const rx = goal !== 'aid' && goal !== 'relief' ? previewReactions(s, s.player, n.them, goal as Proposal).filter((r) => r.id !== s.player && r.id !== n.them && Math.abs(r.delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 4) : [];
   const no = st.blocked ? dot(upperFirst(st.blocked)) : st.patience <= 0 ? 'They will not talk again for half a year.' : '';
   return (
     <div className={`papers nego-paper ${at === 'aside' ? 'aside' : ''}`} role="region" aria-label={`Negotiate with ${T.name}`}>
@@ -86,7 +88,7 @@ export function NegoPaper() {
         <article className="paper">
           <div className="paper-in">
             <header className="paper-head"><span><b>Ministry of Foreign Affairs</b>{placeName(P.capital)}</span><span className="r">{fullDate(s.tick)}<em>A draft</em></span></header>
-            <h2>{GOAL_LABEL[goal].replace(' for you', '').replace(' on you', '')} with {name}</h2>
+            <h2>{goal === 'aid' ? `Money from ${name}` : goal === 'relief' ? `An end to the sanctions of ${name}` : `${GOAL_LABEL[goal]} with ${name}`}</h2>
             <fieldset className="order-q open">
               <legend>What do you ask for?</legend>
               <div className="order-opts" role="radiogroup" aria-label="What you ask for">{asks.map((g) => <button key={g} role="radio" aria-checked={g === goal} className={g === goal ? 'on' : ''} disabled={war || has(g)} onClick={() => { sfx('select', 2); store.nego = { them: n.them, goal: g }; reply.res = null; reply.give = []; store.notify(); }}>{ASK[g]}</button>)}</div>
@@ -94,7 +96,9 @@ export function NegoPaper() {
             </fieldset>
             <fieldset className="order-q open">
               <legend>What do you offer? <small>The number is what it is worth to them.</small></legend>
-              <div className="terms">{st.available.map((k) => { const on = give.includes(k); return (
+              <div className="terms">
+                {cash.length > 0 && <div className="cash"><span>Invest</span><div className="order-opts" role="group" aria-label="An investment">{cash.map((k) => <button key={k} role="checkbox" aria-checked={give.includes(k)} aria-label={GIVE[k](P.eco.gdp)} className={give.includes(k) ? 'on' : ''} onClick={() => toggle(k)}>{fmtMoney(CASH[k]! * P.eco.gdp)} <em>+{st.termValue[k] ?? 0}</em></button>)}</div></div>}
+                {st.available.filter((k) => !CASH[k]).map((k) => { const on = give.includes(k); return (
                 <button key={k} role="checkbox" aria-checked={on} className={`tick ${on ? 'on' : ''}`} onClick={() => toggle(k)}>
                   <i className="tick-box" aria-hidden="true" />
                   <span>{GIVE[k](P.eco.gdp)}{on && (MORE[k] || taste(k)) && <span className="ink">{MORE[k] ?? ''}{taste(k)}</span>}</span>
@@ -102,10 +106,9 @@ export function NegoPaper() {
                 </button>); })}</div>
             </fieldset>
             <div className={`nego-chance ${st.blocked ? 'bad' : st.p >= 0.6 ? 'good' : st.p >= 0.35 ? '' : 'bad'}`}>
-              <p><b>{st.blocked ? 'They refuse outright.' : `${pct}%`}</b> {st.blocked ? dot(upperFirst(st.blocked)) : odds(st.p)}</p>
+              <p><b>{st.blocked ? 'They refuse outright.' : `${pct}%`}</b>{!st.blocked && ` ${odds(st.p)}`}</p>
             </div>
-            {st.costs.length > 0 && <p className="paper-note">It costs you: {low(st.costs.join(', '))}.</p>}
-            {rx.length > 0 && <p className="paper-note">What others would think of you: {rx.map((r, i) => <span key={r.id}>{i > 0 && ', '}{s.countries[r.id].name} <b className={r.delta < 0 ? 'bad' : 'good'}>{r.delta > 0 ? '+' : '−'}{Math.abs(r.delta).toFixed(0)}</b></span>)}.</p>}
+            {!st.blocked && st.costs.length > 0 && <p className="paper-note">It costs you: {low(st.costs.join(', '))}.</p>}
           </div>
           <div className="order-foot">
             {st.counter && !res?.ok && (
@@ -115,7 +118,7 @@ export function NegoPaper() {
               </button>
             )}
             <button ref={line} className="sign nego-go" disabled={!!no} onClick={() => offer(false)}>
-              <span className="sign-what"><b>Make this offer</b><span className="ink">{no || <><i className="fx-bad">A no costs relations −1 and some of their patience.</i></>}</span></span>
+              <span className="sign-what"><b>Make this offer</b><span className="ink">{no || <><i className="fx-bad">A no costs relations −1 and patience.</i></>}</span></span>
               <span className="sign-line"><i>Sign here</i><em aria-hidden="true">Approved</em></span>
             </button>
             <button className="linkbtn" onClick={() => { store.mutate((g) => walkAway(g, n.them)); leave(); }}>Leave the table, at no cost</button>

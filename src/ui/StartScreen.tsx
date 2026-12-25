@@ -8,7 +8,7 @@ import { DEFAULT_SETTINGS, type Difficulty, type Settings, type StartCondition, 
 import { ControlPicker } from './ControlPicker';
 import { TRAITS, personName } from '../sim/leaders';
 import { titleFor } from '../sim/legacy';
-import { LookEditor } from './LookEditor';
+import { LookEditor, withPaint } from './LookEditor';
 import { GOV, REGION, fmtMoney, fmtNum, pct, sizeClass } from './format';
 import { Segmented, Slider, Stat } from './widgets';
 import { strengthIndex } from '../sim/military';
@@ -178,7 +178,7 @@ export function StartScreen() {
           <button className="btn primary" disabled={picked === null || (kind === 'scenario' && !scen)} onClick={() => {
             if (picked === null) return;
             if (scen?.tutorial) setPrefs({ walk: 0, tips: [] }); // the tutorial always starts with the walkthrough
-            store.newGame({ ...settings, ...(scen?.id.startsWith('daily:') ? { seed: dailySeed(scen.id.slice(6)), difficulty: 'normal' as Difficulty } : {}), liveWars: (scen?.year ?? settings.startYear ?? 2021) === 2024, scenario: scen?.id, leaderName: settings.mode === 'legacy' && c ? (leaderName.trim() || personName(c, 'me', 1)) : undefined }, scen ? scenarioPlayer(scen) : picked);
+            store.newGame({ ...settings, ...(scen?.id.startsWith('daily:') ? { seed: dailySeed(scen.id.slice(6)), difficulty: 'normal' as Difficulty } : {}), liveWars: (scen?.year ?? settings.startYear ?? 2021) === 2024, scenario: scen?.id, leaderName: settings.mode === 'legacy' && c ? (leaderName.trim() || personName(c, 'me', 1)) : undefined, ...(desk && settings.mode === 'legacy' && c ? { leaderLook: withPaint(c, leaderName.trim() || personName(c, 'me', 1), settings.leaderLook, settings.leaderAge) } : {}) }, scen ? scenarioPlayer(scen) : picked);
           }}>
             {kind === 'scenario' ? (scen ? `Begin: ${scen.title}` : 'Choose a scenario') : c ? (settings.mode === 'legacy' ? `Take office in ${c.name}` : `Lead ${c.name}`) : 'Choose a country'}
           </button>

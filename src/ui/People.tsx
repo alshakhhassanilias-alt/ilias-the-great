@@ -12,7 +12,7 @@ import { dateLabel } from '../sim/tick';
 import { upperFirst } from '../sim/log';
 import { Portrait, faceFor } from './art/Portrait';
 
-export const faceOf = (p: Person) => { const s = store.state!; return faceFor(s.countries[s.player], p.name, 'citizen', 0, Math.min(84, ageOf(s, p))); };
+export const faceOf = (p: Person) => { const s = store.state!, f = faceFor(s.countries[s.player], p.name, 'citizen', 0, Math.min(84, ageOf(s, p))); f.since = 2024 - p.born; return f; };
 const tone = (p: Person) => (has(p, 'dead') ? 'gone' : p.mood >= 55 ? 'good' : p.mood >= 38 ? 'mid' : 'bad');
 export const visit = (p: Person) => {
   let uid: number | undefined;

@@ -334,18 +334,18 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   const lawsBefore = await pg.evaluate(() => { const s = window.__store.state; const c = s.countries[s.player]; c.politics.pc = 100; window.__store.notify(); return c.politics.laws.length; });
   await pg.click('.law-head:has-text("Universal Healthcare")');
   await pg.click('.law.open .btn.primary');
-  await pg.waitForSelector('.bill-modal');
-  check('introducing a law opens the whip\'s room with the headcount and every faction\'s benches', (await pg.locator('.bill-fac').count()) >= 5 && (await pg.locator('.bill-chamber circle').count()) === 400 && /needed of 400/.test(await pg.locator('.bt-meta').innerText()));
+  await pg.waitForSelector('.scene.bill');
+  check('introducing a law opens the whip\'s room with the headcount and every faction\'s benches', (await pg.locator('.bench:not(.the-bill)').count()) >= 5 && (await pg.locator('.bill-chamber circle').count()) === 400 && /of 400 would vote for it/.test(await pg.locator('.scene.bill').innerText()) && (await pg.locator('.bill-banner').count()) === 0);
   const yes0 = await pg.evaluate(() => Math.round(window.__store.state.countries[window.__store.state.player].politics.bill ? 1 : 0));
-  await pg.locator('.bill-fac').first().click();
-  await pg.locator('.bill-move:not(.off):has-text("Whip")').click();
+  await pg.locator('.bench').first().click();
+  await pg.locator('.bill-act:not([disabled]):has-text("Whip")').click();
   check('a move in the whip\'s room is made and noted', yes0 === 1 && (await pg.evaluate(() => window.__store.state.countries[window.__store.state.player].politics.bill.used.length)) === 1);
   await pg.evaluate(() => { const b = window.__store.state.countries[window.__store.state.player].politics.bill; for (const f of Object.keys(b.seats)) b.lock[f] = 0.9; window.__store.notify(); });
-  await pg.click('.bill-end .btn.primary:has-text("Call the vote")');
+  await pg.click('.bill-call');
   await pg.click('.vn-skip').catch(() => {});
-  await pg.waitForSelector('.vn-verdict');
-  check('vote night: the roll call ends in a verdict and the law is in force', /PASSES|LANDMARK/.test(await pg.locator('.vn-verdict').innerText()) && (await pg.evaluate(() => { const s = window.__store.state; return s.countries[s.player].politics.laws.length; })) === lawsBefore + 1);
-  await pg.click('.vn-verdict .btn');
+  await pg.waitForSelector('.vn-sign');
+  check('vote night: the roll call ends in a verdict and the law is in force', /It passes/.test(await pg.locator('.roll-verdict').innerText()) && (await pg.locator('.law-paper').count()) === 1 && (await pg.evaluate(() => { const s = window.__store.state; return s.countries[s.player].politics.laws.length; })) === lawsBefore + 1);
+  await pg.click('.vn-sign');
   await pg.click('.tabs button:has-text("Goals")'); await unfold(pg);
   check('the Goals tab shows the national path for the country', (await pg.locator('.path-node').count()) >= 6 && /Bastion of the East/i.test(await pg.locator('.side-body').evaluate((el) => el.textContent ?? '')));
   await pg.evaluate(() => { const s = window.__store.state; const c = s.countries[s.player]; c.politics.pc = 100; c.eco.cash = 1e13; window.__store.notify(); });
@@ -396,12 +396,12 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   await pg.click('.legacy-chip');
   const dossier = (await pg.locator('.legacy-modal').innerText()).toLowerCase();
   check('Legacy: the chip opens the legacy dossier', dossier.includes('legacy') && dossier.includes('prosperity'));
-  // designing your leader: every choice shows on the face at once, and the saved face is the one the game uses
+  // designing your leader: on the desktop you choose a painting, and it shows at once, and the saved face is the one the game uses
   await pg.click('.ld-face'); await pg.waitForSelector('.look-ed');
   const face0 = await pg.locator('.look-face img').getAttribute('src');
-  await pg.click('.look-ed .swatches button >> nth=7');
+  await pg.click('.face-grid button >> nth=7');
   const face1 = await pg.locator('.look-face img').getAttribute('src');
-  await pg.click('.look-ed .swatches button >> nth=2');
+  await pg.click('.face-grid button >> nth=2');
   const face2 = await pg.locator('.look-face img').getAttribute('src');
   check('Leader editor: a choice changes the face at once', face0 !== face1 && face1 !== face2);
   await pg.click('.leader-ed .btn.primary');
@@ -432,14 +432,14 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   // summits: a foreign leader has a face and a memory; a summit runs three rounds and ends at the press conference
   await pg.evaluate(() => { const st = window.__store, s = st.state; s.countries[s.player].politics.pc = 60; st.select(s.countries.findIndex((c) => c.name === 'Germany'), null, false); st.setTab('diplomacy'); });
   await pg.waitForSelector('.leader-card');
-  await pg.click('.leader-card .btn'); await pg.waitForSelector('.sm-modal');
-  await pg.click('.sm-agenda .sm-opt:not([disabled]) >> nth=0'); await pg.click('.sm-go');
-  for (const a of ['Shared interests', 'Personal charm', 'Honour their nation']) await pg.click(`.sm-card:has-text("${a}")`);
-  check('Summit: the leader answers each approach in character', (await pg.locator('.sm-line.them').count()) >= 4);
-  await pg.click('.sm-press .sm-opt >> nth=1');
-  await pg.waitForSelector('.sm-headline');
-  check('Summit: it ends in a headline and is remembered', /SUMMIT IN|summit in/i.test(await pg.locator('.sm-headline').innerText()) && (await pg.evaluate(() => Object.values(window.__store.state.ties ?? {}).some((t) => t.met === 1))));
-  await pg.click('.sm-modal .btn.primary');
+  await pg.click('.leader-card .btn'); await pg.waitForSelector('.scene.summit');
+  await pg.click('.sm-ask:not([disabled]) >> nth=0'); await pg.click('.sm-go');
+  for (const a of ['Shared interests', 'Personal charm', 'Honour their nation']) await pg.click(`.sm-say:has-text("${a}")`);
+  check('Summit: the leader answers each approach in character', (await pg.locator('.sm-press-row').count()) === 3 && (await pg.locator('.two-faces .portrait').count()) === 2);
+  await pg.click('.sm-press-row >> nth=1');
+  await pg.waitForSelector('.sm-home');
+  check('Summit: it ends in a headline and is remembered', /summit in/i.test(await pg.locator('.scene.summit').innerText()) && (await pg.evaluate(() => Object.values(window.__store.state.ties ?? {}).some((t) => t.met === 1))));
+  await pg.click('.sm-home');
   await pg.evaluate(() => { const st = window.__store; st.select(st.state.player, null, false); st.setTab('overview'); });
   // the pulse of the game: a big moment takes the screen without taking a click; an election is a night of counting
   await pg.evaluate(() => { const st = window.__store; st.showCine({ kicker: 'A test', title: 'TEST MOMENT', sub: 'It lands.', tone: 'gold' }); st.shake('hit', 1); st.notify(); });

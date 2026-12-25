@@ -1175,7 +1175,7 @@ export class MapRenderer {
     // while drawing, the plan lies over the battles and the army groups step aside
     if (!this.planning && this.sketch === null && !(tally.cur && this.framed)) this.drawArmies(ctx, state, now); else { this.armyHits = []; showPlan(); }
     if (this.night) this.drawTownsInFire(ctx);
-    if (this.night && this.framed) { ctx.save(); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); const P = this.geom.geo.provinces; if (drawVote(ctx, this.view, (p) => this.geom.provPaths[p], (p) => P[p].seed, (p) => P[p].w, now)) this.settling = true; ctx.restore(); }
+    if (this.night && this.framed) { ctx.save(); ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); const P = this.geom.geo.provinces; if (drawVote(ctx, this.view, (p) => this.geom.provPaths[p], (p) => P[p].seed, (p) => P[p].w, now, [this.wordsTo + 12, 92, this.w - 12, this.h - 40])) this.settling = true; ctx.restore(); }
     // an attack being prepared against the player is the one thing nobody may miss: on top of all of it
     this.planLayer!.threats(ctx, state, k, now, this.running, UI_FONT);
     this.planLayer!.brinks(ctx, state, k, now, this.running, UI_FONT);

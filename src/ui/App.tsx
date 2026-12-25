@@ -29,6 +29,7 @@ import { WarCouncil, WarStrip } from './WarCouncil';
 import { PopLayer } from './PopLayer';
 import { mainWar } from '../sim/warmode';
 import { ScenarioResult } from './Scenario';
+import './cast';
 import { CineBanner, DangerPulse, ElectionNight, ImpactLayer } from './Thrill';
 import { CampaignBanner } from './Campaign';
 import { BillBanner } from './Bill';

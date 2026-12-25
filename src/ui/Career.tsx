@@ -19,6 +19,8 @@ import { tally, type VoteRegion } from '../map/votemap';
 import { BeforeAfter } from './Dynasty';
 import { LookEditor, faceOf } from './LookEditor';
 import { Portrait } from './art/Portrait';
+import { votes } from '../map/votemap';
+import { paintingOf } from './art/paintings';
 import { fullDate } from './format';
 import { takeAway } from './Paper';
 import { careerOver, heirOpen, oath, oathNow } from './scene';
@@ -30,9 +32,9 @@ const AGENDA_MAX = 3;
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 /** The whole screen for one moment: words on the left over the map, and a column where the panel was. */
-export function Scene({ tone, label, cls = '', onClick, side, children }: { tone: 'even' | 'won' | 'lost'; label: string; cls?: string; onClick?: () => void; side: ReactNode; children: ReactNode }) {
+export function Scene({ tone, label, cls = '', onClick, drawer, side, children }: { tone: 'even' | 'won' | 'lost'; label: string; cls?: string; onClick?: () => void; /** it is itself the open drawer (a bill, a summit) */ drawer?: boolean; side: ReactNode; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { store.hold('the result', true); if (store.drawer.open !== 'none') store.openDrawer('none'); box.current?.focus({ preventScroll: true }); return () => store.hold('the result', false); }, []);
+  useEffect(() => { store.hold('the result', true); if (!drawer && store.drawer.open !== 'none') store.openDrawer('none'); box.current?.focus({ preventScroll: true }); return () => store.hold('the result', false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`scene ${tone} ${cls}`} role="dialog" aria-modal="true" aria-label={label} ref={box} tabIndex={-1} onClick={onClick}>
       <div className="scene-in">{children}</div>
@@ -68,7 +70,7 @@ export function VoteNight({ s, p, now, foe, onSkip }: { s: GameState; p: number;
           {regions.map((r) => { const inn = p >= r.at; return (
             <li key={r.name} className={inn ? (r.share >= 50 ? 'up' : 'down') : ''}>
               <span><b>{r.name.replace(' & the capital', ' and the capital')}</b><small>{(r.w * 100).toFixed(0)}% of the {e.free ? 'voters' : 'delegates'}</small></span>
-              <em>{inn ? <>{r.share.toFixed(0)}<i>to {(100 - r.share).toFixed(0)}</i></> : <i>Still counting</i>}</em>
+              <em>{inn ? <>{votes(r.share)}<i>to {votes(100 - r.share)}</i></> : <i>Still counting</i>}</em>
             </li>); })}
         </ul>
         <p className="scene-note">On the map, a region that votes for you comes back into the light.</p>
@@ -127,7 +129,7 @@ export function Heirs() {
   const [idx, setIdx] = useState(0), [names, setNames] = useState<Record<number, string>>({}), [looks, setLooks] = useState<Record<number, Look>>({}), [perks, setPerks] = useState<string[]>([]), [design, setDesign] = useState(false);
   if (!s || !d?.pending || !heirOpen(s)) return null;
   const c = s.countries[s.player], P = d.pending, cand = P.candidates[idx], left = d.prestige - perks.reduce((t, id) => t + (PERKS.find((p) => p.id === id)?.cost ?? 0), 0), look = looks[idx] ?? cand.look, name = names[idx] ?? cand.name;
-  const go = () => { const r = store.act((g) => actChooseSuccessor(g, idx, { name, look, perks }), true); if (r.ok) { store.bookSeen = false; store.termSeen = 0; sfx('victory'); } };
+  const go = () => { const r = store.act((g) => actChooseSuccessor(g, idx, { name, look: { ...look, paint: paintingOf(faceOf(c, name, look, cand.age)).id }, perks }), true); if (r.ok) { store.bookSeen = false; store.termSeen = 0; sfx('victory'); } };
   return (
     <Scene tone="even" cls="heirs" label="Who comes after you" side={
       <>

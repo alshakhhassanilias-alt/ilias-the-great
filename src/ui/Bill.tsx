@@ -12,12 +12,13 @@ import { dateLabel } from '../sim/tick';
 import { fmtMoney } from './format';
 import { Portrait, faceFor } from './art/Portrait';
 import { sfx } from '../audio';
+import { isDesk } from './desk';
 import type { FactionId } from '../sim/types';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 export function BillBanner() {
-  const key = useStoreSelect(() => { const s = store.state; const b = s && !store.preview ? activeBill(s) : undefined; return b ? `${s!.tick}|${b.moves}|${Math.round(headcount(s!, b).yes)}|${store.actSeq}` : ''; });
+  const key = useStoreSelect(() => { const s = store.state; const b = s && !store.preview && !(isDesk() && store.drawer.open) ? activeBill(s) : undefined; return b ? `${s!.tick}|${b.moves}|${Math.round(headcount(s!, b).yes)}|${store.actSeq}` : ''; });
   if (!key) return null;
   const s = store.state!, b = activeBill(s)!;
   const h = headcount(s, b);
@@ -35,7 +36,7 @@ export function BillBanner() {
 }
 
 /** The chamber in a half circle: every member, coloured by faction, bright if they vote (or lean) yes. */
-function Chamber({ b, yesBy, lit }: { b: Bill; yesBy: Partial<Record<FactionId, number>>; lit?: number }) {
+export function Chamber({ b, yesBy, lit, off = 'rgba(30,24,22,.92)' }: { b: Bill; yesBy: Partial<Record<FactionId, number>>; lit?: number; /** the colour of a seat that votes no */ off?: string }) {
   const total = Object.values(b.seats).reduce((t, v) => t + (v ?? 0), 0);
   const rows = total > 200 ? 9 : 5;
   const radii = Array.from({ length: rows }, (_, r) => 40 + r * (rows > 5 ? 6.6 : 11));
@@ -57,7 +58,7 @@ function Chamber({ b, yesBy, lit }: { b: Bill; yesBy: Partial<Record<FactionId, 
     const yes = Math.round(yesBy[id] ?? 0);
     for (let i = 0; i < n && k < pts.length; i++, k++) {
       const p = pts[k], on = i < yes && (lit === undefined || k < lit);
-      out.push(<circle key={k} cx={p.x} cy={p.y} r={rad} fill={on ? factionMeta(id).color : 'rgba(30,24,22,.92)'} stroke={on ? 'rgba(0,0,0,.35)' : factionMeta(id).color} strokeWidth={on ? 0.4 : 0.7} />);
+      out.push(<circle key={k} cx={p.x} cy={p.y} r={rad} fill={on ? factionMeta(id).color : off} stroke={on ? 'rgba(0,0,0,.35)' : factionMeta(id).color} strokeWidth={on ? 0.4 : 0.7} />);
     }
   }
   return <svg className="bill-chamber" viewBox="0 0 200 108" role="img" aria-label={chamberName(b)}>{out}<line x1="100" y1="30" x2="100" y2="106" stroke="rgba(255,255,255,.22)" strokeDasharray="2 3" /></svg>;

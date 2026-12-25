@@ -65,6 +65,48 @@
   .heir-perks button:disabled { opacity: 0.45; cursor: default; } .heir-perks .on b { color: var(--brass-hi); }
   .heirs .scene-side > .btn { flex: none; margin-top: 18px; min-height: 46px; font-size: 16px; }
 
+  /* ------------------------------------------------------------ rows to choose from, in the column beside a scene */
+  .desk-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0 12px; text-align: left; color: #dfe9f2; background: none; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; cursor: pointer; }
+  .desk-row > span { flex: 1; min-width: 0; } .desk-row b { display: block; font: 500 17px/1.28 var(--font); } .desk-row small { display: block; margin-top: 2px; font: 400 14px/1.4 var(--font); color: var(--muted); }
+  .desk-row > em { flex: none; font: 600 22px/1 var(--font); font-variant-numeric: tabular-nums; color: #dfe9f2; } .desk-row > em i { margin-left: 6px; font: 400 14px var(--font); color: var(--muted); }
+  .desk-row small i { font-style: normal; color: #dfe9f2; }
+  .desk-row:is(:hover, :focus-visible):not(:disabled) b { color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 4px; }
+  .desk-row:disabled { opacity: 0.5; cursor: default; }
+  .desk-row[role] { position: relative; padding-left: 26px; } .desk-row[role]::before { content: ''; position: absolute; left: 1px; top: 16px; width: 12px; height: 12px; border: 1.5px solid var(--muted); } .desk-row[role='radio']::before { border-radius: 50%; }
+  .desk-row[role].on::before { background: var(--brass); border-color: var(--brass); } .desk-row[role].on b { color: var(--brass-hi); }
+  .scene .up { color: #b6e3bd; } .scene .down { color: var(--hot); } .scene .vote-regions .up { color: #f6e8c4; }
+  .desk-row > em.up { color: #b6e3bd; } .desk-row > em.down { color: var(--hot); }
+
+  /* ------------------------------------------------------------ a bill */
+  .bill .scene-in h2, .summit .scene-in h2 { margin: 18px 0 2px; font: 600 18px/1.3 var(--font); color: #fff; } .bill .scene-in h2 small { margin-left: 8px; font: 400 14px var(--font); color: var(--muted); }
+  .bill h1 { font-size: clamp(32px, 2.8vw, 54px); margin-bottom: 12px; }
+  .bill .bill-chamber { display: block; width: auto; max-width: 100%; height: 33vh; margin: 4px 0 6px; } .bench.the-bill { grid-template-columns: 1fr; }
+  .bill p b { font-weight: 650; color: #fff; } .bill p b.up { color: #b6e3bd; } .bill p b.down { color: var(--hot); }
+  .bill-says { flex: none; display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; margin-top: auto; padding-top: 16px; } .bill-says p { margin: 0; font-size: 15px; }
+  .bench > .portrait { flex: none; } .bench b i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; }
+  .bench-who { display: grid; grid-template-columns: 92px 1fr; gap: 14px; margin-bottom: 8px; } .bench-who p { margin: 0; font-size: 15px; }
+  .roll:not(.done) { cursor: pointer; }
+  .law-paper { flex: 0 1 auto; margin: -6px -6px 0 -8px; } .law-paper .articles { list-style: none; padding: 0; margin: 0 0 6px; } .law-paper .articles li { padding: 5px 0; margin: 0; font-size: 15.5px; line-height: 1.4; border-top: 1px solid var(--rule); }
+  .scene .law-paper h2 { font: 600 clamp(25px, 2.1vw, 34px)/1.13 Literata, WOIcons, Georgia, serif; color: var(--ink); }
+  .scene.won .law-paper p { color: var(--ink); } .scene.won .law-paper .paper-note { color: var(--ink-2); }
+
+  /* ------------------------------------------------------------ a summit */
+  .two-faces { display: flex; align-items: flex-end; gap: 22px; margin: 0 0 18px; }
+  .two-faces figure { margin: 0; } .two-faces figcaption { margin-top: 7px; font-size: 14.5px; line-height: 1.3; color: var(--muted); } .two-faces figcaption b { display: block; font-size: 16px; font-weight: 600; color: #fff; }
+  .scene h1.sm-quote { font-size: clamp(25px, 2.2vw, 42px); line-height: 1.16; margin-bottom: 12px; }
+  .sm-said { list-style: none; margin: 0 0 12px; padding: 0; max-width: 38em; } .sm-said li { padding: 2px 0; font-size: 15.5px; line-height: 1.42; color: var(--muted); } .sm-said b { font-weight: 600; } .sm-said .by-me { color: #dfe9f2; }
+  .scene h1.sm-over { font-size: clamp(30px, 2.7vw, 52px); line-height: 1.1; }
+  .summit .scene-side h2 ~ h2 { margin-top: 20px; }
+  .scen-score { margin-top: 18px !important; } .scen-score b { font: 650 34px var(--font); font-variant-numeric: tabular-nums; color: #f6e8c4; }
+
+  /* ------------------------------------------------------------ painted faces */
+  .portrait, .night .portrait { border-radius: 3px; background-color: #101b26; } .portrait.close { background-size: 142%; background-position: 50% 24%; }
+  .paint-ed { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; } .paint-ed .look-face { justify-items: start; align-content: start; }
+  .paint-ed .look-btns { flex-direction: column; gap: 6px; font-size: 14px; }
+  .face-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 5px; max-height: 236px; overflow-y: auto; padding: 3px; align-content: start; scrollbar-width: thin; scrollbar-color: rgba(170, 198, 226, 0.25) transparent; }
+  .face-grid button { padding: 0; min-height: 0; line-height: 0; background: none; border: 0; border-radius: 3px; cursor: pointer; opacity: 0.72; } .face-grid button:is(:hover, :focus-visible) { opacity: 1; }
+  .face-grid button.on { opacity: 1; outline: 2px solid var(--brass); outline-offset: 1px; } .face-grid img { width: 100%; height: auto; border-radius: 3px; }
+
   /* ------------------------------------------------------------ things to tick on a paper */
   .tick { width: 100%; display: grid; grid-template-columns: 15px 1fr auto; gap: 11px; align-items: start; padding: 4px 0; text-align: left; font-size: 15px; line-height: 1.35; background: none; border: 0; cursor: pointer; }
   .paper .tick > .ink { margin: 1px 0 0; font-variant-numeric: tabular-nums; font-style: normal; font-weight: 600; }
@@ -83,12 +125,14 @@
   .talks dl { margin: 12px 0 0; } .talks dl div { margin-bottom: 9px; } .talks dt { font-size: 16px; font-weight: 600; color: #fff; } .talks dd { margin: 1px 0 0; max-width: 34em; font-size: 16px; line-height: 1.42; color: #cfdeec; } .talks .no dd { color: var(--hot); }
   .nego-paper .order-q legend { font-size: 15.5px; } .nego-paper .order-opts button:disabled { opacity: 0.5; cursor: default; }
   .terms { clear: both; padding: 3px 0 2px; } .terms .tick { padding: 2.5px 0; font-size: 14.5px; } .terms .tick-box { margin-top: 2px; }
+  .cash { display: flex; align-items: baseline; flex-wrap: wrap; font-size: 14.5px; line-height: 1.35; } .cash .order-opts { margin: 0; padding: 0; gap: 0; } .cash .order-opts button { padding: 2px 8px 3px; font-size: 14.5px; font-variant-numeric: tabular-nums; } .cash em { font: 600 13px var(--font); color: var(--ink-2); }
   .nego-chance { padding: 9px 0 4px; border-top: 1px solid var(--rule); }
   .nego-chance > p { margin-bottom: 4px; } .nego-chance > p b { font-size: 24px; font-weight: 650; margin-right: 4px; } .nego-chance.good > p b { color: var(--ink-good); } .nego-chance.bad > p b { color: var(--ink-bad); }
   .talks h2 { margin: 16px 0 4px; font: 600 16px var(--font); color: #fff; }
   .nego-why { list-style: none; margin: 0; padding: 0; max-width: 34em; } .nego-why li { display: flex; justify-content: space-between; gap: 18px; padding: 2px 0; font-size: 15px; line-height: 1.38; color: #cfdeec; } .nego-why b { font-weight: 600; font-variant-numeric: tabular-nums; } .nego-why .good { color: #b6e3bd; } .nego-why .bad { color: var(--hot); }
   .nego-paper .paper-note { margin: 0 0 6px; } .nego-paper .paper-in { padding-bottom: 14px; }
-  .order-foot .sign:disabled { padding-bottom: 10px; }
+  .order-foot .sign:disabled { padding-bottom: 10px; } .nego-paper .sign:disabled { grid-template-columns: 1fr; } .nego-paper .sign:disabled .sign-line { display: none; }
+  .stage:has(.scen-end) .scen-chip, .app:has(.scen-end) .scen-chip { visibility: hidden; }
 
   /* ------------------------------------------------------------ the morning paper */
   .legacy-scrim { background: rgba(5, 11, 18, 0.66); }
@@ -108,6 +152,16 @@
   .scene-in { top: 104px; max-height: calc(100% - 114px); } .scene h1 { font-size: 34px; margin-bottom: 12px; } .scene p { font-size: 15.5px; }
   .vote-regions li { padding: 7px 0; } .heir-list > button { padding: 8px 0 8px 12px; }
   .oaths .tick { padding: 6px 0; }
+  .two-faces { margin-bottom: 12px; gap: 16px; } .two-faces .portrait { width: 116px; height: 116px; } .two-faces figure + figure .portrait { width: 84px; height: 84px; }
+  .summit .scene-side h2 { margin-bottom: 4px; } .summit .desk-row { padding-top: 6px; padding-bottom: 7px; } .bench { padding-top: 7px; padding-bottom: 8px; } .bill-says { padding-top: 8px; }
+}
+@media (min-width: 901px) and (max-height: 740px) {
+  .nego-paper .paper-head { font-size: 0; } .nego-paper .paper-head :is(b, .r) { font-size: 14.5px; } .nego-paper .paper-head em { display: none; }
+  .terms .tick { padding: 0.5px 0; } .terms .tick-box { margin-top: 0; } .nego-chance { padding: 4px 0 0; } .nego-chance > p { margin: 0; } .nego-chance > p b { font-size: 20px; } .nego-paper .paper-in { padding-bottom: 14px; } .nego-paper .order-foot .linkbtn { margin-top: 0; }
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .nego-paper .paper-in { padding-top: 14px; } .nego-paper .paper-head { padding-bottom: 7px; } .nego-paper h2 { font-size: 21px; margin: 9px 0 8px; } .nego-paper .order-q legend small { display: none; }
+  .nego-paper .order-q { padding: 6px 0 4px; } .nego-paper .order-opts { gap: 0 16px; } .nego-paper .order-foot { padding-top: 7px; } .nego-paper .order-foot .sign { padding: 5px 0; } .nego-paper .order-q > p.ink { margin: 2px 0 0; }
 }
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
   html:not(.calm) .scene::before { animation: wo-fade 0.5s ease-out both; }

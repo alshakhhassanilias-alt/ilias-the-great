@@ -100,6 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
+  - **75** Painted portraits for everybody (199, desktop), and the summit, the vote in parliament and the end of a scenario in the new look.
   - **74** The great moments in the new look (election night on the map, the end of a career, the oath, the talks as a draft treaty), line icons instead of emoji, chart numbers beside the line.
   - **73** The new look, step 5 of 5: the first screen, the first of January as a paper to sign, the tabs without boxes; crowded fronts, the war order in a small window, and "who is winning" put right.
   - **72** The new look, step 4 of 5: the war. One sentence over the map, the general's pencil, orders to sign; red land, a glowing front, army marks that leave names free.
@@ -147,8 +148,8 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   your signature", a signature in blue ink), with more papers in a pile beneath. Paper is only for things you sign. Steps, a playable version
   after each: 1 the map (done), 2 the frame (done), 3 the papers (done), 4 war (done), 5 the other tabs and the start screen (done, round 73). Text `#e9f0f7`,
   quieter `#a9bfd4`, daylight `#f6e8c4`, night `#0f1b29`, paper `#f8f3e2`, ink `#26313a`, signature `#1f4fa8`; Archivo for the interface, a book
-  face for the papers. Known gaps: the result of a scenario, the summit and the vote in
-  parliament have the colours of the new look but their old composition, and the leaders have no painted portraits (that costs credits: ask first). In a window 810 pixels high about one paper in five scrolls a little; from 900 on none.
+  face for the papers. Known gaps: the 199 portraits do not age, and women in uniform have only one painting a region; new
+  ones cost credits (the owner's are used up: ask first). At 1000 × 700 the list of what to ask for at a summit scrolls. In a window 810 pixels high about one paper in five scrolls a little; from 900 on none.
 - **Lengths on the desktop** (round 68): Research 1,560 → 470 pixels, the Military tab in a war 2,610 → 1,680.
 - **Rest** (round 68, processor slowed four times): paused home screen 74% → 1% busy, opening a card 356 → about 130 ms. While the clock runs
   the map and the simulation still use what they need.

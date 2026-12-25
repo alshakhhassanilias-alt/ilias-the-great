@@ -342,6 +342,9 @@ The great moments on the desktop (round 74, `career.css`, loaded last): `ui/Care
 talks. The phone keeps `ElectionNight`, `Dynasty.tsx`, `AgendaDraft` and `Negotiation.tsx`. `ui/scene.ts` says which of them is open (`sceneAt`); the map asks it to bring that country beside the words.
 `renderer.wordsTo` is how far words reach from the left: no names, armies or callouts are drawn there, so set it for every new page of text over the map (`MapView`). The count is drawn by
 `map/votemap.ts` from `tally`; `voteRegions` splits the result over the regions (they must add up to it: tested in "round 74").
+The summit, a bill and the end of a scenario on the desktop (round 75): `ui/SummitDesk.tsx`, `ui/BillDesk.tsx` and the `isDesk()` part of `Scenario.tsx`; the phone keeps `Summit.tsx`, `BillRoom` and the old
+result. Faces: on the desktop `Portrait` shows a painting (`ui/art/paintings.ts`, files `faces/<group>-<m|f|n|w>-<age>-<number>.webp`, n and w in uniform), on the phone the drawn face. `paint` picks one from the name, the country (`COUNTRY`,
+`REGION`) and the age; `ui/cast.ts` lists who chooses first, so that nobody around the player shares a face. A chosen painting is `look.paint`. Never renumber the files: saves hold the number.
 Icons: write an emoji in the code as always. The desktop draws it from `fonts/icons.woff2` (`WOIcons`, second in every font stack), as a line drawing in the colour of the text; the phone shows
 the emoji. An emoji that is not in `fonts/icons.txt` fails the test: run `scripts/make-icon-font.py`. On a canvas, name the font: `13px WOIcons, sans-serif`.
 

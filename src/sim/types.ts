@@ -654,7 +654,7 @@ export interface AgendaPick { id: string; start: number; base: number; done: boo
 export interface LegacyWar { tick: number; name: string; foe: string; result: 'won' | 'lost' | 'draw'; pts: number; aim?: string; aimOk?: boolean; aimPts?: number }
 export interface TermRecord { term: number; start: number; end: number; score: number; headline: string; lines: string[]; result: 'reelected' | 'defeated' | 'retired' | 'ended' | 'ousted' | 'returned' | 'removed' }
 /** A face designed by the player: every field overrides the one a name would give (ui/art/Portrait.tsx). */
-export interface Look { skin?: number; hairColor?: number; hair?: string; facial?: string; glasses?: boolean; smile?: boolean; female?: boolean; /** a relative's name: skin and hair run in the family */ kin?: string }
+export interface Look { skin?: number; hairColor?: number; hair?: string; facial?: string; glasses?: boolean; smile?: boolean; female?: boolean; /** the painting chosen on the desktop (ui/art/paintings.ts) */ paint?: string; /** a relative's name: skin and hair run in the family */ kin?: string }
 export interface LegacyState {
   leader: string; title: string;
   status: 'office' | 'opposition' | 'ended';

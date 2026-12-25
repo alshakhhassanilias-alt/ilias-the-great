@@ -5,6 +5,8 @@
 import { store, useStore } from '../state/store';
 import { SCENARIOS, dailyScenario, scenarioById, scenarioGoals, scenarioPlayer, todayKey, type Scenario } from '../sim/scenarios';
 import { shareCard } from './share';
+import { Scene } from './Career';
+import { isDesk } from './desk';
 import { Emblem } from './art/Emblem';
 import { sfx } from '../audio';
 import { Glyph, scenGlyph } from './art/Glyphs';
@@ -118,6 +120,28 @@ export function ScenarioResult() {
   const record = recorded.rec;
   const c = s.countries[s.player];
   const close = () => { store.scenClosed = d.tick; store.scenResultOpen = false; store.notify(); };
+  const share = () => void shareCard({ kicker: sc.title, title: c.name, big: d.won ? 'VICTORY' : 'DEFEAT', won: d.won, stars: d.stars, lines: [d.why, `Score ${d.score.toLocaleString()}`], foot: 'WORLD ORDER' }, `world-order-${sc.id.replace(':', '-')}`, `${sc.title}: ${'★'.repeat(d.stars)}${'☆'.repeat(3 - d.stars)} · ${d.score} points in World Order`).then((r) => store.toast(r === 'failed' ? 'Could not make the card' : r === 'shared' ? 'Shared' : 'Result card saved', r === 'failed' ? 'danger' : 'info'));
+  if (isDesk()) {
+    const now = s.tick === d.tick ? scenarioGoals(s) : [], won = sc.goals.map((_, i) => (now.length ? now[i].won : st.stars[i] || (i < d.stars && d.won))), n = won.filter(Boolean).length;
+    return (
+      <Scene tone={d.won ? 'won' : 'lost'} cls="scen-end" label="The end of the scenario" side={
+        <>
+          <h2>What you set out to do</h2>
+          <ul className="vote-regions">{sc.goals.map((g, i) => <li key={i} className={won[i] ? 'up' : 'down'}><span><b>{g.label}</b></span><em><i>{won[i] ? 'Done' : 'Not done'}</i></em></li>)}</ul>
+          <p className="scen-score"><b>{d.score.toLocaleString('en')}</b> points{record ? ', your best so far' : ''}</p>
+        </>
+      }>
+        <h1>{d.won ? 'You did it.' : 'You did not make it.'}</h1>
+        <p>{d.why}</p>
+        <p>That is the end of “{sc.title}”. {n === sc.goals.length ? 'You reached every goal' : n ? `You reached ${n} of the ${sc.goals.length} goals` : 'You reached none of the goals'}, and {d.stars ? `earned ${['', 'one star', 'two stars', 'three stars'][d.stars]}` : 'there are no stars this time'}. The world goes on if you want to stay.</p>
+        <div className="moment-do">
+          <button className="btn primary" onClick={close}>Keep playing</button>
+          <button className="linkbtn" onClick={share}>Save a picture of the result</button>
+          <button className="linkbtn" onClick={() => { close(); store.quitToMenu(); }}>Main menu</button>
+        </div>
+      </Scene>
+    );
+  }
   return (
     <div className="scrim sotn-scrim" role="presentation">
       <div className={`scen-result ${d.won ? 'win' : 'lose'}`} role="dialog" aria-label="Scenario result">
@@ -130,7 +154,7 @@ export function ScenarioResult() {
         <div className="sr-score"><small>Score</small><b>{d.score.toLocaleString()}</b>{record && <em>new best!</em>}</div>
         <div className="sr-btns">
           <button className="btn" onClick={() => { close(); store.quitToMenu(); }}>Main menu</button>
-          <button className="btn" onClick={() => void shareCard({ kicker: sc.title, title: c.name, big: d.won ? 'VICTORY' : 'DEFEAT', won: d.won, stars: d.stars, lines: [d.why, `Score ${d.score.toLocaleString()}`], foot: 'WORLD ORDER' }, `world-order-${sc.id.replace(':', '-')}`, `${sc.title}: ${'★'.repeat(d.stars)}${'☆'.repeat(3 - d.stars)} · ${d.score} points in World Order`).then((r) => store.toast(r === 'failed' ? 'Could not make the card' : r === 'shared' ? 'Shared' : 'Result card saved', r === 'failed' ? 'danger' : 'info'))}>Share result</button>
+          <button className="btn" onClick={share}>Share result</button>
           <button className="btn primary" onClick={close}>Keep playing</button>
         </div>
       </div>

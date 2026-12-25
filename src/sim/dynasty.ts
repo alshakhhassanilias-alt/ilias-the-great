@@ -168,6 +168,7 @@ export function candidates(s: GameState): Candidate[] {
   const parentAge = p?.age ?? 60;
   // the face runs in the family: a child gets the parent's skin and hair (each can still be changed)
   const kin: Look = { ...(L.look ?? {}), kin: L.leader };
+  delete kin.paint; delete kin.female; // (a child has a face, and a name, of their own)
   delete kin.female; delete kin.hair; delete kin.facial; delete kin.glasses;
   const heirName = p?.heir;
   const out: Candidate[] = [];

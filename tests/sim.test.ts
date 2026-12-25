@@ -6088,3 +6088,43 @@ describe('round 74: the great moments and the icons', () => {
     expect(headlineCase('THE PEOPLE HAVE SPOKEN', ['Poland'])).toBe('The people have spoken');
   });
 });
+
+describe('round 75: painted faces, and the last old screens', () => {
+  it('there is a painting for everybody, and the same person always has the same one', async () => {
+    const { PAINTINGS, paint, groupsOf } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait'), { personName } = await import('../src/sim/leaders');
+    expect(PAINTINGS.length).toBe(199);
+    expect(new Set(PAINTINGS.map((p) => p.id)).size).toBe(199);
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland), groups = new Set(PAINTINGS.map((p) => p.group));
+    for (const c of g.countries) {
+      for (const x of groupsOf({ region: c.region, land: c.name })) expect(groups.has(x), `${c.name}: ${x}`).toBe(true);
+      for (const role of ['leader', 'minister', 'general', 'citizen'] as const) for (let i = 0; i < 3; i++) {
+        const f = faceFor(c, personName(c, `r75-${role}`, i), role), p = paint(f);
+        expect(p.f, `${c.name} ${f.seed}`).toBe(f.female); expect(paint(f)).toBe(p);
+        if (role !== 'general') expect(p.uniform).toBe(false);
+      }
+    }
+  });
+  it('nobody in a country shares a face while there are others, and a chosen face stays', async () => {
+    const { paint, paintingOf, castFrom, PAINTINGS } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait'), { personName } = await import('../src/sim/leaders');
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland);
+    for (const land of ['Poland', 'Nigeria', 'Japan', 'Saudi Arabia', 'Brazil']) {
+      const c = g.countries[N58[land]], people = Array.from({ length: 9 }, (_, i) => faceFor(c, personName(c, 'r75-cabinet', i), i ? 'minister' : 'leader')).filter((f, i, a) => a.findIndex((y) => y.seed === f.seed) === i);
+      castFrom(() => ({ key: `t-${land}`, people }));
+      const ids = people.map((f) => paintingOf(f).id);
+      expect(new Set(ids).size, land).toBe(ids.length);
+      expect([...people].reverse().map((f) => paintingOf(f).id)).toEqual([...ids].reverse());
+    }
+    castFrom(null);
+    const f = faceFor(g.countries[N58.Poland], 'Anna Test', 'leader'), own = PAINTINGS[7];
+    expect(paint({ ...f, look: { paint: own.id } })).toBe(own);
+  });
+  it('a heir gets a face of their own, and a leader at the summit is spoken of as she or he', async () => {
+    const { asPerson } = await import('../src/sim/summit');
+    expect(asPerson('He leans forward. "Now that is interesting."', true)).toMatch(/^She leans/);
+    expect(asPerson('He leans forward.', false)).toMatch(/^He leans/);
+  });
+  it('a share of the votes never reads fifty to fifty when it is not', async () => {
+    const { votes } = await import('../src/map/votemap');
+    expect(votes(49.7)).toBe('49.7'); expect(votes(50)).toBe('50'); expect(votes(53.4)).toBe('53');
+  });
+});

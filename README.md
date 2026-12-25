@@ -67,6 +67,21 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 75: painted faces, and the last old screens
+
+Desktop only. The phone and the rules of the game are the same.
+
+* **Everybody has a painted portrait.** 199 invented people, from every part of the world and of every age: leaders, ministers, generals and the
+  citizens you follow. The same person has the same face everywhere, and people of one country share a face only when there are too few. For
+  yourself you choose a painting on the first screen or in your dossier.
+* **The summit** stands over the map: the two of you, what they just said, and how likely they are to agree. What you can say is on the panel.
+* **The vote in parliament** says in one sentence how many votes you are short. Choose a bench, or the bill itself, to see what you can do. A law
+  that passes is a paper to sign.
+* **The end of a scenario** is a sentence, your goals and your points.
+* **The draft treaty** fits in a small window (measured with 29 countries and three kinds of treaty, down to 1000 × 700).
+* **Election night:** a region whose name has no room gets it elsewhere in the region, or beside the country with a line to it. A result just under or over
+  half shows a decimal.
+
 ## Round 74: the great moments, and the icons
 
 Desktop only. The phone and the rules of the game are the same.
@@ -1534,6 +1549,7 @@ ultimatums, "honour your alliance?" decisions, buildings (fortresses, bases, por
 * **Game-generated:** everything derived — capital stock, productivity, tech and infrastructure levels, tax-rate
   split, equipment stocks, resource balances, terrain ruggedness, provinces and their weights, AI personalities.
 * Map data: Natural Earth (public domain) — borders, the NE1 land-cover/relief and sea-floor relief rasters, rivers, lakes, populated places and marine area names. The game starts at peace in 2024 (no scripted wars or events).
+* Portraits (`src/ui/art/faces/`): painted for this game with an image generator; none of the people exist.
 * Fonts: Cinzel, Cormorant Garamond, Barlow and Barlow Condensed via Fontsource (SIL Open Font License), embedded in the build.
 * Leaders are fictional: names are generated, not real people.
 

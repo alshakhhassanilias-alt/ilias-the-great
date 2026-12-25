@@ -50,9 +50,18 @@ for (const [tag, vp, country] of [['desk', { width: 1440, height: 900 }, 'Poland
   const drawers = [['world', 'rankings'], ['world', 'blocs'], ['world', 'assembly'], ['world', 'wars'], ['world', 'news'], ['world', 'trophies'], ['world', 'history'], ['settings'], ['menu'], ['help'], ['legacy'], ['record'], ['campaign'], ['operation'], ['bill'], ['summit'], ['save'], ['load']];
   for (const [d, wt] of drawers) {
     where = `${tag} drawer ${d}${wt ? ':' + wt : ''}`;
+    if (d === 'bill') await pg.evaluate(async () => { // a real bill to look at: introduce the first law that can be introduced
+      const st = window.__store, s = st.state, P = s.countries[s.player].politics, nap = () => new Promise((r) => setTimeout(r, 60));
+      P.pc = 100; st.select(s.player, null, false); st.setTab('politics'); st.notify(); await nap();
+      const all = (q) => [...document.querySelectorAll(q)];
+      if (!all('.law-head').length) { all('.side-body [aria-expanded="false"]').forEach((e) => e.click()); await nap(); }
+      for (const h of all('.law-head')) { if (P.bill) break; if (!h.closest('.law.open')) h.click(); await nap(); document.querySelector('.law.open .btn.primary:not([disabled])')?.click(); await nap(); }
+      if (!P.bill) throw new Error('no law could be introduced');
+    }).catch((e) => note('no bill', String(e).slice(0, 160)));
     await pg.evaluate(([d, wt, other]) => { const st = window.__store; if (d === 'summit') st.openSummit(other); else st.openDrawer(d, wt); }, [d, wt, ids.other]);
     await sleep(350);
-    const txt = await pg.evaluate(() => (document.querySelector('.modal, .drawer, .scrim')?.textContent ?? ''));
+    const page = tag !== 'phone' && (d === 'bill' || d === 'summit') ? `.scene.${d}` : '.modal, .drawer, .scrim'; // (on the desktop these two are pages over the map)
+    const txt = await pg.evaluate((q) => (document.querySelector(q)?.textContent ?? ''), page);
     if (!txt.trim()) note('drawer empty or missing');
     if (/undefined|NaN|\[object/.test(txt)) note('bad text', txt.match(/.{0,60}(undefined|NaN|\[object).{0,40}/)?.[0]);
     if (tag === 'phone') { const ov = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth); if (ov > 2) note('horizontal overflow', `${ov}px`); if (OUT) await pg.screenshot({ path: `${OUT}/ui-${tag}-drawer-${d}${wt ? '-' + wt : ''}.png` }); }

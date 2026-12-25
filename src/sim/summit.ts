@@ -26,6 +26,7 @@ import { addGrudge, grudgeScore } from './leaders';
 import { GOAL_LABEL, stanceOf, styleOf, type Goal, type StyleId } from './negotiate';
 import { isMajor } from './drama';
 import { geoRefGet } from './geoRef';
+import { isFemaleName } from './names';
 import type { Country, CountryId, GameState } from './types';
 
 export interface Tie { leader: string; since: number; rapport: number; trust: number; met: number; last?: number; history: { tick: number; text: string }[]; invited?: number }
@@ -184,10 +185,12 @@ const REACT: Record<'up' | 'flat' | 'down', Partial<Record<StyleId, string[]>> &
     strongman: ['He smirks. "You are weaker than I thought."'],
   },
 };
+/** The reactions were written about a man or a woman; the leader in the room may be either. */
+export const asPerson = (t: string, female: boolean) => t.replace(/\b(He|She|he|she|his|her|His|Her)\b/g, (w) => { const v = ({ he: ['he', 'she'], she: ['he', 'she'], his: ['his', 'her'], her: ['his', 'her'] } as Record<string, [string, string]>)[w.toLowerCase()][female ? 1 : 0]; return w[0] < 'a' ? v[0].toUpperCase() + v.slice(1) : v; }).replace('like a man of action', female ? 'plainly and means it' : 'like a man of action');
 /** their reaction: in their own manner when there is one, never the same words twice in one summit */
-const lineFor = (s: GameState, mood: 'up' | 'flat' | 'down', st: StyleId, said: string[]) => {
-  const pool = [...(REACT[mood][st] ?? []), ...REACT[mood].any].filter((x) => !said.includes(x));
-  const L = pool.length ? pool : REACT[mood].any;
+const lineFor = (s: GameState, mood: 'up' | 'flat' | 'down', st: StyleId, said: string[], female: boolean) => {
+  const all = REACT[mood].any.map((x) => asPerson(x, female)), pool = [...(REACT[mood][st] ?? []).map((x) => asPerson(x, female)), ...all].filter((x) => !said.includes(x));
+  const L = pool.length ? pool : all;
   return L[Math.floor(nextRand(s) * L.length)];
 };
 const SAY: Record<Approach, string[]> = {
@@ -218,7 +221,7 @@ export function actSummitApproach(s: GameState, a: Approach, pledge?: PledgeKind
     S.pledges.push(pledge!);
     S.lines.push({ who: 'me', text: `"${PLEDGE_TEXT[pledge!].say}"` });
   } else S.lines.push({ who: 'me', text: SAY[a][Math.floor(nextRand(s) * SAY[a].length)] });
-  S.lines.push({ who: 'them', text: lineFor(s, d > 1.2 ? 'up' : d < -0.3 ? 'down' : 'flat', st, S.lines.map((l) => l.text)) });
+  S.lines.push({ who: 'them', text: lineFor(s, d > 1.2 ? 'up' : d < -0.3 ? 'down' : 'flat', st, S.lines.map((l) => l.text), isFemaleName(s.countries[S.them].leader?.name ?? '')) });
   return { ok: true, message: d > 0 ? `The room warms (+${d.toFixed(1)}).` : `The room cools (${d.toFixed(1)}).` };
 }
 

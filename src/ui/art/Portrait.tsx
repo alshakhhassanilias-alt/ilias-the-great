@@ -9,6 +9,8 @@ import { isValidElement, memo, useMemo, type ReactElement, type ReactNode } from
 import { nationalHsl } from '../../map/palette';
 import type { Country } from '../../sim/types';
 import { isFemaleName } from '../../sim/names';
+import { isDesk } from '../desk';
+import { paintingOf } from './paintings';
 
 const h = (seed: string, salt: number) => {
   let x = 2166136261 ^ salt;
@@ -28,7 +30,7 @@ const SKIN: Record<string, string[]> = {
 const HAIR = ['#1c1714', '#2b2019', '#3b2a1f', '#5a3e2a', '#7a5a3a', '#a07a4c', '#c8a468', '#8a3d22'];
 const HAIR_BY: Record<string, number[]> = { EU: [1, 2, 3, 4, 5, 6, 7], NA: [1, 2, 3, 4, 5, 6], RU: [2, 3, 4, 5, 6], OC: [2, 3, 4, 5, 6], LA: [0, 1, 2, 3], ME: [0, 1, 2], AF: [0, 1], SA: [0, 1], EA: [0, 0, 1], SEA: [0, 1] };
 
-export interface FaceSpec { seed: string; region: string; female: boolean; age: number; dress: 'suit' | 'uniform' | 'royal' | 'plain'; accent: string; cap?: boolean; look?: Look }
+export interface FaceSpec { seed: string; region: string; female: boolean; age: number; dress: 'suit' | 'uniform' | 'royal' | 'plain'; accent: string; cap?: boolean; look?: Look; /** the country's name, and the age at which the painting was made: a painting does not change with the years */ land?: string; since?: number }
 /** A face the player designed: each field overrides what the name would have given (see sim/types Look). */
 export type { Look } from '../../sim/types';
 import type { Look } from '../../sim/types';
@@ -45,7 +47,7 @@ export function faceFor(c: Pick<Country, 'id' | 'region' | 'gov' | 'color' | 'na
   return {
     seed: `${name}|${c.id}`, region: c.region, female: isFemale(name), age,
     dress: role === 'citizen' ? 'plain' : role === 'general' ? 'uniform' : role === 'leader' && c.gov === 'M' ? 'royal' : 'suit',
-    accent: `hsl(${hh} ${Math.min(70, ss)}% ${Math.max(28, Math.min(46, ll))}%)`, cap: role === 'general' && h(name, 3) < 0.6,
+    accent: `hsl(${hh} ${Math.min(70, ss)}% ${Math.max(28, Math.min(46, ll))}%)`, cap: role === 'general' && h(name, 3) < 0.6, land: c.name,
   };
 }
 
@@ -225,10 +227,18 @@ function faceUrl(f: FaceSpec): string {
   }
   return url;
 }
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function PortraitImpl({ f, size = 64, title }: { f: FaceSpec; size?: number; title?: string }) {
+  const desk = isDesk();
   // the look a player designed is part of the face: without it in the key, a redesigned leader kept the old picture
   const look = f.look ? JSON.stringify(f.look) : '';
-  const src = useMemo(() => faceUrl(f), [f.seed, f.region, f.female, f.age, f.dress, f.accent, f.cap, look]); // eslint-disable-line react-hooks/exhaustive-deps
+  const src = useMemo(() => (desk ? '' : faceUrl(f)), [desk, f.seed, f.region, f.female, f.age, f.dress, f.accent, f.cap, look]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (desk) {
+    const p = paintingOf(f), alt = title ?? 'portrait';
+    // a citizen wears no suit, and a general no tie: then only the face
+    if (f.dress === 'plain' || (f.dress === 'uniform' && !p.uniform)) return <img className="portrait close" src={BLANK} style={{ backgroundImage: `url(${p.url})` }} width={size} height={size} alt={alt} title={title} draggable={false} />;
+    return <img className="portrait" src={p.url} width={size} height={size} alt={alt} title={title} decoding="async" draggable={false} />;
+  }
   return <img className="portrait" src={src} width={size} height={size} alt={title ?? 'portrait'} title={title} decoding="async" draggable={false} />;
 }
 export const Portrait = memo(PortraitImpl);

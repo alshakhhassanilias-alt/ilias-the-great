@@ -5,6 +5,8 @@ import { CampaignHQ } from './Campaign';
 import { SummitScreen } from './Summit';
 import { OperationPlanner } from './Operations';
 import { BillRoom } from './Bill';
+import { BillDesk } from './BillDesk';
+import { SummitDesk } from './SummitDesk';
 import { powerTable } from '../sim/power';
 import { START_YEAR } from '../sim/types';
 import { TROPHIES } from '../sim/trophies';
@@ -60,8 +62,8 @@ export function Drawers() {
   if (open === 'record') return <RecordPanel onClose={close} />;
   if (open === 'campaign') return <CampaignHQ onClose={close} />;
   if (open === 'operation') return <OperationPlanner onClose={close} />;
-  if (open === 'bill') return <BillRoom onClose={close} />;
-  if (open === 'summit') return <SummitScreen onClose={() => { store.summitWith = null; close(); }} />;
+  if (open === 'bill') return isDesk() ? <BillDesk onClose={close} /> : <BillRoom onClose={close} />;
+  if (open === 'summit') { const away = () => { store.summitWith = null; close(); }; return isDesk() ? <SummitDesk onClose={away} /> : <SummitScreen onClose={away} />; }
   return null;
 }
 
