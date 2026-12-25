@@ -17,6 +17,7 @@ import { fmtMoney, fullDate } from './format';
 import { headlineCase } from './letterhead';
 import { takeAway } from './Paper';
 import { sfx } from '../audio';
+import { useFit } from './fit';
 
 const pct = (v: number) => `${Math.round(v * 100)}%`, dot = (t: string) => (/[.!?”]$/.test(t) ? t : `${t}.`);
 const OFF = '#16283a';
@@ -87,6 +88,7 @@ export function BillDesk({ onClose }: { onClose: () => void }) {
 
 /** The roll call: the benches answer one after another, and a law that passes lies on the panel for your signature. */
 function RollCall({ b, onClose }: { b: Bill; onClose: () => void }) {
+  const page = useFit<HTMLDivElement>();
   const s = store.state!, c = s.countries[s.player], r = b.result, law = lawById(b.law)!, [t, setT] = useState(0), line = useRef<HTMLButtonElement>(null);
   const passed = b.status === 'passed', done = t >= 1;
   useEffect(() => {
@@ -104,7 +106,7 @@ function RollCall({ b, onClose }: { b: Bill; onClose: () => void }) {
     <Scene tone={done ? (passed ? 'won' : 'lost') : 'even'} drawer cls={`bill roll ${done ? 'done' : ''}`} label="The vote" onClick={done ? undefined : () => setT(1)} side={
       done && passed ? (
         <article className="paper law-paper">
-          <div className="paper-in">
+          <div className="paper-in" ref={page}>
             <header className="paper-head"><span><b>{upperFirst(chamberName(b))} of {c.name}</b>{placeName(c.capital)}</span><span className="r">{fullDate(s.tick)}<em>For your signature</em></span></header>
             <h2>{named(law.title)}</h2>
             <p>{law.desc}</p>

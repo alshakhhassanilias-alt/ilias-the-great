@@ -67,6 +67,23 @@ npm run dev          # http://localhost:5173 (desktop and phone browsers on the 
 * **Faction demands** every few months (accept, offer a smaller deal, or refuse) and **uprisings** when a faction is furious (concede, send in the police, or wait it out while it costs you every week).
 * **Crisis arcs** that unfold in stages, with named people and real places: a **banking crisis** (a guarantee, a quiet takeover or letting it fail decides whether you face moral hazard or a bank run, then the reckoning with the bank's chief), a **border standoff** with a hostile neighbour (mobilise, rally allies or talk; then shots at the border; then an ultimatum, which can end in war), a **coup plot** (arrest, buy off or wait; then tanks in the capital) and a **separatist movement** (talks, a ban or neglect; then a statute, bombs or a referendum; then a showdown).
 
+## Round 77: people of their own, and a faster start
+
+Desktop only. The phone and the rules of the game are the same.
+
+* **The new faces are people of their own.** The 252 faces made from others have other proportions now (jaw, nose, eyes, mouth), other hair colours and
+  clothes, and some look the other way. Measured with a face-recognition model, a new face is as far from its nearest double (typically 0.34) as the
+  painted ones are from each other (0.30); it was 0.16. Those who still look alike are kept out of one government
+  (one pair in 638, in ten governments tested).
+* **Everybody grows older.** People painted at seventy or more have an older picture too, and a young face takes until seventy to go grey. Beards go
+  grey without a hard edge.
+* **Games saved before keep their faces.** Where two people shared one, the bigger country keeps it and the other gets the face most like it.
+* **The game starts sooner.** The faces are on 38 sheets at the end of the file, and the game starts while they load: on a line of 10 Mbit/s the first screen
+  comes after 3.8 seconds instead of 8.2 (round 75: 5.6).
+* **The talks never scroll**, whatever is ticked (measured with 50 countries, three kinds of treaty and three window sizes, down to 1000 × 700). What a
+  treaty costs is added up in one or two sentences. The last line of a paper is no longer hidden under the fade at its lower edge.
+* **The hosted page** has its faces as 38 files beside it instead of hundreds of pictures inside, as the rules for sharing it ask.
+
 ## Round 76: faces that grow old, and one face for each of them
 
 Desktop only. The phone and the rules of the game are the same.
@@ -1564,7 +1581,7 @@ ultimatums, "honour your alliance?" decisions, buildings (fortresses, bases, por
 * Map data: Natural Earth (public domain) — borders, the NE1 land-cover/relief and sea-floor relief rasters, rivers, lakes, populated places and marine area names. The game starts at peace in 2024 (no scripted wars or events).
 * Portraits (`src/ui/art/faces/`): painted for this game with an image generator; none of the people exist. Numbers 199 and up, and everything in
   `old/`, were made from those paintings with image processing: the face of one person with the hair and clothes of another, a head on a painted
-  uniform, and hair and skin aged after an older person of the same region.
+  uniform, and hair and skin aged after an older person of the same region, and the proportions changed until nobody looked like anybody else.
 * Fonts: Cinzel, Cormorant Garamond, Barlow and Barlow Condensed via Fontsource (SIL Open Font License), embedded in the build.
 * Leaders are fictional: names are generated, not real people.
 

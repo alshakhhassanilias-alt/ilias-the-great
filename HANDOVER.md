@@ -39,7 +39,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   `play/world-order.html` is committed.
 - **The main version is the hosted page with the live AI** (the owner asked for this after round 51):
   https://claude.ai/artifact/XaSBmg4XxawyjYXcc1DktG (slug `f79d39b6-c139-43a4-b1ac-b84f1855c829`). After every round,
-  publish `dist-page/` to it (written by `scripts/make-single-file.py`: `index.html` and `music/*.mp3`; send the music only
+  publish `dist-page/` to it (written by `scripts/make-single-file.py`: `index.html`, `faces/*` and `music/*.mp3`; send the faces when they changed, the music only
   if it changed) and give this link first. It declares the capabilities `sample` (the AI, on the owner's plan)
   and `downloads` (exporting saves). **The AI works for the owner only:** the host's help pages say parts that use the AI
   do not work for people who open a shared link or were invited by email; they get the built-in brains. A public AI would
@@ -100,6 +100,7 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
 - The 20-year audit and the UI sweep were last run before round 51.
 - Recent rounds, newest first (details in `README.md`):
   - **65** Laws that clash: three questions with two answers each, what the country becomes, 36 clashes that arrive as cases, votes against a clashing law; three laws whose promises were empty now keep them.
+  - **77** The mixed faces made into people of their own, older pictures for the very old, old saves keep their faces, faces on 38 sheets (first screen 8.2 → 3.8 s), the talks never scroll.
   - **76** 451 faces that grow old, nobody in power shares one, 47 women in uniform; the summit's list and the treaty after a counter-offer fit.
   - **75** Painted portraits for everybody (199, desktop), and the summit, the vote in parliament and the end of a scenario in the new look.
   - **74** The great moments in the new look (election night on the map, the end of a career, the oath, the talks as a draft treaty), line icons instead of emoji, chart numbers beside the line.
@@ -151,7 +152,8 @@ The whole simulation is plain TypeScript in `src/sim/` (about 110 modules, deter
   quieter `#a9bfd4`, daylight `#f6e8c4`, night `#0f1b29`, paper `#f8f3e2`, ink `#26313a`, signature `#1f4fa8`; Archivo for the interface, a book
   face for the papers. New paintings cost credits (the owner's
   are used up: ask first). Without credits, round 76 made faces from the 199 painted ones (OpenCV and MediaPipe landmarks: B's inner face warped onto A's
-  head, colours matched; a head on a painted uniform; hair greyed by a mask, lines from an older donor), so some relatives can be recognised. In a window 810 pixels high about one paper in five scrolls a little; from 900 on none.
+  head, colours matched; a head on a painted uniform; hair greyed by a mask, lines from an older donor), and round 77 changed
+  their proportions and colours until they were as far apart as the painted ones (dlib's face descriptor). `like` in `faces/index.json` lists who still looks alike. In a window 810 pixels high about one paper in five scrolls a little; from 900 on none.
 - **Lengths on the desktop** (round 68): Research 1,560 → 470 pixels, the Military tab in a war 2,610 → 1,680.
 - **Rest** (round 68, processor slowed four times): paused home screen 74% → 1% busy, opening a card 356 → about 130 ms. While the clock runs
   the map and the simulation still use what they need.

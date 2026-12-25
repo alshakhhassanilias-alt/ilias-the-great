@@ -10,7 +10,7 @@ import { nationalHsl } from '../../map/palette';
 import type { Country } from '../../sim/types';
 import { isFemaleName } from '../../sim/names';
 import { isDesk } from '../desk';
-import { ageNow, greyOf, paintingOf } from './paintings';
+import { ageNow, greyOf, paintingOf, placeOf, sheetOf, type Painting } from './paintings';
 
 const h = (seed: string, salt: number) => {
   let x = 2166136261 ^ salt;
@@ -227,20 +227,25 @@ function faceUrl(f: FaceSpec): string {
   }
   return url;
 }
-const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+/** A painting, cut from its sheet. The years: the same person when old, painted over the first picture as thinly as it takes. */
+export function Face({ p, size, title, close, grey = 0 }: { p: Painting; size: number; title?: string; close?: boolean; grey?: number }) {
+  const at = { backgroundPosition: placeOf(p) };
+  return (
+    <span className={`portrait painted${close ? ' close' : ''}`} role="img" aria-label={title ?? 'portrait'} title={title} data-face={p.id} style={{ '--w': `${size}px` } as CSSProperties}>
+      {grey < 1 && <i className={sheetOf(p, 'now')} style={at} />}
+      {grey > 0 && <i className={sheetOf(p, 'old')} style={{ ...at, opacity: grey }} />}
+    </span>
+  );
+}
 function PortraitImpl({ f, size = 64, title }: { f: FaceSpec; size?: number; title?: string }) {
   const desk = isDesk();
   // the look a player designed is part of the face: without it in the key, a redesigned leader kept the old picture
   const look = f.look ? JSON.stringify(f.look) : '';
   const src = useMemo(() => (desk ? '' : faceUrl(f)), [desk, f.seed, f.region, f.female, f.age, f.dress, f.accent, f.cap, look]); // eslint-disable-line react-hooks/exhaustive-deps
   if (desk) {
-    const p = paintingOf(f), alt = title ?? 'portrait';
     // a citizen wears no suit, and a general no tie: then only the face
-    const close = f.dress === 'plain' || (f.dress === 'uniform' && !p.uniform), grey = greyOf(p, ageNow(f));
-    // the years: the same person, twenty-five years older, painted over the first picture as thinly as it takes
-    if (grey > 0) return <span className={`portrait aged${close ? ' close' : ''}`} role="img" aria-label={alt} title={title} style={{ '--w': `${size}px`, backgroundImage: `url(${p.url})` } as CSSProperties}><i style={{ backgroundImage: `url(${p.old})`, opacity: grey }} /></span>;
-    if (close) return <img className="portrait close" src={BLANK} style={{ backgroundImage: `url(${p.url})` }} width={size} height={size} alt={alt} title={title} draggable={false} />;
-    return <img className="portrait" src={p.url} width={size} height={size} alt={alt} title={title} decoding="async" draggable={false} />;
+    const p = paintingOf(f);
+    return <Face p={p} size={size} title={title} close={f.dress === 'plain' || (f.dress === 'uniform' && !p.uniform)} grey={greyOf(p, ageNow(f))} />;
   }
   return <img className="portrait" src={src} width={size} height={size} alt={title ?? 'portrait'} title={title} decoding="async" draggable={false} />;
 }

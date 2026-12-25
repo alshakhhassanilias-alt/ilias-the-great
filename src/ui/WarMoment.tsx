@@ -19,6 +19,7 @@ import { inText, namesOf, upperFirst } from '../sim/log';
 import { fmtMoney, fullDate } from './format';
 import { takeAway } from './Paper';
 import { sfx } from '../audio';
+import { useFit } from './fit';
 
 const many = (n: number) => (n >= 995000 ? `${(n / 1e6).toFixed(n < 9.95e6 ? 1 : 0).replace(/\.0$/, '')} million` : (n >= 10000 ? Math.round(n / 1000) * 1000 : Math.round(n / 100) * 100).toLocaleString('en-US'));
 const and = (x: string[]) => (x.length < 2 ? x[0] ?? '' : `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`);
@@ -128,6 +129,7 @@ function Pick<T extends string | number>({ title, note, list, value, set, open, 
 }
 
 function Order({ s, w, x }: { s: GameState; w: War; x: WarX }) {
+  const page = useFit<HTMLDivElement>();
   const c = s.countries[s.player], { attack, them } = teams(s, w), cur = c.mob ?? 0;
   const [goal, setGoal] = useState<WarGoal>(attack ? 1 : 3), [mob, setMob] = useState<MobLevel>(Math.max(cur, x.tier >= 4 ? 2 : 1) as MobLevel), [strat, setStrat] = useState<StratId>(attack ? 'balanced' : 'depth'), [no, setNo] = useState(''), [at, setAt] = useState(0);
   const line = useRef<HTMLButtonElement>(null), gen = homeCommander(c), chief = ministerOf(c, 'defence'), M = MOBILISATION[mob], T = STRATEGIES.find((t) => t.id === strat)!, short = c.name.length > 18 ? 'Orders for the war' : `War with ${inText(s, them[0] ?? x.enemy)}`;
@@ -140,7 +142,7 @@ function Order({ s, w, x }: { s: GameState; w: War; x: WarX }) {
   };
   return (
     <>
-      <div className="paper-in">
+      <div className="paper-in" ref={page}>
       <header className="paper-head">
         <span><b>General Staff</b>{placeName(c.capital)}</span>
         <span className="r">{fullDate(s.tick)}<em>For your signature</em></span>

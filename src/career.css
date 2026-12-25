@@ -100,15 +100,16 @@
   .scen-score { margin-top: 18px !important; } .scen-score b { font: 650 34px var(--font); font-variant-numeric: tabular-nums; color: #f6e8c4; }
 
   /* ------------------------------------------------------------ painted faces */
-  .portrait, .night .portrait { border-radius: 3px; background-color: #101b26; } .portrait.close { background-size: 142%; background-position: 50% 24%; }
+  .portrait, .night .portrait { border-radius: 3px; background-color: #101b26; }
   /* twenty-five years later, over the first picture */
-  .portrait.aged { position: relative; display: block; overflow: hidden; background-size: 100%; } .portrait.aged.close { background-size: 142%; } :where(.portrait.aged) { width: var(--w); height: var(--w); }
-  .portrait.aged > i { position: absolute; inset: 0; background-size: inherit; background-position: inherit; }
+  /* a painting is cut from its sheet of five by five (public/faces/faces.css says which picture a sheet is); a little larger than its frame, so that no neighbour shows */
+  .portrait.painted { position: relative; display: block; overflow: hidden; } :where(.portrait.painted) { width: var(--w); height: var(--w); }
+  .portrait.painted > i { position: absolute; inset: -1%; background-size: 500%; background-repeat: no-repeat; } .portrait.painted.close > i { inset: -11% -21.5% -32% -21.5%; }
   .paint-ed { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; } .paint-ed .look-face { justify-items: start; align-content: start; }
   .paint-ed .look-btns { flex-direction: column; gap: 6px; font-size: 14px; }
   .face-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 5px; max-height: 236px; overflow-y: auto; padding: 3px; align-content: start; scrollbar-width: thin; scrollbar-color: rgba(170, 198, 226, 0.25) transparent; }
   .face-grid button { padding: 0; min-height: 0; line-height: 0; background: none; border: 0; border-radius: 3px; cursor: pointer; opacity: 0.72; } .face-grid button:is(:hover, :focus-visible) { opacity: 1; }
-  .face-grid button.on { opacity: 1; outline: 2px solid var(--brass); outline-offset: 1px; } .face-grid img { width: 100%; height: auto; border-radius: 3px; }
+  .face-grid button.on { opacity: 1; outline: 2px solid var(--brass); outline-offset: 1px; } .face-grid .portrait { width: 100%; height: auto; aspect-ratio: 1; }
 
   /* ------------------------------------------------------------ things to tick on a paper */
   .tick { width: 100%; display: grid; grid-template-columns: 15px 1fr auto; gap: 11px; align-items: start; padding: 4px 0; text-align: left; font-size: 15px; line-height: 1.35; background: none; border: 0; cursor: pointer; }
@@ -168,6 +169,14 @@
   .nego-paper .paper-head { font-size: 0; } .nego-paper .paper-head :is(b, .r) { font-size: 14.5px; } .nego-paper .paper-head em { display: none; }
   .terms .tick { padding: 0.5px 0; } .terms .tick-box { margin-top: 0; } .terms .tick span .ink, .nego-kept { display: none; } .nego-paper .paper-note { margin: 0; } .nego-chance { padding: 4px 0 0; } .nego-chance > p { margin: 0; } .nego-chance > p b { font-size: 20px; } .nego-paper .paper-in { padding-bottom: 2px; } .nego-paper .order-foot .linkbtn { margin-top: 0; }
   .talks h1 { font-size: 23px; } .talks dd, .talks p, .nego-why li { font-size: 14px; line-height: 1.32; }
+}
+@media (min-width: 901px) { /* the talks tighten themselves when they do not fit (useFit in NegoPaper.tsx) */
+  .talks [data-tight] dl div { margin-bottom: 3px; } .talks [data-tight] h2 { margin-top: 6px; } .talks [data-tight] h1 { font-size: 21px; margin-bottom: 5px; }
+  .talks :is([data-tight='2'], [data-tight='3']) :is(p, dd, .nego-why li) { font-size: 13.5px; line-height: 1.26; margin-bottom: 2px; } .talks :is([data-tight='2'], [data-tight='3']) .nego-why li { margin: 0; padding: 0; }
+  .talks [data-tight='3'] :is(p, dd, dt, h2, .nego-why li) { font-size: 13px; line-height: 1.25; } .talks [data-tight='3'] dl { margin-top: 4px; } .talks [data-tight='3'] .nego-why { columns: 2; column-gap: 26px; max-width: none; } .talks [data-tight='3'] .nego-why li { break-inside: avoid; gap: 8px; }
+  .nego-paper [data-tight] .terms .tick { padding: 1px 0; } .nego-paper [data-tight] .order-q { padding: 4px 0 2px; } .nego-paper [data-tight] .paper-note { margin: 0; font-size: 14px; line-height: 1.28; } .nego-paper [data-tight] .terms .tick span .ink { display: none; }
+  .nego-paper .paper-in:is([data-tight='2'], [data-tight='3']) { padding-top: 8px; padding-bottom: 2px; } .nego-paper :is([data-tight='2'], [data-tight='3']) h2 { font-size: 19px; margin: 5px 0 3px; } .nego-paper :is([data-tight='2'], [data-tight='3']) .terms .tick { padding: 0; font-size: 14.5px; line-height: 1.24; } .nego-paper :is([data-tight='2'], [data-tight='3']) .tick-box { margin-top: 0; }
+  .nego-paper [data-tight='3'] .order-opts button { font-size: 14px; padding-top: 1px; padding-bottom: 1px; min-height: 0; } .nego-paper [data-tight='3'] :is(legend, .order-q > p.ink) { font-size: 14px; margin: 0; } .nego-paper [data-tight='3'] .paper-head { padding-bottom: 3px; } .nego-paper [data-tight='3'] .nego-chance { padding-top: 2px; }
 }
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
   html:not(.calm) .scene::before { animation: wo-fade 0.5s ease-out both; }

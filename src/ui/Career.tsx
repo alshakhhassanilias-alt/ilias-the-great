@@ -25,6 +25,7 @@ import { fullDate } from './format';
 import { takeAway } from './Paper';
 import { careerOver, heirOpen, oath, oathNow } from './scene';
 import { sfx } from '../audio';
+import { useFit } from './fit';
 
 const dot = (t: string) => (/[.!?”]$/.test(t) ? t : `${t}.`);
 const low = (t: string) => t.replace(/^./, (a) => a.toLowerCase());
@@ -177,6 +178,7 @@ export function OathWords() {
   );
 }
 export function OathPaper() {
+  const page = useFit<HTMLDivElement>();
   useStore();
   const s = store.state, at = oathNow(s), show = at !== 'no', [sel, setSel] = useState<string[]>([]), line = useRef<HTMLButtonElement>(null);
   useEffect(() => { store.hold('agenda', show); return () => store.hold('agenda', false); }, [show]);
@@ -190,7 +192,7 @@ export function OathPaper() {
       {at === 'aside' && <button className="paper-slip" onClick={() => oath.back()}><b>Your promises for this term</b><span>Back to the paper</span></button>}
       <div className="paper-pile" hidden={at === 'aside'} key={L.term}>
         <article className="paper">
-          <div className="paper-in">
+          <div className="paper-in" ref={page}>
             <header className="paper-head"><span><b>Office of the {L.title}</b>{placeName(c.capital)}</span><span className="r">{fullDate(s.tick)}<em>For your signature</em></span></header>
             <h2>What do you promise {inText(s, s.player)}?</h2>
             <p>Choose up to three. Keep them before the next {free ? 'election' : 'party congress'}, and your name grows and people reward you. Break them, and they remember.</p>

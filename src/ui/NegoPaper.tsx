@@ -12,13 +12,13 @@ import { inText, upperFirst } from '../sim/log';
 import { placeName } from '../sim/places';
 import type { Proposal } from '../sim/diplomacy';
 import { fmtMoney, fullDate } from './format';
-import { ASK, GET } from './asks';
+import { ASK, CASH, GET, and, costOf } from './asks';
+import { useFit } from './fit';
 import { takeAway } from './Paper';
 import { talks, talksNow } from './scene';
 import { sfx } from '../audio';
 
 const GOALS: Goal[] = ['trade', 'nap', 'coop', 'alliance', 'aid', 'relief'];
-const CASH: Partial<Record<Term, number>> = { cash1: 0.001, cash3: 0.003, cash6: 0.006 };
 const GIVE: Record<Term, (gdp: number) => string> = {
   cash1: (g) => `An investment of ${fmtMoney(0.001 * g)}`, cash3: (g) => `An investment of ${fmtMoney(0.003 * g)}`, cash6: (g) => `An investment of ${fmtMoney(0.006 * g)}`,
   lift: () => 'An end to your sanctions on them', tech: () => 'Your technology', guarantee: () => 'A guarantee of their security', cut: () => 'A break with their rival',
@@ -28,9 +28,10 @@ const GIVE: Record<Term, (gdp: number) => string> = {
 const MORE: Partial<Record<Term, string>> = { loan: 'At 2%, paid back over five years.', backing: 'Your relations with that rival fall by 12.', visit: 'With full honours.' };
 const odds = (p: number) => (p >= 0.8 ? 'They will very likely say yes.' : p >= 0.6 ? 'They will probably say yes.' : p >= 0.4 ? 'It could go either way.' : p >= 0.2 ? 'They will probably say no.' : 'They will almost certainly say no.');
 const dot = (t: string) => (/[.!?”]$/.test(t) ? t : `${t}.`), low = (t: string) => t.replace(/^[A-Z](?=[a-z ])/, (a) => a.toLowerCase());
-const and = (x: string[]) => (x.length < 2 ? x[0] ?? '' : `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`);
 /** the offer is exactly what they asked for */
 const inFull = (asked: string[] | undefined, give: Term[]) => !!asked?.length && asked.length === give.length && asked.every((k) => give.includes(k as Term));
+/** a reason in a few words: what it costs is on the paper */
+const why = (t: string, pts: number) => { const x = t.replace(/^1 (.*)\(s\)/, 'A $1').replace('(s)', 's'); return pts > 0 || /aggression/.test(x) ? x.replace(/ \([^)]*\)$/, '') : x; };
 const times = (n: number) => (n <= 0 ? 'They have no patience left' : n === 1 ? 'They will listen once more' : n === 2 ? 'They will listen two more times' : `They will listen ${n} more times`);
 /** what you offer now, and what they said to the last offer: the words over the map and the paper both need it */
 const reply: { them: number; goal: Goal | null; res: NegoResult | null; give: Term[] } = { them: -1, goal: null, res: null, give: [] };
@@ -39,13 +40,13 @@ const leave = () => { store.nego = null; reply.res = null; store.notify(); };
 
 export function NegoWords() {
   useStore();
-  const s = store.state, n = store.nego;
+  const s = store.state, n = store.nego, page = useFit<HTMLDivElement>(3);
   if (!s || !n || talksNow(s) !== 'open') return null;
   const T = s.countries[n.them], st = stanceOf(s, store.geo, n.them, { goal: n.goal, give: reply.give }), rel = getRelation(s, n.them, s.player), res = said();
   const rx = n.goal !== 'aid' && n.goal !== 'relief' ? previewReactions(s, s.player, n.them, n.goal as Proposal).filter((r) => r.id !== s.player && r.id !== n.them && Math.abs(r.delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 4) : [];
   return (
     <div className={`moment talks ${res?.ok ? 'won' : 'even'}`} role="region" aria-label={`What ${T.name} says`}>
-      <div className="moment-in">
+      <div className="moment-in" ref={page}>
         <h1>{res ? dot(res.message.replace(/ \(the odds were[^)]*\)/, '').replace(/ Patience left: \d+\.?/, '')) : `“${openingLine(s, T, st, rel)}”`}</h1>
         {res && res.why.length > 0 && <p>What decided it: {low(res.why[0].replace(/ \([+-]?[\d.]+\)$/, ''))}{res.why[1] ? `, and ${low(res.why[1].replace(/ \([+-]?[\d.]+\)$/, ''))}` : ''}.</p>}
         <p>{T.leader ? `${T.leader.name}, ${traitsText(T.leader).toLowerCase().replace(' & ', ' and ')}.` : `${upperFirst(inText(s, T.id))}.`} {dot(st.style.desc)} {dot(times(st.patience))}{st.detente ? ' Your two countries are making up.' : ''}</p>
@@ -55,7 +56,7 @@ export function NegoWords() {
           {st.redLines.length > 0 && <div className="no"><dt>What they will not accept</dt><dd>{st.redLines.map((r) => dot(upperFirst(r))).join(' ')}</dd></div>}
         </dl>
         <h2>{st.blocked ? 'They refuse outright.' : inFull(st.counter, reply.give) ? 'They will sign. What weighed in the talks' : `Why the chance is ${Math.round(st.p * 100)}%`}</h2>
-        <ul className="nego-why">{[...st.factors].filter((f) => f.pts).sort((a, b) => b.pts - a.pts).map((f, i) => <li key={i}><span>{f.label.replace(/^1 (.*)\(s\)/, 'A $1').replace('(s)', 's')}</span><b className={f.pts > 0 ? 'good' : 'bad'}>{f.pts > 0 ? '+' : '−'}{Math.abs(f.pts)}</b></li>)}</ul>
+        <ul className="nego-why">{[...st.factors].filter((f) => f.pts).sort((a, b) => b.pts - a.pts).map((f, i) => <li key={i}><span>{why(f.label, f.pts)}</span><b className={f.pts > 0 ? 'good' : 'bad'}>{f.pts > 0 ? '+' : '−'}{Math.abs(f.pts)}</b></li>)}</ul>
       </div>
     </div>
   );
@@ -63,7 +64,7 @@ export function NegoWords() {
 
 export function NegoPaper() {
   useStore();
-  const s = store.state, n = store.nego, at = talksNow(s), show = at !== 'no', line = useRef<HTMLButtonElement>(null);
+  const s = store.state, n = store.nego, at = talksNow(s), show = at !== 'no', line = useRef<HTMLButtonElement>(null), page = useFit<HTMLDivElement>(3);
   const give = reply.give, setGive = (g: Term[]) => { reply.give = g; store.notify(); };
   useEffect(() => { store.hold('the negotiation', show); return () => store.hold('the negotiation', false); }, [show]);
   useEffect(() => { if (show) { reply.res = null; reply.give = []; sfx('open'); store.notify(); } }, [show, n?.them]);
@@ -83,13 +84,13 @@ export function NegoPaper() {
   const cash = st.available.filter((k) => CASH[k]);
   const taste = (k: Term) => { const m = st.style.mult[CASH[k] ? 'cash' : k] ?? 1; return m >= 1.3 ? ' They like this kind of thing.' : m <= 0.7 ? ' They do not care much for this.' : ''; };
   const no = st.blocked ? dot(upperFirst(st.blocked)) : st.patience <= 0 ? 'They will not talk again for half a year.' : '';
-  const asked = (st.counter ?? []) as Term[], theirs = !no && inFull(asked, give), lastOne = give[give.length - 1];
+  const asked = (st.counter ?? []) as Term[], theirs = !no && inFull(asked, give), lastOne = give[give.length - 1], bill = costOf(give, goal, P.eco.gdp, name, st.rival >= 0 ? s.countries[st.rival].name : '');
   return (
     <div className={`papers nego-paper ${at === 'aside' ? 'aside' : ''}`} role="region" aria-label={`Negotiate with ${T.name}`}>
       {at === 'aside' && <button className="paper-slip" onClick={() => talks.back()}><b>Talks with {name}</b><span>Back to the paper</span></button>}
       <div className="paper-pile" hidden={at === 'aside'} key={n.them}>
         <article className="paper">
-          <div className="paper-in">
+          <div className="paper-in" ref={page}>
             <header className="paper-head"><span><b>Ministry of Foreign Affairs</b>{placeName(P.capital)}</span><span className="r">{fullDate(s.tick)}<em>A draft</em></span></header>
             <h2>{goal === 'aid' ? `Money from ${name}` : goal === 'relief' ? `An end to the sanctions of ${name}` : `${GOAL_LABEL[goal]} with ${name}`}</h2>
             <fieldset className="order-q open">
@@ -111,7 +112,7 @@ export function NegoPaper() {
             <div className={`nego-chance ${st.blocked ? 'bad' : theirs || st.p >= 0.6 ? 'good' : st.p >= 0.35 ? '' : 'bad'}`}>
               <p><b>{st.blocked ? 'They refuse outright.' : theirs ? '100%' : `${pct}%`}</b>{!st.blocked && ` ${theirs ? 'This is what they asked for.' : odds(st.p)}`}</p>
             </div>
-            {!st.blocked && st.costs.length > 0 && <p className="paper-note">It costs you: {low(st.costs.join(', '))}.</p>}
+            {!st.blocked && bill && <p className="paper-note">{bill}</p>}
           </div>
           <div className="order-foot">
             {theirs ? ( // the terms on the paper are what they asked for: one signature, and it is certain

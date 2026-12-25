@@ -18,7 +18,8 @@ castFrom(() => {
   const rival = s.legacy?.persona?.rival.name;
   if (rival) people.push(faceFor(c, rival, 'leader'));
   if (s.people?.who === s.player) for (const p of s.people.list) people.push(faceOf(p));
-  const leaders = s.countries.filter((x) => x.alive && x.leader && x.id !== s.player).map((x) => ({ f: faceFor(x, x.leader!.name, 'leader'), from: Math.max(0, x.leader!.since) }));
+  // the great powers choose first: theirs are the faces you see most
+  const leaders = s.countries.filter((x) => x.alive && x.leader && x.id !== s.player).sort((a, b) => b.eco.gdp - a.eco.gdp).map((x) => ({ f: faceFor(x, x.leader!.name, 'leader'), from: Math.max(0, x.leader!.since) }));
   return (last = { key, week: s.tick, book, people, leaders });
 });
 let last: Cast | null = null;

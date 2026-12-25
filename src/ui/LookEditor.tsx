@@ -2,7 +2,7 @@
  * Design a face: the leader you play, and the heirs who follow. Every control overrides one thing a name would have
  * given (skin, hair, beard, glasses, expression); "Surprise me" rolls a new face, "From the name" clears it all.
  */
-import { Portrait, faceFor, ALL_HAIR, ALL_SKIN, FACIAL, HAIR_STYLES, type FaceSpec } from './art/Portrait';
+import { Face, Portrait, faceFor, ALL_HAIR, ALL_SKIN, FACIAL, HAIR_STYLES, type FaceSpec } from './art/Portrait';
 import { PAINTINGS, groupsOf, paintingOf, taken, type Painting } from './art/paintings';
 import { isDesk } from './desk';
 import { isFemaleName } from '../sim/names';
@@ -44,7 +44,7 @@ function PaintEditor({ c, name, look, age, onChange, size }: { c: Country; name:
           <button type="button" className="linkbtn" onClick={() => { const near = all.filter((p) => own.includes(p.group) && p.id !== now.id); set(near[Math.floor(Math.random() * near.length)] ?? now); }}>Somebody else</button>
         </div>
       </div>
-      <div className="face-grid" role="radiogroup" aria-label="Faces">{all.map((p) => <button type="button" key={p.id} role="radio" aria-checked={p.id === now.id} aria-label={`Face ${p.id}`} className={p.id === now.id ? 'on' : ''} onClick={() => set(p)}><img src={p.url} width={54} height={54} alt="" loading="lazy" decoding="async" draggable={false} /></button>)}</div>
+      <div className="face-grid" role="radiogroup" aria-label="Faces">{all.map((p) => <button type="button" key={p.id} role="radio" aria-checked={p.id === now.id} aria-label={`Face ${p.id}`} className={p.id === now.id ? 'on' : ''} onClick={() => set(p)}><Face p={p} size={54} /></button>)}</div>
     </div>
   );
 }

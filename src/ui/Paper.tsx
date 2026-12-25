@@ -28,6 +28,7 @@ import { pressing, waiting } from './needs';
 import { orderNow } from './WarMoment';
 import { yearNow } from './YearDesk';
 import { oathNow, talksNow } from './scene';
+import { useFit } from './fit';
 
 const dot = (t: string) => (/[.!?…]$/.test(t) ? t : `${t}.`);
 /** "This" → “This” */
@@ -160,6 +161,7 @@ function WaitingPill({ s }: { s: GameState }) {
 }
 
 export function Papers() {
+  const page = useFit<HTMLDivElement>();
   useStore();
   const s = store.state, seen = useRef({ id: '', at: '' });
   if (!s || orderNow(s) || yearNow(s) === 'open' || talksNow(s) === 'open' || oathNow(s) === 'open') return null; // (the orders for a war that has just begun come first)
@@ -179,7 +181,7 @@ export function Papers() {
     <div className={`papers ${it?.id === 'league_desk' ? 'wide' : ''}`} role="region" aria-label="A paper to sign">
       <div className="paper-pile" key={id}>
         {n > 1 && <i className="under two" />}{n > 0 && <i className="under" />}
-        <article className="paper"><div className="paper-in">{it ? <Decision s={s} it={it} /> : <Treaty s={s} o={o!} />}</div></article>
+        <article className="paper"><div className="paper-in" ref={page}>{it ? <Decision s={s} it={it} /> : <Treaty s={s} o={o!} />}</div></article>
       </div>
       <div className="papers-foot">
         <button className="linkbtn" onClick={close}>Decide later</button>

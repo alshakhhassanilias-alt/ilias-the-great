@@ -398,8 +398,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('Legacy: the chip opens the legacy dossier', dossier.includes('legacy') && dossier.includes('prosperity'));
   // designing your leader: on the desktop you choose a painting, and it shows at once, and the saved face is the one the game uses
   await pg.click('.ld-face'); await pg.waitForSelector('.look-ed');
-  // a face with some years on it is two pictures, one over the other
-  const faceIn = (sel) => pg.locator(`${sel} .portrait`).evaluate((e) => (e.getAttribute('src') ?? e.style.backgroundImage).replace(/^url\(["']?|["']?\)$/g, ''));
+  const faceIn = (sel) => pg.locator(`${sel} .portrait`).getAttribute('data-face');
   const face0 = await faceIn('.look-face');
   await pg.click('.face-grid button >> nth=7');
   const face1 = await faceIn('.look-face');
@@ -408,7 +407,7 @@ const S = (pg) => pg.evaluate(() => { const st = window.__store, s = st.state, c
   check('Leader editor: a choice changes the face at once', face0 !== face1 && face1 !== face2);
   await pg.click('.leader-ed .btn.primary');
   await pg.waitForSelector('.legacy-modal');
-  check('Leader editor: the saved face is shown in the dossier', face2.length > 1000 && (await faceIn('.ld-face')) === face2);
+  check('Leader editor: the saved face is shown in the dossier', /^\d{3}$/.test(face2) && (await faceIn('.ld-face')) === face2);
   await pg.keyboard.press('Escape'); await pg.locator('.legacy-modal .iconbtn').click().catch(() => {});
   // your years: the pause menu opens the year-by-year record (empty in the first year, then one card per year)
   await pg.evaluate(() => window.__store.openDrawer('menu'));

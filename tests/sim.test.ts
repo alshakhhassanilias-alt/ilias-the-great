@@ -6168,10 +6168,9 @@ describe('round 76: a face for everybody, and the years on it', () => {
   it('faces grow old: a little every year, and never back', async () => {
     const { PAINTINGS, greyOf, ageNow, castFrom, paintingOf } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait');
     for (const p of PAINTINGS) {
-      expect(!!p.old, `${p.id} (${p.age})`).toBe(p.age <= 68);
       let last = 0;
       for (let a = 25; a < 100; a++) { const v = greyOf(p, a); expect(v).toBeGreaterThanOrEqual(last); expect(v).toBeLessThanOrEqual(1); last = v; }
-      expect(greyOf(p, p.age)).toBe(0); expect(last).toBe(p.old ? 1 : 0);
+      expect(greyOf(p, p.age)).toBe(0); expect(greyOf(p, p.age + 60)).toBe(1); expect(greyOf(p, Math.max(p.age + 24, 69))).toBeLessThan(1);
     }
     const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland), c = g.countries[N58.France], f = faceFor(c, 'Anna Test', 'leader'), book = {};
     let week = 0;
@@ -6181,5 +6180,58 @@ describe('round 76: a face for everybody, and the years on it', () => {
     week = 1040;
     expect(paintingOf(f)).toBe(p); expect(ageNow(f)).toBe(f.age + 20);
     castFrom(null);
+  });
+});
+
+describe('round 77: faces of their own, sheets, old games and short bills', () => {
+  it('every face is on the sheets, young and old, and the list is up to date', async () => {
+    const { PAINTINGS, sheetOf, placeOf } = await import('../src/ui/art/paintings'), { readdirSync, readFileSync } = await import('node:fs');
+    const dir = 'src/ui/art/faces', files = readdirSync(dir).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5).split('-')[3]).sort(), css = readFileSync('public/faces/faces.css', 'utf8');
+    expect(PAINTINGS.map((p) => p.id)).toEqual(files);
+    expect(readdirSync(`${dir}/old`).map((f) => f.slice(0, -5)).sort()).toEqual(files);
+    for (const w of ['now', 'old'] as const) {
+      expect(new Set(PAINTINGS.map((p) => `${sheetOf(p, w)}|${placeOf(p)}`)).size).toBe(files.length);
+      for (const p of PAINTINGS) { const n = sheetOf(p, w).split(' ')[1]; expect(css).toContain(`.face.${n}{background-image:url(${n}.webp)}`); }
+    }
+    expect(readdirSync('public/faces').length).toBe(Math.ceil(files.length / 25) * 2 + 1);
+  });
+  it('people who look alike are not put in one government', async () => {
+    const { castFrom, paintingOf } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait'), { personName } = await import('../src/sim/leaders'), index = (await import('../src/ui/art/faces/index.json')).default;
+    const like = index.like as Record<string, string[]>;
+    for (const [a, l] of Object.entries(like)) for (const b of l) expect(like[b], `${a} and ${b}`).toContain(a);
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland);
+    let pairs = 0, twins = 0;
+    for (const land of ['Poland', 'Nigeria', 'Japan', 'Brazil', 'Egypt', 'India', 'France', 'Kenya', 'China', 'Peru']) {
+      const c = g.countries[N58[land]] ?? g.countries.find((x) => x.name === land)!, people = Array.from({ length: 12 }, (_, i) => faceFor(c, personName(c, 'r77', i), i > 9 ? 'general' : i ? 'minister' : 'leader')).filter((f, i, a) => a.findIndex((y) => y.seed === f.seed) === i), book = {};
+      castFrom(() => ({ key: `r77-${land}`, week: 0, book, people, leaders: [] }));
+      const ids = people.map((f) => paintingOf(f).id);
+      for (let i = 0; i < ids.length; i++) for (let k = 0; k < i; k++) { pairs++; if (like[ids[i]]?.includes(ids[k])) twins++; }
+    }
+    castFrom(null);
+    expect(pairs).toBeGreaterThan(500); expect(twins).toBeLessThanOrEqual(2); // (few men in uniform in East Asia)
+  });
+  it('in a game saved before, people keep the face they had', async () => {
+    const { castFrom, paint, paintingOf } = await import('../src/ui/art/paintings'), { faceFor } = await import('../src/ui/art/Portrait'), { personName } = await import('../src/sim/leaders');
+    const g = createGame(geo, { ...DEFAULT_SETTINGS, startYear: 2021, seed: 5 }, N58.Poland), me = g.countries[g.player];
+    const people = [faceFor(me, 'Jan Test', 'leader'), ...Array.from({ length: 8 }, (_, i) => faceFor(me, personName(me, 'r77b', i), i > 5 ? 'general' : 'minister'))].filter((f, i, a) => a.findIndex((x) => x.seed === f.seed) === i);
+    const leaders = g.countries.filter((c) => c.alive && c.leader && c.id !== g.player).map((c) => ({ f: faceFor(c, c.leader!.name, 'leader'), from: 0 })), book = {};
+    castFrom(() => ({ key: 'r77-old', week: 300, book, people, leaders }));
+    const mine = new Set<string>();
+    let kept = 0;
+    for (const f of people) { const was = paint(f, mine, undefined, true); mine.add(was.id); expect(Number(was.id)).toBeLessThan(199); expect(paintingOf(f).id, f.seed).toBe(was.id); }
+    const you = new Set([paintingOf(people[0]).id]), all = [...people, ...leaders.map((x) => x.f)].map((f) => paintingOf(f).id);
+    for (const { f } of leaders) if (paintingOf(f).id === paint(f, you, undefined, true).id) kept++;
+    expect(kept).toBeGreaterThan(75);
+    expect(new Set(all).size).toBe(all.length);
+    castFrom(null);
+  });
+  it('the bill of a treaty is short and leaves nothing out', async () => {
+    const { costOf } = await import('../src/ui/asks');
+    const all = ['cash6', 'lift', 'tech', 'guarantee', 'cut', 'visit', 'apology', 'withdraw', 'arms', 'loan', 'energy', 'backing'] as Parameters<typeof costOf>[0], t = costOf(all, 'trade', 1000, 'Norway', 'Sweden');
+    for (const x of ['14 political capital', 'readiness −5%', 'your treaties and 32 points of relations with Sweden', 'defend Norway', 'nationalists', 'their technology and their army get stronger', 'lent at 2%']) expect(t.toLowerCase()).toContain(x.toLowerCase());
+    expect(t.length).toBeLessThan(330);
+    expect(costOf([], 'trade', 1000, 'Norway', 'Sweden')).toBe('');
+    expect(costOf([], 'alliance', 1000, 'Norway', '')).toBe('You may be called to defend Norway.');
+    expect(costOf(['visit'], 'nap', 1000, 'Norway', '')).toBe('It costs you 6 political capital.');
   });
 });

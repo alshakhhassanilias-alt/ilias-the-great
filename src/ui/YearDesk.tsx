@@ -18,6 +18,7 @@ import { rivalIds } from './tabs/Rivals';
 import { takeAway } from './Paper';
 import { fullDate } from './format';
 import { sfx } from '../audio';
+import { useFit } from './fit';
 
 const dot = (t: string) => (/[.!?]$/.test(t) ? t : `${t}.`);
 /** Where the player was looking when the paper came: on another tab or country it steps aside. */
@@ -54,6 +55,7 @@ export function YearWords() {
 }
 
 function Plan({ s }: { s: GameState }) {
+  const page = useFit<HTMLDivElement>();
   const P = s.plan!, c = s.countries[s.player], pending = P.pending;
   const [focus, setFocus] = useState<FocusId | null>(c.focus ?? null), [pledge, setPledge] = useState<string | null>(P.pledge?.id ?? null), [at, setAt] = useState(0);
   const line = useRef<HTMLButtonElement>(null);
@@ -62,7 +64,7 @@ function Plan({ s }: { s: GameState }) {
   const sign = () => { takeAway(line.current); beginYear(s, focus, pledge); };
   return (
     <>
-      <div className="paper-in">
+      <div className="paper-in" ref={page}>
         <header className="paper-head">
           <span><b>Office of the Government</b>{placeName(c.capital)}</span>
           <span className="r">{fullDate(s.tick)}<em>For your signature</em></span>

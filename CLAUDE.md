@@ -345,10 +345,13 @@ talks. The phone keeps `ElectionNight`, `Dynasty.tsx`, `AgendaDraft` and `Negoti
 The summit, a bill and the end of a scenario on the desktop (round 75): `ui/SummitDesk.tsx`, `ui/BillDesk.tsx` and the `isDesk()` part of `Scenario.tsx`; the phone keeps `Summit.tsx`, `BillRoom` and the old
 result. Faces: on the desktop `Portrait` shows a painting (`ui/art/paintings.ts`, files `faces/<group>-<m|f|n|w>-<age>-<number>.webp`, n and w in uniform), on the phone the drawn face. `paint` picks one from the name, the country (`COUNTRY`,
 `REGION`) and the age; `ui/cast.ts` lists who chooses first, so that nobody around the player shares a face. A chosen painting is `look.paint`. Never renumber the files: saves hold the number.
-`faces/old/<number>.webp` is the same person 25 years on (every painting up to age 68 has one: tested); `Portrait` lays it over the first with the opacity `greyOf`. Who has which face is `s.faces` (written only by
-`paintings.ts` on the desktop, never read by the simulation): `sitDown` gives the player's people and then all leaders a face nobody else in power has, once a week. A new screen needs only `Portrait`; new paintings get new numbers.
+`faces/old/<number>.webp` is the same person when old (every painting has one: tested); `Face` lays it over the first with the opacity `greyOf`. The page never loads these files: `python3 scripts/make-face-sheets.py`
+puts them on sheets of 25 (`public/faces`, with `faces.css` and the order in `faces/index.json`); run it after any change to them. In the single file the sheets stand last, so that the game starts before they arrive; the hosted
+page has them as files (it must not have hundreds of pictures inside, and no AVIF, or nobody outside may open it). `like` in `index.json` is who looks like whom: `choose` keeps them apart. Who has which face is `s.faces` (written only by
+`paintings.ts` on the desktop, never read by the simulation): `sitDown` gives the player's people and then all leaders a face nobody else in power has, once a week; `remember` gives a game without that list the faces of round 75. A new screen needs only `Portrait`; new paintings get new numbers.
 Icons: write an emoji in the code as always. The desktop draws it from `fonts/icons.woff2` (`WOIcons`, second in every font stack), as a line drawing in the colour of the text; the phone shows
 the emoji. An emoji that is not in `fonts/icons.txt` fails the test: run `scripts/make-icon-font.py`. On a canvas, name the font: `13px WOIcons, sans-serif`.
+A page or paper that should fit without scrolling uses `useFit(steps)` (`ui/fit.ts`): it sets `data-tight` 1, 2, … until everything fits, and `data-over` (the fade at the lower edge) only if it does not. What a treaty costs is `costOf` (`ui/asks.ts`): a new term needs its words there.
 
 Desktop (from 901 px, `isDesk()` in `ui/desk.ts`) and phone differ on purpose; the phone layout must not change. On the
 desktop your own Overview is the home screen (`tabs/Home.tsx`): `needsOf` (`ui/needs.ts`) ranks everything that needs the
