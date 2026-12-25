@@ -1,0 +1,19 @@
+/* the News tab (ui/News.tsx) */
+.nw-list { margin-top: 12px; }
+.nw { display: grid; grid-template-columns: 86px 1fr; gap: 12px; padding: 14px 2px; border-top: 1px solid var(--line, rgba(255, 255, 255, .1)); }
+.nw:first-child { border-top: 0; }
+.nw time { font-size: 12px; line-height: 21px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.nw h4 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; letter-spacing: 0; text-transform: none; color: var(--text, #fff); }
+.nw.mine h4 { color: var(--accent, #f0c25c); }
+.nw p { margin: 5px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+.nw .nw-why { color: var(--text, #fff); opacity: .82; font-style: italic; }
+.nw ol { margin: 9px 0 0; padding: 0 0 0 12px; list-style: none; border-left: 2px solid var(--line, rgba(255, 255, 255, .14)); display: grid; gap: 7px; }
+.nw ol li { display: grid; grid-template-columns: 80px 1fr; gap: 10px; font-size: 13px; line-height: 1.4; color: var(--muted); } .nw ol time { line-height: 18px; }
+.nw-act { display: flex; gap: 18px; margin-top: 7px; } .nw-act .linkbtn { font-size: 13px; padding: 4px 0; }
+.news-why { display: block; margin-top: 2px; font-size: .9em; opacity: .75; }
+@media (max-width: 900px) { .nw { grid-template-columns: 1fr; gap: 2px; } .nw ol li { grid-template-columns: 1fr; gap: 0; } .nw-act .linkbtn { min-height: 40px; } }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .nw.mine h4 { color: var(--accent, #f0dda9); }
+}

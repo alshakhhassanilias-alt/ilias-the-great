@@ -1,0 +1,23 @@
+/* Laws in other countries (ui/TheirLaws.tsx): the vote (on its card, phone and desktop), the country's page, the countries around you. */
+.tv { margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 6px; background: rgba(0, 0, 0, .22); display: grid; gap: 8px; }
+.tv p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.tv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .tv-head b { font-size: 15px; } .tv-head span { font-size: 13px; opacity: .75; white-space: nowrap; }
+.tv-bar { position: relative; height: 8px; border-radius: 4px; background: #6b2a22; overflow: hidden; } .tv-bar i { position: absolute; inset: 0 auto 0 0; background: #4f9d5c; }
+.tv-bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; }
+.tv-felt, .tl-fx { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
+.tv-felt i, .tl-fx i { font-style: normal; padding: 1px 7px; border-radius: 3px; background: rgba(0, 0, 0, .32); } .tv .fx-good, .tl-fx .fx-good { color: #a9dba6; } .tv .fx-bad, .tl-fx .fx-bad { color: #ffb09c; }
+.tv-turn { font-weight: 600; }
+.tl-law { display: grid; grid-template-columns: minmax(0, 1fr) 148px; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+.tl-law b, .tl-law small { display: block; } .tl-law b { font-size: 14px; } .tl-law > div > small { font-size: 13px; line-height: 1.4; color: #cdbf9f; } .tl-fx { margin-top: 4px; } .tl-fx em { font-style: normal; font-size: 12.5px; opacity: .7; }
+.tl-law .btn { font-size: 13px; line-height: 1.25; padding: 7px 8px; } .tl-law .btn small { display: block; font-size: 12px; font-weight: 500; opacity: .85; text-transform: none; letter-spacing: 0; white-space: normal; }
+.tl-hist h4, .around h4 { margin: 0 0 4px; font: 600 15px var(--cond, inherit); color: #d9c79b; } .tl-hist p { margin: 0 0 4px; font-size: 13.5px; line-height: 1.4; }
+.around button { display: grid; grid-template-columns: 128px minmax(0, 1fr) 34px; gap: 10px; align-items: baseline; width: 100%; padding: 8px 4px; border: 0; border-top: 1px solid rgba(255, 255, 255, .08); background: none; color: inherit; text-align: left; cursor: pointer; }
+.around button:hover { background: rgba(255, 255, 255, .05); } .around b { font-size: 14px; } .around span { font-size: 13px; line-height: 1.4; color: #cdbf9f; } .around em { font-style: normal; color: #f0cf85; } .around i { font-style: normal; font-weight: 600; text-align: right; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .tl-law > div > small { color: #aec0d0; }
+  .tl-hist h4, .around h4 { color: #f0dda9; }
+  .around span { color: #aec0d0; }
+  .around em { color: #f0dda9; }
+}

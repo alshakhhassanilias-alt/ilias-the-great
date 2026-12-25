@@ -1,0 +1,167 @@
+/*
+ * War on the desktop (round 72). The country reddens (map/night.ts), the general draws (map/nightwar.ts), and the words are
+ * plain text on the night. No red boxes: what is urgent is large, what is paper is signed. Nothing here reaches the phone.
+ */
+@media (min-width: 901px) {
+  :root { --hot: #ffb8a6; --dusk: rgba(9, 17, 27, 0.9); }
+
+  /* ------------------------------------------------------------ the first sentence of a war, and the last */
+  .moment { position: absolute; z-index: 9; inset: calc(-1 * var(--top)) 0 0 0; pointer-events: none; --night: 30, 6, 10; }
+  .moment::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(var(--night), 0.97), rgba(var(--night), 0.9) 32%, rgba(var(--night), 0.4) 50%, rgba(var(--night), 0) 66%); }
+  .moment.won { --night: 44, 36, 14; } .moment.even { --night: 8, 20, 34; } .moment.lost { --night: 12, 6, 9; }
+  .moment-in { position: absolute; left: 30px; top: calc(var(--top) + 26px); width: min(43%, 560px); }
+  .moment h1 { margin: 0 0 20px; font: 650 clamp(38px, 4.3vw, 76px)/1.03 var(--font); font-stretch: 108%; letter-spacing: -0.022em !important; color: #f7fafd; text-wrap: balance; }
+  .moment.won h1 { color: #fff0c9; }
+  .moment p { margin: 0 0 9px; max-width: 30em; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.42; color: #ecdcd9; }
+  .moment.won p { color: #ece6d3; } .moment.even p { color: #cfdeec; }
+  .moment-do { display: flex; align-items: center; gap: 22px; margin-top: 24px; pointer-events: auto; }
+  .moment-do .btn { min-height: 44px; padding: 8px 26px; font-size: 16px; }
+  .moment-do .linkbtn { margin: 0; padding: 6px 0; font: 500 15.5px var(--font); color: #fff; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.4); text-underline-offset: 5px; }
+  .app:has(.moment) .topbar { z-index: 12; }
+  .app:has(.moment.war) .who-day b { color: var(--hot); }
+  .app:has(.moment) .timebox { z-index: 10; }
+  .app:has(.moment) :is(.kpis, .who .legacy-chip, .who .scen-chip, .who-crisis, .breaking, .toasts, .notes-col, .danger-why, .danger-vig, .map-zoom, .mm-pick, .legend, .cmd, .war-strip, .cine, .battle-card) { visibility: hidden !important; }
+
+  /* ------------------------------------------------------------ the general's order: three things to choose, one line to sign */
+  .order-q { margin: 0; padding: 7px 0 6px; border: 0; border-top: 1px solid var(--rule); }
+  .order-q legend { float: left; width: 100%; padding: 0; font-size: 16px; font-weight: 600; }
+  .order-q legend small { margin-left: 6px; font: 400 13px var(--font); color: var(--ink-2); }
+  .order-opts { clear: both; display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 0 1px -9px; padding-top: 2px; }
+  .order-opts button { position: relative; padding: 3px 10px 4px; font: 500 15px/1.35 Literata, WOIcons, Georgia, serif; color: var(--ink); background: none; border: 0; cursor: pointer; }
+  .order-opts button:hover:not(.on) { text-decoration: underline; text-decoration-color: var(--pen); text-underline-offset: 4px; }
+  .order-opts button.on { font-weight: 600; }
+  /* circled with the pen, not quite closed */
+  .order-opts button.on::after { content: ''; position: absolute; inset: 0 1px 0 1px; border: 1.8px solid var(--pen); border-radius: 52% 48% 55% 45% / 58% 46% 54% 42%; transform: rotate(-1.6deg); clip-path: polygon(0 -20%, 78% -20%, 82% 22%, 88% -20%, 110% -20%, 110% 120%, 0 120%); pointer-events: none; }
+  .order-opts button:focus-visible { outline: 2px solid var(--pen); outline-offset: 1px; }
+  .paper .order-q .ink { margin: 1px 0 0; font: 400 13.5px/1.36 var(--font); color: var(--ink-2); }
+  .paper .order-q .ink b { font-size: 13.5px; font-weight: 600; }
+  .war-order .paper p { margin-bottom: 6px; } .war-order .paper h2 { margin-bottom: 7px; font-size: clamp(22px, 1.75vw, 28px); } .war-order .paper-head { margin-bottom: 9px; padding-bottom: 7px; }
+  .war-order .paper-in { padding: 14px 30px; } .war-order .paper-sig { margin: 0 0 6px; } .war-order .paper-sig span { font-size: 21px; }
+  .order-foot { flex: none; margin: 0 30px; padding: 0 0 12px; border-top: 1.5px solid var(--ink); }
+  .order-foot .sign { border-top: 0; padding: 7px 0 8px; } .order-foot .linkbtn { margin: 0; padding: 0; }
+
+  /* ------------------------------------------------------------ news on the map: a sentence, no box */
+  .breaking, .breaking.hot { display: block; top: 6px; left: 74px; width: min(520px, 52%); padding: 12px 60px 14px 0; text-align: left; background: none; border: 0; border-radius: 0; box-shadow: none; overflow: visible; animation: wo-fade 0.3s ease-out both; }
+  .breaking::before { content: ''; position: absolute; z-index: -1; inset: -34px -70px -34px -90px; background: radial-gradient(closest-side, rgba(8, 16, 26, 0.92), rgba(8, 16, 26, 0.7) 55%, rgba(8, 16, 26, 0)); }
+  .breaking.hot::before { background: radial-gradient(closest-side, rgba(38, 8, 10, 0.94), rgba(38, 8, 10, 0.7) 55%, rgba(38, 8, 10, 0)); }
+  .breaking-tag, .breaking .gazette { display: none !important; }
+  .breaking .breaking-text { display: block; padding: 0; font: 600 21px/1.28 var(--font); letter-spacing: -0.005em; color: #fff; text-transform: none; }
+  .breaking.hot .breaking-text { color: #ffe3da; }
+  .toasts { left: 74px; gap: 2px; }
+  .toast, .toast.toast-win { padding: 7px 14px 8px; font: 400 14.5px/1.4 var(--font); color: #dfe9f2; background: var(--dusk); border: 0; border-radius: 0; box-shadow: none; }
+  .toast:is(.war, .danger) { color: var(--hot); } .toast.peace, .toast.toast-win { color: #cdebd2; }
+  .toast.toast-win::after { display: none; }
+  .app:has(.breaking) .toasts { top: 112px; }
+  .voices, .notes-col .ripple { background: linear-gradient(270deg, var(--dusk), rgba(9, 17, 27, 0.84)); border: 0; border-radius: 4px; box-shadow: none; }
+  .voices.compact { background: none; text-align: right; white-space: nowrap; }
+  .voices.compact .voices-sum { display: inline; width: auto; padding: 4px 30px 4px 0; text-align: right; font: 400 14.5px/1.4 var(--font); text-shadow: 0 0 6px #0a1420, 0 0 3px #0a1420, 0 0 2px #0a1420; }
+  .voices.compact .voices-sum > :is([aria-hidden], .faint) { display: none; }
+  .voices.compact .x { top: 2px; right: 0; }
+
+  /* danger: the edge of the map darkens to red and stays still; the reason is a sentence */
+  .stage .danger-vig { background: linear-gradient(0deg, rgba(120, 18, 10, calc(0.3 * var(--d))), rgba(120, 18, 10, 0) 130px), linear-gradient(90deg, rgba(120, 18, 10, calc(0.26 * var(--d))), rgba(120, 18, 10, 0) 130px); box-shadow: none; animation: none; opacity: 1; }
+  .danger-why { left: auto; right: 22px; top: 46px; transform: none; padding: 0; font: 500 14.5px/1.3 var(--font); color: var(--hot); background: none; border: 0; box-shadow: none; text-shadow: 0 0 6px #0a1420, 0 0 3px #0a1420; }
+  .danger-why i { display: none; }
+  .app:has(.danger-why) .notes-col { top: 74px; } .app:has(.danger-why):has(.waiting-pill) .notes-col { top: 104px; }
+
+  /* a blow: the light at the edges, not a pattern over the words */
+  .impact.hit, .impact.alarm { background: radial-gradient(ellipse at 34% 50%, rgba(255, 60, 30, 0) 42%, rgba(214, 44, 22, 0.42) 100%); box-shadow: none; }
+  .impact.boom { background: radial-gradient(ellipse at 34% 50%, rgba(255, 236, 200, 0.3), rgba(255, 130, 60, 0.12) 50%, rgba(214, 60, 22, 0.3)); }
+  .impact.glory { background: radial-gradient(ellipse at 34% 50%, rgba(240, 221, 169, 0) 42%, rgba(240, 221, 169, 0.34) 100%); box-shadow: none; }
+
+  /* the few moments that take the whole screen */
+  .cine { place-items: center start; --wash: 40, 6, 8; }
+  .cine.gold { --wash: 44, 36, 14; } .cine.steel { --wash: 8, 20, 34; }
+  .cine::before { background: linear-gradient(90deg, rgba(var(--wash), 0.96), rgba(var(--wash), 0.84) 34%, rgba(var(--wash), 0.3) 66%, rgba(var(--wash), 0.12)); }
+  .cine-bar { display: none; }
+  .cine-mid { max-width: min(62vw, 900px); padding: 0 0 0 30px; text-align: left; }
+  .cine-kicker { font: 500 19px/1.3 var(--font); color: var(--hot); opacity: 1; } .cine.gold .cine-kicker { color: #f0dda9; } .cine.steel .cine-kicker { color: var(--muted); }
+  .cine-title { margin: 8px 0 14px; font: 650 clamp(44px, 6vw, 100px)/1.02 var(--font); font-stretch: 108%; letter-spacing: -0.022em !important; color: #fff; text-shadow: none; }
+  .cine-title::before, .cine-title::after { display: none; }
+  .cine-sub { margin: 0; max-width: 34em; font: 400 18px/1.45 var(--font); color: #e4e2e2; }
+
+  /* ------------------------------------------------------------ the war at the foot of the map, when the panel shows something else */
+  .war-strip { gap: 16px; padding: 6px 0 6px 40px; right: 24px; background: linear-gradient(270deg, var(--dusk), rgba(9, 17, 27, 0.7) 74%, rgba(9, 17, 27, 0)); border: 0; border-radius: 0; box-shadow: none; animation: none !important; }
+  .war-strip { max-width: min(760px, calc(100% - 48px)); } .war-strip > * { flex: none; } .war-strip .btn { white-space: nowrap; } .ws-ic, .ws-num, .war-strip .wc-pips { display: none; }
+  .ws-txt b { font-size: 15.5px; font-weight: 600; color: var(--hot); } .ws-txt span, .ws-num { font-size: 13.5px; color: var(--muted); }
+  .ws-score { height: 5px; width: 80px; overflow: visible; background: rgba(170, 198, 226, 0.22); border-radius: 0; }
+  .ws-score span { inset: -20px 0 auto; font: 600 13.5px var(--font); text-shadow: none; } .ws-score i.up { background: #7fc58c; } .ws-score i.down { background: #e4604a; }
+  .ws-op { font: 500 13.5px var(--font); padding: 0; color: var(--hot); background: none; border: 0; }
+
+  /* ------------------------------------------------------------ the war in the panel */
+  .war-panel, .war-panel.t4, .war-panel.t5 { padding: 0; gap: 14px; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .war-panel .wc-pips, .wp-top b { display: none; } .wp-top { font-size: 14.5px; }
+  .wp-phases { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .wp-phases span, .wp-phases span.done, .wp-phases span.on { padding: 0 0 3px; font-size: 14px; text-align: left; color: var(--faint); background: none; border-radius: 0; box-shadow: none; }
+  .wp-phases span.done { color: var(--muted); } .wp-phases span.on { font-weight: 600; color: var(--hot); border-bottom: 2px solid #e4604a; }
+  .wp-grid { gap: 14px 12px; } .wp-grid div { display: flex; flex-direction: column-reverse; padding: 0; background: none; }
+  .wp-grid small { font-size: 13.5px; color: var(--muted); } .wp-grid b { font-size: 19px; font-weight: 600; }
+  .wp-row { gap: 3px; } .wp-row > small { font-size: 13.5px; color: var(--muted); }
+  .wp-seg { display: flex; flex-wrap: wrap; gap: 2px 20px; }
+  .wp-seg button, .wp-seg button.on, .wp-seg button.m3.on { min-height: 32px; padding: 3px 0; font: 500 15px var(--font); color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
+  .wp-seg button:hover:not(.on) { color: #fff; } .wp-seg button.on, .wp-seg button.m3.on { font-weight: 600; color: #fff; border-bottom-color: var(--brass); }
+  .wr-chip, .wr-chip:is(.r1, .r2, .r3) { padding: 2px 10px 2px 0; font-size: 14px; background: none; border: 0; }
+  .wj-row { border-bottom-color: var(--line-soft); } .wj h4 { font-size: 16px; font-weight: 600; } .wj-row .btn { max-width: 140px; }
+
+  /* the battle, and the army you picked */
+  .battle-card { background: rgba(12, 25, 40, 0.97); border: 0; border-radius: 4px; box-shadow: 0 18px 50px rgba(2, 7, 13, 0.6); }
+  .battle-card h3 { font: 650 22px/1.2 var(--font); color: #fff; text-shadow: none; } .bc-kicker { font: 500 14px var(--font); color: var(--hot); }
+  .bc-sides b { font-family: var(--font); font-size: 15px; font-weight: 600; } .bc-em { filter: none; }
+
+  /* the war room */
+  .modal.warroom { max-width: 820px; background: #0f1d2e; }
+  .warroom .modal-head h2 { font: 650 24px/1.2 var(--font); letter-spacing: -0.005em; text-transform: none; color: #fff; text-shadow: none; }
+  .wr-top { font-size: 14.5px; color: var(--muted); opacity: 1; } .wr-verdict { font-size: 15.5px; font-weight: 600; color: #fff; }
+  .warroom .wl-story { padding: 0; font-size: 16px; line-height: 1.5; background: none; border: 0; border-radius: 0; }
+  .wr-toll { gap: 16px; margin: 4px 0 18px; }
+  .wr-toll > div { padding: 0; text-align: left; background: none; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+  .wr-toll b { font: 650 30px/1.15 var(--font); color: var(--hot); text-shadow: none; } .wr-toll small { font-size: 13.5px; color: var(--muted); opacity: 1; }
+  .wr-tug { font-size: 14px; } .wr-tugbar { height: 6px; border-radius: 0; background: #3f74bd; overflow: visible; } .wr-tugbar i.a { background: #d1503d; } .wr-tugbar em { top: -4px; bottom: -4px; }
+  .wr-chart { background: none; border-radius: 0; border-bottom: 1px solid var(--line-soft); }
+  .wr-side, .wr-side.atk, .wr-side.def { display: block; }
+  .wr-side-h { flex-direction: row; align-items: baseline; gap: 8px; font-size: 14.5px; letter-spacing: 0; text-transform: none; opacity: 1; } .wr-side-h small { color: var(--muted); font-size: 13.5px; }
+  .wr-side-h b { order: -1; font-size: 22px; font-weight: 650; } .wr-side.atk .wr-side-h b { color: var(--hot); } .wr-side.def .wr-side-h b { color: #a9cdfb; }
+  .wr-c, .wr-front { padding: 8px 0; background: none; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; } .wr-c:hover, .wr-front:hover { background: rgba(170, 198, 226, 0.08); }
+  .wr-c b, .wr-front b { font-size: 15px; font-weight: 600; } .wr-c small, .wr-front small { font-size: 13.5px; opacity: 1; color: var(--muted); }
+  .wr-h { margin: 20px 0 8px; font: 600 17px/1.3 var(--font); letter-spacing: 0; text-transform: none; color: #fff; opacity: 1; }
+  .wr-fronts { gap: 0 22px; } .wr-story { font-size: 14.5px; } .wr-story span { font-size: 13.5px; }
+  .wc-camp, .wc-camp.on { background: rgba(170, 198, 226, 0.06); border: 0; border-radius: 4px; box-shadow: none; } .wc-camp.on { background: rgba(228, 96, 74, 0.14); }
+
+  /* ------------------------------------------------------------ the plan: the bar under the pencil */
+  .plan-bar { padding: 14px 20px 16px; background: rgba(10, 20, 31, 0.95); border: 0; border-radius: 4px; box-shadow: 0 0 60px 20px rgba(9, 17, 27, 0.55); }
+  .pl-ico.attack, .pl-list li:not(.main) .pl-ico.attack, .pl-ico.line { fill: #a9cdfb; } .map-zoom .pl-btn .pl-ico.attack { fill: currentColor; }
+  .pl-list li, .pl-list li.main { padding: 8px 0; background: none; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; }
+  .pl-list { gap: 0; } .pl-list b { font-weight: 600; font-size: 15.5px; } .pl-list small { font-size: 13.5px; }
+  .pl-hint { padding: 0; color: var(--hot); background: none; border: 0; }
+  .pl-set [role=radiogroup] { gap: 22px; background: none; border: 0; }
+  .pl-set [role=radio], .pl-set [role=radio].on { flex: none; min-height: 34px; padding: 3px 0; font-size: 15px; font-weight: 500; color: var(--muted); background: none; border-bottom: 2px solid transparent; }
+  .pl-set [role=radio].on { font-weight: 600; color: #fff; border-bottom-color: var(--brass); }
+  .pl-say { font-size: 14px; }
+  .pl-card { background: none; border: 0; padding: 0; } .pl-threat { color: var(--hot); }
+}
+@media (min-width: 901px) and (max-width: 1239px) {
+  .moment-in { left: 24px; width: 46%; } .moment h1 { font-size: 36px; }
+  .cine-title { font-size: 48px; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  html:not(.calm) .moment::before { animation: wo-fade 0.5s ease-out both; }
+  html:not(.calm) .moment-in { animation: moment-in 0.55s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+}
+@keyframes moment-in { from { opacity: 0; transform: translateX(-26px); } }
+
+/* a small window: the order fits on one sheet, and only the question you touched last is explained */
+@media (min-width: 901px) and (max-width: 1239px), (min-width: 901px) and (max-height: 779px) {
+  .war-order .paper-in { padding: 11px 24px 6px; } .order-foot { margin: 0 24px; padding-bottom: 9px; }
+  .war-order .paper-head { margin-bottom: 6px; padding-bottom: 5px; }
+  .war-order .paper h2 { margin-bottom: 4px; font-size: 21px; }
+  .war-order .paper p { margin-bottom: 4px; font-size: 14.5px; line-height: 1.38; }
+  .war-order .paper-sig { margin: 0; } .war-order .paper-sig span { font-size: 18px; }
+  .order-q { padding: 4px 0 3px; } .order-q:not(.open) .ink, .order-q:not(.open) legend small { display: none; }
+  .order-q legend { font-size: 15px; } .order-opts { padding-top: 0; } .order-opts button { padding: 2px 9px 3px; font-size: 14.5px; }
+  .war-order .paper .order-q .ink { margin: 0; font-size: 13px; line-height: 1.32; }
+  .order-foot .sign { padding: 4px 0 5px; }
+}
+@media (min-width: 901px) and (max-height: 709px) {
+  .war-order .paper-in { padding-top: 8px; } .war-order .paper p { font-size: 14px; line-height: 1.32; margin-bottom: 3px; }
+  .order-q { padding: 3px 0 2px; } .order-foot { padding-bottom: 6px; }
+}

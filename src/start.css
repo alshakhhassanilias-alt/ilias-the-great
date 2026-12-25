@@ -1,0 +1,117 @@
+/*
+ * The first screen and the first of January, on the desktop (round 73). Choosing a country is choosing what is in the light:
+ * its name stands beside the map as it will in the game. The new year is a scene like a war (war.css): words over the map,
+ * and a paper to sign.
+ */
+@media (min-width: 901px) {
+  /* ------------------------------------------------------------ the map and the country you have chosen */
+  .start { background: #0a1420; grid-template-columns: minmax(0, 1fr) 470px; }
+  .start .map-wrap::after { background: linear-gradient(270deg, #0a141f, rgba(10, 20, 31, 0.62) 32px, rgba(10, 20, 31, 0) 84px), linear-gradient(180deg, rgba(9, 17, 27, 0.8), rgba(9, 17, 27, 0) 150px), linear-gradient(0deg, rgba(9, 17, 27, 0.94), rgba(9, 17, 27, 0.7) 130px, rgba(9, 17, 27, 0) 300px); }
+  .start-title { left: 30px; top: 24px; text-shadow: 0 0 10px #0a1420, 0 0 4px #0a1420; }
+  .start-title h1 { font: 650 30px/1.05 var(--font); font-stretch: 112%; letter-spacing: -0.012em; text-transform: none; color: #f4f8fc; background: none; -webkit-text-fill-color: currentColor; filter: none; text-shadow: inherit; }
+  .start-title p { margin-top: 5px; font: 400 15.5px/1.4 var(--font); color: var(--muted); text-shadow: inherit; }
+  .start .map-zoom { top: 104px; left: 24px; }
+  .start-who { position: absolute; z-index: 5; left: 30px; right: 20px; bottom: 26px; pointer-events: none; }
+  .start-who h2 { margin: 0 0 6px; font: 650 clamp(30px, min(5.4vw, calc(760px / var(--len))), 86px)/1 var(--font); font-stretch: 112%; letter-spacing: -0.02em !important; color: var(--brass-hi); text-shadow: 0 0 60px rgba(255, 226, 160, 0.28); white-space: nowrap; }
+  .start-who p { margin: 0; font-size: 15.5px; color: #cfdeec; }
+  .start-who dl { display: flex; flex-wrap: wrap; gap: 8px 34px; margin: 16px 0 0; }
+  .start-who dl > div { display: flex; flex-direction: column-reverse; }
+  .start-who dd { margin: 0; font-size: 24px; font-weight: 600; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; }
+  .start-who dt { font-size: 14px; color: var(--muted); }
+  .start-who .start-note { margin-top: 10px; font-size: 14px; color: var(--muted); }
+
+  /* ------------------------------------------------------------ how you want to play */
+  .start-side { background: #0a141f; border: 0; box-shadow: none; }
+  .start-side .scroll { padding: 26px 30px 24px 20px; scrollbar-width: thin; scrollbar-color: rgba(170, 198, 226, 0.25) transparent; }
+  .start-side .foot { align-items: center; gap: 20px; padding: 14px 30px 22px 20px; background: none; border-top: 1px solid var(--line-soft); }
+  .start-side .foot .btn:not(.primary) { min-height: 44px; padding: 0; font: 400 15px var(--font); color: var(--muted); background: none; border: 0; box-shadow: none; }
+  .start-side .foot .btn:not(.primary):hover { color: #fff; text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 5px; }
+  .start-side .foot .btn.primary { min-height: 48px; font: 600 17px var(--font); }
+
+  .newhere { display: block; margin: 0 0 20px; padding: 0 0 16px; background: none; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; }
+  .newhere:hover { box-shadow: none; } .newhere:hover b { text-decoration-color: var(--brass); }
+  .newhere :is(.nh-ic, .nh-go) { display: none; }
+  .newhere b { font-size: 16px; font-weight: 600; color: #fff; text-decoration: underline; text-decoration-color: rgba(170, 198, 226, 0.4); text-underline-offset: 5px; }
+  .newhere small { display: block; margin-top: 5px; font-size: 14px; }
+
+  .mode-cards, .mode-cards.three { display: flex; gap: 26px; margin: 0 0 10px; }
+  .mode-card, .mode-card.on { padding: 0 0 7px; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; box-shadow: none; }
+  .mode-card:hover:not(.on) { transform: none; } .mode-card:hover b { color: #fff; }
+  .mode-card :is(.mc-icon, small) { display: none; }
+  .mode-card b { font-size: 21px; font-weight: 600; color: var(--muted); }
+  .mode-card.on { border-bottom-color: var(--brass); } .mode-card.on b { color: #fff; }
+  .mode-say { margin: 0 0 20px; font-size: 15px; line-height: 1.45; color: #cfdeec; }
+
+  .start-side .field { gap: 6px; margin-bottom: 20px; }
+  .start-side .field > label { font: 600 16px var(--font); color: #fff; align-items: baseline; }
+  .start-side .field > label .faint, .start-side .field > .faint { font: 400 14px/1.4 var(--font) !important; color: var(--muted); }
+  .start-side :is(input[type='search'], input[type='text'], select) { min-height: 42px; padding: 6px 0; font-size: 16px; color: #fff; background: none; border: 0; border-bottom: 1px solid rgba(190, 212, 234, 0.42); border-radius: 0; }
+  .start-side select { background: #0a141f; } .start-side select option { background: #12243a; }
+  .start-side :is(input[type='search'], input[type='text'], select):focus-visible { outline: none; border-bottom-color: var(--brass); }
+  .picklist { max-height: 236px; margin-top: 2px; background: none; border: 0; border-radius: 0; scrollbar-width: thin; scrollbar-color: rgba(170, 198, 226, 0.25) transparent; }
+  .picklist .listitem { padding: 8px 2px; font-size: 15px; background: none !important; border-bottom: 1px solid var(--line-soft); }
+  .picklist .listitem .dot { display: none; } .picklist .listitem .faint { font-size: 14px; color: var(--muted); }
+  .picklist .listitem:hover { color: #fff; } .picklist .listitem[aria-selected='true'] { font-weight: 600; color: var(--brass-hi); } .picklist .listitem[aria-selected='true'] .faint { color: var(--brass-hi); }
+
+  .start-side .slider .lab { font: 600 16px var(--font); } .start-side .slider .hint { font-size: 14px; color: var(--muted); }
+  .start-side .check { padding: 6px 0 12px; } .start-side .check b { font-size: 15px; font-weight: 600; } .start-side .check .faint { font-size: 14px !important; line-height: 1.4; color: var(--muted); }
+  .world-opts { margin-bottom: 14px; } .world-opts summary { padding: 8px 0; font: 600 16px var(--font); background: none; border: 0; } .world-opts summary .faint { font-size: 14px; font-weight: 400; color: var(--muted); }
+  .start-side .scroll > p.faint { font-size: 13px !important; color: var(--faint); }
+
+  .style-chips { gap: 4px 20px; }
+  .style-chips .style-chip, .style-chips .style-chip.on { padding: 3px 0; font: 500 15px var(--font); color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; }
+  .style-chips .style-chip.on { font-weight: 600; color: #fff; border-bottom-color: var(--brass); }
+
+  .start .look-row > small { font-size: 13px; } .start .look-ed .linkbtn, .start .linkbtn { font-size: 13.5px; }
+  .start button.pill { padding: 2px 0; margin-right: 8px; font: 400 14px var(--font); color: var(--muted); background: none; border: 0; border-radius: 0; } .start button.pill.on { font-weight: 600; color: #fff; box-shadow: inset 0 -2px 0 var(--brass); }
+
+  /* how much you steer: also in the settings */
+  .ctl-presets { gap: 18px; align-items: start; }
+  .ctl-preset, .ctl-preset.on { padding: 0 0 6px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; }
+  .ctl-preset b { font-size: 15px; font-weight: 500; color: var(--muted); } .ctl-preset small { font-size: 13px; line-height: 1.35; }
+  .ctl-preset:hover b { color: #fff; } .ctl-preset.on { border-bottom-color: var(--brass); } .ctl-preset.on b { font-weight: 600; color: #fff; }
+  .ctl-row { padding: 6px 0; border-top: 1px solid var(--line-soft); } .ctl-lab { font-size: 15px; } .ctl-lab > span { display: none; } .ctl-lab small { font-size: 13px; color: var(--muted); }
+  .ctl-row .seg { flex: none; gap: 14px; } .ctl-row .seg button, .ctl-row .seg button.on { font-size: 14px; }
+
+  /* the scenarios: a list of titles, not a wall of shields */
+  .scen-list { gap: 0; margin: 0; }
+  .scen-card, .scen-card.on, .scen-card.tut, .scen-card.daily { display: block; padding: 11px 0 12px; background: none; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; }
+  .scen-card:hover { transform: none; } .scen-card:hover .scen-txt b { color: #fff; text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 4px; }
+  .scen-art, .scen-best .faint { display: none; }
+  .scen-txt { gap: 2px; } .scen-txt b { font-size: 16px; font-weight: 600; } .scen-txt small { order: 3; font-size: 13px; color: var(--muted); } .scen-txt small em { text-transform: none; }
+  .scen-pitch { font-size: 14px; line-height: 1.4; color: #cfdeec; } .scen-card.on .scen-txt b { color: var(--brass-hi); }
+  .scen-best { display: block; margin-top: 3px; font-size: 13px; } .scen-best .stars { font-size: 13px; }
+  .scen-brief { margin: 14px 0 0; padding: 14px 16px; } .scen-brief p, .scen-brief ol { font-size: 14px; } .scen-brief small { font-size: 13px; }
+
+  /* ------------------------------------------------------------ the first of January */
+  .year-words::before { background: linear-gradient(90deg, rgba(var(--night), 0.97), rgba(var(--night), 0.96) 660px, rgba(var(--night), 0.6) 800px, rgba(var(--night), 0.2)); }
+  .year-words .moment-in { width: min(calc(100% - 60px), 660px); max-height: calc(100% - 184px); overflow-y: auto; pointer-events: auto; padding-right: 12px; scrollbar-width: thin; scrollbar-color: rgba(170, 198, 226, 0.25) transparent; top: 92px; }
+  .year-words h1 { margin-bottom: 12px; font-size: clamp(30px, 3.1vw, 54px); }
+  .year-words p { max-width: none; margin-bottom: 6px; font-size: clamp(15px, 1.1vw, 17px); } .year-words p b { color: #fff; }
+  .year-table { width: 100%; margin: 6px 0 12px; border-collapse: collapse; font-size: 15px; }
+  .year-table :is(th, td) { padding: 4px 0; text-align: left; border-top: 1px solid var(--line-soft); font-weight: 400; color: #cfdeec; }
+  .year-table th { width: 30%; color: #fff; font-weight: 500; } .year-table td:last-child { width: 40px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .year-table td.good { color: #8fdc9c; } .year-table td.bad { color: #ff9d88; }
+  .year-words .yf { margin: 10px 0; padding: 0; background: none; border: 0; }
+  .year-words .yf-strip { flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; font-size: 15px; color: #cfdeec; background: none; border: 0; } .year-words .yf-strip :is(b, span) { font-size: 15px; font-weight: 500; }
+  .year-words .sotn-h { margin: 14px 0 4px; font: 600 16px var(--font); color: #fff; } .year-words .sotn-h small { font: 400 14px var(--font); color: var(--muted); }
+  .year-words .yf-race { gap: 0 26px; margin: 0; } .year-words .yf-race li, .year-words .yf-race li.me { padding: 3px 0; font-size: 15px; background: none; border: 0; } .year-words .yf-race li.me { color: var(--brass-hi); }
+  .year-words .yf-race svg { display: none; } .year-words .yf-race :is(.yf-n, .yf-mv) { font-size: 14px; }
+  .year-words .yf-race:not(:has(.yf-mv:not(.new))) .yf-mv { display: none; }
+  .year-words .yf-fac span, .year-words .yf-fac b { font-size: 15px; } .year-words .yf-fac small { font-size: 13px; }
+  .year-words .ba-table { font-size: 15px; } .year-words .ba-table :is(th, td) { font-size: 15px; }
+  .year-foot { display: flex; align-items: center; gap: 22px; margin-top: 10px; }
+  .year-foot .linkbtn { margin: 0; font-size: 14.5px; }
+  .year-foot .rec-strip { margin: 0; padding: 0; background: none; border: 0; } .year-foot .rec-strip > span { background: none; border: 0; box-shadow: none; } .year-foot .rec-strip small { font-size: 13px; } .year-foot .rec-strip em { font-size: 14.5px; }
+
+  .year-paper .paper-pile[hidden] { display: none; }
+  .year-pledge .order-opts { flex-direction: column; align-items: stretch; gap: 0; margin-right: -6px; }
+  .year-pledge .order-opts button { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; text-align: left; }
+  .year-pledge .order-opts small { flex: none; font: 400 13.5px var(--font); color: var(--ink-2); }
+  .year-pledge .order-opts button.on::after { right: auto; width: min(100%, 17em); }
+  .year-focus .ink b { color: var(--ink); }
+}
+@media (min-width: 901px) and (max-width: 1239px) {
+  .start { grid-template-columns: minmax(0, 1fr) 420px; }
+  .start-who dl { gap: 6px 24px; } .start-who dd { font-size: 20px; }
+}

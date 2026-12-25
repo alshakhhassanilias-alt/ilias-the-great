@@ -1,0 +1,20 @@
+/* the war told in words, and who is holding whose land (ui/WarLines.tsx) */
+.wl-story { margin: 0 0 12px; padding: 10px 12px; border-left: 3px solid var(--brass, #d6ab52); background: rgba(214, 171, 82, .07); border-radius: 0 8px 8px 0; font-size: 15px; line-height: 1.5; }
+.wl-host { padding: 8px 10px; margin-bottom: 6px; border-radius: 8px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .06); font-size: 13px; }
+.wl-bar { display: flex; height: 8px; margin: 6px 0 5px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, .08); }
+.wl-bar i { display: block; height: 100%; border-right: 1px solid rgba(0, 0, 0, .5); }
+.wl-host small { font-size: 12px; opacity: .8; }
+.wl-help { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
+.wl-help button { min-height: 44px; padding: 7px 9px; text-align: left; border-radius: 8px; background: rgba(255, 255, 255, .03); border: 1px solid rgba(255, 255, 255, .1); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.wl-help button small { display: block; font-size: 11.5px; opacity: .75; line-height: 1.35; }
+.wl-help button.on { border-color: var(--brass, #d6ab52); background: rgba(214, 171, 82, .14); }
+.wl-more { margin: 2px 0 6px; }
+@media (max-width: 560px) { .wl-help { grid-template-columns: 1fr; } }
+/* (the war council has a bar of the same name: in the campaign cards this is a line of text, which was cut off) */
+.wc-camp .wc-odds { height: auto; background: none; border-radius: 0; overflow: visible; }
+
+/* the same in the colours of the night, for the desktop (the phone keeps its own) */
+@media (min-width: 901px) {
+  .wl-story { border-left: 3px solid var(--brass, #f0dda9); background: rgba(170, 198, 226, .07); }
+  .wl-help button.on { border-color: var(--brass, #f0dda9); background: rgba(170, 198, 226, .14); }
+}

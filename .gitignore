@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-page
+*.log
+.DS_Store
+desktop/node_modules
+desktop/release
+desktop/web
+__pycache__/

@@ -1,0 +1,107 @@
+/*
+ * Inside the tabs, on the desktop (round 73): one quiet page of text. Rows are separated by a line, not each in its own box;
+ * nothing is smaller than 13 px; the gold button is kept for the thing that waits for you. The phone keeps its cards.
+ */
+@media (min-width: 901px) {
+  /* ------------------------------------------------------------ nothing too small to read */
+  .app :is(.desk-kind em, .kpi small, .linkbtn, .ppl-face span, .ppl-who span, .ppl-who i, .ppl-foot small, .ppl-life small, .aim-step small, .btn small, .head-line small, .rem-line small, .rem-line i, .rem-line span,
+    .rv-role, .rv-focus, .rv-score small, .rv-quote, .rv-a, .rv-b, .rv-mid small, .rv-hist, .rv-hist small, .rv-hist span, .rv-hist em, .duel-l b, .duel-r b, .duel-lab, .why-title, .why-row span, .why-row b, .min-id small, .min-loy em, .stat label, .stat small, .legend-row span,
+    .coal-mood, .coal-pat, .coal-dem, .coal-dem span, .pc-big small, .fin-kicker, .fac-mood, .fac-mood em, .chip-mini, .hemi-legend span, .pill, .law small, .law-cost small, .regime-steps span,
+    .guide-level, .guide-level b, .gc-theme, .gc-desc, .gc-meta, .gc-meta span, .gc-how, .gc-pct, .desk-do small, .path-node small, .doc-chip, .doc-chip span, .nc-h, .nc-chal small, .nc-chal b, .nc-sev, .nc-sev small, .nc-trait small, .nc-trait em,
+    .hint, .ind-price, .ind-price span, .ind-price b, .ind-pay, .ind-leaders, .note, .note b, .fin-runway, .fin-runway b, .we-risk span, .we-signs li, .we-good-h em, .we-good small, .inv small, .orient-bar span, .course-path span,
+    .mind-line, .mind-drive span, .mind-plan b, .mind-plan span, .lc-body small, .lc-meters span, .lc-meters em, .nego-style-line, .nego-style-line b, .inf-name, .inf-row b, .plot-sum small, .wj small, .wp-acts small, .faint, .muted) { font-size: 13px; }
+  .side-body [style*='font-size: 1'] { font-size: 13.5px !important; }
+  .side-body :is(h3, h4, b)[style*='font-size: 1'] { font-size: 16px !important; }
+  .tabs button, .tabs button.on { font-size: 14.5px; }
+  .side-body .hint, .side-body p.faint { font-size: 13.5px; line-height: 1.45; }
+  .side-body svg text { font-size: 11.5px; }
+  .notes-dot, .cmd-live { font-size: 0 !important; }
+
+  /* ------------------------------------------------------------ headings: the title, and one short remark beside it */
+  .side-body .section > h3 { align-items: baseline; gap: 4px 16px; flex-wrap: wrap; }
+  .side-body .section > h3 > small { margin-left: auto; font-size: 14px; text-align: right; }
+  .side-body .section > h3 .fold-h { white-space: nowrap; }
+
+  /* ------------------------------------------------------------ rows instead of boxes */
+  .side-body :is(.law, .prog, .faction, .minister, .coal-card, .ind-card, .nc-chal, .nc-trait, .we-good, .rd-row, .org-card, .org-card.member, .goal-card, .checks, .top-priority, .rival-card, .rival-card.r-nemesis, .guide-level, .fiscal-rule, .fiscal-rule.on, .list > .card, .fin-runway, .story-road, .mind-plan, .levers, .regime-now, .regime-path, .upcoming, .rival, .judge-card, .course-card, .leader-card, .tw-card, .we-cycle, .fin-ledger, .story-card) {
+    padding-left: 0; padding-right: 0; background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; }
+  .side-body .section > :is(.card, .levers):not(.aim-race):not(.sheet) { padding: 12px 0; background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; }
+  .side-body :is(.law, .prog, .faction, .minister, .rd-row, .coal-card, .nc-chal) { margin: 0; }
+  .side-body :is(.laws, .progs, .factions, .cabinet, .coal-list, .nc-chals, .list, .goal-cards, .rivals) { gap: 0; }
+  .side-body :is(.law, .prog, .minister, .rd-row)::before, .side-body :is(.faction, .goal-card, .rival-card)::before { display: none; }
+  .side-body :is(.law, .prog, .path-node, .faction, .minister, .card):hover { transform: none; box-shadow: none; }
+
+  /* numbers stand on the page as they do beside the map */
+  .side-body .stat { padding: 8px 0 9px; background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; }
+  .side-body :is(.grid2, .grid3) { column-gap: 22px; row-gap: 0; }
+  .side-body .stat b { font-size: 21px; font-weight: 600; } .side-body .stat label { font: 400 14px var(--font); color: var(--muted); }
+  .inv-row .inv { padding: 6px 0; background: none; text-align: left; } .inv-row .inv > :first-child:not(b) { display: none; } .inv-row .inv b { font-size: 18px; }
+
+  /* a law: its name, what it does, what it costs, in columns that line up */
+  .side-body .law { padding: 0; } .law-head { width: 100%; display: flex; gap: 14px; align-items: flex-start; padding: 11px 0; background: none; border: 0; }
+  .law-head > :first-child:not(.grow) { display: none; } .law-head .grow { flex: 1; min-width: 0; text-align: left; } .law-head .grow b { font-size: 15px; font-weight: 550; } .law-head .grow small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.38; color: var(--muted); }
+  .law-head .law-cost { flex: none; width: 58px; margin-left: auto; text-align: right; } .law-cost small { color: var(--muted); }
+  .law-head:hover .grow b { color: #fff; text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 4px; }
+
+  /* the kinds, the doctrines, the countries: words you can press, not capsules */
+  .side-body button.pill { padding: 2px 0; margin-right: 12px; font: 400 14px var(--font); color: #cfdeec; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  .side-body button.pill:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 4px; }
+  .side-body button.pill.on, .law-cats .pill.on { font-weight: 600; color: #fff; box-shadow: inset 0 -2px 0 var(--brass); }
+  .side-body span.pill { padding: 0; font: 500 13.5px var(--font); background: none; border: 0; } .side-head span.pill { padding: 0; font: 500 14px var(--font); background: none; border: 0; }
+  .doc-chips { gap: 4px 18px; } .doc-chip { padding: 3px 0; font-size: 14.5px; background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; } .doc-chip span { display: none; }
+  .doc-chip:hover { color: #fff; } .doc-chip.on { color: #fff; font-weight: 600; background: none; border-bottom-color: var(--brass); box-shadow: none; }
+  .chip-mini { padding: 0; margin-right: 10px; background: none; border-radius: 0; }
+  .regime-steps { gap: 2px 16px; } .regime-steps span, .regime-steps span.now { padding: 0; border: 0; border-radius: 0; } .regime-steps span.now { color: var(--brass-hi); font-weight: 600; }
+
+  /* the national path keeps its shape, a tree of steps, in quieter boxes */
+  .path-node { background: rgba(160, 196, 232, 0.075); border: 0; border-radius: 4px; } .path-node.locked { background: rgba(160, 196, 232, 0.035); } .path-node:hover { background: rgba(160, 196, 232, 0.13); }
+
+  /* ------------------------------------------------------------ buttons: gold only for what waits for you on the home screen */
+  .side-body :is(.goal-cards, .checks, .top-priority, .course-card, .list, .regime-path, .section) :is(.desk-do, .btn.primary):not(.needs *) { color: #f4f8fc; background: rgba(150, 190, 230, 0.17); box-shadow: none; }
+  .side-body :is(.goal-cards, .checks, .top-priority, .course-card, .list, .regime-path, .section) :is(.desk-do, .btn.primary):not(.needs *):hover:not(:disabled) { background: rgba(150, 190, 230, 0.28); filter: none; }
+  .side-body .btn.danger { color: #ffc4b6; background: rgba(208, 74, 54, 0.2); border: 0; box-shadow: none; text-shadow: none; } .side-body .btn.danger:hover:not(:disabled) { color: #fff; background: rgba(208, 74, 54, 0.42); }
+  .side-body .btn small { font-size: 13px; line-height: 1.35; }
+
+  /* ------------------------------------------------------------ what is different from the rest */
+  .side-body .note { padding: 0 0 0 12px; font-size: 14px; background: none; border: 0; border-left: 2px solid var(--brass); border-radius: 0; box-shadow: none; } .side-body .note.warn, .side-body .note.bad { border-left-color: #e4604a; }
+  .side-body .top-priority { padding: 12px 0 14px; } .top-priority b { font-size: 17px; }
+  .check-row { padding: 6px 0; } .check-row .desk-do { min-height: 32px; margin-left: auto; }
+  .coal-card .portrait, .faction .portrait { border: 0; }
+  .side-body .minister { padding: 9px 0; } .side-body .faction { padding: 12px 0; } .side-body .prog { padding: 11px 0; } .side-body .rd-row { padding: 10px 0; }
+  .side-body .rival-card { padding: 12px 0; } .rv-score, .rv-score.down, .rv-score.up { background: none; border: 0; } .rv-focus { padding: 0; background: none; border: 0; }
+  .side-body .goal-card { padding: 13px 0; } .goal-card .gc-theme { color: var(--muted); }
+  .nc-traits, .we-goods, .ind-grid { gap: 0 24px; } .side-body :is(.nc-trait, .we-good, .ind-card) { padding: 10px 0 12px; }
+  .ind-lv { margin-left: auto; padding: 0; font-size: 15px; background: none; } .mind-drive { background: rgba(160, 196, 232, 0.075); }
+  .side-body .coal-card { padding: 12px 0; } .side-body .org-card { padding: 12px 0; }
+  .side-body .nc-chal { padding: 9px 0 11px; } .orient-bar { font-size: 13px; }
+  .aim-race, .aim-step { padding-left: 0; padding-right: 0; background: none; border-radius: 0; } .aim-race { border-top: 1px solid var(--line-soft); }
+}
+
+/* ------------------------------------------------------------ small repairs found on the way */
+@media (min-width: 901px) {
+  .app .tabs button, .app .tabs button.on { font-size: 13px !important; }
+  .app .tabs button { padding-left: 2px !important; padding-right: 2px !important; }
+  .app .tabs .badge, .badge { font-size: 12px; }
+  .side-body .hemicycle { overflow: visible; }
+  .side-body :is(.btn, .desk-do, .btn.primary):not(.danger):not(.needs *) small { color: #b9cbdd; opacity: 1; font-size: 13px; }
+  .side-body .btn.danger small { color: inherit; opacity: 0.85; font-size: 13px; }
+  .side-body :is(.grow small, .tw-row small, .list small, .rd-row small, .wj small, .val, .up, .down, .good, .bad) { font-size: 13px; }
+  .side-body .stat b:is(.good, .bad, .up, .down) { font-size: 21px; }
+  .tw-row b { font-size: 15px; } .tw-row small { line-height: 1.4; color: var(--muted); opacity: 1; }
+  .side-body .section > h3 > small { flex: 1 1 130px; min-width: 0; line-height: 1.3; }
+  .side-body .section > h3:has(> small) { flex-wrap: nowrap; } .side-body .section > h3:has(> small) .fold-h { flex: none; }
+  .side-body .row .grow + .val { max-width: 74%; line-height: 1.35; } .side-body .row:has(> .val) > .grow { min-width: 76px; }
+  .side-body .plot-sum { padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; }
+  .side-body .ch-side { background: none; }
+}
+@media (min-width: 901px) {
+  /* (the sweep that fills parliament ended by cutting off the seats at the edge) */
+  @keyframes wo-seat-wide { from { clip-path: inset(0 104% 0 -4%); } to { clip-path: inset(0 -4% 0 -4%); } }
+  .side-body .hemicycle { animation-name: wo-seat-wide; }
+  /* a paper that waits has its own line under the tabs: it covers nothing */
+  .app:has(.waiting-pill) .tabs { padding-bottom: 50px; }
+  .side-body .btn { font-size: 13.5px !important; }
+  .side-body .ch-side { background: none; border: 0; padding: 8px 0 8px 14px; font: 500 15px var(--font); } .side-body .ch-side.left { padding: 8px 14px 8px 0; }
+  .side-body .ch-side:is(:hover, .sel) { color: #fff; } .side-body .ch-side.on { color: var(--brass-hi); font-weight: 650; }
+  .side-body .offer { position: relative; min-height: 44px; padding: 12px 100px 12px 0; background: none; border: 0; border-top: 1px solid var(--line-soft); border-radius: 0; box-shadow: none; } .side-body .offer > .btn { position: absolute; right: 0; top: 7px; }
+}
