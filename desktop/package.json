@@ -1,0 +1,49 @@
+{
+  "name": "sadovoye",
+  "productName": "Sadovoye",
+  "version": "1.7.0",
+  "description": "Sadovoye, an open-world game set in central Moscow",
+  "author": "Sadovoye",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "win": "electron-builder --win --x64",
+    "linux": "electron-builder --linux dir --x64"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "game.sadovoye",
+    "productName": "Sadovoye",
+    "copyright": "Game code and data licences are in the licenses folder and in CREDITS.md",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.cjs", "preload.cjs", "package.json"],
+    "extraResources": [
+      { "from": "..", "to": "game", "filter": ["index.html", "js/**/*", "css/**/*", "assets/**/*", "vendor/**/*", "licenses/**/*"] }
+    ],
+    "electronLanguages": ["en-US", "ru"],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "zip", "arch": ["x64"] }],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Sadovoye",
+      "artifactName": "Sadovoye-Setup-${version}.${ext}"
+    },
+    "zip": { "artifactName": "Sadovoye-Portable-${version}.${ext}" },
+    "linux": { "target": "dir", "category": "Game" }
+  }
+}
