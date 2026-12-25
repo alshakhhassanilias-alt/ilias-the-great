@@ -155,14 +155,25 @@ def s12(img, Z, cam, f, t, N):
             img = splat(img, Z, cam, np.array([.80, -.48, .24]) + v * a * .8 + np.array([0, 0, -4.9]) * a * a, r.uniform(.001, .004, m), (1.4, .7, .3), 1., sprite='dot', soft=4)
     return img, dict(exp=1.15, contrast=1.05, sat=.95, vig=.45, bloom=dict(thr=.7, amt=.16, hal=.16))
 
+_Q = {}
+def _dust13(i):
+    """one frame of the simulated dust, and the sun that is left inside it"""
+    import dust as DU
+    if i not in _Q:
+        for k in list(_Q):
+            if abs(k - i) > 2: del _Q[k]
+        D = (np.load(f'{DU.OUT}/{i:04d}.npz')['D'].astype(np.float32) / 255) ** 2 * 4; g_ = ndi.gaussian_filter(D[:, :, :14], (1., 1., 1.6)); k_ = np.clip((np.arange(14) - 6) / 7., 0, 1); D[:, :, :14] = D[:, :, :14] * k_ + g_ * (1 - k_); s = np.array([-.75, .55, .48]); s /= np.linalg.norm(s); L = np.zeros(tuple(n // 4 for n in D.shape), np.float32); DU.light(D, s.astype(np.float32), 2.4, .20 * DU.DX / DU.UP, L); _Q[i] = (D, L)
+    return _Q[i]
+
 def s13(img, Z, cam, f, t, N):
-    import colosseum_lite as CL
-    img = haze(img, Z, cam, (.62, .57, .50), .0022, h0=0, hfall=25); P0, T0, N0 = CL.P0, CL.T0, CL.N0; a = t - 1.5
-    if a > 0:
-        r = np.random.default_rng(3); n = 620; b = r.uniform(.5, 6.2, n); g = a - b; ok = g > 0; u = r.normal(0, 12, n) * (.5 + .08 * b); sp = np.clip(1 - np.exp(-np.maximum(g, 0) * .55), 0, 1); d = 2 + r.uniform(0, 1, n) ** .8 * 48 * sp; z = r.uniform(0, 1, n) ** 1.6 * (3 + 24 * sp) + .6 * np.maximum(g, 0)
-        P = P0 + np.array([T0[0], T0[1], 0]) * (u * (1 + .9 * sp))[:, None] + np.array([N0[0], N0[1], 0]) * d[:, None] + np.array([0, 0, 1.]) * z[:, None]; R = r.uniform(3.2, 7, n) * (.45 + 1.5 * sp); D = r.uniform(.16, .40, n) * np.clip(g / .4, 0, 1) * np.exp(-np.maximum(g, 0) * .10)
-        shade = np.clip(.45 + z / 26, 0, 1)[:, None] * (.85 + .3 * r.random((n, 1))); img = splat(img, Z, cam, P[ok], R[ok], (np.array([.92, .80, .64]) * shade)[ok], D[ok], np.arange(n)[ok], rot=(r.uniform(0, 6, n) + g * .12 * r.choice([-1, 1], n))[ok])
-    return img, dict(exp=1.02, contrast=1.08, sat=.92, fade=np.clip((t - (N / 24 - .35)) / .35, 0, 1) * .0)
+    import collapse as CO, dust as DU; from colosseum_lite import frame_of
+    P0, T0, N0 = frame_of(CO.MID); B = np.stack([T0, N0, [0, 0, 1.]], 1); i = int(np.clip(round(f - 1), 0, 225)); D, L = _dust13(i); z = ZA[0] if ZA[0] is not None and ZA[0].shape == Z.shape else Z
+    d = np.stack(np.broadcast_arrays((np.arange(Z.shape[1])[None] + .5 - cam.w / 2) / cam.f, -(np.arange(Z.shape[0])[:, None] + .5 - cam.h / 2) / cam.f, np.float64(-1)), -1) @ (cam.m[:3, :3].T @ B); o = (cam.pos - P0) @ B; cell = DU.DX / DU.UP
+    # what stands in the shadow of the cloud darkens
+    W_ = (o + d * np.minimum(Z, 400)[..., None] - DU.LO) / cell / 4 - .5; ins = ((W_ > -1) & (W_ < np.array(L.shape))).all(-1); l = ndi.map_coordinates(L, np.moveaxis(W_, -1, 0), order=1, mode='nearest'); img = img * (1 - .55 * (1 - np.where(ins, l, 1)))[..., None].astype(np.float32)
+    img = haze(img, Z, cam, (.62, .57, .50), .0022, h0=0, hfall=25); c = np.zeros(img.shape, np.float32); T = np.zeros(Z.shape, np.float32); j = np.random.default_rng(int(f)).random(Z.shape).astype(np.float32)
+    DU.march(D, L, o, d.astype(np.float64), z.astype(np.float64), 0., DU.LO, cell, .11, .55, j, np.array([1.08, .87, .61]), np.array([.24, .24, .245]), np.array([.05, .042, .032]), c, T); s = .9
+    c, T = cv2.GaussianBlur(c, (0, 0), s), cv2.GaussianBlur(T, (0, 0), s); return img * T[..., None] + c, dict(exp=1.02, contrast=1.10, sat=.92)
 
 def s14(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.62, .44, .38), .0050, h0=0, hfall=16, sun=(-.80, -.50, .16), suncol=(1.4, .62, .30), sunp=4, sunamt=.35)

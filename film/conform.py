@@ -7,7 +7,8 @@ from timeline import LEN, SHOTS, DISSOLVE
 WORK = C.WORK; W, H = 1920, 804; FPS = 24
 FRAMES, CLIPS = os.environ.get('SPOLIA_FRAMES', f'{WORK}/frames'), os.environ.get('SPOLIA_CLIPS', f'{WORK}/clips')
 CUT = dict(s19=[e for e in K.ERA19[1:]], s12=[K.OUT12])                                                     # never tween across these times
-JOLT = dict(s04=[(b, .8 + .5 * i / 6) for i, b in enumerate(K.BLOWS04)], s07=[(b, .10) for b in K.BLOW07], s08a=[(4.3, 1.3)], s10=[(b, .5) for b in K.CLASH10] + [(7.35, 1.1)], s12=[(b, .35) for b in K.HIT12], s13=[(1.5, 2.), (2.6, 2.4), (3.1, 2.4), (3.9, 2.2), (4.4, 2.), (5.2, 1.4)])
+JOLT = dict(s04=[(b, .8 + .5 * i / 6) for i, b in enumerate(K.BLOWS04)], s07=[(b, .10) for b in K.BLOW07], s08a=[(4.3, 1.3)], s10=[(b, .5) for b in K.CLASH10] + [(7.35, 1.1)], s12=[(b, .35) for b in K.HIT12], s13=[(1.5, 1.6)])
+OVER = dict(s13=1.035)                                                                                  # room for the frame to be shaken in
 HOLD = dict(s22=K.LOOSE22 + .3)                                                                             # up to here a shot must stay in sync; its tail may slow down
 names = [s for s, _ in SHOTS]
 def tail(s): i = names.index(s); return DISSOLVE.get(names[i + 1], 0) if i + 1 < len(names) else 0
@@ -16,12 +17,22 @@ def source_time(s, t):
     ov = tail(s); L = LEN[s]
     if not ov: return t
     t0 = HOLD.get(s, L * .35); R = L - t0; u = max(0, t - t0); k = ov / (R + ov) ** 2; return min(L, t if t < t0 else t0 + u - k * u * u)
+@lru_cache(1)
+def quake():
+    """the camera stands on the same ground: every blow the falling stone deals it, frame by frame, rings through a stiff tripod"""
+    import collapse as CO; sh = CO.shake() / 5000.; r = np.random.default_rng(6); n = 240 * 10; out = np.zeros((n, 3)); p = np.zeros(3); v = np.zeros(3); w = 2 * np.pi * np.array([5.2, 7.4, 3.6]); amp = np.array([6., 9.2, .0011]) * w * 1.5
+    for k in range(n):
+        t = k / 240; f = int(t * FPS); e = min(1.6, sh[f] if f < len(sh) else 0) ** 1.2 * .75 + .34 * np.interp(t, [1.45, 1.6, 2.6, 6.5, 8.8], [0, 1, .75, .55, 0])          # the blows, over the tremor itself
+        if k % 5 == 0: v += amp * e * r.normal(0, 1, 3) * .5
+        v -= (w * w * p + 2 * .16 * w * v) / 240; p = p + v / 240; out[k] = p
+    return out
+
 def shake(s, t):
     x = y = r = 0.; rg = lambda f, p: np.sin(t * f * 6.283 + p)
     for b, a in JOLT.get(s, []):
         g = t - b
         if g > 0: e = a * np.exp(-g * 7) * W / 1920; x += e * 5 * rg(9.3, b * 7); y += e * 8 * np.cos(g * 62); r += e * .0009 * rg(7.1, b * 3)
-    if s == 's13' and t > 1.3: e = np.interp(t, [1.3, 1.7, 5.5, 8.5], [0, 1, .75, 0]); x += e * 3.4 * (rg(5.3, 0) + .7 * rg(8.7, 1)); y += e * 4.2 * (rg(6.1, 2) + .7 * rg(10.3, 3)); r += e * .0012 * rg(3.7, 4)
+    if s == 's13': q = quake(); u = min(t * 240, len(q) - 1.001); i = int(u); v = q[i] * (1 - u + i) + q[i + 1] * (u - i); x += v[0] * W / 1920; y += v[1] * W / 1920; r += v[2]
     return x, y, r
 class Plates:
     def __init__(s, shot):
@@ -45,8 +56,8 @@ def picture(P, s, i):
     e = cv2.resize(TW.enc(img).astype(np.float32), (W, H), interpolation=cv2.INTER_LANCZOS4); e = np.clip(e + (.35 if img.shape[1] < W else .18) * (e - cv2.GaussianBlur(e, (0, 0), 1.1)), 0, 1.2); img = np.maximum(TW.dec(e), 0).astype(np.float32)          # upscale and a little acutance, in log
     Z = cv2.resize(Z, (W, H), interpolation=cv2.INTER_NEAREST); m = cv2.resize(m, (W, H), interpolation=cv2.INTER_LINEAR); cam = rescale(cam)
     x, y, r = shake(s, t); post = None
-    if abs(x) + abs(y) > .05: A = cv2.getRotationMatrix2D((W / 2, H / 2), np.degrees(r), 1.012); A[:, 2] += (x, y); post = lambda o: np.clip(cv2.warpAffine(o.astype(np.float32), A, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
-    elif s in JOLT and s not in ('s07',): A = cv2.getRotationMatrix2D((W / 2, H / 2), 0, 1.012); post = lambda o: np.clip(cv2.warpAffine(o.astype(np.float32), A, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
+    if abs(x) + abs(y) > .05: A = cv2.getRotationMatrix2D((W / 2, H / 2), np.degrees(r), OVER.get(s, 1.012)); A[:, 2] += (x, y); post = lambda o: np.clip(cv2.warpAffine(o.astype(np.float32), A, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
+    elif s in JOLT and s not in ('s07',): A = cv2.getRotationMatrix2D((W / 2, H / 2), 0, OVER.get(s, 1.012)); post = lambda o: np.clip(cv2.warpAffine(o.astype(np.float32), A, (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 0, 1)
     return C.finish(img, Z, cam, s, f, P.N, m=m, D=P.D, post=post, gf=names.index(s) * 1000 + i)
 def rescale(c): k = W / c.w; n = object.__new__(C.Cam); n.__dict__.update(c.__dict__); n.f = c.f * k; n.w, n.h = W, H; return n
 def frames_of(s): return int(round((LEN[s] + tail(s)) * FPS))

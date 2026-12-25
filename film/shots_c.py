@@ -147,71 +147,92 @@ def s12():
     return dict(update=upd, spp=14)
 
 # ------------------------------------------------------------------ 13  the ground let go
-COL_BAYS = list(range(64, 73))
-def sim_collapse():
-    """Bullet, once; the transforms are kept on disk and the shot is rendered from them."""
-    p = f'{A.WORK}/stone/collapse.npz'
-    if os.path.exists(p): z = np.load(p); return {k: z[k] for k in z.files}
-    sc = bpy.context.scene; sc.frame_start = 1; sc.frame_end = 260; V, F, I, C, T = ring(COL_BAYS); n = len(C)
-    bpy.ops.rigidbody.world_add(); rw = sc.rigidbody_world; rw.collection = bpy.data.collections.new('rb'); sc.collection.children.link(rw.collection); rw.point_cache.frame_end = 260; rw.substeps_per_frame = 8; rw.solver_iterations = 12
-    order = np.argsort(I, kind='stable'); starts = np.searchsorted(I[order], np.arange(n + 1)); objs = []; fI = I[F[:, 0]]; fo = np.argsort(fI, kind='stable'); fs = np.searchsorted(fI[fo], np.arange(n + 1)); re = np.empty(len(V), int); re[order] = np.arange(len(V)) - np.repeat(starts[:-1], np.diff(starts))
-    for k in range(n):
-        vi = order[starts[k]:starts[k + 1]]; me = bpy.data.meshes.new('b'); fk = re[F[fo[fs[k]:fs[k + 1]]]]; me.from_pydata((V[vi] - C[k]).tolist(), [], [list(dict.fromkeys(q)) for q in fk.tolist()]); o = bpy.data.objects.new(f'b{k}', me); o.location = C[k]; rw.collection.objects.link(o); objs.append(o)
-    bpy.context.view_layer.update(); P0, T0, N0 = [Vector(q) for q in bay_frame(68)]
-    g = grid('ground', 400, 400, 1, 1, None, None); rw.collection.objects.link(g); g.rigid_body.type = 'PASSIVE'; g.rigid_body.collision_shape = 'BOX'; g.rigid_body.friction = .8; g.location.z = 0
-    rng = np.random.default_rng(3)
-    for k, o in enumerate(objs):
-        rb = o.rigid_body; rb.collision_shape = 'CONVEX_HULL'; rb.mass = max(.05, abs(o.dimensions.x * o.dimensions.y * o.dimensions.z)) * 2.4; rb.friction = .55; rb.restitution = .02; rb.use_margin = True; rb.collision_margin = .004; rb.linear_damping = .02; rb.angular_damping = .08
-        # each stone is held until the failure reaches it; it starts at the foot of bay 68 and runs up and outward
-        d = abs((Vector(C[k]) - P0).dot(T0)); z = C[k][2]; rel = 14 + d * 2.1 + z * .55 + rng.uniform(0, 5) + 5 * mnoise.noise(Vector(C[k]) * .09)
-        edge = d > 24 + 4.5 * mnoise.noise(Vector((z * .12, d * .02, 3))) + (3 if z < 12 else 0)
-        rb.kinematic = True; push = N0 * (.012 + .0009 * z) * rng.uniform(.7, 1.2) + T0 * rng.normal(0, .004)
-        if not edge:
-            f_ = int(rel); o.keyframe_insert('location', frame=max(1, f_ - 3)); o.location = o.location + push * 3; o.keyframe_insert('location', frame=f_); rb.keyframe_insert('kinematic', frame=f_); rb.kinematic = False; rb.keyframe_insert('kinematic', frame=f_ + 1)
-    M = np.zeros((260, n, 3), np.float32); Q = np.zeros((260, n, 4), np.float32); import time; t0 = time.time()
-    for f in range(1, 261):
-        sc.frame_set(f)
-        for k, o in enumerate(objs): m = o.matrix_world; M[f - 1, k] = m.translation; Q[f - 1, k] = m.to_quaternion()
-        if f % 40 == 0: print('sim', f, round(time.time() - t0), flush=True)
-    d = dict(M=M, Q=Q); np.savez(p, **d); return d
+def _vec(me, name, v):
+    a = me.attributes.get(name) or me.attributes.new(name, 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.asarray(v, np.float32).ravel())
 
 def quat_rot(q, v):
     w, x, y, z = [q[:, i:i + 1] for i in range(4)]; u = np.concatenate([x, y, z], 1); c = np.cross(u, v); return v + 2 * (w * c + np.cross(u, c))
 
+def broken(v, h, o, seed):
+    """a sharp piece of stone (convex, in its block's axes) with rough broken faces and sawn old ones -> triangles, points, 1 where freshly broken"""
+    from scipy.spatial import ConvexHull
+    H = ConvexHull(v); T = v[H.simplices]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); f = (n * H.equations[:, :3]).sum(1) < 0; T[f] = T[f][:, ::-1]; old = (np.abs(H.equations[:, :3]).max(1) > .999) & (np.abs(np.abs(H.equations[:, 3]) - (np.abs(H.equations[:, :3]) @ h) * .985) < .02 * h.max() + .01); fr = np.where(old, 0., 1.)
+    e = np.linalg.norm(T - np.roll(T, 1, 1), axis=2).max(); 
+    for _ in range(int(np.clip(math.ceil(math.log2(max(e, .01) / .62)), 0, 2))): m = (T + np.roll(T, -1, 1)) / 2; T = np.concatenate([np.stack([T[:, 0], m[:, 0], m[:, 2]], 1), np.stack([m[:, 0], T[:, 1], m[:, 1]], 1), np.stack([m[:, 2], m[:, 1], T[:, 2]], 1), m]); fr = np.tile(fr, 4)
+    P = T.reshape(-1, 3); w = P + o; c = v.mean(0); d = P - c; l = np.linalg.norm(d, axis=1, keepdims=True); k = np_fbm(w[:, 0] * 1. + 3 * w[:, 2], w[:, 1] - 2 * w[:, 2], 7, 4, 1.7) + .6 * np_fbm(w[:, 0] - 5 * w[:, 1], w[:, 2] * 1.3, 8, 3, 4.); s = min(.22, .16 * float(np.ptp(v, axis=0).min()) + .02); return P - d / np.maximum(l, .05) * (s * np.clip(k + .35, -.2, 1.3))[:, None], np.repeat(fr, 3)
+
 def s13():
-    S = sim_collapse(); keep_cam = None
-    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-    if bpy.context.scene.rigidbody_world: bpy.ops.rigidbody.world_remove()
-    bpy.context.scene.frame_start = 1; frames(int(9 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('kloofendal_overcast_puresky', .75, 1.); sn = sun(26, 0, 2.6, (1, .82, .62), 2.); P0, T0, N0 = [Vector(q) for q in bay_frame(68)]
-    sn.rotation_euler = (T0 * .75 - N0 * .55 + Vector((0, 0, -.48))).to_track_quat('-Z', 'Y').to_euler()
-    tr = travertine('tr', 1.8, .7, .8, blocks='tone', bump=.02, kind='World'); V, F, I, C, T = ring(COL_BAYS); o = mesh('fall', [(0, 0, 0)], [], tr); set_mesh(o, V, F, {'tone': T})
-    rng = np.random.default_rng(9); rest = [i % 80 for i in list(range(46, 64)) + list(range(73, 88))]
-    def kp(i, t, c, cw): return ~((t == 3) & (np_fbm(cw[:, 0] * .13, cw[:, 1] * .13 + cw[:, 2] * .05, 9, 3, 1.) > .25)) & (rng.random(len(c)) > .008)
-    V2, F2, I2, C2, T2 = ring(rest, keep=kp); o2 = mesh('stand', [(0, 0, 0)], [], tr); set_mesh(o2, V2, F2, {'tone': T2}); inner_mass(27, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.6, sat=.8))
-    V3, F3, I3, C3, T3 = ring(range(56, 82), (0, 1), keep=lambda i, t, c, cw: rng.random(len(c)) > .03); Nn = np.array([bay_frame(i)[2] for i in range(80)]); cc = V3[:, :2]; dn = np.stack([cc[:, 0] / A_ ** 2, cc[:, 1] / B_ ** 2], 1); dn /= np.linalg.norm(dn, axis=1, keepdims=True); V3[:, :2] -= dn * 6.5; o3 = mesh('second', [(0, 0, 0)], [], tr); set_mesh(o3, V3, F3, {'tone': T3})
-    grid('g', 700, 700, 2, 2, None, pbr('gr', A.ph_tex('rocky_terrain_02'), 8, .1, 'World', sat=.45, val=1.25, tint=(1.2, 1., .74)))
-    L = V - C[I]; n = len(C); FM = S['M']; FQ = S['Q']; r = np.random.default_rng(17)
-    # a stone that tears loose stops being a neat block: it becomes one, two or more lumps with the broken face of real rock, each with its own delay and tumble
-    away = np.linalg.norm(FM - FM[:1], axis=2) > .11; loose = away[-1]; lag = r.uniform(0, 7, n) * loose; tum = r.normal(0, 1, (n, 3)); tum /= np.linalg.norm(tum, axis=1, keepdims=True); amp = r.uniform(.5, 1.7, n) * r.choice((-1, 1), n); yawr = r.normal(0, .30, n)
-    sp = np.linalg.norm(np.diff(FM, axis=0), axis=2) * FPS; sp = np.concatenate([sp[:1] * 0, sp]); K_ = np.exp(-.5 * (np.arange(-10, 11) / 4.) ** 2); K_ /= K_.sum(); air = np.stack([np.convolve(np.pad(np.clip(sp[:, q] / 7, 0, 1), 10, mode='edge'), K_, 'valid') for q in range(n)], 1)
-    HW = [PR.hewn(f'k{q}', q, (1, 1, 1), .20 + .09 * (q % 3), .60) for q in range(5)]; PR.weather([m for a_, b_ in HW for m in a_.materials], (.97, 1.0, 1.03)); PC = []; od = np.argsort(I, kind='stable'); st_ = np.searchsorted(I[od], np.arange(n + 1))
-    for p in np.nonzero(loose)[0]:
-        q = V[od[st_[p]:st_[p + 1]]] - C[p]; nx = np.array([C[p][0] / A_ ** 2, C[p][1] / B_ ** 2]); nx /= np.linalg.norm(nx); R0 = np.array([[-nx[1], nx[0], 0], [nx[0], nx[1], 0], [0, 0, 1.]]).T; R0 = R0 * np.array([1 if np.linalg.det(R0) > 0 else -1, 1, 1]); l_ = q @ R0; lo, hi = l_.min(0), l_.max(0); s_ = hi - lo; ax = int(np.argmax(s_)); m_ = 1 if s_[ax] < 1.3 else int(r.choice((1, 2, 2, 3))) if s_[ax] < 3.4 else int(r.integers(2, 5))
-        cut = np.concatenate([[0], np.sort(np.clip((np.arange(1, m_) + r.uniform(-.28, .28, m_ - 1)) / m_, .15, .85)), [1]])
-        for a_, b_ in zip(cut[:-1], cut[1:]):
-            lo2, hi2 = lo.copy(), hi.copy(); lo2[ax] = lo[ax] + a_ * s_[ax]; hi2[ax] = lo[ax] + b_ * s_[ax]; me_ = HW[int(r.integers(5))][0]; o_ = bpy.data.objects.new('lump', me_); bpy.context.scene.collection.objects.link(o_); o_.hide_render = True; sg = np.diag(r.choice((-1, 1), 3).astype(float)); sg[2, 2] *= np.linalg.det(sg); B4 = np.eye(4); B4[:3, :3] = R0 @ np.diag((hi2 - lo2) * r.uniform(.94, 1.06, 3)) @ sg; B4[:3, 3] = R0 @ ((lo2 + hi2) / 2); d_ = R0[:, ax] * ((a_ + b_) - 1) * r.uniform(.25, .9); PC.append((o_, p, B4, d_, r.normal(0, .35, 3) * (m_ > 1)))
-    print('lumps', len(PC), 'from', loose.sum())
-    qx = lambda ax_, an: np.concatenate([np.cos(an / 2)[:, None], ax_ * np.sin(an / 2)[:, None]], 1)
+    import collapse as Q
+    Z_ = np.load(f'{Q.OUT}/sim.npz'); X, Y = Z_['X'], Z_['Y']; G_ = np.load(f'{Q.OUT}/gravel.npz'); G, gr = G_['G'], G_['r']; w = Q.build(); O, R0, loose, sheet = w['O'], w['R'], w['loose'], w['sheet']; P0, T0, N0 = [Vector(q) for q in bay_frame(Q.MID)]
+    sc = bpy.context.scene; sc.frame_start = 1; frames(int(9 * FPS)); N = sc.frame_end; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5; sc.cycles.transparent_max_bounces = 96; r = np.random.default_rng(17)
+    world_hdri('kloofendal_overcast_puresky', .75, 1.); sn = sun(26, 0, 2.6, (1, .82, .62), 2.); sn.rotation_euler = (T0 * .75 - N0 * .55 + Vector((0, 0, -.48))).to_track_quat('-Z', 'Y').to_euler()
+    tr = travertine('tr', 1.8, .7, .8, blocks='tone', bump=.02, kind='@rest'); still = travertine('trs', 1.8, .7, .8, blocks='tone', bump=.02, kind='World')
+    # the wall that can move, stone by stone
+    V, F, I, T = w['V'], w['F'], w['I'], w['T']; L = V - O[I]; o = mesh('fall', [(0, 0, 0)], [], tr); set_mesh(o, V, F, {'tone': T}); _vec(o.data, 'rest', V)
+    rng = np.random.default_rng(9); rest = [i % 80 for i in list(range(46, Q.BAYS[0])) + list(range(Q.BAYS[-1] + 1, 88))]
+    def kp(i, t, c, cw): return ~((t == 3) & (np_fbm(cw[:, 0] * .13, cw[:, 1] * .13 + cw[:, 2] * .05, 9, 3, 1.) > .25) & (abs(i - Q.MID) > 9)) & (rng.random(len(c)) > .008)
+    V2, F2, I2, C2, T2 = ring(rest, keep=kp); o2 = mesh('stand', [(0, 0, 0)], [], still); set_mesh(o2, V2, F2, {'tone': T2}); inner_mass(27, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.6, sat=.8))
+    V3, F3, I3, C3, T3 = ring(range(56, 82), (0, 1), keep=lambda i, t, c, cw: rng.random(len(c)) > .03); cc = V3[:, :2]; dn = np.stack([cc[:, 0] / A_ ** 2, cc[:, 1] / B_ ** 2], 1); dn /= np.linalg.norm(dn, axis=1, keepdims=True); V3[:, :2] -= dn * 6.5; o3 = mesh('second', [(0, 0, 0)], [], still); set_mesh(o3, V3, F3, {'tone': T3})
+    # the broken pieces
+    vs, own, fre, res = [], [], [], []; bt = np.zeros(len(O)); bt[I] = T; q_ = 0
+    for k in range(len(O)):
+        for v in w['S'][k]: p, fr = broken(v, w['H'][k], O[k], q_); vs.append((p - v.mean(0)) @ R0[k].T); res.append(O[k] + p @ R0[k].T); own.append(np.full(len(p), q_)); fre.append(np.clip(bt[k] * .6 + .45 * fr + .1, 0, 1.25)); q_ += 1
+    SV, SI, SR, ST = np.concatenate(vs), np.concatenate(own), np.concatenate(res), np.concatenate(fre); o4 = mesh('shards', [(0, 0, 0)], [], tr); set_mesh(o4, SV, np.arange(len(SV)).reshape(-1, 3)[:, [0, 1, 2, 2]], {'tone': ST}); _vec(o4.data, 'rest', SR); print('shards', q_, 'points', len(SV))
+    # gravel: scanned stones, small
+    src = []
+    for a_ in ('namaqualand_rocks_01', 'namaqualand_stones_01'):
+        m_ = real_model('src' + a_, a_, res='1k'); me_ = m_.data; import bmesh as bmx; bm = bmx.new(); bm.from_mesh(me_); bmx.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.verts.ensure_lookup_table(); seen = set()
+        for v0 in bm.verts:
+            if v0.index in seen: continue
+            st = [v0]; seen.add(v0.index); grp = []
+            while st:
+                x_ = st.pop(); grp.append(x_.co[:])
+                for e_ in x_.link_edges:
+                    y_ = e_.other_vert(x_)
+                    if y_.index not in seen: seen.add(y_.index); st.append(y_)
+            if len(grp) > 200:
+                from scipy.spatial import ConvexHull; g_ = np.array(grp); c_ = (g_.min(0) + g_.max(0)) / 2; u = r.normal(0, 1, (42, 3)); u /= np.linalg.norm(u, axis=1, keepdims=True); d_ = (g_ - c_) / np.ptp(g_, axis=0).max() * 2; pts = d_[np.unique((d_ @ u.T).argmax(0))]; H_ = ConvexHull(pts); T_ = pts[H_.simplices]; n_ = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); f_ = (n_ * H_.equations[:, :3]).sum(1) < 0; T_[f_] = T_[f_][:, ::-1]; src.append(T_.reshape(-1, 3))
+        bm.free(); bpy.data.objects.remove(m_)
+    print('gravel shapes', len(src), [len(s_) // 3 for s_ in src][:8]); pick = r.integers(0, len(src), len(gr)); GV = np.concatenate([src[k] * g for k, g in zip(pick, gr)]); GI = np.repeat(np.arange(len(gr)), [len(src[k]) for k in pick]); ax = r.normal(0, 1, (len(gr), 3)); ax /= np.linalg.norm(ax, axis=1, keepdims=True)
+    o5 = mesh('gravel', [(0, 0, 0)], [], tr); set_mesh(o5, GV, np.arange(len(GV)).reshape(-1, 3)[:, [0, 1, 2, 2]], {'tone': np.clip(r.uniform(.3, 1.15, len(gr)), 0, 1.2)[GI]}); _vec(o5.data, 'rest', GV + r.uniform(-20, 20, (len(gr), 3))[GI])
+    # the ground: earth, weeds and loose stones that jump when it is struck
+    H = lambda x, y: .10 * np_fbm(x, y, 131, 4, .11) + .035 * np_fbm(x, y, 132, 4, .9); B3 = np.array([T0[:], N0[:], (0, 0, 1)]); at = lambda s_, y_: np.asarray(P0) + s_[:, None] * B3[0] + y_[:, None] * B3[1]
+    gx, gy = np.meshgrid(np.linspace(-75, 75, 500), np.linspace(-3, 72, 420), indexing='ij'); gp = at(gx.ravel(), gy.ravel()); gp[:, 2] = np.minimum(H(gx.ravel(), gy.ravel()), .02 + .09 * np.clip(gy.ravel() / 8, 0, 1)) ; gm = pbr('gr', A.ph_tex('rocky_terrain_02'), 5, .12, 'World', sat=.45, val=1.15, tint=(1.28, 1., .72)); og = mesh('g', [(0, 0, 0)], [], gm); update_mesh(og, gp, gridfaces(500, 420)); grid('far', 1400, 1400, 2, 2, None, gm, loc=(0, 0, -.35))
+    nl = 3400; ly = 3 + 62 * r.random(nl) ** .8; ls = r.uniform(-1, 1, nl) * (16 + .75 * (68 - ly)) - 8; lr = np.clip(.022 * r.pareto(2.1, nl) + .018, .018, .16); lp_ = at(ls, ly); lp_[:, 2] = np.minimum(H(ls, ly), .1); pk = r.integers(0, len(src), nl); LV = np.concatenate([(src[k] @ np.array(Euler(r.uniform(0, 6, 3)).to_matrix()).T) * g for k, g in zip(pk, lr)]); LI = np.repeat(np.arange(nl), [len(src[k]) for k in pk]); o6 = mesh('litter', [(0, 0, 0)], [], tr); set_mesh(o6, LV, np.arange(len(LV)).reshape(-1, 3)[:, [0, 1, 2, 2]], {'tone': r.uniform(-1.1, -.1, nl)[LI]}); _vec(o6.data, 'rest', LV + r.uniform(-20, 20, (nl, 3))[LI])
+    sh = Q.shake(); jump = np.zeros((230, nl)); vz = np.zeros(nl); z_ = np.zeros(nl); near = np.exp(-ly / 34.)
+    for f in range(230):
+        hit = max(0, (sh[min(f, len(sh) - 1)] - 900) / 5000) if f < len(sh) else 0; hit += .10 if 36 < f < 52 and f % 3 == 0 else 0; go = (z_ <= 0) & (r.random(nl) < min(.8, hit * 1.6)); vz[go] = 2.0 * min(1.2, .35 + hit) * near[go] * r.uniform(.3, 1.2, go.sum()) * (.05 / lr[go]) ** .25
+        for _ in range(4): vz -= 9.81 / 96; z_ = z_ + vz / 96; b_ = z_ < 0; z_[b_] = 0; vz[b_] = 0
+        jump[f] = z_
+    mg = PL.grassmat('dry', season=.66, val=1.15, sat=.85)
+    for n_, y0_, y1_, kinds, sc_, sd_ in ((9000, 16, 66, ('far',), 2.6, 6), (1500, 47, 64.2, ('tall', 'midlo'), 1.7, 7), (2600, 44, 64.5, ('smalllo',), 1.6, 8)):
+        py = r.uniform(y0_, y1_, n_); ps = r.uniform(-1, 1, n_) * (9 + .85 * (68 - py)) - 24 + .55 * (68 - py) * (.72 if y0_ < 40 else .3); ok = np_fbm(ps, py, 141, 3, .16) + .22 > r.uniform(-.30, .42, n_); rp = at(ps[ok], py[ok]); rp[:, 2] = np.minimum(H(ps[ok], py[ok]), .11) - .02; PL.tufts(f'weeds{sd_}', PL.grass(kinds), rp, sc_, mg, sd_, tilt=.18)
+    tree = real_model('tree', 'island_tree_02', only=lambda q: 'LOD' not in q.name or 'LOD1' in q.name, res='1k'); th = tree.dimensions.z; print('tree', [round(x, 2) for x in tree.dimensions], len(tree.data.polygons)); tree.location = (0, 0, -80)
+    for s_, y_, h_, a_ in ((-31, 7, 6.5, .4), (-38, 13, 5.2, 2.1), (33, 9, 5.6, 4.), (24, 25, 3.8, 1.2), (-24, 22, 3.4, 5.)): instancer('tr', tree, [(tuple(at(np.array([s_ * 1.]), np.array([y_ * 1.]))[0]), (0, 0, a_), h_ / th)])
+    # the wall opens along its cracks before it goes
+    cen = {s_: O[loose & (sheet == s_)].mean(0) for s_ in np.unique(sheet[loose])}; shd = np.array([cen.get(s_, O[k]) for k, s_ in enumerate(sheet)]); dv = O - shd; dv = dv @ B3.T; lean = r.normal(0, 1, (len(O), 3)); open_ = (np.stack([.020 * np.tanh(-(shd - np.asarray(P0)) @ B3[0] / 10) * -1, .10 + .0035 * O[:, 2], -.035 + 0 * dv[:, 2]], 1) + lean * np.array([.018, .035, .012])) @ B3 * loose[:, None]; moved = np.linalg.norm(np.nan_to_num(X[:, :, :3], nan=1e3) - X[0, :, :3], axis=2) > .02; start = np.where(moved.any(0), moved.argmax(0), 999)
+    sm = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); D0 = np.linalg.norm((O - np.asarray(P0) - np.array([0, 0, 4.])) * np.array([1, 1, .55]), axis=1)
+    def between(A, t):
+        """where everything is at any moment, with nothing vanishing before its time"""
+        s_ = np.clip(t * FPS, 0, len(A) - 1.001); i = int(s_ + 1e-6); u = max(0., s_ - i); a, b = A[i], A[i + 1]; a = np.where(np.isfinite(a), a, b); b = np.where(np.isfinite(b), b, a); return a, b, u
+    def pose_(A, t): a, b, u = between(A, t); b4 = np.where((a[:, 3:] * b[:, 3:]).sum(1, keepdims=True) < 0, -b[:, 3:], b[:, 3:]); q = a[:, 3:] * (1 - u) + b4 * u; return a[:, :3] * (1 - u) + b[:, :3] * u, q / np.linalg.norm(q, axis=1, keepdims=True)
+    def blocks(t):
+        p, q = pose_(X, t); g = sm((t - Q.T_HIT - .10 - D0 / 45.) / .9)[:, None] * (1 - sm((t * FPS - start) / 26.))[:, None]; tm = np.clip((t - Q.T_HIT) / .2, 0, 1) * np.exp(-max(0, t - 5) * 1.2); wob = tm * .012 * np.stack([np.sin(t * 41 + O[:, 2] * .3), np.sin(t * 53 + O[:, 2] * .22 + 1), 0 * O[:, 2]], 1) @ B3 * (O[:, 2:3] / 30); return p + open_ * g + wob * (t * FPS < start + 4)[:, None], q
+    shardp = lambda t: pose_(Y, t); there = lambda A, t: np.isfinite(A[min(len(A) - 1, int(round(t * FPS))), :, 0])
+    SI_, dt = SI, .25 / FPS                                               # the film is open for half a frame: where was each point a moment before and after
+    def put(ob, P, Pa, Pb, gone):
+        P[gone] = (0, 0, -90); v = (Pb - Pa) / (2 * dt); v[gone] = 0; v = np.nan_to_num(v); l = np.linalg.norm(v, axis=1, keepdims=True); v *= np.minimum(1, 40 / np.maximum(l, 1e-6)); ob.data.vertices.foreach_set('co', P.astype(np.float32).ravel()); _vec(ob.data, 'velocity', v); ob.data.update()
     def upd(f):
-        s = np.clip(1 + max(0, (f / FPS - 1.5)) * FPS * .92 - lag, 1, 259.9) - 1; i = s.astype(int); u = (s - i)[:, None]; a = np.arange(n); M = FM[i, a] * (1 - u) + FM[np.minimum(i + 1, 259), a] * u; q0, q1 = FQ[i, a], FQ[np.minimum(i + 1, 259), a]; q1 = np.where((q0 * q1).sum(1, keepdims=True) < 0, -q1, q1); q = q0 * (1 - u) + q1 * u; q /= np.linalg.norm(q, axis=1, keepdims=True)
-        gone = np.linalg.norm(M - FM[0], axis=1) > .11; W = quat_rot(q[I], L) + M[I]; W[gone[I]] = (0, 0, -60); o.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); o.data.update()
-        ai = air[i, a]; fell = np.clip(np.linalg.norm(M - FM[0], axis=1) / 5, 0, 1); from mathutils import Matrix as Mx, Quaternion, Euler
-        for o_, p, B4, d_, w_ in PC:
-            o_.hide_render = not gone[p]
-            if gone[p]: R = Quaternion((0, 0, 1), float(yawr[p] * fell[p])) @ Quaternion(tum[p], float(amp[p] * ai[p])) @ Quaternion(q[p]); X = Mx.Translation(M[p]) @ R.to_matrix().to_4x4() @ Mx.Translation(d_ * fell[p]) @ Euler(w_ * fell[p]).to_matrix().to_4x4() @ Mx(B4); o_.matrix_world = X
-    camera([P0 + N0 * 58 - T0 * 24 + Vector((0, 0, 1.9)), P0 + N0 * 61 - T0 * 25 + Vector((0, 0, 2.3))], [P0 + Vector((0, 0, 19)), P0 + Vector((0, 0, 15))], [24, 24], shake=.006)
-    cam = bpy.context.scene.camera
+        t = (f - 1) / FPS; tr3 = []
+        for t_ in (t, max(0, t - dt), t + dt): p, q = blocks(t_); tr3.append(quat_rot(q[I], L) + p[I])
+        put(o, *tr3, ~there(X, t)[I]); tr3 = []
+        for t_ in (t, max(0, t - dt), t + dt): p, q = shardp(t_); tr3.append(quat_rot(np.nan_to_num(q)[SI_], SV) + p[SI_])
+        put(o4, *tr3, ~there(Y, t)[SI_]); tr3 = []
+        for t_ in (t, max(0, t - dt), t + dt): a_, b_, u = between(G, t_); g = a_ * (1 - u) + b_ * u; q = np.concatenate([np.cos(g[:, 3:] / 2), ax * np.sin(g[:, 3:] / 2)], 1); tr3.append(quat_rot(np.nan_to_num(q)[GI], GV) + g[GI, :3])
+        put(o5, *tr3, ~there(G, t)[GI]); tr3 = []
+        for t_ in (t, max(0, t - dt), t + dt): s_ = np.clip(t_ * FPS, 0, 228.9); i = int(s_); u = s_ - i; z = jump[i] * (1 - u) + jump[i + 1] * u; tr3.append(LV + lp_[LI] + np.stack([0 * z, 0 * z, z], 1)[LI])
+        put(o6, *tr3, np.zeros(len(LV), bool))
+    camera([P0 + N0 * 66 - T0 * 25 + Vector((0, 0, 1.75)), P0 + N0 * 68 - T0 * 25.6 + Vector((0, 0, 1.9))], [P0 + Vector((0, 0, 21)) - T0 * 1., P0 + Vector((0, 0, 17.5)) + T0 * 1.], [21, 21], shake=.006)
     return dict(update=upd, spp=12)
 
 # ------------------------------------------------------------------ 14  part of a hill

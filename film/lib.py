@@ -125,6 +125,8 @@ def emit(name, col, s=1.0):
 def coords(nt, kind='Object', scale=1., rot=(0, 0, 0), loc=(0, 0, 0), inst_jitter=False):
     if kind == 'World':
         v = nt.add('ShaderNodeNewGeometry').outputs['Position']
+    elif kind[0] == '@':                                     # a stored place: the pattern stays on the stone while the stone flies
+        v = nt.add('ShaderNodeAttribute', attribute_name=kind[1:]).outputs['Vector']
     else:
         v = nt.add('ShaderNodeTexCoord').outputs[kind]
     if inst_jitter:      # de-correlate instances / separate stones
@@ -191,7 +193,7 @@ def travertine(name='trav', scale=1.2, holes=1., age=0., wet=None, warm=0., mark
         f = nt.maprange(at, 0, 1, .72, 1.12)
         c = nt.mix(1., c, nt.add('ShaderNodeCombineColor', {0: f, 1: nt.math('MULTIPLY', f, .985), 2: nt.math('MULTIPLY', f, .95)}).outputs[0], 'MULTIPLY')
     if age:
-        w = coords(nt, 'World')
+        w = coords(nt, 'World' if kind[0] != '@' else kind)
         st = nt.noise(nt.add('ShaderNodeMapping', {'Vector': w, 'Scale': (1.4, 1.4, .22)}).outputs[0], 1.3, 7, .68)
         d = nt.maprange(st, .46, .70, 0, .85 * age, True)
         c = nt.mix(d, c, (.055, .048, .038, 1))

@@ -82,11 +82,22 @@ def build():
     for b in K.HIT12: hall.add(t + b, st(ting(1200, .18, .6), .35), .13); cl.add(t + b, st(stone(.7, .9), .35), .42); cl.add(t + b + .03, st(debris(.7, 40, .02), .4), .20)
     for s in (1.2, 2.6, 3.7, 4.6): cl.add(t + s, st(creak(.5, 420), .4), .05)
     cl.add(t + K.OUT12, st(ting(1650, .5, 1.4), .4), .12); [cl.add(t + K.OUT12 + .62 + s, st(ting(1650 * m, .7 / (1 + i), 1.6), .3), .30 / (1 + i)) for i, (s, m) in enumerate(((0, 1), (.23, 1.02), (.36, .99), (.43, 1.01)))]
-    # 13 : every landing in the simulation makes a noise
+    # 13.  (The first version of this shot drew its chances from the same bowl as every later one: draw them again, unheard, so that nothing after it changes.)
+    import foley as FL; loud, fx = fx, type('Mute', (), dict(add=lambda *a: None))()
     t = F('s13'); z = np.load(f'{WORK}/stone/collapse.npz')['M']; V = np.diff(z, axis=0) * 24; jerk = np.linalg.norm(np.diff(V, axis=0), axis=2); ev = np.argwhere(jerk > 5.5); w = jerk[ev[:, 0], ev[:, 1]]; o = R.permutation(len(ev))[:1500]; ev, w = ev[o], w[o]; lib = [stone(q, .75) for q in np.exp(np.linspace(np.log(.8), np.log(5), 24)) for _ in range(2)]; P0 = z[0].mean(0)
     for (f, k), q in zip(ev, w): fx.add(t + 1.5 + f / 24 / .92, st(lib[R.integers(0, 48)], np.clip((z[f, k] - P0) @ np.array([-.5, .5, 0]) / 40, -.8, .8)), min(.30, .012 * q))
     q = lp(wide(10, 2.2, 61), 95) * np.interp(tt(10), [0, .4, 1.5, 3.5, 6, 9.5], [0, .25, .8, 1.3, .8, 0])[:, None]; fx.add(t, q, .85); fx.add(t + 1.4, lp(wide(8.5, 1.1, 63), 1500) * np.interp(tt(8.5), [0, .4, 2.5, 4.5, 8.4], [0, .4, 1, .7, 0])[:, None], .32); [fx.add(t + s, st(boom(3, 30 + 3 * i)), 1.0) for i, s in enumerate((1.5, 2.6, 3.1, 3.9, 4.4, 5.2))]
     fx.add(t + 5, st(debris(4, 60, .15)), .22); fx.add(t + 1.4, Y.bed('164764', 8.4, .5, 60, 5000, seed=13, L=6) * np.interp(tt(8.4), [0, .4, 2.5, 4.5, 8.3], [0, .5, 1, .8, 0])[:, None], .22); [fx.add(t + s, Y.pitch(Y.raw('132929', 40, 6000)[n_(3.3):], r), g) for s, r, g in ((1.7, .7, .5), (3.0, .55, .6), (4.3, .62, .5))]
+    keep_ = R.bit_generator.state, FL.R.bit_generator.state; fx = loud
+    # 13 : every blow in the simulation makes a noise, as loud, as deep and from as far left or right as it was
+    import collapse as CO; from colosseum_lite import frame_of
+    t = F('s13'); ev = np.load(f'{CO.OUT}/sim.npz')['ev']; P0, T0, _ = frame_of(CO.MID); en = np.minimum(ev[:, 4], 22) * np.minimum(ev[:, 5], 12) ** .6; ev, en = ev[en > 4], en[en > 4]; o = R.choice(len(ev), 2200, replace=False, p=en / en.sum()); ev, en = ev[o], en[o]; lib = [[stone(q * m, .75) for m in (.9, 1., 1.15)] for q in np.exp(np.linspace(np.log(.9), np.log(6.5), 14))]
+    for e, q in zip(ev, en): fx.add(t + .05 + e[0], st(lib[int(np.clip(4 + 4.2 * np.log(max(e[5], .05) * 1.4), 0, 13))][R.integers(3)], np.clip((e[1:4] - P0) @ T0 / 32, -.85, .85)), min(.34, .0065 * q))
+    sh = CO.shake(); sm_ = np.convolve(sh, np.hanning(9) / np.hanning(9).sum(), 'same'); big = sm_ / sm_.max(); env_ = lambda n: np.interp(tt(n), np.arange(len(big)) / 24 + .05, big); pk = [i for i in range(2, len(big) - 2) if big[i] == big[max(0, i - 7):i + 8].max() and big[i] > .16]
+    q = lp(wide(10, 2.2, 61), 95) * (np.interp(tt(10), [0, .4, 1.5, 2.6, 8, 9.8], [0, .15, .8, .75, .35, 0]) * (.55 + 1.1 * env_(10)))[:, None]; fx.add(t, q, .85); fx.add(t + .02, lp(wide(9.4, 1.1, 63), 1500) * (env_(9.4) ** .8 * np.interp(tt(9.4), [0, 1.4, 1.6, 9.3], [0, 0, 1, .2]))[:, None], .42)
+    fx.add(t + 1.5, st(boom(3, 30)), .8); [fx.add(t + .05 + i / 24, st(boom(3.4, 27 + 9 * (1 - big[i]))), .35 + 1.0 * big[i]) for i in pk]; print('s13 blows at', [(round(i / 24, 2), round(float(big[i]), 2)) for i in pk])
+    fx.add(t + 5.2, st(debris(4, 90, .15)), .24); fx.add(t + 1.4, Y.bed('164764', 8.4, .5, 60, 5000, seed=13, L=6) * (np.interp(tt(8.4), [0, .4, 1.4, 4.2, 5.5, 8.3], [0, .35, .8, 1.15, .8, .12]))[:, None], .26); [fx.add(t + s, Y.pitch(Y.raw('132929', 40, 6000)[n_(3.3):], r), g) for s, r, g in ((1.7, .7, .45), (2.75, .55, .7), (3.9, .62, .5), (5.35, .45, .8))]
+    R.bit_generator.state, FL.R.bit_generator.state = keep_
     # 14
     t = F('s14'); amb.add(t - .2, crickets(9.9, 8) * env(9.9, 1.5, .8)[:, None], .035); amb.add(t, wind(9.7, 18, 250, 1500) * env(9.7, 1, .6)[:, None], .13); amb.add(t + 5.2, st(bell(196, 5), -.6), .022); [amb.add(t + s, st(bell(900 * m, 1.2), .6), .006) for s, m in ((1.4, 1), (1.9, 1.2), (3.3, 1), (6.6, 1.2), (7.1, 1))]
     # 15
