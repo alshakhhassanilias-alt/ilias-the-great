@@ -2,7 +2,8 @@
 from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl
 from shots_b import beam, wheel, attach, put, crowd_of
-from shots_c import leafmat, GREEN, ivy, ivy_mesh
+from shots_c import ivy, ivy_mesh
+import plants as PL
 from shots_d import _fountain, water_mat, Film, Pool, Jet, MOUTH, GZ, _box, setattr_, verts
 from colosseum import *
 from people import figure, pose, curl, stride, legik, stand, plant, weave
@@ -99,7 +100,7 @@ def s19():
                 q = mesh('leaf', V, F, m); q.parent = h; PR[e].append(q)
     shutters(0, (.55, .36, .20), .25); shutters(1, (.30, .22, .15), 0); shutters(2, (.35, .42, .40), .15); shutters(3, (.20, .42, .24), .5)
     for x in (-3.0, 3.05): PR[1] += [beam('plk', (x - .62, .30, .55 + .1 * (x > 0)), (x + .62, .30, 1.75), .05, wd, True), beam('plk', (x - .62, .28, 1.75), (x + .62, .28, .6), .05, wd, True)]     # nailed shut
-    im = leafmat('ivy', GREEN, .3); iv = ivy_mesh(ivy(5, (-2.15, -.8), 1., 2600, lambda x, z: .45), im); PR[2] += iv; PR[3] += iv
+    im = PL.ivymat(); iv = ivy_mesh(ivy(5, (-2.15, -.8), 1., 2600, lambda x, z: .45), im); PR[2] += iv; PR[3] += iv
     r = np.random.default_rng(4); paper = [flat(f'pp{i}', c, .85) for i, c in enumerate(((.70, .62, .46), (.62, .16, .10), (.16, .30, .42), (.75, .60, .22)))]
     img = PR_.posters(A.acg('Paper001')['diff'])                     # printed, pasted over one another, half torn off again
     for i, (pi, x, z, w_, ro, te) in enumerate(((5, 1.90, 1.44, .30, .02, 1.6), (3, 2.16, 1.10, .28, -.03, 1.5), (2, 1.86, .98, .31, -.015, .6), (6, 2.21, .70, .30, .03, .9), (0, 1.88, .55, .30, .012, .5), (4, 2.17, 1.50, .27, -.04, 1.1), (1, 2.05, 1.22, .32, .022, .5))): PR[3].append(PR_.poster_mesh(f'bill{i}', img[pi], x, z, w_, w_ * 740 / 520, .4665 - .0016 * i, ro, 60 + 5 * i, te))

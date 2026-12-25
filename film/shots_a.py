@@ -1,4 +1,5 @@
 """Act I: water, sediment, iron, light, the mark."""
+import plants as PL
 from lib import *
 import stone as ST, props as PR
 from shots_const import np_fbm
@@ -71,22 +72,6 @@ def caustic(im, t):
     for n_ in _ci[k]: n_.image = new
     bpy.data.images.remove(old)
 
-def _leaf(name, L=.17, Wd=.055, col=(.30, .17, .05)):
-    """a dead leaf: stem, midrib, side veins, a cupped blade with a slightly toothed edge"""
-    vs = []; fs = []; n = 90; m_ = 9; P0 = .20                                    # the first fifth is stem
-    for i in range(n + 1):
-        u = i / n; q = max(0, (u - P0) / (1 - P0)); w = max(.0011 * (1.6 - u), Wd * math.sin(math.pi * q ** .72) ** .95 * .5 * (1 + .05 * abs(math.sin(q * 34)) + .04 * math.sin(q * 9 + 1)))
-        for j in range(-m_, m_ + 1): s = j / m_; vs.append((u * L - L / 2, s * w + .006 * math.sin(u * 3.2), .018 * math.sin(u * 3) + .012 * max(0, .2 - u) * 4 + .25 * w * s * s + .0022 * math.sin(u * 23 + s) * abs(s) * min(1, q * 5)))
-    k = 2 * m_ + 1
-    for i in range(n):
-        for j in range(k - 1): a = i * k + j; fs.append((a, a + 1, a + k + 1, a + k))
-    m2, nt, b, out = material('leafm'); w_ = coords(nt, 'Object'); xy = nt.add('ShaderNodeSeparateXYZ', {0: w_}).outputs; M = nt.math
-    y = M('ABSOLUTE', M('SUBTRACT', xy[1], M('MULTIPLY', .006, M('SINE', M('ADD', M('MULTIPLY', xy[0], 3.2 / L), 1.6))))); rib = M('SUBTRACT', 1., M('DIVIDE', y, .0011), clamp=True)
-    ph = M('FRACT', M('DIVIDE', M('SUBTRACT', xy[0], M('MULTIPLY', y, .95)), .0125)); side = M('MULTIPLY', M('SUBTRACT', 1., M('DIVIDE', M('ABSOLUTE', M('SUBTRACT', ph, .5)), .07), clamp=True), .75); v = M('MAXIMUM', rib, side)
-    c = nt.mix(nt.noise(w_, 25, 4), (*col, 1), (col[0] * .30, col[1] * .32, col[2] * .4, 1)); c = nt.mix(nt.ramp(nt.noise(w_, 60, 3), [(.60, (0, 0, 0)), (.68, (1, 1, 1))]), c, (col[0] * .18, col[1] * .22, col[2] * .5, 1)); c = nt.mix(M('MULTIPLY', v, .55), c, (min(1, col[0] * 1.5), col[1] * 1.9, col[2] * 2.6, 1))
-    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .5); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': v, 'Strength': .6, 'Distance': .0012}).outputs[0])
-    return mesh(name, vs, fs, m2, True)
-
 def _reed(name, L=1.1, mat=None):
     vs = []; fs = []; n = 40; k = 8
     for i in range(n + 1):
@@ -143,9 +128,9 @@ def s02():
     import shots_const as K
     frames(int(9.5 * FPS)); N = bpy.context.scene.frame_end; LX, LY = K.LEAF02[:2]; TL = K.LAND02; AN = .42
     bed, t, H = _underwater(focus=(-1.15, 1.0, .35, 2.45, .0045)); _clearing(t, .02, 1.35, 1.15, 1.0); g = np.random.default_rng(8)
-    t.Z, ax = _lay_reed(t, -.72, 1.42, AN); rd = _reed('reed', mat=flat('reed', (.23, .13, .035), .6)); n, k = 41, 8; q = verts_(rd).reshape(n, k, 3); q = q - q.mean(1, keepdims=True); i = np.linspace(0, 159, n).round().astype(int)
+    t.Z, ax = _lay_reed(t, -.72, 1.42, AN); rd = _reed('reed', mat=pbr('reed', A.ph_tex('rough_wood'), .30, .012, val=1.5, sat=1.1, tint=(1., .76, .44), var=0.)); n, k = 41, 8; q = verts_(rd).reshape(n, k, 3); q = q - q.mean(1, keepdims=True); i = np.linspace(0, 159, n).round().astype(int)
     c, s_ = math.cos(AN), math.sin(AN); w = np.stack([q[..., 0] * c - q[..., 1] * s_, q[..., 0] * s_ + q[..., 1] * c, q[..., 2]], -1) + ax[i][:, None]; update_mesh(rd, w.reshape(-1, 3))
-    lf = _leaf('leaf', col=(.46, .17, .03)); base = verts_(lf) * 1.6; E = lambda s: Euler((.75 * math.cos(s * 1.25 + 2.) , .4 * math.sin(s * 1.6), 0))
+    lf = PL.fallen_leaf('leaf', val=1.12, sat=1.22, tint=(1., .82, .62)); base = verts_(lf) * 1.6; E = lambda s: Euler((.75 * math.cos(s * 1.25 + 2.) , .4 * math.sin(s * 1.6), 0))
     # the ground under it: the leaf ends up lying along the local slope
     G0 = _sand(t, t.Z); a_, b_ = np.meshgrid(np.linspace(-.11, .11, 9), np.linspace(-.11, .11, 9)); A_ = np.stack([a_.ravel(), b_.ravel(), np.ones(81)], 1); sl = np.linalg.lstsq(A_, G0(a_.ravel() + LX, b_.ravel() + LY), rcond=None)[0]
     slope = Vector((0, 0, 1)).rotation_difference(Vector((-sl[0], -sl[1], 1)).normalized()).to_matrix(); yaw = .8; loc = base @ np.array(Matrix.Rotation(yaw, 3, 'Z').transposed()); fx_, fy_ = loc[:, 0] + LX, loc[:, 1] + LY
