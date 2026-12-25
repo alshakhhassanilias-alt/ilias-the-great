@@ -38,19 +38,24 @@ def wound(ar, body, others, sword):
     del _NOW[:]; sk = Skin(ar, body, (.055, 0, 1.115)); w = sk.rest; seen = set()
     for o in [body, *others]:
         P = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3).astype(float); dx, dz = P[:, 0] - w[0], P[:, 2] - w[2]; d = np.hypot(dx, dz); fr = P[:, 1] < w[1] + .13; n = np_fbm(P[:, 0], P[:, 2], 77, 4, 26.)
-        a = np.where(d < .085, HIT + .03 + 1.1 * (d / .085) ** 1.6 + .25 * n, 99.)
+        a = np.where(d < .085, HIT + .03 + 1.1 * (d / .085) ** 1.6 + .25 * n, 99.); a = np.where(fr, a, 99.)
         for k, (x0, wd, ln, v, t0) in enumerate(((0, .016, .62, .34, .05), (.034, .010, .40, .26, .35), (-.030, .011, .50, .30, .22), (-.062, .007, .26, .22, .6))):       # it finds its own ways down
-            path = x0 + .012 * np.sin(-dz * 21 + k * 2) + .10 * (-dz) * (.25 - .2 * k); q = (np.abs(dx - path) < wd * (1 + .5 * n)) & (dz < .02) & (dz > -ln); a = np.where(q, np.minimum(a, HIT + t0 + np.maximum(-dz, 0) / v), a)
+            path = x0 + .012 * np.sin(-dz * 21 + k * 2) + .10 * (-dz) * (.25 - .2 * k); q = fr & (np.abs(dx - path) < wd * (1 + .5 * n)) & (dz < .02) & (dz > -ln); a = np.where(q, np.minimum(a, HIT + t0 + np.maximum(-dz, 0) / v), a)
         cloth = o is not body
-        if cloth: a = np.minimum(a, np.where((dz < 0) & (np.abs(dx) < .055 + .20 * np.clip(-dz, 0, .2) + .02 * n), HIT + .25 + np.maximum(-dz, 0) / .20 + np.abs(dx) * 5, 99.))
+        # and down the left thigh, the side we look down on. Every run fades in time, not in space: beside it the blood simply never gets there, so no edge follows the mesh
+        up = lambda q, w_: 14 * np.maximum(q / w_ - 1, 0); lim = w[1] + .10 + .5 * np.clip(-dz - .08, 0, .25); late = up(1 + (P[:, 1] - lim) / .05, 1)
+        for x0, x1, wd, ln, v, t0 in ((.05, .105, .022, .74, .55, .30), (.075, .150, .014, .60, .42, .50), (.02, .075, .017, .68, .46, .42)): u = np.clip(-dz / .45, 0, 1.6); off = np.abs(dx - x0 - (x1 - x0) * u - .010 * np.sin(-dz * 17 + x0 * 90)); a = np.minimum(a, HIT + t0 + np.abs(dz) / v + up(off, wd * (1 + .6 * n)) + up(np.maximum(-dz, 0), ln * (1 + .2 * n)) + 60 * np.maximum(dz - .02, 0) + late) if not cloth else a
+        if cloth: a = np.minimum(a, np.where(fr & (dz < 0) & (np.abs(dx) < .055 + .20 * np.clip(-dz, 0, .2) + .02 * n), HIT + .25 + np.maximum(-dz, 0) / .20 + np.abs(dx) * 5, 99.))
         else:                                       # the hand that he presses on it
             hv = {g.index for g in o.vertex_groups if g.name.endswith('.R') and g.name.startswith(('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))}; h = np.array([sum(g.weight for g in v.groups if g.group in hv) > .5 for v in o.data.vertices]); nh = np_fbm(P[:, 0], P[:, 2] + P[:, 1], 78, 3, 40.); a = np.where(h, 7.35 + .9 * np.clip(nh + .4, 0, 1.2), a); fr = fr | h
+        if cloth: R_ = np.hypot(np.where(dx > 0, dx / .25, dx / .13), np.where(dz > 0, dz / .05, dz / .34)) + .35 * n + .9 * np.maximum(P[:, 1] - w[1] - .20, 0) / .12; a = HIT + .20 + 1.0 * np.clip(R_, 0, 9) ** 1.5 + 6 * np.maximum(R_ - 1, 0)          # cloth drinks: one stain, growing
+        a = np.minimum(a + 40 * np.maximum(a - HIT - (2.6 if cloth else 2.0), 0), 99.); fr = np.ones(len(a), bool)          # and then it stops running
         _attr(o, 'bl', np.where(fr, a, 99.)); _attr(o, 'bl_d', np.where(fr, np.exp(-(d / .013) ** 2), 0))
         for m in o.data.materials:
             if m and m.name not in seen: seen.add(m.name); _soak(m, lambda nt: nt.add('ShaderNodeAttribute', attribute_name='bl').outputs['Fac'], wet=.55 if cloth else .20, core=not cloth, dark=.8 if cloth else 1.)
     m = sword.data.materials[0].copy(); m.name = 'blade'; sword.data.materials[0] = m
     def on_blade(nt):                               # thick at the point, thinning into streaks where the blade was wiped on its way out
-        O = coords(nt, 'Object'); y = nt.add('ShaderNodeSeparateXYZ', {0: O}).outputs[1]; st = nt.noise(nt.add('ShaderNodeMapping', {'Vector': O, 'Scale': (1., .10, 1.)}).outputs[0], 95, 4, .7); bl = nt.noise(O, 26, 4, .65); e = nt.math('ADD', y, nt.math('ADD', nt.math('MULTIPLY', nt.math('SUBTRACT', st, .5), .55), nt.math('MULTIPLY', nt.math('SUBTRACT', bl, .5), .30))); return nt.math('ADD', HIT + .02, nt.math('MULTIPLY', nt.maprange(e, .47, .44, 0, 1), 90.))
+        O = coords(nt, 'Object'); y = nt.add('ShaderNodeSeparateXYZ', {0: O}).outputs[1]; st = nt.noise(nt.add('ShaderNodeMapping', {'Vector': O, 'Scale': (1., .10, 1.)}).outputs[0], 95, 4, .7); bl = nt.noise(O, 26, 4, .65); e = nt.math('ADD', y, nt.math('ADD', nt.math('MULTIPLY', nt.math('SUBTRACT', st, .5), .55), nt.math('MULTIPLY', nt.math('SUBTRACT', bl, .5), .30))); return nt.math('ADD', HIT + .02, nt.math('MULTIPLY', nt.maprange(e, .37, .33, 0, 1), 90.))
     f = _soak(m, on_blade, wet=.16, soak=.6, grain=90., fuzz=.02, dark=.62); nt = NT(m.node_tree); b = [n for n in nt.n if n.type == 'BSDF_PRINCIPLED'][0]; nt.set(b, 'Metallic', nt.math('MULTIPLY', b.inputs['Metallic'].default_value, nt.math('SUBTRACT', 1., f)))
     return sk
 
