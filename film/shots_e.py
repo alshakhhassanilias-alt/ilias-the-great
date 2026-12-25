@@ -114,7 +114,7 @@ def s19():
             for q in PR[i]: q.hide_render = True
         for q in PR[e]: q.hide_render = False
         tn.outputs[0].default_value = (*TN[e], 1); az, el = [(-10, 13), (0, 20), (9, 14), (-7, 10)][e]; az += 60 * tr - 60 * out - 1.5 * u; el += 14 * tr + 14 * out; base = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), math.cos(math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = base.to_track_quat('-Z', 'Y').to_euler()
-        night = e == 1; sn.data.energy = (.30 if night else 5.6) * dim; sn.data.color = [(1, .80, .56), (.5, .66, 1.), (1, .92, .80), (1, .68, .40)][e]; bg.inputs[1].default_value = (.06 if night else .28) * (.35 + .65 * dim); fl = 1 + .20 * mnoise.noise((t * 6, 0, 0)) + .1 * mnoise.noise((t * 14, 2, 0)); lan.data.energy = 900 * fl * dim if night else 0
+        night = e == 1; sn.data.energy = sn['k'] * (.30 if night else 5.6) * dim; sn.data.color = [(1, .80, .56), (.5, .66, 1.), (1, .92, .80), (1, .68, .40)][e]; bg.inputs[1].default_value = (.06 if night else .28) * (.35 + .65 * dim); fl = 1 + .20 * mnoise.noise((t * 6, 0, 0)) + .1 * mnoise.noise((t * 14, 2, 0)); lan.data.energy = 900 * fl * dim if night else 0
         for i in range(4):
             for d in GR[i]:
                 for q in d['all']: q.hide_render = i != e

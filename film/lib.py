@@ -218,6 +218,18 @@ def travertine(name='trav', scale=1.2, holes=1., age=0., wet=None, warm=0., mark
     return m
 
 # ------------------------------------------------------------------ light
+PHOTO_SUN = [0.]
+def _sunless(aid, res):
+    """The sky photographs hold a sun of their own.  With our sun beside it everything would throw two shadows, so for
+    lighting the disc is taken out of the photograph.  -> path of the sky without sun, strength of the sun removed"""
+    import cv2, numpy as np
+    src = A.hdri(aid, res); out = src[:-4] + '_nosun.hdr'; im = cv2.imread(src, -1)[..., :3].astype(np.float64); h, w = im.shape[:2]; L = im @ [.0722, .7152, .2126]
+    th = (np.arange(h) + .5) / h * math.pi; ph = math.pi - (np.arange(w) + .5) / w * 2 * math.pi; y, x = np.unravel_index(L.argmax(), L.shape)
+    X, Y, Z = np.sin(th)[:, None] * np.cos(ph), np.sin(th)[:, None] * np.sin(ph), np.cos(th)[:, None] + 0 * ph; c = X * X[y, x] + Y * Y[y, x] + Z * Z[y, x]; cs = lambda d: math.cos(math.radians(d))
+    top = float(np.median(L[(c < cs(7)) & (c > cs(9)) & (Z > 0)])); m = (c > cs(9)) & (L > top); k = np.where(m, top / np.maximum(L, 1e-9), 1.); dO = (math.pi / h) * (2 * math.pi / w) * np.sin(th)[:, None]
+    if not os.path.exists(out): cv2.imwrite(out[:-4] + '.part.hdr', (im * k[..., None]).astype(np.float32)); os.replace(out[:-4] + '.part.hdr', out)
+    return out, float((L * (1 - k) * dO).sum())
+
 def world_hdri(aid, strength=1., rot=0., res='2k', bg=None, sat=1., tint=None):
     sc = bpy.context.scene
     w = bpy.data.worlds.new('W'); sc.world = w
@@ -225,8 +237,11 @@ def world_hdri(aid, strength=1., rot=0., res='2k', bg=None, sat=1., tint=None):
     nt = NT(w.node_tree); nt.n.clear()
     tc = nt.add('ShaderNodeTexCoord')
     mp = nt.add('ShaderNodeMapping', {'Vector': tc.outputs['Generated'], 'Rotation': (0, 0, rot)})
-    e = nt.add('ShaderNodeTexEnvironment', {'Vector': mp.outputs[0]}); e.image = image(A.hdri(aid, res))
-    c = nt.add('ShaderNodeHueSaturation', {'Saturation': sat, 'Color': e.outputs[0]}).outputs[0]
+    path, ps = _sunless(aid, res); PHOTO_SUN[0] = ps * strength
+    def sky(f): n = nt.add('ShaderNodeTexEnvironment', {'Vector': mp.outputs[0]}); n.image = image(f); return n.outputs[0]
+    e = nt.add('ShaderNodeMix'); e.data_type = 'RGBA'      # light comes from the sky without sun; the lens still sees the real one
+    nt.l.new(nt.add('ShaderNodeLightPath').outputs['Is Camera Ray'], e.inputs[0]); nt.l.new(sky(path), e.inputs[6]); nt.l.new(sky(A.hdri(aid, res)), e.inputs[7])
+    c = nt.add('ShaderNodeHueSaturation', {'Saturation': sat, 'Color': e.outputs[2]}).outputs[0]
     if tint: c = nt.mix(1., c, (*tint, 1), 'MULTIPLY')
     b = nt.add('ShaderNodeBackground', {'Color': c, 'Strength': strength}); b.name = 'BG'
     o = nt.add('ShaderNodeOutputWorld'); nt.l.new(b.outputs[0], o.inputs[0])
@@ -240,8 +255,8 @@ def world_flat(col, s=1.):
     o = nt.add('ShaderNodeOutputWorld'); nt.l.new(b.outputs[0], o.inputs[0]); return w
 
 def sun(elev, azim, power=4., col=(1, .85, .68), angle=.6):
-    l = bpy.data.lights.new('Sun', 'SUN'); l.energy = power; l.color = col; l.angle = math.radians(angle)
-    o = obj('Sun', l); o.rotation_euler = (math.radians(90 - elev), 0, math.radians(azim)); return o
+    l = bpy.data.lights.new('Sun', 'SUN'); l.energy = power + PHOTO_SUN[0]; l.color = col; l.angle = math.radians(angle)
+    o = obj('Sun', l); o['k'] = l.energy / power; PHOTO_SUN[0] = 0.; o.rotation_euler = (math.radians(90 - elev), 0, math.radians(azim)); return o
 
 def lamp(kind, loc, power, col=(1, 1, 1), size=1., target=None, spot=None, blend=.5):
     l = bpy.data.lights.new(kind, kind); l.energy = power; l.color = col

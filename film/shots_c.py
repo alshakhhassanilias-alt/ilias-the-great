@@ -90,7 +90,7 @@ def s11():
         night = smooth((T - 10.3) / 1.0); az = lerp(-72, 72, min(1, cyc / .72)); el = 14 + 44 * day
         if T < 1.9: day, az, el = .55 + .1 * T, lerp(-70, -48, T / 1.9), 24 + 7 * T
         L = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), math.cos(math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = L.to_track_quat('-Z', 'Y').to_euler()
-        k_ = min(1, day * 2.2); over = 1 - .75 * snow; sn.data.energy = 6. * k_ * over * (1 - night) + night * .55; sn.data.color = (1, lerp(.62, .87, day), lerp(.36, .72, day)) if night < .5 else (.55, .68, 1.)
+        k_ = min(1, day * 2.2); over = 1 - .75 * snow; sn.data.energy = sn['k'] * 6. * k_ * over * (1 - night) + night * .55; sn.data.color = (1, lerp(.62, .87, day), lerp(.36, .72, day)) if night < .5 else (.55, .68, 1.)
         if night > .5: sn.rotation_euler = Vector((.55, .55, -.62)).to_track_quat('-Z', 'Y').to_euler()
         bg.inputs[1].default_value = (.05 + .40 * k_) * (1 - night) + .035 * night
     camera([(-.55, -3.55, .10), (-.42, -3.25, .14)], [(.10, 0, .16), (.10, 0, .20)], [30, 30], ease=lambda t: t, fstop=8)
@@ -334,7 +334,7 @@ def s15():
 # ------------------------------------------------------------------ 16  a useful size
 def s16():
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('qwantani_late_afternoon_puresky', .5, 2.); sn = sun(17, 0, 6., (1, .74, .48), .45); sn.rotation_euler = Vector((.55, .80, -.30)).to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('qwantani_late_afternoon_puresky', .5, 2.); sn = sun(17, 0, 3.6, (1, .74, .48), .45); sn.rotation_euler = Vector((.55, .80, -.30)).to_track_quat('-Z', 'Y').to_euler()
     rd = pbr('road', A.ph_tex('brown_mud_dry'), 2.4, .06, 'World', tint=(1.1, 1., .85), val=1.15); x = np.linspace(-6, 46, 900); y = np.linspace(-6, 14, 300); X, Y = np.meshgrid(x, y, indexing='ij'); rut = -.07 * (np.exp(-((Y - .08) / .13) ** 2) + np.exp(-((Y + 1.42) / .13) ** 2)) * (1 + .4 * np_fbm(X, Y * 0, 71, 3, .8)); Z = np_fbm(X, Y, 72, 5, .7) * .05 + rut + np.clip(Y - 2.2, 0, 3) * .28
     g = mesh('road', [(0, 0, 0)], [], rd); update_mesh(g, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(900, 300))
     mg = PL.grassmat('dry', season=.75, val=1.15); r = np.random.default_rng(3); px, py = r.uniform(-5, 45, 7000), 1.6 + np.abs(r.normal(0, 1.6, 7000)); pz = np.clip(py - 2.2, 0, 3) * .28; PL.tufts('gr', PL.grass(('far',)), np.stack([px, py, pz - .01], 1), 1.25, mg, 3, tilt=.16)

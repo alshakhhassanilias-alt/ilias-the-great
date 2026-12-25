@@ -312,7 +312,7 @@ def s08():
             x = (t * v_ + ph) % (2 * L); back = x > L; dd = -d if back else d; p = a + d * (2 * L - x if back else x); k_ = x / STRIDE * 48; q.location = p + dd * (round(k_) - k_) / 48 * STRIDE; q.rotation_euler = (0, 0, math.atan2(dd.x, -dd.y)); q.data = cy[i % 4][round(k_) % 48]; q.hide_render = t > 8.3 + i * .04 and i % 4 != 0
         for i, q in enumerate(masts): q.hide_render = t < 8.0 + .008 * (i * 37 % 100)
         a = smooth(t / 10.5); el = 13 + 42 * math.sin(math.pi * (.08 + .74 * a)); az = lerp(-95, 62, a); base = math.atan2(-N0.y, -N0.x)
-        d = Vector((math.cos(base + math.radians(az)) * math.cos(math.radians(el)), math.sin(base + math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = 5.5; sn.data.color = (1, lerp(.70, .88, math.sin(math.pi * a)), lerp(.45, .72, math.sin(math.pi * a)))
+        d = Vector((math.cos(base + math.radians(az)) * math.cos(math.radians(el)), math.sin(base + math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = sn['k'] * 5.5; sn.data.color = (1, lerp(.70, .88, math.sin(math.pi * a)), lerp(.45, .72, math.sin(math.pi * a)))
         if N < 0: pass
     c0 = P0 + N0 * 60 - T0 * 30; c1 = P0 + N0 * 82 + T0 * 4; c0.z = 2.2; c1.z = 3.2
     l0 = P0 + Vector((0, 0, 13)); l1 = P0 - N0 * 20 - T0 * 2 + Vector((0, 0, 24.5))
@@ -479,7 +479,7 @@ def s09():
     """the bowl"""
     import crowd as CR
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('kloofendal_43d_clear_puresky', .55, .6); sn = sun(38, 0, 6.5, (1, .86, .66), .5); sn.rotation_euler = Vector((.70, .42, -.62)).to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('kloofendal_43d_clear_puresky', 1.05, .6); sn = sun(38, 0, 1.7, (1, .86, .66), .5); sn.rotation_euler = Vector((.70, .42, -.62)).to_track_quat('-Z', 'Y').to_euler()
     a0, b0 = 41.5, 25.5; _bowl_sand(); _podium(a0, b0)
     st = travertine('steps', 2.2, .4, .25, kind='World', bump=.01, tint=(1.0, .95, .88)); n = 260; r, z = 3.2, 3.5
     prof = [(0, 0), (0, 3.42), (.0, 4.2), (.05, 4.26), (.34, 4.26), (.38, 4.2), (.38, 3.5), (.95, 3.5), (.95, 3.95), (1.55, 3.95), (1.55, 3.5), (2.10, 3.5), (2.10, 3.95), (2.70, 3.95), (2.70, 3.5), (3.2, 3.5)]; rows = [(1.40, 3.95), (2.55, 3.95)]          # senators have the marble terrace to themselves
@@ -553,7 +553,7 @@ X10 = dict(jab=1.25, cut=-.79, jab2=1.95, thrust=1.36, kill=-.02)          # whe
 def s10():
     """two men, two shadows"""
     frames(int(8.5 * FPS)); N = bpy.context.scene.frame_end; sc = bpy.context.scene
-    world_hdri('kloofendal_43d_clear_puresky', .28, .6); sn = sun(15, 0, 7.5, (1, .80, .54), .35); sn.rotation_euler = Vector((.10, .87, -.485)).to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('kloofendal_43d_clear_puresky', .85, .6); sn = sun(15, 0, 3.0, (1, .80, .54), .35); sn.rotation_euler = Vector((.10, .87, -.485)).to_track_quat('-Z', 'Y').to_euler()
     level, press = _arena_sand(); A1, A2, gear, hold = _gladiators()
     g = 90; X = X10; BRACE = GUARD1 | {'uarm.L': (-84, 0, 0), 'spine': (10, 0, -18)}
     _act(A1, [(0, GUARD1, -2.3, 0, -.06, g, 0), (1.1, GUARD1, -1.75, 0, -.06, g + 6, 0), (1.5, BRACE, -1.70, 0, -.08, g, 3), (1.72, BRACE, -1.86, 0, -.08, g, -3), (2.6, HIGH1, -1.55, .1, -.02, g - 6, 0), (2.8, HIGH1, -1.45, .1, -.02, g - 6, 0), (3.1, LUNGE1, X['cut'], .1, -.20, g, 6), (3.25, LUNGE1, X['cut'] + .03, .1, -.20, g, 6), (3.6, BRACE, -1.35, 0, -.07, g, 2), (3.8, BRACE, -1.45, 0, -.07, g, -2), (4.6, GUARD1, -1.45, 0, -.05, g - 4, 0), (5.3, BRACE, -1.25, 0, -.10, g + 4, 4), (5.5, BRACE, -1.36, 0, -.10, g + 4, -3), (6.05, HIGH1 | {'thigh.L': (-50, 0, 0)}, -1.0, 0, 0, g, 0), (6.2, HIGH1 | {'thigh.L': (-50, 0, 0)}, -.92, 0, 0, g, 0), (6.5, LUNGE1, X['kill'], 0, -.22, g, 10), (6.85, LUNGE1, X['kill'] + .05, 0, -.22, g, 10), (7.4, LUNGE1 | {'uarm.R': (-60, 0, 0)}, X['kill'] - .1, 0, -.2, g, 6), (8.6, GUARD1, X['kill'] - .3, 0, -.05, g, 0)])
@@ -636,7 +636,7 @@ def _marks(ar, rows, f0, end):
 def s10b():
     """one shadow"""
     frames(int(7 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('kloofendal_43d_clear_puresky', .24, .6); sn = sun(11, 0, 7., (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .93, -.38)).to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('kloofendal_43d_clear_puresky', .75, .6); sn = sun(11, 0, 3.1, (1, .70, .42), .35); sn.rotation_euler = Vector((.10, .93, -.38)).to_track_quat('-Z', 'Y').to_euler()
     level, press = _arena_sand(); feet = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'prints10.json'))); level([q[:2] for q in feet]); press([(*q, 1, 1) for q in feet]); A1, A2, gear, hold = _gladiators(); STAND = STAND1 | {'uarm.R': (-6, 24, 0), 'farm.R': (-26, 0, 0), 'thigh.L': (-10, -9, 0), 'thigh.R': (8, 9, 0)}
     _act(A1, [(0, STAND, -.42, 0, 0, 78, 0), (1.6, STAND | {'chest': (12, 0, 0)}, -.42, 0, 0, 78, 0), (3.2, STAND | {'chest': (3, 0, 0)}, -.42, 0, 0, 78, 0), (4.6, STAND | {'chest': (10, 0, 0), 'head': (30, 0, 0)}, -.42, 0, 0, 78, 0), (7, STAND | {'chest': (4, 0, 0), 'head': (-8, 0, 20)}, -.42, 0, 0, 80, 0)])
     lie = {'spine': (6, 0, 0), 'head': (10, 0, 30), 'uarm.R': (-20, -70, 0), 'uarm.L': (-10, 40, 0), 'farm.L': (-40, 0, 0), 'thigh.L': (-24, 0, 0), 'shin.L': (44, 0, 0)}
