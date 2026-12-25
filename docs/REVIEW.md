@@ -1,51 +1,49 @@
-# Game review, round 6
+# Game review, round 7
 
-A full review of Sadovoye made while building the story, with what was found, what was done, and what is still weak. "Checked" means that it was run; nothing here is taken on trust.
+A second full review of Sadovoye, made while turning it into a Windows app: what was found, what was done, and what is still weak. "Checked" means that it was run; nothing here is taken on trust. The findings of earlier rounds are at the end.
 
 ## How it was checked
 
-- A bot played every mission from start to end, the 19 new ones with each of up to three answers to every question, and reached all three endings. One mission, "Cash in Transit", it cannot do, because it jumps between points and wrecks the jeep; the simulated driver below completes that chase with each choice.
-- A simulated driver with ordinary controls played the chases, the convoys, the smooth ride, the bus and the race.
-- Failing, being arrested, leaving a mission, a taxi shift, sleeping and shopping were each played on their own. Saves from the 38-mission version were loaded at several points and keep their place.
-- All 1,777 story lines were transcribed by speech recognition and compared with the script.
-- Every lane of every road was scanned at the width of a car, for obstacles, for steps, and for places with nothing to drive on.
-- The simulation takes the same time per step as before the new missions (about 2 ms here).
+- **On real Windows.** Every push builds the app on a Windows machine, starts it, plays the opening, pauses, quits and restarts it, checks that progress survives (also when the browser part is wiped), then does the same with the installed copy, and removes it again.
+- **All 57 missions** were played from start to end by a bot. "Cash in Transit" cannot be done by jumping between points, so a simulated driver with ordinary controls played it. The same driver played ten chases and getaways.
+- **The police** were measured: a simulated player ran from them by car and on foot, at one to four stars, in several parts of the city.
+- **Every lane of every road** was scanned for obstacles, and for railings between it and the rest of the road.
+- The car that waits at each of the 41 story places was put there and driven off.
+- A long trip across the city: memory stays level, no errors. Thousands of simulated seconds of random play: no errors.
+- Graphics driver resets, broken save files, arrest, leaving a mission, taxi shift, sleep, shops, phone.
 
 ## Found and fixed
 
 | Problem | What was done |
 | --- | --- |
-| **Your own car was a wreck after three or four knocks**, which ended any chase | Small knocks cost nothing, larger ones much less, and a crash alone can no longer finish off your car |
-| **Ten bridge carriageways had no road surface over the water**, including one side of the Garden Ring. Cars drove on nothing, and you fell into the river | The map was rebuilt with the missing decks |
-| Chases were lost in the first half minute if you started slowly | A target slows down when it is far ahead, and you have longer to catch up |
-| The police arrested you during a race for bumping a rival | Police leave set pieces alone; they still come when the story calls them |
-| Traffic made chases a lottery | Drivers ahead pull aside; rivals keep to their own line; a wedged car works itself free |
-| Calm cars waited for ever behind an obstacle | They lose patience and go round |
-| Story rooms sometimes took the wrong shape, such as a bank scene in a lobby | Every story address now always has its own room |
-| A few names were pronounced wrongly | Recorded again |
-| A rare traffic error could stop the game at a lane change | Guarded |
-| **31 roads were blocked** by a fence, a kiosk or a solid archway | Fences and kiosks no longer stand in driving lanes; roads that end in a wall are out of the GPS and the traffic |
-| **Bumps where bridges meet the street**, some of them as high as a kerbstone and more | 159 joints now slope down to the road |
-| A mission could wait for ever if a passenger died | It fails cleanly and goes back to the last checkpoint |
-| A car that you had pinned against a wall counted as getting away | Boxed in, it gives up |
-| Losing the police after the cash robbery sent you back to the start of the chase | There is a checkpoint once you have the bags |
+| **You could not get away from the police.** In 23 tries nobody escaped: they always knew where you were, their own ramming counted as your crime, and they shot at one star | They have to see you. When they lose you they search around the last place they saw you, a blue circle on the map; stay out of it and the stars go. One and two stars mean arrest, not bullets, unless you are armed. At three stars most escapes work; four is meant to be hard |
+| **Police on foot stopped 44 metres behind you for ever**, or stayed in the car when you were in a park | They get out, run, stop to fire, tire after half a minute, and catch you if you stand still |
+| **A graphics driver reset left a black screen with music** | The game says what happened, starts again by itself and keeps your progress; after repeated resets it lowers the graphics |
+| **A damaged save file lost everything** | There is always a spare copy, and the app keeps seven older ones on disk |
+| **Traffic drove along the median and through the railings** on 30 bridge roads | Those lanes are closed; the next one keeps clear of the railing |
+| **Almost no bridge had lane lines**, and their asphalt was all cracks | Every bridge has lines, and the same surface as the streets |
+| **From the air, the city ended in a blue sea**, with empty fields near the edge of view | The districts beyond the map show in the haze, and the whole city is drawn when you are high up |
+| Your taxi could appear inside a parked car and be stuck, for example in "Line B" | Nothing is parked where a story car stands |
+| A mission you could not do blocked the story | After three failures there is "Skip this part"; each failed try also brings fewer police |
+| Full screen, quitting and a frame limit were missing | In the settings, plus "Steady 30" for a weaker laptop |
+| Clicking back into the game was not explained | A hint appears when the mouse is free |
+| The ending spoke of the wrong number of years | Corrected |
 
-## New in round 6
+## New in round 7
 
-- 19 missions and a new act: 57 in five acts, about 1,780 voiced lines, 16 new voices.
-- Less lag: smaller draw work, no stutter at doors, gentler loading, a better automatic quality setting.
-
-## New in round 5
-
-- The first 38 missions, three endings, about 1,000 voiced lines.
-- Taxi shifts with 12 voiced passengers, a garage where you buy cars, sleeping at home, saving.
-- Faces that speak, blink, smile and frown.
-- Interiors that you walk into from the street without a loading screen: flats, shops, cafés, bars, a bank, a police station, a clinic, a club, offices, hostels, warehouses.
+- **The Windows app**, with an installer and a portable version. Works offline, full screen, saves in files.
+- Move your progress between the browser and the app: *Settings, Copy my progress* in one, *Paste progress* in the other.
+- Lawns with real grass blades that move in the wind and bend under your feet. They are the first thing the automatic quality switches off.
 
 ## Still weak
 
-- **The frame rate on a real laptop is not measured.** The development machine has no graphics card. The game measures itself and lowers its settings when it has to, but only playing it can tell.
+- **The frame rate on your laptop is not measured.** The machines used here have no graphics card. The game measures itself and lowers its settings when it has to, but only playing it can tell.
+- **The app is not signed.** A certificate costs money every year, so Windows warns about an unknown publisher the first time.
 - **Voices are synthetic.** They are clear and each person has their own, but an actor would do the big scenes better.
-- **Length.** The campaign is long, but how long depends on how you drive. Seven to nine hours is an estimate from line lengths and distances; nobody has played it with a clock.
-- Grass is flat, and streets close to you are quieter than the centre of a real Moscow evening.
-- Not every door opens. Those that do show a prompt when you stand in front of them.
+- **Length.** Seven to nine hours is an estimate from line lengths and distances; nobody has played it with a clock.
+- People do not change into winter clothes when it snows.
+
+## Earlier rounds
+
+- Round 6: 19 more missions and a fifth act, cars that survive knocks, 31 blocked roads cleared, 159 bridge joints smoothed, fairer chases, less lag.
+- Round 5: the voiced story, interiors without loading screens, taxi shifts, garage, saving, ten missing bridge decks.

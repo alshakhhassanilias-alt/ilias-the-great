@@ -488,3 +488,21 @@ export const sgnFS = `
 #include <gout>
 uniform sampler2D tx;in vec3 vW,vN;in vec4 vU;
 void main(){vec4 t=texture(tx,vU.xy);vec3 a=t.rgb;if(vU.w<0.){if(t.a<.4)discard;}float e=vU.z*mix(.0,1.,LAMPS)*mix(1.,.5,NIGHT)*(abs(vU.w)>1.5?1.:sat(lum(a)*3.));G(a,1.,normalize(vN),.42,0.,1.,0.,e*3.,VSTAT);}`;
+// ---------------------------------------------------------------- lawns: blades take the colour of the ground they grow on, their own shade from the scan
+export const grsVS = `
+#include <frame>
+layout(location=0) in vec3 aP;layout(location=1) in vec2 aR;layout(location=2) in float aH;layout(location=3) in vec4 aN;layout(location=4) in vec4 aC;layout(location=5) in vec4 iP;
+uniform sampler2DArray gC;uniform sampler2D noiseT;uniform vec4 uR,uWalk;out vec3 vW,vN,vA;out float vT;
+void main(){float yaw=floor(iP.w)*.02464,k=fract(iP.w),c=cos(yaw),s=sin(yaw),t=aC.a;vec3 q=aP/8000.;vec2 r=aR/8000.;float d=distance(iP.xyz,cam.xyz);
+ float mid=textureLod(noiseT,(iP.xz)*.031,0.).g,mac=textureLod(noiseT,iP.xz*.0043,0.).r;
+ q.y*=(.7+.6*k)*(.75+.6*mid)*smoothstep(uR.x,uR.y,d)*smoothstep(uR.w,uR.z,d);
+ vec2 h=vec2(r.x*c-r.y*s,r.x*s+r.y*c)+iP.xz;vec3 p=vec3(q.x*c-q.z*s,q.y,q.x*s+q.z*c)+iP.xyz;
+ float g=.5+.5*sin(TIME*1.1+h.x*.35+h.y*.28);p.xz+=(wind.xy*(.35+g)+vec2(sin(TIME*3.1+aH*.4),cos(TIME*2.7+aH*.7))*.25)*wind.z*t*t*.022;
+ vec2 w=h-uWalk.xz;float l=length(w),f=smoothstep(uWalk.w,uWalk.w*.3,l)*step(abs(uWalk.y-iP.y),.9)*t;p.xz+=w/(l+.05)*f*.09;p.y-=q.y*f*.65;
+ vec3 b=textureLod(gC,vec3(h*.42,3.),4.).rgb*mix(vec3(.72,.85,.6),vec3(1.12,1.02,.72),mac)*(.8+.5*mid);
+ vA=b*mix(vec3(1),aC.rgb*2.,.75)*mix(.62,1.4,t);vT=t;vW=p;vN=vec3(aN.x*c-aN.z*s,aN.y,aN.x*s+aN.z*c);gl_Position=VP*vec4(p,1);}`;
+export const grsFS = `
+#include <frame>
+in vec3 vW,vN,vA;in float vT;
+#include <gout>
+void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;n.y=abs(n.y);G(vA*mix(1.,.68,WET),mix(.55,1.,vT),normalize(vec3(0,1,0)+n*.55),mix(.8,.42,WET*.8),0.,.35,.4,0.,VSTAT);}`;

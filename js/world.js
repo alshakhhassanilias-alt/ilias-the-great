@@ -107,6 +107,7 @@ export class World {
     if (!sh) {
       const gp = p.gnd.use(); gp.tex('gC', T.gC).tex('gN', T.gN).tex('noiseT', r.noise); { const R = this.rooms?.cur; R ? gp.set('rmA', R.x, R.z, R.ux, R.uz).set('rmB', R.uL, R.uR, R.dp, R.y) : gp.set('rmB', 0, 0, 0, 0); } const L = []; for (const g of this.gnd.values()) { const d = far2(clamp(eye[0], g.cx - 100, g.cx + 100), clamp(eye[2], g.cz - 100, g.cz + 100)); if (d > wide || !boxIn(fr, g.cx - 100, g.y - 14, g.cz - 100, g.cx + 100, g.y + 14, g.cz + 100)) continue; L.push([d, g]); } L.sort((a, b) => a[0] - b[0]); for (const [d, g] of L) { gp.set('org', g.o[0], g.o[1], 0, 0); gl.bindVertexArray(g.vao); r.draw(d < 260 && kind === 'g' ? g.n : g.nTop); }
       if (kind === 'g') { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -4); const mp = p.mrk.use().tex('noiseT', r.noise); for (const [d, g] of L) if (g.mk && d < 700) { mp.set('org', g.o[0], g.o[1], 0, 0); gl.bindVertexArray(g.mk); r.draw(g.mn); } if (this.deckMk) { mp.set('org', 0, 0, 0, 0); gl.bindVertexArray(this.deckMk.vao); r.draw(this.deckMk.n); } gl.disable(gl.POLYGON_OFFSET_FILL); }
+      if (kind === 'g' && this.grass && r.w.snow < .02) this.grass.draw(r, this, eye, fr, this.walker || [0, -1e4, 0, 1]);
       if (this.water) { p.wat.use().tex('noiseT', r.noise); gl.bindVertexArray(this.water.vao); gl.disable(gl.CULL_FACE); r.draw(this.water.n); gl.enable(gl.CULL_FACE); }
     }
     // trees

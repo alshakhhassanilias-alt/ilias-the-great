@@ -3,9 +3,19 @@ a great efficient repository ,down to do all your tasks like a bro to bro
 
 ## Садовое (Sadovoye)
 
-An open-world game set in central Moscow that runs in a web browser. The map is everything inside the Garden Ring, built from OpenStreetMap: real streets, real building outlines and heights, metro entrances, bridges, the river. There are no missions. You walk, drive, fly a helicopter, and the city reacts.
+An open-world game set in central Moscow. It runs in a web browser, and as a Windows app. The map is everything inside the Garden Ring, built from OpenStreetMap: real streets, real building outlines and heights, metro entrances, bridges, the river. It has a voiced story of 57 missions and a free-roam mode. You walk, drive, fly a helicopter, and the city reacts.
 
-### Run it
+### Play it on Windows
+
+The app is a normal installer: `Sadovoye-Setup-1.7.0.exe` (or `Sadovoye-Portable-1.7.0.zip`, which needs no installation: unpack it and start `Sadovoye.exe`). It works without the internet and keeps your progress in files, with older copies in case one breaks. The app is not signed, so Windows shows a blue "Windows protected your PC" window the first time: choose *More info*, then *Run anyway*.
+
+Every push builds the app on a real Windows machine, plays the start of it, installs it, plays it again and removes it (`.github/workflows/windows-app.yml`). The files are under *Actions*, *Windows app*, *Artifacts*. To build it yourself, with Node.js 22 or newer:
+
+```bash
+cd desktop && npm ci && npm run win
+```
+
+### Run it in a browser
 
 It is a static site with no build step and no dependencies to install. Serve the folder and open it:
 
@@ -55,16 +65,19 @@ Gamepads and touch screens work too.
 | `js/life.js` | everyday life: roaming squares, meeting, sitting, doors, jogging, noticing the player |
 | `js/dress.js`, `js/props.js` | café tables, scooters, skips; loading of furniture, tree and landmark models |
 | `js/nerve.js` | how people react to danger: run, freeze, fight back, call for help, drive off |
+| `js/grass.js` | lawns of real blades around the viewer |
 | `js/relief.js` | real facade geometry around the viewer (windows, sills, cornices, balconies) in place of flat walls |
 | `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
 | `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
 | `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 57 missions themselves (see `docs/STORY.md`, spoilers; plans for sequels are in `docs/FRANCHISE.md`) |
+| `js/store.js` | saves with a spare copy, and progress as text to move between browser and app |
 | `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
 | `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |
 | `js/audio.js` | every sound and all radio music, synthesised at run time |
 | `js/ui.js`, `js/map.js`, `js/main.js` | HUD, phone, city map, input, settings |
 | `assets/` | packed city, characters, vehicles, textures, fonts |
+| `desktop/` | the Windows app: a window around the same files, saves on disk, installer, and the test that plays it |
 | `tools/` | Python scripts that produced `assets/` from the source data (kept for reference; the raw downloads are not in the repository) |
 
 ### Sources and licences
@@ -77,7 +90,7 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Vehicles, weapons, street furniture, broadleaf trees, St Basil's, Spasskaya and Beklemishevskaya towers**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
 - **Voices**: synthetic speech made with Kokoro-82M (Apache 2.0) and Piper Russian voices.
 - **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
-- **Firs, benches, bins, café tables, planters, some lamps, air conditioners, chalkboards, crates, boxes, bags, picnic tables, covered cars**: Poly Haven, CC0.
+- **Grass blades, firs, benches, bins, café tables, planters, some lamps, air conditioners, chalkboards, crates, boxes, bags, picnic tables, covered cars**: Poly Haven, CC0.
 - **Surface textures**: Poly Haven and ambientCG, CC0.
 - **Fonts**: Golos Text and Unbounded, SIL Open Font Licence.
 - **Triangulation**: `vendor/earcut.js` by Mapbox, ISC.
