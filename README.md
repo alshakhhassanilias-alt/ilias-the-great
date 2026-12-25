@@ -19,7 +19,7 @@ It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firef
 
 ### Story
 
-*Play the story* on the title screen starts the campaign: four acts, three endings, all voiced. Drive to the yellow marker to start the next mission; every stage of a mission is a checkpoint, and progress saves in the browser. *Free roam* leaves the city as a sandbox. What was reviewed and what is still weak is in `docs/REVIEW.md`.
+*Play the story* on the title screen starts the campaign: five acts, three endings, all voiced. Drive to the yellow marker to start the next mission; every stage of a mission is a checkpoint, and progress saves in the browser. *Free roam* leaves the city as a sandbox. What was reviewed and what is still weak is in `docs/REVIEW.md`.
 
 ### Controls
 
@@ -59,7 +59,7 @@ Gamepads and touch screens work too.
 | `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
 | `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
-| `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 57 missions themselves (see `docs/STORY.md`, spoilers) |
+| `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 57 missions themselves (see `docs/STORY.md`, spoilers; plans for sequels are in `docs/FRANCHISE.md`) |
 | `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
 | `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |
 | `js/audio.js` | every sound and all radio music, synthesised at run time |
