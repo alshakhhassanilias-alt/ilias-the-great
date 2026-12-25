@@ -38,6 +38,8 @@ export const CAST = {
   gena: { name: 'Gennady', id: 'male-adult-02', col: '#a8c0d8', voice: 'bm_fable:.45+am_eric:.55', sp: 1.14 },
   driver: { name: 'Car 411', id: 'male-adult-12', col: '#ffd84a', voice: 'am_fenrir:.6+am_santa:.4', sp: 1.05 },
   driver2: { name: 'Car 07', id: 'male-adult-09', col: '#ffd84a', voice: 'am_adam:.5+am_puck:.5', sp: 1.08, up: [.5, .3, .16, .7] },
+  viktor: { name: 'Viktor', id: 'male-adult-03', col: '#b8a888', voice: 'bm_lewis:.6+bm_george:.25+am_santa:.15', sp: .88, up: [.1, .13, .19, .86], lo: [.13, .13, .14, .7] },
+  jeep: { name: 'A man in a jeep', id: 'male-adult-12', col: '#c08070', voice: 'am_adam:.7+am_fenrir:.3', sp: 1.06, up: [.05, .05, .06, .8] }, jeep2: { name: 'The other one', id: 'male-adult-10', col: '#c08070', voice: 'am_liam:.5+am_onyx:.5', sp: 1.08, up: [.06, .06, .07, .8] },
   radio: { name: 'Radio', id: 'female-adult-05', col: '#c0c0c0', voice: 'af_nova:.7+af_bella:.3', sp: 1.08 },
 };
 // x, z = the doorway; nx, nz = the direction out into the street; door = the room behind it
@@ -53,5 +55,7 @@ export const WHERE = {
   tailor: at('-989_-1685', -989.2, -1685.2, -.689, .725, 'clothes', 'Tailor'), widow: at('-1149_1556', -1148.9, 1556.3, -.681, .732, 'flat', 'Flat 40'), cafe: at('-765_-1384', -765.4, -1383.9, .817, -.577, 'cafe', 'Cafe Double Line'),
   kostya: at('289_-1717', 288.5, -1716.9, .986, .165, 'studio', 'Kostya\'s room'), safe: at('-309_1291', -309.1, 1291.3, -.68, -.733, 'flat', 'An empty flat'), lawyer: at('918_-507', 917.7, -507.1, -.813, .583, 'office', 'Notary office'),
   four: at('2157_-1489', 2156.9, -1488.8, -.513, -.859, 'flat', 'Olga\'s flat'), zina: at('1686_-1114', 1686.2, -1114.3, -.828, .56, 'bar', 'A card table'), vika: at('731_1777', 730.8, 1777.3, .071, .997, 'flat', 'Vika\'s flat'), garage2: at('-1248_1386', -1248.4, 1386.2, -.56, .828, 'garage', 'Tamaz\'s other garage'), cellar: at('-1731_1095', -1731.2, 1095.2, -.806, .592, 'store', 'A building without a sign'),
+  sober: at('1627_597', 1627.3, 597.4, .2, .98, 'flat', 'A flat by the tower'), thu: at('1633_1565', 1632.9, 1565, .97, -.24, 'flat', 'Flat 16'), post: at('102_1162', 102.1, 1161.8, .31, .95, 'flat', 'Vetrov\'s flat'), exact: at('99_-2351', 98.9, -2351, -1, .02, 'flat', 'Nonna\'s flat'), pond: at(null, -1622.8, -1331.1, 0, 1, null, null),
+  viktor: at('2478_-194', 2477.8, -194.2, .02, -1, 'garage', 'Viktor\'s garage'),
   pawn: at('1426_-606', 1426.1, -605.8, .997, -.079, 'shop', 'Pawnshop'), oldclub: at('-2082_778', -2082.3, 777.6, .195, .981, 'bar', 'Bar Yakor'), rival: at('-2211_1359', -2211.3, 1358.6, .048, .999, 'store', 'Customs depot'),
 };

@@ -1,4 +1,5 @@
 // Act V. The Garden Ring, with three endings
+import { FETCH } from './extra.js';
 const out = f => !!f.end;
 export const ACT5 = [
 { id: 'onair', name: 'On Air', ru: 'В эфире', ch: 'Act V · The Garden Ring', at: 'studio', pay: 0, call: `
@@ -165,7 +166,14 @@ thug: There's a new one downstairs, sir. He found a phone in his taxi. He won't 
 misha: What's he like?
 thug: Quiet. Polite. Drives well.
 misha: Give him tea.
-misha: ...And tell him that he can sit down. It isn't a test.`); m.free(); } await m.wait(1.5); } } ] },
+misha: ...And tell him that he can sit down. It isn't a test.`); if (m.flags.viktor) await m.scene(m.flags.viktor === 'empty' ? `
+thug: And there's an old man at the door, sir. He hasn't got an envelope. He's looking for his brother.
+misha: ...Give him the address at the seaside. And a car.
+thug: Which car?
+misha: One with somebody who talks.` : `
+thug: And there's an old man at the door, sir, with an envelope. He says that it's the twentieth.
+misha: ...Tell him that it's been paid.
+thug: I did. He won't go. He's asking whether you've eaten.`); m.free(); } await m.wait(1.5); } } ] },
 ];
 
 // the last chase, shared by two of the endings
@@ -188,12 +196,17 @@ misha: No. You're going to walk. Without a driver. It's a long way.
 gleb: I've got nothing left. You've made me into a man with nothing.
 misha: Then you're free. Everybody's free today.
 gleb: And what does one do?
-misha: Most people get up, and go to work.`); else { m.cast('morozova', g.x + 2, g.z + 1.4); await m.scene(`
+misha: Most people get up, and go to work.`).then(() => m.flags.viktor === 'empty' && FETCH(m, g)); else { m.cast('morozova', g.x + 2, g.z + 1.4); await m.scene(`
 morozova: Gleb Arkadyevich Savin. Sit down, please. It isn't a test.
 gleb: You signed that report, Captain. In October.
 morozova: Yes. That'll be the first page. I'm starting with mine.
 gleb: And you, Mikhail? What do you get out of it?
 misha: A sentence with my brother's name in it.
-morozova: Alexei Orlov. I'll read it out myself. Slowly.`); }
+morozova: Alexei Orlov. I'll read it out myself. Slowly.`); if (m.flags.viktor === 'empty') { m.cast('viktor', g.x - 1.6, g.z + 2.2); await m.scene(`
+viktor: Captain. Can I come along with him?
+morozova: Are you a relative?
+viktor: I'm the driver.
+gleb: ...Vitya. You haven't got the envelope.
+viktor: No. I've brought you a coat.`); } }
   await m.wait(1); await m.say(`misha: It's six forty, Lyosha. I'm finished for today. I'm going home.`);
 }
