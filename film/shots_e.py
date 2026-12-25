@@ -156,7 +156,7 @@ def _tileroof(name, L, D, rise, mat, over=.35, hip=False):
 def _tilemat():
     m, nt, b, out = material('coppi'); w = coords(nt, 'World'); tx = A.ph_tex('clay_roof_tiles_02'); g_ = lambda k: nt.add('ShaderNodeAttribute', attribute_name=k).outputs['Fac']; uv = nt.add('ShaderNodeCombineXYZ', {0: g_('ru'), 1: nt.math('SUBTRACT', 1., g_('rv'))}).outputs[0]
     def im(k, data=False): n = nt.add('ShaderNodeTexImage', {'Vector': uv}); n.image = image(tx[k], data); return n.outputs[0]
-    c = nt.add('ShaderNodeHueSaturation', {'Saturation': .70, 'Value': 1.08, 'Color': im('diff')}).outputs[0]; c = nt.mix(1., c, (1.0, 1.16, .92, 1), 'MULTIPLY'); c = nt.mix(nt.maprange(nt.noise(w, .55, 7, .66), .47, .72, 0, .45), c, (.150, .110, .072, 1)); c = nt.mix(nt.maprange(nt.noise(w, 5., 5, .7), .62, .72, 0, .4), c, (.33, .30, .14, 1)); oi = nt.add('ShaderNodeObjectInfo').outputs['Random']
+    c = nt.add('ShaderNodeHueSaturation', {'Saturation': .82, 'Value': 1.08, 'Color': im('diff')}).outputs[0]; c = nt.mix(1., c, (1.0, 1.16, .92, 1), 'MULTIPLY'); c = nt.mix(nt.maprange(nt.noise(w, .55, 7, .66), .47, .72, 0, .45), c, (.150, .110, .072, 1)); c = nt.mix(nt.maprange(nt.noise(w, 5., 5, .7), .62, .72, 0, .4), c, (.33, .30, .14, 1)); oi = nt.add('ShaderNodeObjectInfo').outputs['Random']
     c = nt.mix(1., c, nt.ramp(oi, [(0, (.74, .72, .70)), (.35, (1.0, .97, .92)), (.7, (1.16, 1.08, .98)), (1, (1.28, 1.30, 1.28))]), 'MULTIPLY'); c = nt.mix(.8, c, im('ao', True), 'MULTIPLY'); nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', im('rough', True)); nt.set(b, 'Specular IOR Level', .3); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': im('disp', True), 'Strength': .8, 'Distance': .045}).outputs[0]); return m
 
 def _lathe(prof, n, mat, ribs=0, amp=0.):
