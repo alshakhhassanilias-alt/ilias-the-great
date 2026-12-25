@@ -172,7 +172,7 @@ def s13(img, Z, cam, f, t, N):
     # what stands in the shadow of the cloud darkens
     W_ = (o + d * np.minimum(Z, 400)[..., None] - DU.LO) / cell / 2 - .5; ins = ((W_ > -1) & (W_ < np.array(L.shape))).all(-1); l = ndi.map_coordinates(L, np.moveaxis(W_, -1, 0), order=1, mode='nearest'); img = img * (1 - .55 * (1 - np.where(ins, l, 1)))[..., None].astype(np.float32)
     img = haze(img, Z, cam, (.62, .57, .50), .0022, h0=0, hfall=25); c = np.zeros(img.shape, np.float32); T = np.zeros(Z.shape, np.float32); j = np.random.default_rng(int(f)).random(Z.shape).astype(np.float32)
-    DU.march(D, L, o, d.astype(np.float64), z.astype(np.float64), 0., DU.LO, cell, .17, .55, j, np.array([.86, .68, .47]), np.array([.155, .155, .16]), np.array([.035, .029, .021]), c, T); s = .9
+    DU.march(D, L, o, d.astype(np.float64), z.astype(np.float64), 0., DU.LO, cell, .17, .55, j, np.array([.86, .68, .47]), np.array([.170, .160, .150]), np.array([.035, .029, .021]), c, T); s = .9
     c, T = cv2.GaussianBlur(c, (0, 0), s), cv2.GaussianBlur(T, (0, 0), s); return img * T[..., None] + c, dict(exp=1.02, contrast=1.10, sat=.92)
 
 def s14(img, Z, cam, f, t, N):
