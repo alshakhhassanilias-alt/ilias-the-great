@@ -3,7 +3,7 @@ import faces as FC
 from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _reed, verts_, calcite_grain
 from shots_b import beam, wheel, attach, put
-from shots_c import blades, leafmat, DRYG, GREEN
+import plants as PL
 from colosseum import set_mesh
 from people import figure, pose, curl, ik, orient_hand, fist, in_fist, stride, legik, stand, plant, weave
 import stone as ST
@@ -140,13 +140,13 @@ def s01():
     # shelves of new travertine just breaking the surface
     tr = pbr('shelf', A.acg('Travertine009'), 1.6, .02, 'World', tint=(.95, .88, .75)); x = np.linspace(-9, 9, 420); y = np.linspace(1.5, 26, 420); X, Y = np.meshgrid(x, y, indexing='ij'); a = np_fbm(X, Y, 111, 5, .22); Z = np.floor(a * 7) / 7 * .22 - .04 + np_fbm(X, Y, 112, 4, 2.) * .012 - .22 * np.exp(-(X / 2.6) ** 2); o = mesh('shelf', [(0, 0, 0)], [], tr); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420))
     # reeds
-    rm = leafmat('reeds', [(0, (.05, .055, .022)), (.5, (.12, .105, .042)), (1, (.24, .18, .075))], .4); r = np.random.default_rng(5); G = []
+    rm = PL.reedmat(); r = np.random.default_rng(5); G = []
     def bed(n, cx, cy, sx, sy, h, sd, w=.007, per=5):
-        q = np.random.default_rng(sd); R0 = np.stack([q.normal(cx, sx, n), q.normal(cy, sy, n), np.full(n, -.08)], 1); V, F, U, R, ph = blades(R0, per, h, sd, w, .28, .07); g = mesh('reeds', [(0, 0, 0)], [], rm); set_mesh(g, V, F, {'tone': ph}, True); G.append((g, V, U, R, ph)); return R0
+        q = np.random.default_rng(sd); R0 = np.stack([q.normal(cx, sx, n), q.normal(cy, sy, n), np.full(n, -.08)], 1); g, V, U, R, ph = PL.reeds('reeds', R0, per, h, sd, w, .28, .07, rm); G.append((g, V, U, R, ph)); return R0
     P = [bed(90, -1.9, 2.3, .45, .9, 1.5, 1), bed(70, 2.35, 3.4, .5, 1.2, 1.7, 2), bed(420, -7, 12, 2.2, 4, 1.9, 3, .010), bed(420, 8, 16, 2.4, 5, 2.0, 4, .010), bed(1500, 0, 62, 34, 6, 2.6, 5, .03), bed(7, -.75, 1.75, .12, .15, .85, 7, .006, 3)]
-    ct = flat('cattail', (.10, .05, .025), .95); cat = []
+    ct = flat('cattail', (.10, .05, .025), .95); sm_ = flat('stalk', (.13, .115, .045), .6); cat = []
     for i in range(26):
-        q = P[i % 4][r.integers(0, len(P[i % 4]))]; h = r.uniform(1.2, 1.9); v, f = catkin(i); c_ = mesh('ct', v, f, ct, True); s_ = mesh('st', *cyl(.004, h, 6), rm, True); setattr_(s_, 'tone', np.full(12, .5)); c_.location = (q[0], q[1], h); s_.location = (q[0], q[1], h / 2); cat.append((c_, s_, q, h, r.uniform(0, 6)))
+        q = P[i % 4][r.integers(0, len(P[i % 4]))]; h = r.uniform(1.2, 1.9); v, f = catkin(i); c_ = mesh('ct', v, f, ct, True); s_ = mesh('st', *cyl(.004, h, 6), sm_, True); setattr_(s_, 'tone', np.full(12, .5)); c_.location = (q[0], q[1], h); s_.location = (q[0], q[1], h / 2); cat.append((c_, s_, q, h, r.uniform(0, 6)))
     def upd(f):
         t = f / FPS; tv.outputs[0].default_value = t
         for g, V, U, R, ph in G: k = .06 * np.sin(t * 1.1 + V[:, 0] * .5 + ph * 2) + .02 * np.sin(t * 3 + ph * 9); W = V.copy(); W[:, 0] += k * U ** 1.7 * 1.5; g.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); g.data.update()

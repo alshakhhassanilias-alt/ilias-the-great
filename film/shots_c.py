@@ -9,31 +9,6 @@ from people import figure, pose, curl, ik, fist, grasp, stride, legik, stand, pl
 import shots_const as K, plants as PL
 
 # ------------------------------------------------------------------ growing things
-def blades(roots, n, h, seed=0, w=.006, lean=.5, spread=.05, nrm=None):
-    """tufts of grass as one mesh; returns (rest verts, faces, height param, root per vertex, phase)"""
-    r = np.random.default_rng(seed); M = len(roots) * n; R = np.repeat(np.asarray(roots, float), n, 0) + np.c_[r.normal(0, spread, (M, 2)), np.zeros(M)]
-    a = r.uniform(0, 6.283, M); L = h * r.uniform(.45, 1.15, M); ln = lean * r.uniform(.3, 1.2, M); seg = 4; V = []; U = []
-    for k in range(seg + 1):
-        u = k / seg; ww = w * (1 - u) ** .7
-        c = R + np.stack([np.cos(a) * ln * L * u ** 1.8, np.sin(a) * ln * L * u ** 1.8, L * u * (1 - .25 * ln * u)], 1)
-        s = np.stack([-np.sin(a), np.cos(a), np.zeros(M)], 1) * ww[..., None] if np.ndim(ww) else np.stack([-np.sin(a), np.cos(a), np.zeros(M)], 1) * ww
-        V += [c - s, c + s]; U += [np.full(M, u)] * 2
-    V = np.stack(V, 1).reshape(-1, 3); U = np.stack(U, 1).ravel(); k2 = 2 * (seg + 1)
-    F = np.array([[2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2] for k in range(seg)]); F = (F[None] + (np.arange(M) * k2)[:, None, None]).reshape(-1, 4)
-    return V, F, U, np.repeat(R, k2, 0), np.repeat(r.uniform(0, 1, M), k2)
-
-def leafmat(name, stops, trans=.35):
-    """colour from attribute 'tone', plus a SEASON value node 0 green .. 1 dead"""
-    m, nt, b, out = material(name); t = nt.add('ShaderNodeAttribute', attribute_name='tone').outputs['Fac']; s = nt.add('ShaderNodeValue'); s.name = 'SEASON'; s.outputs[0].default_value = 0
-    c = nt.mix(nt.math('MULTIPLY_ADD', t, .35, nt.math('SUBTRACT', nt.math('MULTIPLY', s.outputs[0], 1.35), .175), clamp=True), nt.ramp(t, stops), nt.ramp(t, [(0, (.42, .20, .05)), (.5, (.50, .33, .08)), (1, (.26, .12, .05))]))
-    vn = nt.add('ShaderNodeAttribute', attribute_name='vein').outputs['Fac']; c = nt.mix(nt.math('MULTIPLY', nt.maprange(vn, .80, .97), .42), c, nt.mix(s.outputs[0], (.20, .27, .11, 1), (.30, .20, .09, 1)))
-    w = nt.add('ShaderNodeValue'); w.name = 'SNOW'; w.outputs[0].default_value = 0; g = nt.add('ShaderNodeNewGeometry').outputs['Normal']; up = nt.maprange(nt.math('ABSOLUTE', nt.add('ShaderNodeSeparateXYZ', {0: g}).outputs[2]), .25, .7)
-    c = nt.mix(nt.math('MULTIPLY', w.outputs[0], up), c, (.85, .88, .92, 1))
-    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', .6); tl = nt.add('ShaderNodeBsdfTranslucent', {'Color': c}); mx = nt.add('ShaderNodeMixShader', {0: trans, 1: b.outputs[0], 2: tl.outputs[0]}); nt.l.new(mx.outputs[0], out.inputs[0]); return m
-
-GREEN = [(0, (.05, .10, .02)), (.5, (.09, .16, .035)), (1, (.17, .20, .05))]
-DRYG = [(0, (.16, .15, .05)), (.5, (.30, .25, .10)), (1, (.45, .36, .17))]
-
 def ivy(seed, start, up=1., n=1400, y=lambda x, z: -.45, br=22):
     """stems that creep over a wall and the leaves they carry; y(x, z) = where the wall really is. births run 0..1"""
     r = np.random.default_rng(seed); S = []; LP = []; LB = []; LA = []; K = int(n / br)

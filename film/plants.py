@@ -109,3 +109,26 @@ def fallen_leaf(name='leaf', L=.17, which=0, aid='LeafSet012', tip=(-1, 0), **k)
     j = np.abs(v) / max(1e-6, np.abs(v).max()); V = np.stack([u * L - L / 2, (b - b.mean()) * z, .018 * np.sin(u * 3) + .012 * np.maximum(0, .2 - u) * 4 + .010 * j ** 2 + .0030 * np.sin(u * 23 + np.sign(v)) * j + .0022 * np.sin(u * 41 + v * 300) * j ** 2], 1)
     U = np.stack([(P[:, 0] + .5) / w, 1 - (P[:, 1] + .5) / h], 1); e = V[T]; n = np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0])[:, 2] < 0; T[n] = T[n][:, ::-1]
     return build(name, V, T, U[T], {'tone': np.full(len(V), .5)}, [scanmat(name + 'm', d['diff'], rough=d.get('rough'), disp=d['disp'], **{**dict(trans=.12, bump=.0016), **k})])
+
+_BL = None
+def _scan_blades(rows=22):
+    """the long grass leaves of ambientCG Foliage001, edge to edge: per blade the middle line and half width (as parts of its length) and the uv of both edges"""
+    global _BL
+    if _BL: return _BL
+    d = A.acg('Foliage001'); op = cv2.imread(glob.glob(f'{A.CACHE}/tex/Foliage001/*_Opacity.*')[0], 0); h, w = op.shape; mask = (op > 128).astype(np.uint8); O = []
+    for i in range(1, cv2.connectedComponents(mask)[0]):
+        m = cv2.connectedComponents(mask)[1] == i; y = np.flatnonzero(m.any(1))
+        if len(y) < h * .5: continue
+        ys = np.linspace(y[-1] - 2, y[0] + 2, rows).astype(int); e = np.array([(lambda q: (q[0], q[-1] + 1))(np.flatnonzero(m[k])) for k in ys], float); L = y[-1] - y[0]
+        if np.abs(np.diff(e.mean(1))).max() > .06 * L or np.ptp(e, axis=1).max() > .08 * L: continue                                 # leave out the one that is curled up
+        c = e.mean(1); O.append((( c - c[0]) / L, np.ptp(e, axis=1) / 2, np.stack([np.stack([e[:, k] / w, 1 - (ys + .5) / h], 1) for k in (0, 1)], 1)))
+    _BL = (O, d); return _BL
+
+def reeds(name, roots, n, h, seed=0, w=.006, lean=.5, spread=.05, mat=None):
+    """stands of real blades -> object, rest verts, height 0..1, root per vertex, random per vertex"""
+    O, _ = _scan_blades(); r = np.random.default_rng(seed); M = len(roots) * n; R = np.repeat(np.asarray(roots, float), n, 0) + np.c_[r.normal(0, spread, (M, 2)), np.zeros(M)]; a = r.uniform(0, 6.283, M); L = h * r.uniform(.45, 1.15, M); ln = lean * r.uniform(.3, 1.2, M); wh = r.integers(0, len(O), M); k = len(O[0][0]); u = np.linspace(0, 1, k)
+    mid = np.stack([o[0] for o in O])[wh] * L[:, None] * .6; hw = np.stack([o[1] / np.percentile(o[1], 80) for o in O])[wh] * w; uv = np.stack([o[2] for o in O])[wh]; sd = np.stack([-np.sin(a), np.cos(a), 0 * a], 1)[:, None]
+    c = R[:, None] + np.stack([np.cos(a)[:, None] * (ln * L)[:, None] * u ** 1.8, np.sin(a)[:, None] * (ln * L)[:, None] * u ** 1.8, L[:, None] * u * (1 - .25 * ln[:, None] * u)], 2) + sd * mid[..., None]; V = np.stack([c - sd * hw[..., None], c + sd * hw[..., None]], 2).reshape(-1, 3)
+    j = np.arange(k - 1); T = np.r_[np.c_[2 * j, 2 * j + 1, 2 * j + 3], np.c_[2 * j, 2 * j + 3, 2 * j + 2]]; T = (T[None] + (np.arange(M) * 2 * k)[:, None, None]).reshape(-1, 3); ph = np.repeat(r.random(M), 2 * k)
+    return build(name, V, T, uv.reshape(-1, 2)[T], {'tone': ph}, [mat]), V, np.tile(np.repeat(u, 2), M), np.repeat(R, 2 * k, 0), ph
+def reedmat(name='reeds', **k): d = _scan_blades()[1]; return scanmat(name, d['diff'], rough=d.get('rough'), **{**dict(trans=.4, gain=7., season=.55, autumn=((.30, .22, .09), (.26, .17, .07), (.20, .12, .05), (.12, .08, .04))), **k})
