@@ -6,7 +6,7 @@
 # Needs Kokoro-82M (Apache-2.0) and the Piper voices ru_RU denis and dmitri (CC0) in $TTS, plus ffmpeg.
 import re,sys,os,json,subprocess,time
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=os.environ.get('TTS','tts');W=os.environ.get('WORK',T+'/work');os.makedirs(W,exist_ok=True);sys.path.insert(0,T)
-SAY=[('Lyoshenka','Lee-aw-shenka'),('Lyosha','Lee-awsha'),('Misha','Meesha'),('Mikhail','Meekha-eel'),('Kostya','Kostia'),('Konstantin','Konstan-teen'),('Tamaz','Tamahz'),('Rustam','Roostam'),('Alimov','Aleemoff'),('Savin','Sahvin'),('Koltso','Koltso'),('Dasha','Dahsha'),('syrniki','seernikee'),('Arbat','Are-baht'),('Lubyanka','Loobyanka'),('Kursky','Koorsky'),('Ustinsky','Oostinsky'),('Galina','Gahleena'),('Sergeyevna','Sergay-evna'),('Gelendwagen','Gellend-vahgen'),('Orlov','Orloff'),('Arkadyevich','Arkahdye-vitch'),('Pavel','Pahvell'),('Chistye Prudy','Cheestye Proody')]
+SAY=[('Lyoshenka','Lee-aw-shenka'),('Lyosha','Lee-awsha'),('Misha','Meesha'),('Mikhail','Meekha-eel'),('Kostya','Kostia'),('Konstantin','Konstan-teen'),('Tamaz','Tamahz'),('Rustam','Roostam'),('Alimov','Aleemoff'),('Savin','Sahvin'),('Koltso','Koltso'),('Dasha','Dahsha'),('syrniki','seernikee'),('Arbat','Are-baht'),('Lubyanka','Loobyanka'),('Kursky','Koorsky'),('Ustinsky','Oostinsky'),('Galina','Gahleena'),('Sergeyevna','Sergay-evna'),('Gelendwagen','Gellend-vahgen'),('Orlov','Orloff'),('Arkadyevich','Arkahdye-vitch'),('Pavel','Pahvell'),('Chistye Prudy','Cheestye Proody'),('Zinaida','Zeena-eeda'),('Petrovna','Petrohvna'),('Arkasha','Arkahsha'),('Arkady','Arkahdy'),('Vika','Veeka'),('Edik','Eddik'),('Timur','Teemoor'),('Gennady','Gennahdy'),('Stepan','Stepahn'),('Katya','Kahtya'),('Alyosha','Alyawsha'),('Dostoevsky','Dostoyevsky'),('Krymsky','Krimsky'),('Vereya','Vereya'),('Tula','Toola'),('Smolenskaya','Smolenska-ya')]
 def key(who,t):
     h=2166136261
     for c in who+'|'+t: h=((h^ord(c))*16777619)&0xffffffff
@@ -27,7 +27,7 @@ def lines():
         k=key(who,t)
         if k in seen: return
         assert who in C,who; seen.add(k);L.append(dict(k=k,who=who,t=t,p=pk))
-    for f in('act1','act2','act3','act4','rides'):
+    for f in('act1','act2','act3','act4','act5','rides'):
         s=open(f'{R}/js/story/{f}.js').read();pk='rides' if f=='rides' else None;pos=0
         ids=[(m.start(),m[1]) for m in re.finditer(r"\{ id: '(\w+)'",s)]+([(s.index('export async function FINALE'),'finale')] if 'FINALE' in s else [])
         for b in re.finditer(r'`([^`]*)`',s):

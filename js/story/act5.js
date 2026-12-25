@@ -144,6 +144,13 @@ vera: You know where. She's made honey cake. I've made one too, but we'll hide i
 misha: How are the students?
 vera: They don't use the subjunctive at all. It's a tragedy. I've got nineteen of them, and not one has got a number.
 misha: Dasha's started a new season. It's about garages. Tamaz has done four episodes, and he's still on his first marriage.
+vera: And the others? I only ever had their voices.
+misha: Nina and Arkady have moved to Tula. They've got one telephone, and they never use it.
+vera: And number Eleven? ...Vika. I'm learning to say Vika.
+misha: He weighs nine kilos, and he's called Konstantin. Zinaida Petrovna won a thousand on it. She put it in his name.
+vera: Good. It's good that somebody owes him.
+misha: And you? Do you ever talk to them?
+vera: On Tuesdays. They ring me. I'm not allowed to ring first, it's a rule. I made it.
 vera: Do you miss it? The phone?
 misha: No. ...Sometimes I look at the clock, and it's six forty.
 vera: And what do you do?

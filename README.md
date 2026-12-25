@@ -59,7 +59,7 @@ Gamepads and touch screens work too.
 | `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
 | `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
-| `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 38 missions themselves (see `docs/STORY.md`, spoilers) |
+| `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 57 missions themselves (see `docs/STORY.md`, spoilers) |
 | `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
 | `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |
 | `js/audio.js` | every sound and all radio music, synthesised at run time |

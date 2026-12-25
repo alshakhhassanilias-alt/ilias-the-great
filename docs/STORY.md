@@ -24,18 +24,28 @@ Debt as a way of owning people, and what a name is worth against a number. Each 
 | Captain Morozova | one case that ends in a court, not in a drawer |
 | Belsky | another week |
 | Kostya | to be nineteen |
+| Zinaida Petrovna, Six | one honest game, or at least a well-played one |
+| Nina and Arkady | four minutes on the telephone; later, more than four |
+| Vika, Eleven | a child who does not owe anybody anything |
+| Pavel, Seven | to sit down |
+| Edik | with respect, to be left alone |
+| Stepan, the diver | to say out loud what he was told to throw back |
+| Lang | to buy the book, quietly, with yoghurt |
 
 ## Shape
 
 | Act | Missions | Turn |
 | --- | --- | --- |
-| I. The Meter | 10 | good money for not asking; then he meets the man who pays it |
-| II. Number Nine | 12 | he collects, he carries, he sees what the numbers are; the trip his brother never finished; a death that is his fault as well |
-| III. The Dispatcher | 9 | the voice gets a face; the money comes back out; the truth about the bridge |
-| IV. The Garden Ring | 4 of 6 | the city hears it, and Misha decides what happens to the book |
+| I. The Meter | 12 | good money for not asking; the numbers get faces, starting with Six and Seven; then he meets the man who pays |
+| II. Number Nine | 17 | he collects, he carries, he keeps lovers apart by order, he burns down a stranger's book stall; the trip his brother never finished; a death that is his fault as well |
+| III. The Dispatcher | 10 | the voice gets a face; the diver who found the car is found; the money comes back out; the truth about the bridge |
+| IV. The Twelve | 11 | Savin starts to erase the numbers one by one; Misha collects them instead, and one of the people at the table is talking to Savin |
+| V. The Garden Ring | 6 of 8 | the city hears it, Lyosha's last night is played as Lyosha, and Misha decides what happens to the book |
 | Epilogue | 1 | one night shift, different for each ending |
 
-Three endings: **Zero** (wipe every debt, and nobody will know whom to thank), **The Witness** (hand the book to the court, and wait), **The Chair** (take Savin's place). Earlier choices return in all of them: who is spared, whether Vera gets out, what Mama is told.
+Three endings: **Zero** (wipe every debt, and nobody will know whom to thank), **The Witness** (hand the book to the court, and wait), **The Chair** (take Savin's place). Earlier choices return in all of them: who is spared, whether Vera gets out, what Mama is told, how the card game went, whether you found the right informer.
+
+A save from the 38-mission version keeps its place. The new missions that belong to parts already played are listed in the Story menu, where they can be played at any time.
 
 ## How a mission is built
 
