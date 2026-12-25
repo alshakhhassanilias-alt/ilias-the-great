@@ -8,7 +8,7 @@ WORK = C.WORK; W, H = 1920, 804; FPS = 24
 FRAMES, CLIPS = os.environ.get('SPOLIA_FRAMES', f'{WORK}/frames'), os.environ.get('SPOLIA_CLIPS', f'{WORK}/clips')
 CUT = dict(s19=[e for e in K.ERA19[1:]], s12=[K.OUT12])                                                     # never tween across these times
 JOLT = dict(s04=[(b, .8 + .5 * i / 6) for i, b in enumerate(K.BLOWS04)], s07=[(b, .10) for b in K.BLOW07], s08a=[(4.3, 1.3)], s10=[(b, .5) for b in K.CLASH10] + [(7.35, 1.1)], s12=[(b, .35) for b in K.HIT12], s13=[(1.5, 1.6)])
-SHUTTER = float(os.environ.get('SHUTTER', .5)); SHARP = ('s13',)                                               # the collapse is blurred by the renderer itself
+SHUTTER = float(os.environ.get('SHUTTER', .5)); SHARP = ('s13', 's02', 's23')          # the collapse is blurred by the renderer itself; under water nothing is fast, and the dancing light would be taken for movement
 OVER = dict(s13=1.035)                                                                                  # room for the frame to be shaken in
 HOLD = dict(s22=K.LOOSE22 + .3)                                                                             # up to here a shot must stay in sync; its tail may slow down
 names = [s for s, _ in SHOTS]
