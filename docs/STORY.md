@@ -57,7 +57,7 @@ These parts can be missed, and the story never needs them. What Misha does in th
 - **Contacts.** People from the story answer the phone, and say something different as things happen to them.
 - **Payphones, numbers and other secrets.** Listed in `js/story/phone.js` and `js/story/spots.js`; do not list them in the README.
 
-One lasting choice was added to the main story. Viktor, the first customer, is Savin's own brother, and he has brought him an envelope for years instead of telling him that the debt is paid. Misha tells him to go once without it, or to keep it; the endings remember which.
+One lasting choice was added to the main story. Viktor, the first customer, is Savin's own brother, and he has brought him an envelope for years, although both of them know that the debt was written off long ago. Misha tells him to go once without it, or to keep it; the endings remember which.
 
 ## How a mission is built
 
