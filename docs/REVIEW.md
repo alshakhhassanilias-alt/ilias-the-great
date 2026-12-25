@@ -4,7 +4,7 @@ A full review of Sadovoye made while building the story, with what was found, wh
 
 ## How it was checked
 
-- A bot played every mission from start to end, twice, with different choices, and reached all three endings.
+- A bot played every mission from start to end, more than once and with different choices, and reached all three endings. In the last passes it could not finish "Cash in Transit", because it jumps between points and wrecks the jeep; it had finished it earlier, and the simulated driver below completes that chase.
 - A simulated driver with ordinary controls played the chases, the pursuits, the police escape and the race.
 - Failing, dying, being arrested, retrying, leaving a mission, saving and loading were each played on their own.
 - All 1,022 story lines were transcribed by speech recognition and compared with the script.
@@ -27,7 +27,7 @@ A full review of Sadovoye made while building the story, with what was found, wh
 
 ## New since round 4
 
-- 39 missions in four acts, three endings, about 1,000 voiced lines.
+- 38 missions in four acts, three endings, about 1,000 voiced lines.
 - Taxi shifts with 12 voiced passengers, a garage where you buy cars, sleeping at home, saving.
 - Faces that speak, blink, smile and frown.
 - Interiors that you walk into from the street without a loading screen: flats, shops, cafés, bars, a bank, a police station, a clinic, a club, offices, hostels, warehouses.
