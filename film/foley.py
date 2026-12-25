@@ -95,6 +95,11 @@ def cloth(d=.4):
 def scuff(d=.5):
     """a foot dragged through sand"""
     h = hits('162254', 120, 7); a = h[R.integers(len(h))][0]; y = raw('162254', 150, 8000)[a:a + n_(d)]; t = np.linspace(0, 1, len(y))[:, None]; return y / np.abs(y).max() * np.sin(np.pi * np.clip(t, 0, 1) ** .6) ** 1.2
+def stab(out=False):
+    """a blade going in, and coming out again: a knife in a melon, a hard chop and its withdrawal, wet cloth under it"""
+    if out: return mixd((cut('269483', 0, r=.85, d=.30, lo=250, hi=7000), .35), (swish(.9)[:n_(.4)], .45), (cut('328816', 0, r=.9, d=.45, lo=120, hi=6000), .7))
+    return mixd((cut('411743', 1, r=.82, d=.30, lo=70, hi=8000), .9), (cut('269483', 0, r=.70, d=.35, lo=60, hi=5000), .5), (cut('328816', 0, r=.8, d=.4, lo=120, hi=5000), .35))
+def grunt(): return cut('128227', 0, r=.92, d=.40, lo=90, hi=4200)
 def fall(): return mixd((cut(['346692', '346693', '346694', '346695'][R.integers(4)], 0, lo=35), 1.), (cut('187136', 0, r=.8, lo=60), .5), (scuff(.7), .35))
 # ---- places
 def wind(d, seed=0, lo=180, hi=900, g=1.):
