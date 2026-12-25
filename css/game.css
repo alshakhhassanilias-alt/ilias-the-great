@@ -2,7 +2,7 @@
 @font-face{font-family:Golos;src:url(../assets/fonts/golos-text-latin-wght-normal.woff2) format("woff2");font-weight:400 900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2191,U+2193;font-display:swap}
 @font-face{font-family:Unbounded;src:url(../assets/fonts/unbounded-cyrillic-wght-normal.woff2) format("woff2");font-weight:200 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;font-display:swap}
 @font-face{font-family:Unbounded;src:url(../assets/fonts/unbounded-latin-wght-normal.woff2) format("woff2");font-weight:200 900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122;font-display:swap}
-:root{--fg:#f4efe6;--dim:rgba(244,239,230,.62);--hot:#ff4d2e;--gold:#e8b86a;--ink:#15171b;--glass:rgba(18,20,24,.78);--line:rgba(244,239,230,.14);--u:clamp(12px,1.05vh + .28vw,19px);font-size:var(--u)}
+:root{--fg:#f4efe6;--dim:rgba(244,239,230,.62);--hot:#ff4d2e;--gold:#e8b86a;--ink:#15171b;--glass:rgba(18,20,24,.78);--line:rgba(244,239,230,.14);--u:clamp(12px,1.05vh + .28vw,19px);scrollbar-color:rgba(244,239,230,.34) transparent;font-size:var(--u)}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#101216;color:var(--fg);font-family:Golos,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 #c{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none;outline:none}
