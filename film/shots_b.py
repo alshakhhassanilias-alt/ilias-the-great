@@ -135,7 +135,9 @@ def gait(ar, p):
     stride(ar, p * STRIDE, STRIDE)
     for s in 'LR': curl(ar, s, {k: (22 + 6 * i, 34, 20) for i, k in enumerate(('index', 'middle', 'ring', 'pinky'))} | {'thumb': (8, 10, 8)})          # a hand at rest is half closed
 HEAVE = .60                                                     # short driving steps, all from behind
-def heave(ar, p): stride(ar, p * HEAVE, HEAVE, .66, .27, .045, 4., 26., 0, 30., 3.); return (.13, -.74, 1.02), (-.13, -.74, .98), None
+GRASP = (.74, .44)                                              # how far each man's feet stay behind the stone: one at arm's length, one close up with bent elbows, so that two men are seen and not one with two heads
+def heave(ar, p): stride(ar, p * HEAVE, HEAVE, .66, .27, .045, 4., 26., 0, 30., 3.); return (.13, -GRASP[0], .92), (-.13, -GRASP[0], .87), None
+def heave_near(ar, p): stride(ar, p * HEAVE, HEAVE, .66, .17, .045, 4., 26., 0, 15., 3.); return (.20, -GRASP[1], .93), (-.18, -GRASP[1], .88), None
 def picking(ar, p):
     """up slowly, down hard, a breath"""
     k = smooth(p / .58) if p < .58 else 1 - min(1, (p - .58) / .10) ** 2 if p < .68 else 0.; pose(ar, {'spine': (30 - 26 * k, 0, 0), 'chest': (10 - 12 * k, 0, 0), 'head': (4 - 6 * k, 0, 0), 'thigh.L': (-26, 0, 0), 'shin.L': (26, 0, 0), 'thigh.R': (12, 0, 0), 'shin.R': (6, 0, 0)})
@@ -189,8 +191,8 @@ def s06():
     def pickaxe(l, r, d):
         c = Vector(l) - d * .06; e = c + d * .82; x = Vector((1, 0, 0)); y = d.cross(x); bar = lambda p, q, u, w: ([p + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [q + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1), (4, 5, 6, 7)])
         return [(*bar(c, e, x * .016, y * .016), wd), (*bar(e - y * .17 - d * .04, e + y * .17 - d * .04, x * .022, d * .024), iron)]
-    NH = 60; cyW = [cycle(f'wk{i}', C[i], gait, 48, who=i + 1) for i in (0, 2)]; cyH = [cycle(f'hv{i}', C[1 - i], heave, NH, level=1, who=4 * i, fine=.4) for i in (0, 1)]; cyP = [cycle(f'pk{i}', C[2 - i], picking, prop=pickaxe, who=3 + 2 * i) for i in (0, 1)]
-    walk = [(put(cyW[i % 2][0], (*p, 0), 0), Vector((*p, 0)), Vector((*d, 0)).normalized(), v, i * .37) for i, (p, d, v) in enumerate(WALK)]; pick = []; side = Vector((-hd.y, hd.x, 0)); push = [(put(cyH[i][0], (0, 0, 0), HA + math.pi / 2), side * sg * .31) for i, sg in enumerate((-1, 1))]
+    NH = 60; cyW = [cycle(f'wk{i}', C[i], gait, 48, who=i + 1) for i in (0, 2)]; cyH = [cycle(f'hv{i}', C[1 - i], (heave, heave_near)[i], NH, level=1, who=4 * i, fine=.4) for i in (0, 1)]; cyP = [cycle(f'pk{i}', C[2 - i], picking, prop=pickaxe, who=3 + 2 * i) for i in (0, 1)]
+    walk = [(put(cyW[i % 2][0], (*p, 0), 0), Vector((*p, 0)), Vector((*d, 0)).normalized(), v, i * .37) for i, (p, d, v) in enumerate(WALK)]; pick = []; side = Vector((-hd.y, hd.x, 0)); push = [(put(cyH[i][0], (0, 0, 0), HA + math.pi / 2), side * sg * .36) for i, sg in enumerate((-1, 1))]
     for i, (a, b, r) in enumerate(PICK): pick.append((put(cyP[i % 2][0], (a, b, zg(a, b)), r), i * .31, 1.75 + .13 * (i % 4))); q = bpy.data.objects.new('wk', srcs[i % 5].data); bpy.context.scene.collection.objects.link(q); a += math.sin(r) * 1.62; b -= math.cos(r) * 1.62; q.location = (a, b, zg(a, b) + .42); q.rotation_euler = (0, 0, r)
     def upd(f):
         s_ = f / FPS; h = 5.2 + 1.3 * smooth(s_ / 9); sw = .10 * math.sin(s_ * .8)
@@ -200,7 +202,7 @@ def s06():
         for i, (o_, ph, T_) in enumerate(pick): o_.data = cyP[i % 2][int(((s_ / T_ + ph) % 1) * 24)]
         D = .16 * s_ + .022 * math.sin(s_ * 2 * math.pi / 1.7) + .05; hero.location = H0 + hd * D; ph = D / HEAVE                  # it goes in heaves, on rollers that travel half as fast
         for r_, p in rolls: c = p + hd * D / 2; r_.location = (c.x, c.y, .275); r_.rotation_quaternion = Quaternion(side, D / 2 / .115) @ Euler((math.pi / 2, 0, HA)).to_quaternion()
-        for i, (o_, off) in enumerate(push): k_ = (ph + i * .43) * NH; o_.data = cyH[i][round(k_) % NH]; c = hero.location - hd * (1.0 + .74 - (round(k_) - k_) / NH * HEAVE) + off; o_.location = (c.x, c.y, .16)
+        for i, (o_, off) in enumerate(push): k_ = (ph + i * .43) * NH; o_.data = cyH[i][round(k_) % NH]; c = hero.location - hd * (1.0 + GRASP[i] - (round(k_) - k_) / NH * HEAVE) + off; o_.location = (c.x, c.y, .16)
     camera([(-1.6, -3.4, .95), (-1.2, -3.1, 1.6), (-.7, -3.3, 2.6)], [(1.7, 9, 1.8), (1.5, 9.5, 1.8), (1.0, 9.5, 1.6)], [27, 26], fstop=8, focus=(1.3, 3.4, .8), shake=.003)
     return dict(update=upd, spp=14)
 
