@@ -3,7 +3,7 @@ Local axes: x along the wall, y out of it towards the camera, z up.  Closed at t
 import os, sys, time, math, numpy as np, scipy.fft as sf, numba as nb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import collapse as CO
-OUT = f'{CO.OUT}/dust'; LO = np.array([-72., -4., 0.]); DX = .75; N3 = (176, 120, 88); UP = 2; AIR = 16000.          # air cells of .75 m, dust cells of .375 m
+OUT = f'{CO.OUT}/dust'; LO = np.array([-72., -4., 0.]); DX = .75; N3 = (176, 120, 88); UP = 2; AIR = 23000.          # air cells of .75 m, dust cells of .375 m
 os.makedirs(OUT, exist_ok=True); nb.set_num_threads(int(os.environ.get('DUST_THREADS', 4)))
 jit = lambda f: nb.njit(parallel=True, fastmath=True, cache=True)(f)
 
@@ -56,6 +56,19 @@ def project(U, V, W, src=0.):
     P = poisson(np.diff(fx, axis=0) + np.diff(fy, axis=1) + np.diff(fz, axis=2) - src).astype(np.float32)
     gx = np.zeros_like(fx); gx[1:-1] = P[1:] - P[:-1]; gx[0] = 2 * P[0]; gx[-1] = -2 * P[-1]; gy = np.zeros_like(fy); gy[:, 1:-1] = P[:, 1:] - P[:, :-1]; gy[:, -1] = -2 * P[:, -1]; gz = np.zeros_like(fz); gz[:, :, 1:-1] = P[:, :, 1:] - P[:, :, :-1]; gz[:, :, -1] = -2 * P[:, :, -1]
     U -= (gx[1:] + gx[:-1]) / 2; V -= (gy[:, 1:] + gy[:, :-1]) / 2; W -= (gz[:, :, 1:] + gz[:, :, :-1]) / 2; W[:, :, 0] = np.maximum(W[:, :, 0], W[:, :, 0] * .3)
+
+@jit
+def comb(A, o):
+    """takes out the one pattern a grid like this cannot see for itself, neighbours pulling in turns, which combs the dust into stripes; anything larger passes"""
+    nx, ny, nz = A.shape
+    for i in nb.prange(nx):
+        a, b, c, d = max(i - 2, 0), max(i - 1, 0), min(i + 1, nx - 1), min(i + 2, nx - 1)
+        for j in range(ny):
+            for k in range(nz): o[i, j, k] = .625 * A[i, j, k] + .25 * (A[b, j, k] + A[c, j, k]) - .0625 * (A[a, j, k] + A[d, j, k])
+    for i in nb.prange(nx):
+        for j in range(ny):
+            a, b, c, d = max(j - 2, 0), max(j - 1, 0), min(j + 1, ny - 1), min(j + 2, ny - 1)
+            for k in range(nz): A[i, j, k] = .625 * o[i, j, k] + .25 * (o[i, b, k] + o[i, c, k]) - .0625 * (o[i, a, k] + o[i, d, k])
 
 @jit
 def curl(U, V, W, eps, dt):
@@ -131,7 +144,7 @@ def run(sub=3, seed=3, every=1):
             sm = max(0, 1 - abs(f / FPS - CO.T_HIT - .5) / 1.) * (f / FPS > CO.T_HIT)
             if sm > 0: k = 60; O = loc(w['O'][rng.integers(0, len(w['O']), k)]) + np.array([0, 1.3, 0]); deposit(D, ((O - LO) / DX * UP - .5).astype(np.float32), (sm * .05 * rng.random(k)).astype(np.float32), rng.uniform(1.2, 2.6, k).astype(np.float32))          # shaken out of the joints all over
             Dl = D.reshape(N3[0], UP, N3[1], UP, N3[2], UP).mean((1, 3, 5)); W -= dt * low / DX * np.minimum(Dl, 4); curl(U, V, W, 11., dt); project(U, V, W, foot * sh[min(f, len(sh) - 1)]); s_ = 1 - .05 * dt; U *= s_; V *= s_; W *= s_
-            adv_dens(D, U, V, W, dt, UP, D2, .12 / DX, Nz, (f + q / sub) * .35, .24); D, D2 = D2, D; adv_vel(U, V, W, dt, *T); U, V, W, T = *T, [U, V, W]; D *= 1 - .035 * dt
+            adv_dens(D, U, V, W, dt, UP, D2, .12 / DX, Nz, (f + q / sub) * .35, .24); D, D2 = D2, D; adv_vel(U, V, W, dt, *T); U, V, W, T = *T, [U, V, W]; [comb(a_, T[0]) for a_ in (U, V, W)]; D *= 1 - .035 * dt
         if f % every == 0: np.savez_compressed(f'{OUT}/{f:04d}.npz', D=np.round(np.sqrt(np.clip(D, 0, 4) / 4) * 255).astype(np.uint8))
         if f % 12 == 0: print(f, f'dust {D.sum() * (DX / UP) ** 3:.0f} max {D.max():.2f} wind {np.sqrt((U ** 2 + V ** 2 + W ** 2).max()) * DX:.1f} m/s', 'front', round(float((np.nonzero(Dl.max(2).max(0) > .15)[0].max() + 1) * DX + LO[1]) if Dl.max() > .15 else 0), 'm', round(time.time() - t0), 's', flush=True)
 
