@@ -24,6 +24,20 @@ export const CAST = {
   guard: { name: 'Guard', id: 'security-male-01', col: '#b0b0b0', voice: 'am_eric:.5+am_onyx:.5', sp: 1.0 },
   seven: { name: 'Seven', id: 'male-adult-16', col: '#b8c8a0', voice: 'am_echo:.7+am_adam:.3', sp: 1.05 },
   racer: { name: 'Racer', id: 'male-adult-09', col: '#a0b8f0', voice: 'am_liam:.7+am_echo:.3', sp: 1.1 },
+  parrot: { name: 'Parrot', id: 'male-adult-10', col: '#9fe870', voice: 'am_puck:.5+af_sky:.5', sp: 1.2, pit: 1.5, here: 1 },
+  zina: { name: 'Zinaida Petrovna', id: 'female-adult-09', col: '#d9b8e8', voice: 'bf_isabella:.6+bf_lily:.4', sp: .92, pit: .93 },
+  nina: { name: 'Nina', id: 'female-adult-14', col: '#e8d2a8', voice: 'af_sky:.5+af_aoede:.5', sp: .95 },
+  arkady: { name: 'Arkady', id: 'delivery-male-01', col: '#e89a8a', voice: 'am_santa:.4+am_eric:.6', sp: .92 },
+  hijacker: { name: 'The road', id: 'male-adult-20', col: '#b08070', voice: 'am_onyx:.5+am_echo:.5', sp: 1.02, up: [.24, .25, .2, .8] },
+  olga: { name: 'Olga', id: 'female-adult-11', col: '#c8b0c0', voice: 'bf_emma:.35+af_aoede:.65', sp: .97 },
+  katya: { name: 'Katya', id: 'female-adult-08', col: '#f8c8a0', voice: 'af_sky:.6+af_bella:.4', sp: 1.1 },
+  stepan: { name: 'Stepan', id: 'male-adult-12', col: '#90b8c8', voice: 'bm_lewis:.55+am_santa:.45', sp: .92, up: [.12, .2, .28, .7] },
+  vika: { name: 'Vika', id: 'female-adult-07', col: '#f0a8b8', voice: 'af_aoede:.55+af_nova:.45', sp: 1.1 },
+  edik: { name: 'Edik', id: 'male-adult-04', col: '#b8d0b0', voice: 'am_puck:.4+bm_fable:.6', sp: 1.14 },
+  timur: { name: 'Timur', id: 'construction-male-08', col: '#f0d070', voice: 'am_echo:.5+am_puck:.5', sp: 1.08 },
+  gena: { name: 'Gennady', id: 'male-adult-02', col: '#a8c0d8', voice: 'bm_fable:.45+am_eric:.55', sp: 1.14 },
+  driver: { name: 'Car 411', id: 'male-adult-12', col: '#ffd84a', voice: 'am_fenrir:.6+am_santa:.4', sp: 1.05 },
+  driver2: { name: 'Car 07', id: 'male-adult-09', col: '#ffd84a', voice: 'am_adam:.5+am_puck:.5', sp: 1.08, up: [.5, .3, .16, .7] },
   radio: { name: 'Radio', id: 'female-adult-05', col: '#c0c0c0', voice: 'af_nova:.7+af_bella:.3', sp: 1.08 },
 };
 // x, z = the doorway; nx, nz = the direction out into the street; door = the room behind it
@@ -38,5 +52,6 @@ export const WHERE = {
   bar: at('2091_857', 2091.2, 857.2, -.567, .824, 'bar', 'Ryumochnaya 24'), bank: at('-549_-1153', -548.8, -1152.6, -.85, .526, 'bank', 'Capital-Stolitsa bank'), flowers: at('-186_1477', -185.6, 1476.9, .887, -.462, 'flowers', 'Flowers, day and night'),
   tailor: at('-989_-1685', -989.2, -1685.2, -.689, .725, 'clothes', 'Tailor'), widow: at('-1149_1556', -1148.9, 1556.3, -.681, .732, 'flat', 'Flat 40'), cafe: at('-765_-1384', -765.4, -1383.9, .817, -.577, 'cafe', 'Cafe Double Line'),
   kostya: at('289_-1717', 288.5, -1716.9, .986, .165, 'studio', 'Kostya\'s room'), safe: at('-309_1291', -309.1, 1291.3, -.68, -.733, 'flat', 'An empty flat'), lawyer: at('918_-507', 917.7, -507.1, -.813, .583, 'office', 'Notary office'),
+  four: at('2157_-1489', 2156.9, -1488.8, -.513, -.859, 'flat', 'Olga\'s flat'), zina: at('1686_-1114', 1686.2, -1114.3, -.828, .56, 'bar', 'A card table'), vika: at('731_1777', 730.8, 1777.3, .071, .997, 'flat', 'Vika\'s flat'), garage2: at('-1248_1386', -1248.4, 1386.2, -.56, .828, 'garage', 'Tamaz\'s other garage'), cellar: at('-1731_1095', -1731.2, 1095.2, -.806, .592, 'store', 'A building without a sign'),
   pawn: at('1426_-606', 1426.1, -605.8, .997, -.079, 'shop', 'Pawnshop'), oldclub: at('-2082_778', -2082.3, 777.6, .195, .981, 'bar', 'Bar Yakor'), rival: at('-2211_1359', -2211.3, 1358.6, .048, .999, 'store', 'Customs depot'),
 };

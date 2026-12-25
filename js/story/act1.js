@@ -188,6 +188,58 @@ tamaz: I'll weep, Misha. Go outside, I'm going to weep.
 misha: They were ramming me, Tamaz.
 tamaz: I know. I know. She's alive, you're alive, it's a good day. When you need her, she's yours. After I hammer out the character.`); } } ] },
 
+{ id: 'sixty', name: 'Sixty', ru: 'Шестьдесят', ch: 'Act I · The Meter', at: 'locker', pay: 18000, call: `
+vera: Good evening, Nine. There's a suitcase waiting at Kursky Station. It goes to the auction, at the bank. There's one condition. You mustn't be stopped.
+misha: What's in it?
+vera: It's been declared as a musical instrument.`, stages: [
+  { at: 'locker', hour: 18.8, weather: 'clear', run: async m => { const p = m.at('locker', 3, 1.4); await m.use(p[0], p[1], 'Pick up the suitcase by the lockers', 'Take the suitcase'); await m.say(`
+misha: It's got holes in it. A violin with holes.
+parrot: Good evening, Nine!
+misha: ...
+parrot: Good evening, Nine! Who's a good boy? Who owes money?
+misha: The suitcase is talking. All right. All right, I've had worse passengers.`); await m.getIn(m.taxi(), 'Get in your taxi'); } },
+  { at: 'locker', car: 1, run: async m => { const w = m.A.behind(32) || m.A.road(m.P.x - 30, m.P.z), v = m.car('sedan', w.x, w.z, { exact: 1, yaw: w.yaw, role: 'police' }); m.crew(v, ['police-male-02'], { quiet: 1 }); v.noenter = 1; m.shadow(v, 17); m.blip(v, '#5b8cff'); await m.say(`
+vera: Nine. There's a police car behind you. He's bored, and he's three tickets short of his quota. Sixty kilometres an hour, no faster. Touch nothing. Hit nothing.
+misha: I've got a suitcase that wants to know who owes money.
+vera: Then I suggest that you drive very, very normally.`, { phone: 1 }); const stop = m.citizen({ why: 'The police stopped you, and the suitcase told them everything', bump: () => { } }); let whistled = 0; const talk = (async () => { await m.say(`
+parrot: Officer! Officer!
+misha: No. Shh. Nice bird.
+parrot: Nice bird! Four hundred thousand!
+misha: Is that what you cost, or what you owe?
+parrot: Bravo! Bravo! Encore! Pay on Friday!
+misha: You belonged to a singer. They took a parrot away from an opera singer.
+parrot: Pay on Friday! Pay on Friday! Oh, please, not the bird!
+misha: ...Did she say that?
+parrot: Not the bird! Not the bird!
+misha: I drive people. That's all that I do. People, and now this.`); await m.wait(1); m.audio.whistle?.(); await m.wait(5); await m.say(`
+misha: Stop. Do that again.
+misha: Where did you learn that song? There's only one idiot in the world who whistles that song.
+parrot: Misha's boring! Misha's boring! Buy a Volga!
+misha: ...
+misha: He sat here. In this seat, with you on his knees. And he talked about me.
+parrot: Good evening, Nine!
+misha: Yes. Good evening.`); whistled = 1; })(); talk.catch(() => { }); await m.go('bank', 'Take the suitcase to the bank. Drive like a citizen', { car: 1, r: 15 }); m.T.objective(null); await m.until(() => whistled); stop(); v.ai = null; } },
+  { at: 'bank', car: 1, run: async m => { await m.say(`misha: He's gone. He got a call about somebody who drives badly. Well, bird. That's the auction. They'll sell you to a man with a big wall.`); const q = await m.ask('The parrot knew your brother. The auction is waiting for it', ['Hand the suitcase over', 'Say that it flew away, and take it to Tamaz']); m.flags.parrot = q; m.audio.ring(); await m.wait(1.2); if (!q) { await m.say(`
+vera: The instrument has been received. It's in good voice.
+misha: What happens to it?
+vera: It'll be bought, I suppose. Most things are.
+misha: It knew a song.
+vera: I know which one, Nine.`, { phone: 1 }); return; } m.money(-18000); await m.say(`
+misha: Dispatcher, the instrument flew out of the window.
+vera: At sixty kilometres an hour.
+misha: It was a very sudden instrument.
+vera: It'll come out of your pay. ...Does it still whistle?
+misha: Yes.
+vera: Good. That's all. Good night, Nine.`, { phone: 1 }); await m.warp('garage', { hour: 20.2, d: 3 }); m.cast('tamaz', ...m.at('garage', 3, 1.2)); await m.scene(`
+tamaz: What's this?
+misha: A witness. Can he live here?
+parrot: Who owes money?
+tamaz: Everybody, my dear! Everybody! Misha, I love him. He understands the business.
+tamaz: Has he got a name?
+misha: He looks like a senator.
+parrot: Pay on Friday!
+tamaz: Senator it is.`); } } ] },
+
 { id: 'quiet', name: 'The Quiet Passenger', ru: 'Тихий пассажир', ch: 'Act I · The Meter', at: 'hostel', pay: 30000, call: `
 vera: Good evening, Nine. I need a driver, not a courier. A gentleman has three appointments tonight. You'll wait in the car each time.
 misha: What's he do, this gentleman?
@@ -256,6 +308,52 @@ misha: We were too slow. He had a motorbike.
 kostya: What motorbike?
 misha: Kostya.
 kostya: Oh! The motorbike. Red one. Very fast. Misha, you're all right, you know that?`); } m.money(q ? -5000 : 5000); } } ] },
+
+{ id: 'cards', name: 'Twenty-One', ru: 'Двадцать одно', ch: 'Act I · The Meter', at: 'zina', pay: 6000, call: `
+kostya: Misha, hypothetically. If somebody's scooter was won at cards by somebody's grandmother, could somebody else win it back?
+misha: Kostya.
+kostya: She's about this high! She gave me a sweet! I thought that it was charity!`, stages: [
+  { at: 'zina', hour: 21.5, weather: 'cloudy', run: async m => { let Q = await m.enter('zina', 'Find the card game', Q => { m.into(Q, 'zina', 0, 3.6, 0); m.into(Q, 'kostya', 1.8, 3, 3); }); await m.scene(`
+kostya: That's her. Don't look at her eyes.
+zina: Is this your father, Kostenka?
+misha: I'm thirty-one.
+zina: Then you should sleep more. Sit down. I'm Zinaida Petrovna. I have his scooter, his watch, and his left shoe.
+kostya: I only bet the left one!
+misha: Give the boy his things back. He's an idiot, it isn't fair.
+zina: Fair! What a lovely word. I taught mathematics for thirty years, and I never once met it in a problem.
+zina: Twenty-one. The old rules. A jack is two, a queen is three, a king is four, an ace is eleven. First to three. If you win, the boy goes home with two shoes.`); const S = [`zina: Beginner's luck. It's the only kind that's honest.`, `zina: Don't be sad. Ten per cent of all people are unlucky, and the rest play against me.`, `zina: My late husband used to breathe like that when he had a bad hand. That's why he's late.`, `zina: Watch the cards, young man, not my face. My face retired in ninety-one.`, `zina: Oh, this is nice. It's so rarely nice.`]; const r = await m.twentyone({ name: 'Zinaida Petrovna', round: async (i, win, a, b) => { if (a < 3 && b < 3) await m.say(S[i % S.length]); } }); m.flags.zina = r.caught ? 'caught' : r.me === 3 ? 'won' : 'lost'; await m.scene(r.caught ? `
+misha: Stop. Lift up your arm.
+zina: Which one?
+misha: The one with the ace of spades in it.
+zina: ...Three years. Three years, and nobody's ever looked at my sleeves. They look at my grey hair, and they feel ashamed of themselves.
+zina: Take the scooter. Take the shoe. You're the first person at this table with an education.` : r.me === 3 ? `
+zina: Well, well. You've beaten me, and I was cheating.
+misha: You were cheating?
+zina: From the second hand. It's a matter of principle. Never lend money, never play honestly, and never sign anything on a Friday. I only ever broke one of them.
+kostya: Which one?
+zina: Look at my wrist, Kostenka.` : `
+zina: That's three. Your shoes, please.
+misha: Both?
+zina: No, no. Keep them. And take the boy's. I've enjoyed it so much that I'll give you a discount for seniority. Mine.
+misha: Why?
+zina: Because you've lost like a decent person. Look at my wrist.`); await m.scene(`
+misha: A two. You're Number Two.
+zina: And you're the new Nine. I knew it when you came in. You looked at the door first, and at the money second.
+zina: I signed for my grandson's flat. He lives in it. He sends a card at New Year. And I carry envelopes in a pram, with a doll on top. In four years nobody's searched it. Everybody says, what a quiet baby.
+misha: Did you know the one before me?
+zina: He owed me eleven thousand and a tango. He paid the tango.
+zina: Two men lost to me yesterday, and they're waiting outside. They didn't lose like decent people. Be a good boy, and see me to the pram.`); m.free(); } },
+  { at: 'zina', run: async m => { const c = m.at('zina', 6, 0), s = m.spots(c[0], c[1], 3, 1.5, 6), L = [m.cast('thug', ...s[0]), m.cast('thug2', ...s[1]), m.foes([s[2]])[0]]; const z = m.cast('zina', ...m.at('zina', 1.6, 1)); m.A.face(z, m.P); m.keep(z, 'Zinaida Petrovna was hurt'); await m.wait(.6); await m.say(`
+thug: There she is. The old witch. She's got forty thousand of ours in that pram.
+zina: Forty-two. You tipped.
+thug2: And who are you? Her son?
+misha: I'm the baby.`); for (const a of L) { a.team = 'foe'; a.hp = 62; } await m.brawl(L, 'Fight them off. Protect Zinaida Petrovna'); await m.scene(`
+zina: Your left is slow. But you've got a good heart, and you don't stop. It's a rare combination, and it usually ends badly.
+misha: So I've been told.
+zina: Listen. If it ever comes to that, and it will, I'm not running. I've got a hip. Somebody will have to come and get me.
+misha: I'm a taxi driver. It's what I do.
+zina: I'll remember that you said so. I remember all the cards.`); m.leave('zina'); await m.say(`
+kostya: Misha? She's kept the shoe.`); } } ] },
 
 { id: 'tail', name: 'Two Cars Behind', ru: 'Через две машины', ch: 'Act I · The Meter', at: 'tsar', pay: 0, call: `
 misha: Think. The jeep that chased the accountant had restaurant plates on the dashboard. Tsar, on the Ring. If I wait there, it'll lead me to whoever owns the word Koltso.`, stages: [

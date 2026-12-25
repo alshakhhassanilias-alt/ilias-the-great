@@ -137,6 +137,48 @@ vera: Both bags. Mister Savin will be pleased.
 misha: And Boris?
 vera: Boris is square. It's a wonderful word, isn't it? For something that's a ring.`, { phone: 1 }); } } ] },
 
+{ id: 'distance', name: 'A Safe Distance', ru: 'На расстоянии', ch: 'Act II · Number Nine', at: 'cafe', pay: 15000, call: `
+vera: Nine, something quiet today. Number Six has been making calls from a phone box. Nobody's used a phone box since two thousand and nine. Mister Savin would like to know who she's calling.
+misha: You want me to spy on one of ours.
+vera: I want you to go for a walk. What you hear on it is up to you.`, stages: [
+  { at: 'cafe', hour: 16.6, weather: 'cloudy', run: async m => { const s = m.at('cafe', 9, 3), b = m.W('bank'), path = m.trek(s[0], s[1], b.x, b.z, 8); m.cast('nina', s[0], s[1], 0); const a = m.T.cast.nina; m.A.face(a, null); await m.go([s[0], s[1]], 'Find Number Six near the cafe', { r: 15 }); await m.out('Get out of the car'); await m.say(`misha: Beige jacket. She walks like somebody who's counting the steps. All right. Not too near, not too far.`); await m.overhear(a, path, 'Follow her and listen. When she turns round, stand still', `
+nina: It's me. I've got four minutes.
+arkady: You always say four minutes.
+nina: Because it always is four minutes. Did you take your pills?
+arkady: Which ones? The round ones, or the ones that I take because of the round ones?
+nina: Arkasha.
+arkady: I took them. I'm in Tula. They've got a monument to gingerbread here.
+nina: Did you buy any?
+arkady: I'm not allowed to buy anything. I'm allowed to look at the monument.
+nina: It's our anniversary on Sunday.
+arkady: I know. Twenty-six years.
+nina: Twenty-seven.
+arkady: The last one doesn't count. We only saw each other twice, and once was through a windscreen.
+nina: They think that if two people who owe money are in one room, they'll make a plan.
+arkady: They're right. What's the plan?
+nina: Eat something hot. That's the plan.
+arkady: That's a good plan. I love you. How long have we got?
+nina: A minute. Don't talk. Just stay on the line.
+arkady: ...
+nina: There's a man behind me. He's been looking at the same shop window for a very long time.
+arkady: Is he handsome?
+nina: He looks as if he's lost something, and he's too polite to ask.`, {}); a.look = m.P; m.A.stand(a); await m.go([a.x, a.z], 'She\'s stopped. Go up to her', { r: 2.6, foot: 1 }); await m.scene(`
+nina: You can come closer. You'll catch a cold, listening from over there.
+misha: I'm sorry.
+nina: I know who you are. I'm Six. My husband's Five. It's one debt, for one kitchen, but they gave us two numbers.
+nina: It was a very nice kitchen. We had it for a month.
+misha: They keep you apart?
+nina: He drives lorries, and I carry parcels. There's a timetable. Somebody sits down and makes a timetable, so that we don't meet. I think about that person sometimes. I wonder if there's someone at home.
+nina: What will you tell them?`); const q = await m.ask('Nina is calling her husband, which isn\'t allowed', ['Tell the Dispatcher the truth', 'Tell the Dispatcher that she was calling the weather']); m.flags.six = q; m.audio.ring(); await m.wait(1.2); if (q) await m.say(`
+misha: Dispatcher? She rings the weather forecast.
+vera: For four minutes?
+misha: It's changeable.
+vera: Then I'll write down, weather. Thank you, Nine. I was hoping that it would be weather.`, { phone: 1 }); else await m.say(`
+misha: It's her husband. Number Five. They talk about pills.
+vera: ...I'll have to write that down.
+misha: You asked.
+vera: Yes. I did ask. I thought that you might have heard something else.`, { phone: 1 }); m.leave('nina'); await m.wait(1); await m.say(q ? `misha: A timetable, so that they don't meet. Somebody's sitting there with a ruler.` : `misha: I only told the truth. It's funny how that never helps.`); } } ] },
+
 { id: 'locker', name: 'Locker 640', ru: 'Ячейка 640', ch: 'Act II · Number Nine', at: 'mama', pay: 0, call: `
 mama: Misha, I found a key. In Lyosha's winter boots. It's got a number on it, and it isn't ours. And I found eleven spoons, but those are ours.`, stages: [
   { at: 'mama', hour: 17, weather: 'rain', run: async m => { await m.enter('mama', 'Go to Mama\'s', Q => { m.sitIn(Q, 'mama'); }); await m.scene(`
@@ -179,6 +221,45 @@ professor: The police, how sweet. The honest ones would've come in the morning. 
 professor: Are you alive? Good. They took my kettle. Listen, I've remembered something. Your brother asked me what a car's worth, after a river.
 misha: And what did you tell him?
 professor: I said, the same as before, but with a story.`, { phone: 1 }); } } ] },
+
+{ id: 'cleaner', name: 'Nobody Looks at Cleaners', ru: 'Уборщик', ch: 'Act II · Number Nine', at: 'koltso', pay: 0, call: `
+tamaz: Misha, a man I know cleans offices. On the Ring, a big door, a very quiet lift. Tonight he's got toothache. I've given it to him, it cost me two bottles.
+misha: Koltso.
+tamaz: There's a safe behind the boss's desk. My friend dusts it. He says that it clicks like an old man's knee.`, stages: [
+  { at: 'koltso', hour: 22.6, weather: 'rain', run: async m => { m.be('misha'); m.P.a.up = [.1, .17, .3, .96]; m.P.a.lo = [.1, .15, .26, .96]; m.P.gun = null; let g; const Q = await m.enter('koltso', 'Go in through the front door, like a cleaner', Q => { g = m.into(Q, 'guard', 1.4, 2.4, 3); }); await m.scene(`
+guard: You're not Valera.
+misha: Valera's got toothache.
+guard: He's always got something. What are you called?
+misha: ...Also Valera.
+guard: Makes it easier. Do the floor, and then the boss's desk. Don't move the pen. And if he comes back, don't look at him. He doesn't like it when they look.`); const w = m.W('koltso'); m.A.go(g, w.x + w.nx * 3, w.z + w.nz * 3, { r: 1 }); let p = m.inR(Q, -2.4, 3); await m.use(p[0], p[1], 'Mop the floor', 'Mop', { r: 1.7 }); await m.wait(1); await m.say(`misha: Eight years of driving, and I'm better at this. Mama would be proud, and then she'd do it again herself.`); p = m.inR(Q, 2.4, 5); await m.use(p[0], p[1], 'Mop by the window', 'Mop', { r: 1.7 }); await m.wait(.8); p = m.inR(Q, 1, Q.dp - .9); await m.use(p[0], p[1], 'Find the safe behind the desk', 'Look behind the panel', { r: 2 }); await m.dial(3, 'Listen to the lock, and stop on the click'); await m.say(`
+misha: There. Like an old man's knee.
+misha: Folders. Numbers on the backs. One, two... Nine.
+misha: Orlov, Alexei. A loan, for an operation. Three hundred thousand. Three hundred. They told Mama that it was four million.
+misha: There's a photo of me. In the taxi, asleep, with my mouth open. On the back it says, "The brother. Better with people."
+misha: And a stamp. Number Nine, closed. Ninth of October, eleven ten in the evening.
+misha: He rang Dasha at one in the morning. He was alive at one in the morning. They'd already closed him.`); m.audio.knock(); await m.wait(.8); m.flags.folder = 1; const gl = m.cast('gleb', w.x + w.nx * 1.5, w.z + w.nz * 1.5), ru = m.cast('rustam', w.x + w.nx * 2.6, w.z + w.nz * 2.6), e = m.inR(Q, .3, 3.2), f = m.inR(Q, -.8, 2); m.T.objective('Somebody\'s coming. Pick up the mop, and look at the floor'); gl.x = e[0]; gl.z = e[1]; gl.y = Q.y; ru.x = f[0]; ru.z = f[1]; ru.y = Q.y; m.A.face(gl, ru); m.A.face(ru, gl); await m.wait(1.6); m.T.objective(null); await m.scene(`
+gleb: ...No, Rustam, a bank is a person who's afraid of people. That's why it needs so much marble.
+rustam: There's a cleaner.
+gleb: There's always a cleaner. The new one, how's he getting on? Nine.
+rustam: He drives well.
+gleb: So did the last one.
+rustam: He's quieter.
+gleb: They're the ones to watch. You, my friend. You've missed a bit, by the door.
+gleb: Do you know, I started like that. With a bucket. Nobody ever looked at me either. You can learn everything about a house, if nobody looks at you.
+gleb: Good man. Lock up when you go.`); await m.say(`
+misha: He talked to me for a whole minute.
+misha: He's had my photograph in his safe for a year, and he didn't look up.`); m.free(); } },
+  { at: 'koltso', run: async m => { m.be('misha'); m.P.a.up = [.1, .17, .3, .96]; m.P.a.lo = [.1, .15, .26, .96]; const w = m.W('koltso'); m.A.behind; const c = m.at('koltso', 8, 0), L = m.spots(c[0], c[1], 3, 4, 16).map(([x, z]) => { const a = m.A.add('security-male-01', x, z, m.R() * 6, { near: 1 }); a.path = [[x, z], ...m.spots(c[0], c[1], 2, 4, 20)]; return a; }); m.task(() => { if (m.P.v > 4.6 && L.some(a => Math.hypot(a.x - m.P.x, a.z - m.P.z) < 30)) { m.T.lost('Cleaners don\'t run'); return false; } }); m.task(dt => { for (const a of L) if (!a.cmd) { a.pw = (a.pw || 1) - dt; if (a.pw < 0) { a.pw = 3; a.pi = ((a.pi || 0) + 1) % a.path.length; m.A.go(a, ...a.path[a.pi]); } } }); m.bg(`guard: Night, Valera. Tell the other Valera to get it pulled out.`); const r = m.A.road(w.x + w.nz * 90, w.z - w.nx * 90) || { x: w.x + 80, z: w.z }; await m.go([r.x, r.z], 'Walk away with the folder. Don\'t run', { r: 6, foot: 1 }); m.audio.ring(); await m.wait(1.4); await m.say(`
+vera: Nine, you're not on a job tonight. And yet your phone's been standing next to Mister Savin.
+misha: I got lost.
+vera: In his office.
+misha: Who stamps the folders, Dispatcher? With the time on them?
+vera: ...
+vera: He does. By himself. He won't let anybody else touch the stamp.
+misha: Eleven ten. When did you read out the address to my brother?
+vera: At five past one.
+misha: So when you said good evening to him, he was already a closed folder.
+vera: Don't. Please. Go home, Nine.`, { phone: 1 }); } } ] },
 
 { id: 'race', name: 'Once Around', ru: 'Один круг', ch: 'Act II · Number Nine', at: 'kostya', pay: 60000, call: `
 kostya: So you remember that I had a plan? It's a race. Don't hang up! Winner takes three hundred and forty thousand! Misha, that's the exact number! It's fate! Or it's marketing!`, stages: [
@@ -233,6 +314,68 @@ vera: I heard that you stayed in the car.
 misha: That's my job.
 vera: Yes. It was mine too.`, { phone: 1 }); await m.go('home', 'Drive home', { car: 1, r: 14 }); } } ] },
 
+{ id: 'forty', name: 'Not Below Forty', ru: 'Не ниже сорока', ch: 'Act II · Number Nine', at: 'kostya', pay: 0, call: `
+kostya: Misha, can you give me a lift? I've got a bag of tools, and it's heavy. It's for a thing. An educational thing.
+misha: What are you studying?
+kostya: Nothing! Why would I be studying? Who told you?`, stages: [
+  { at: 'kostya', hour: 13.4, weather: 'clear', run: async m => { m.cast('kostya', ...m.at('kostya', 3, 1)); await m.getIn(m.taxi(), 'Get in your taxi'); await m.ride('kostya', 'Pick up Kostya'); await m.say(`
+kostya: Hi! Mind the bag. There's something sharp in it, and something very sharp.
+misha: What's that beeping?
+kostya: It isn't me. I switched everything off. It's coming from under your seat.`); m.audio.ring(); await m.wait(1.4); await m.say(`
+hijacker: Good afternoon, driver. This is the road speaking.
+misha: Who?
+hijacker: You took a lorry through us, in the fog, and you didn't pay. We lost two cars. So we've left you a little present. It's under the seat. It wakes up at forty kilometres an hour, and after that it doesn't like to go slower.
+misha: You're joking.
+hijacker: Try it. Oh, and don't get out. It's very attached to you.`, { phone: 1 }); } },
+  { at: 'kostya', car: 1, run: async m => { m.aboard('kostya'); let armed = 0; const stop = m.quick(11.1, { s: 8, on: () => armed = 1, why: 'The taxi blew up' }); m.g.police.off = 1; m.bg(`
+kostya: Drive! Drive, drive, drive!
+misha: I'm driving!
+kostya: There's a box! It's got a little light! It's quite a cheerful light!`); m.T.objective('Get above forty, and stay there'); await m.until(() => armed); let done = 0; const t = m.bg(`
+kostya: I've got pliers! I've got two kinds of pliers!
+misha: Why have you got pliers?
+kostya: It's private! Don't slow down!
+misha: I'm not slowing down!
+kostya: All right. There's a red one, a blue one, and one that's sort of lilac.
+misha: Which one is it?
+kostya: In films it's always the red one. So they'd have changed it. Unless they've seen the same films.
+misha: Kostya!
+kostya: Shh. Open wide. Now, this is going to feel a little bit cold.
+misha: Who are you talking to?
+kostya: The bomb! It's nervous! You've got to talk to them, or they clench.
+kostya: My teacher used to say, Kostya, you've got golden hands. And then she'd say, it's a pity about the rest.
+misha: How many wires?
+kostya: It isn't about the wires, it's about the root. If you leave a bit in, it gets infected. That's it. Breathe through your nose. Good girl.
+misha: There's a tram!
+kostya: Don't jog me! I can see it. It's right at the back. It's a wisdom one.
+kostya: I'm going to pull on three. One. Two...
+kostya: Ha! Look at that! It came out whole! Misha, look at the root on that!
+misha: Can I stop?
+kostya: Yes!
+misha: Are you sure?
+kostya: No!`); t.then(() => done = 1, () => done = 1); const R = [[900, -1850], [1900, -1350], [2380, -600], [2400, 250], [2080, 1080], [950, 1880], [-250, 2130], [-1450, 1830], [-2140, 650], [-1950, -700], [-1000, -1750], [300, -2150]]; for (let i = 0; !done; i++) await m.go(R[i % R.length], 'Keep moving! Don\'t drop below forty', { car: 1, r: 34, fast: 1, stop: () => done }); stop(); m.T.objective('Stop the car. If you dare'); await m.until(() => Math.hypot(m.P.veh?.vx || 0, m.P.veh?.vz || 0) < .8); m.T.objective(null); await m.wait(2.2); await m.say(`misha: ...`); m.audio.ui(2.4); await m.wait(.5); m.audio.ui(2.4); await m.say(`
+misha: It's beeping. Kostya, it's beeping!
+kostya: That's my phone. It's the bank.
+misha: I'm going to kill you.
+kostya: You can't, I'm your colleague.`); } },
+  { at: 'kostya', car: 1, run: async m => { m.aboard('kostya'); const p = m.A.behind(45) || m.A.road(m.P.x + 40, m.P.z), v = m.car('buhanka', p.x, p.z, { exact: 1, yaw: p.yaw, paint: [.42, .44, .42], hp: .9 }); const h = m.aboardIn(v, 'hijacker', 0); await m.say(`
+kostya: Misha, that grey van. It's been round us twice. There's a man in it, and he looks really disappointed.
+misha: Put your belt on.
+kostya: It's stuck. It's always stuck.`); await m.chase(v, 'Ram the grey van until it stops', { lim: 23, hp: .8, meter: 'The van' }); m.A.unseat(h); m.A.play(h, 'm_crouch_idle'); await m.go([v.x, v.z], 'Talk to the man from the van', { r: 6, foot: 1 }); await m.scene(`
+hijacker: All right! All right! It's only business!
+misha: Who told you about the lorry? The road, the night, who was driving?
+hijacker: A man rang. One of yours. Lots of hair. Terribly polite. He says "with respect" after everything. He'd sell his mother, with respect.
+misha: One of ours.
+hijacker: He's got a number on his wrist, like you. That's all that I know. Can I have my van?
+misha: No.
+kostya: And you should see somebody about that tooth. The left one. I'm serious, it's going to hurt.`); await m.say(`
+misha: What's the bag for, Kostya?
+kostya: What bag?
+misha: Golden hands. Open wide.
+kostya: ...It's a hobby. Don't tell anybody. People laugh.
+misha: I'm not laughing.
+kostya: You are a bit.
+misha: I'm alive. It looks the same.`); } } ] },
+
 { id: 'heli', name: 'View from Above', ru: 'Вид сверху', ch: 'Act II · Number Nine', at: 'garage', pay: 35000, call: `
 tamaz: Misha, how's your fear of heights?
 misha: Healthy.
@@ -258,6 +401,42 @@ buyer: That sounds like a wedding.
 gleb: It's exactly like a wedding. One of us will regret it.`); await m.fly([[96, -310, 8]], 'Land on Red Square', 16); await m.until(() => Math.hypot(m.P.veh?.vx || 0, m.P.veh?.vz || 0) < 3 || !m.P.veh); m.ditch('gleb'); m.ditch('buyer'); await m.out('Get out'); await m.say(`
 gleb: Beautifully done. Your brother couldn't have done it. He'd have talked the whole time.
 misha: Yes. He would.`); m.leave('gleb'); m.leave('buyer'); } } ] },
+
+{ id: 'embers', name: 'Day and Night', ru: 'Круглосуточно', ch: 'Act II · Number Nine', at: 'flowers', pay: 0, call: `
+florist: Hello? Is that the man with the tulip? I'm sorry, I didn't know who else... There's smoke. It's coming up through the roses. The door won't open, somebody's put something against the door.
+misha: Get down on the floor. Put something wet on your face. I'm coming.`, stages: [
+  { at: 'flowers', hour: 3.8, weather: 'clear', run: async m => { let F, off; const Q = await m.enter('flowers', 'The shop is on fire. Get in', Q => { const f = m.into(Q, 'florist', 1.4, Q.dp - 1.4, 0); f.cmd = { k: 'cower' }; F = [[-1.6, 2.6], [1.5, 3.4], [-.8, Q.dp - 2]].map(([u, v]) => { const [x, z] = m.inR(Q, u, v); return [x, Q.y, z]; }); off = m.blaze(F, 1.1); Q.dim = .5; }); m.g.audio.noise?.(m.g.audio.fx, 1.2, 900, 200, .4); let air = 1; const s = dt => { const n = F.filter(p => !p.out).length; air -= dt * (.009 + .009 * n); m.T.meter('Air', air, air < .4); if (air <= 0) { m.T.lost('You couldn\'t breathe'); return false; } }; m.task(s); m.bg(`
+misha: Where are you? Say something!
+florist: By the refrigerator! There's an extinguisher on the wall, it's red! Well, of course it's red!`); let i = 0; for (const p of F) { await m.use(p[0], p[2], `Put the fires out: ${3 - i++} left`, 'Use the extinguisher', { r: 1.9 }); for (let k = 0; k < 14; k++) { p.s = 1.1 * (1 - k / 14); m.g.sprites.smoke(p[0], p[1] + .5, p[2], 3, .9, .6, 1.2, .8); await m.wait(.08); } p.out = 1; m.audio.whoosh?.(); } m.T.tasks = m.T.tasks.filter(q => q !== s); m.T.meter(null); off(); const a = m.T.cast.florist; m.A.stand(a); await m.go([a.x, a.z], 'Help the florist up', { r: 1.9 }); m.A.follow(a); await m.scene(`
+florist: Did you save the tulips?
+misha: I saved you.
+florist: That's kind. But I'd ordered the tulips for a wedding.`); m.free(); Q.dim = 1; } },
+  { at: 'flowers', run: async m => { const p = m.at('flowers', 3.4, 1.2), a = m.cast('florist', ...p); await m.go('flowers', 'Go out into the air', { r: 5, stop: () => !m.g.rooms.inside && Math.hypot(m.P.x - a.x, m.P.z - a.z) < 5 }); await m.scene(m.flags.mercy > 0 ? `
+florist: Two men, with a can. They weren't even hiding. One of them said, tell your friend that we can count.
+misha: Your friend.
+florist: Somebody paid for me, or was sorry for me, and it spoiled their arithmetic. It was worth it. Nobody's been sorry for me since the refrigerator.` : `
+florist: Two men, with a can. They weren't even hiding. One of them said, that's for paying eight.
+misha: I took that eight.
+florist: Yes. I didn't call you because you're good. I called because you left a number. Perhaps that's how it starts.`); m.audio.ring(); await m.wait(1.2); await m.say(`
+vera: Nine. There's a visit in the diary that I didn't put there. Two men, three addresses. The flower shop was the first.
+misha: And the second?
+vera: The tailor. Four minutes ago they were at the lights on Tverskaya.`, { phone: 1 }); m.leave('florist'); await m.getIn(m.taxi(), 'Get in your taxi'); await m.go('tailor', 'Get to the tailor before they do', { car: 1, r: 17, time: 320, late: 'The tailor\'s shop was already burning' }); } },
+  { at: 'tailor', run: async m => { const s = m.spots(...m.at('tailor', 4, 0).slice(0, 2), 3, 1, 6), L = [m.cast('thug', ...s[0]), m.cast('thug2', ...s[1]), m.foes([s[2]])[0]]; const t = m.cast('tailor', ...m.at('tailor', 1.2, 0)); m.keep(t, 'The tailor was killed'); await m.out('Get out'); await m.say(`
+tailor: Gentlemen! That can doesn't go with those trousers!
+thug: Hold the old man. You, pour.
+misha: Put it down.
+thug: Look who it is. The one with the heart. He'll tell you himself, Nine. It's nothing personal, it's bookkeeping.`); for (const a of L) { a.team = 'foe'; a.hp = 72; } await m.brawl(L, 'Fight the men with the petrol'); await m.scene(`
+tailor: You came at four in the morning, in that jacket.
+misha: Lock the door. Sleep somewhere else for a while.
+tailor: Sleep? Young man, my whole life's in there. Eleven hundred patterns. There are people walking about in this city who only exist because I took them in at the waist.
+tailor: The florist, is she all right?
+misha: She's asking about the tulips.
+tailor: Then she's all right. Tell her that I've got a back room, and a kettle. We'll be bankrupt together, it's more elegant.`); m.leave('tailor'); m.audio.ring(); await m.wait(1); await m.say(`
+vera: The third address was flat forty. They've turned round. They've gone home.
+misha: Who ordered it?
+vera: It was signed with a full stop. He always puts a full stop.
+misha: And you rang me.
+vera: I gave you some traffic information, Nine. I give it to all the drivers.`, { phone: 1 }); } } ] },
 
 { id: 'fare', name: 'Trip 0640', ru: 'Поездка 0640', ch: 'Act II · Number Nine', at: 'home', pay: 0, call: `
 misha: Six hundred and forty. The locker was six forty. The fare for that wet man in autumn was six hundred and forty roubles. Lyosha, are you being funny? I keep every trip in the app. Let me look. Ninth of October.`, stages: [
@@ -330,6 +509,60 @@ vera: Twenty in March. He told me. He wasn't supposed to tell me.
 misha: You told him to wear a hat.
 vera: Yes.
 misha: He was wearing it.`, { phone: 1 }); } } ] },
+
+{ id: 'hat', name: 'The Hat', ru: 'Шапка', ch: 'Act II · Number Nine', at: 'four', pay: 0, call: `
+misha: Five hundred and twelve thousand roubles, in a knitted hat. He counted it twice, and put a ribbon round it. Give it to the ugly kid, he said. All right, Kostya. First delivery that nobody's ordered.`, stages: [
+  { at: 'four', hour: 11.5, weather: 'cloudy', run: async m => { const c = m.at('four', 5, 0), s = m.spots(c[0], c[1], 2, 1, 5), L = [m.cast('thug', ...s[0]), m.cast('thug2', ...s[1])]; await m.go([c[0], c[1]], 'Two men are standing by the door. Talk to them', { r: 4.5, foot: 1 }); await m.scene(`
+thug: No visitors. The lady's thinking it over.
+misha: Thinking what over?
+thug: Whether her husband's debt goes to her or to the boy. It's a big decision. We're giving her space.
+misha: Not today.
+thug2: What's today?
+misha: A funeral.`); for (const a of L) { a.team = 'foe'; a.hp = 70; } await m.brawl(L, 'Clear the way to the door'); } },
+  { at: 'four', run: async m => { await m.enter('four', 'Go in and find the family', Q => { m.into(Q, 'olga', .2, 3.4, 0); }); await m.scene(`
+olga: He isn't here. I've told you. I don't know where he is.
+misha: I'm not from them. ...I was from them. I'm Misha.`); await m.scene(m.flags.four ? `
+olga: Misha. With the motorbike?
+misha: What motorbike?
+olga: Slava told me. "There was a man who said that I'd got away on a motorbike. I've never sat on a motorbike in my life." He rings from Kaluga, on Thursdays. He's planting potatoes. He hates it. He's so happy.` : `
+olga: Then you're the one who took the bag.
+misha: Yes.
+olga: They broke both his hands. He was a pianist's son, he had such nice hands. He's in hospital, he can hold a spoon now.
+misha: I've thought about it every day.
+olga: Good. Keep doing it.`); await m.scene(`
+misha: This is for your son. It's from a friend.
+olga: It's a hat.
+misha: Look inside.
+olga: ...I can't take this. Whose is it?
+misha: His name was Kostya. He was nineteen. He only saw your boy once, in a photograph.
+olga: And what did he say?
+misha: He said that he was... a very striking child.
+olga: He said that he was ugly.
+misha: ...Yes.
+olga: Everybody says so. He's got his father's ears. He'll grow into them. It'll take him about ten years.
+olga: Can he keep the hat?
+misha: He's got to. It gets cold.`); m.free(); } },
+  { at: 'cafe', run: async m => { await m.say(`misha: There's one more. Her name's in his phone. Katya, and then a sun, and a pizza, and a question mark.`); await m.enter('cafe', 'Go into the cafe where Katya works', Q => { m.into(Q, 'katya', .4, 3.2, 0); }); await m.scene(`
+katya: Good morning! We've got syrniki, and we've got everything else, but take the syrniki.
+misha: Are you Katya?
+katya: It says so here. Look, there's a badge.
+misha: I'm a friend of Kostya's.
+katya: Oh! The one with the hat! Tell him that he's an idiot. He writes to me at three in the morning that he's won a race and he's going to buy bread. I sent him a dog, and since then, nothing. Is that normal? Is he shy?`); const q = await m.ask('She doesn\'t know', ['Tell her the truth', 'Say that he\'s gone away to study']); m.flags.katya = q ? 'lie' : 'truth'; await m.scene(q ? `
+misha: He's gone away. He got a place. To study.
+katya: He got in? He really got in? To the dentists?
+misha: ...You knew?
+katya: He told me on the first evening. He said, don't laugh. That's why I sent him the dog with the toothbrush.
+misha: A toothbrush.
+katya: Tell him to write. When he's not busy. Tell him that I've got a tooth here, top left, and I'm keeping it for him.
+misha: I'll tell him.` : `
+misha: He died, Katya. On Tuesday. He'd got it in his hand. The phone. He was showing me what you'd sent.
+katya: ...
+katya: It was only a dog.
+misha: He didn't get to the end. He said, it's a little dog with a...
+katya: With a toothbrush. It's a little dog with a toothbrush. Because he told me that he was going to be a dentist, and I didn't laugh.
+misha: Thank you.
+katya: What for?
+misha: For not laughing.`); m.free(); m.g.audio.sad?.(); await m.wait(3); await m.say(`misha: With a toothbrush. I knew that it was a good sticker.`); } } ] },
 
 { id: 'wake', name: 'We Don\'t Clink', ru: 'Не чокаясь', ch: 'Act II · Number Nine', at: 'bar', pay: 0, call: `
 tamaz: Come to the bar. Your mother's here. She's brought food for forty people, and there are three of us. The boy had nobody, so he's got us.`, stages: [

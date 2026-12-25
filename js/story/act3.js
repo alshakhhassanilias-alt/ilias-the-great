@@ -114,6 +114,39 @@ morozova: One thing more. There's a grey sedan behind you. He's from my departme
 misha: How many of you aren't yours?
 morozova: I've stopped counting. It was bad for my skin.`, { phone: 1 }); await m.shake(H, 'Shake off the police tail', { t: 6, d: 150, min: 15 }); await m.go('home', 'Go home', { car: 1, r: 14 }); } } ] },
 
+{ id: 'diver', name: 'Three Black Cars', ru: 'Три чёрные машины', ch: 'Act III · The Dispatcher', at: 'rival', pay: 20000, call: `
+morozova: Orlov. The morning they pulled the car out, there were two people on the bank who could read. One of them was me. The other was the diver. He's been missing for a fortnight.
+misha: Dead?
+morozova: Kept. At a summer house near Vereya, thirty kilometres down a dirt road. Tonight they're moving him, from the customs depot. Three black jeeps, and he's in one of them. My people can't go near it. Yours can. I mean you.`, stages: [
+  { at: 'rival', hour: 19.3, weather: 'clear', run: async m => { await m.getIn(m.taxi(), 'Get in your taxi'); const w = m.W('rival'), c = [w.x + w.nx * 12, w.z + w.nz * 12], V = [], o = m.R() * 3 | 0; for (let i = 0; i < 3; i++) { const p = m.A.road(c[0] + (i - 1) * 42, c[1] + 10, { kerb: 1 }) || { x: c[0] + i * 7, z: c[1], yaw: 0 }, v = m.car('gwagon', p.x + i * .1, p.z, { exact: 1, yaw: p.yaw, paint: [.012, .012, .015], dirt: i === o ? 1 : 0, hp: .9 }); m.crew(v, ['male-adult-08'], { quiet: 1 }); v.noenter = 1; V.push(v); } const mud = V[o]; m.aboardIn(mud, 'stepan', 2); await m.say(`
+morozova: Do you see them?
+misha: Three of them. They're the same. The same car, the same windows, the same idiot at the wheel.
+morozova: They're never the same. Look at them. He's come a long way down a bad road.
+misha: And if I pick the wrong one?
+morozova: Then the other two will be in Belarus by the morning.`, { phone: 1 }); for (const v of V) { v.ai = { k: 'flee', lim: 15 }; m.blip(v, '#cfcfcf'); } m.g.police.off = 1; let t = 0; const hp = V.map(v => v.hp); m.T.objective('One of the three came from the country. Find it, and ram it until it stops'); await m.until(dt => { t += dt; const d = V.map(v => Math.hypot(v.x - m.P.x, v.z - m.P.z)); for (let i = 0; i < 3; i++) { const v = V[i]; if (!v.ai) continue; if (d[i] > 11) v.hp = Math.max(v.hp, hp[i]); hp[i] = v.hp; v.ai.lim = (d[i] < 40 ? 22 : d[i] < 110 ? 15 : 8) * (1 - Math.min(.3, t / 600)); if (d[i] < 8 && m.P.veh && Math.hypot(m.P.veh.vx - v.vx, m.P.veh.vz - v.vz) > 3) v.hp -= dt * .06; if (v.hp < .34) { if (v === mud) return true; m.T.lost('A decoy. This one was washed this morning'); return false; } } if (d[o] > 620) m.T.lost('The jeep with the diver got away'); m.T.meter('The jeep next to you', (V[d.indexOf(Math.min(...d))].hp - .34) / .56); return false; }); m.T.meter(null); m.T.objective(null); mud.ai = null; await m.until(() => Math.hypot(mud.vx, mud.vz) < 2); for (const v of V) if (v !== mud) m.A.dropCar(v); const g = m.A.list.find(a => a.seat === mud && a.pass === 0); m.A.unseat(m.T.cast.stepan); if (g) { m.A.unseat(g); g.team = 'foe'; g.hp = 60; } m.cast('stepan').cmd = { k: 'cower' }; if (g) await m.brawl([g], 'Deal with the driver'); const s = m.T.cast.stepan; m.A.stand(s); await m.ride('stepan', 'Get in your taxi and pick up the diver'); m.g.police.off = 0; } },
+  { at: 'rival', car: 1, run: async m => { m.aboard('stepan'); await m.drive('studio', 'Take the diver to Dasha\'s studio', `
+stepan: How did you know which one?
+misha: You were muddy.
+stepan: Two weeks on potatoes and chess. The guard cheated. Who are you?
+misha: Orlov.
+stepan: ...Ah.
+stepan: I've been diving for the city for twenty-two years. You learn not to remember. But I remember him, because I was angry.
+misha: Angry with whom?
+stepan: With everybody. They wrote that he was asleep. Listen to me. The belt was cut. Not torn. Cut, with a little knife, from the inside. The window was open. He'd opened it himself, by hand, it was an old car.
+misha: He had a penknife. I gave it to him. He was nine.
+stepan: He wasn't asleep, your brother. He was on his way out. He was a metre and a half from the car. It's the cold that does it, in October. It isn't anybody's fault, not being faster than October.
+misha: ...
+stepan: I'm sorry. People say that they want to know, and then they do.
+misha: No. Go on. I'd thought that he... I'd thought that he didn't fight.
+stepan: He fought. He fought very well.`, { r: 15 }); m.ditch('stepan'); await m.scene(`
+stepan: I kept this. They told me to throw it back. I've got a drawer at home for the things that I was told to throw back.
+misha: It's his watch.
+stepan: It stopped at fourteen minutes past one.
+misha: It was my father's. It never went right. Lyosha used to say that it was the only watch that gave you time to think.
+stepan: Shall I say all of that into the lady's microphone?
+misha: Would you?
+stepan: I've been under the water for twenty-two years. I'd like to say something out loud.`); m.flags.watch = 1; m.leave('stepan', m.W('studio').x, m.W('studio').z); await m.wait(2); } } ] },
+
 { id: 'armored', name: 'Cash in Transit', ru: 'Инкассация', ch: 'Act III · The Dispatcher', at: 'studio', pay: 180000, call: `
 dasha: Lang's paying in cash. Of course he is. It's going through the city this afternoon, in a van that says "Yoghurt". I'd like the signing to be a little awkward. Would you like that too?`, stages: [
   { at: 'studio', hour: 14.4, weather: 'clear', run: async m => { await m.enter('studio', 'Meet Dasha and Tamaz in the studio', Q => { m.into(Q, 'dasha', -.6, 3.4, 0); m.into(Q, 'tamaz', 1, 3.8, 0); }); await m.scene(`
