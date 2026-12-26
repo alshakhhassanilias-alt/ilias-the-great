@@ -36,10 +36,11 @@ Debt as a way of owning people, and what a name is worth against a number. Each 
 
 | Act | Missions | Turn |
 | --- | --- | --- |
-| I. The Meter | 12 | good money for not asking; the numbers get faces, starting with Six and Seven; then he meets the man who pays |
-| II. Number Nine | 17 | he collects, he carries, he keeps lovers apart by order, he burns down a stranger's book stall; the trip his brother never finished; a death that is his fault as well |
-| III. The Dispatcher | 10 | the voice gets a face; the diver who found the car is found; the money comes back out; the truth about the bridge |
-| IV. The Twelve | 12 | Savin starts to erase the numbers one by one; Misha collects them instead, and one of the people at the table is talking to Savin; Misha works Vera's switchboard himself for one night |
+| Prologue. Green Light | 3 | an ordinary week: lunch with Tamaz, three fares, soup at Mama's. Nothing is wrong yet, and the people whom the story is about to hurt are met while they are happy |
+| I. The Meter | 13 | good money for not asking; the numbers get faces, starting with Six and Seven; then he meets the man who pays |
+| II. Number Nine | 18 | he collects, he carries, he keeps lovers apart by order, he burns down a stranger's book stall; the trip his brother never finished; a death that is his fault as well |
+| III. The Dispatcher | 11 | the voice gets a face; the diver who found the car is found; the money comes back out; the truth about the bridge |
+| IV. The Twelve | 13 | Savin starts to erase the numbers one by one; Misha collects them instead, and one of the people at the table is talking to Savin; Misha works Vera's switchboard himself for one night |
 | V. The Garden Ring | 7 of 9 | the city hears it, the first name in the book explains how it began, Lyosha's last night is played as Lyosha, and Misha decides what happens to the book |
 | Epilogue | 1 | one night shift, different for each ending |
 
@@ -66,10 +67,12 @@ A mission is a list of stages, and each stage is a checkpoint. A stage is an ord
 Rules kept while writing:
 
 - Every mission has something in it that no other mission has.
-- After two loud missions there is a quiet one.
+- After two loud missions there is a quiet one. Four of them exist only for that: a driving lesson, the sea, Dasha's school, a dinner for thirteen.
 - Nobody explains the plot to somebody who already knows it.
 - A choice must be remembered later, or it is not offered.
 
 ## Voices
 
-Every line in the campaign, the taxi rides and the street is recorded. The text lives in the mission files; `tools/voices.py` collects it, records it with Kokoro-82M (Piper for Russian street lines), checks the result with speech recognition and packs it by mission. A line is found by a hash of speaker and text, so changing a line means recording it again.
+Every line in the campaign, the taxi rides and the street is recorded. The text lives in the mission files; `tools/voices.py` collects and packs it, `tools/voices_en.py` records the story with Chatterbox Turbo and `tools/voices_ru.py` the Russian street with Chatterbox Multilingual. `tools/voices_cast.json` says who sounds like whom: every character has the voice of a different real person who gave a sample to be used in this way. A line is found by a hash of speaker and text, so changing a line means recording it again.
+
+Passengers and street people answer what the player does (`js/story/react.js`, `js/talk.js`): crashes, speed, driving on pavements, the police, weather, time of day, and what the story or the player has done to the city. Faces and gestures follow the words (`tone` in `js/talk.js`).
