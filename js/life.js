@@ -32,7 +32,7 @@ function step(L, a, nx, nz, sp, dt) {
 // ---------- short stops ----------
 export function stand(L, a, t, back = 'walk') {
   const snow = L.g.r.w.snow > .3; a.st = 'idle'; a.idleT = t; a.back = back;
-  const n = pick(sexed(a, ['m_phone_textmessage', 'm_idle_look_around', 'm_idle_breathe', 'm_take_picture', 'm_drink_drinking', snow ? 'm_idle_waiting' : 'm_idle_stretch_arms'], ['f_phone_textmessage', 'f_idle_look_around', 'f_idle_touch_hair', 'f_take_picture', 'f_idle_waiting'])); a.play(n, .4);
+  const n = pick(sexed(a, ['m_phone_textmessage', 'm_idle_look_around', 'm_idle_breathe', 'm_take_picture', 'm_drink_drinking', snow ? 'm_idle_cough' : 'm_idle_stretch_arms', 'm_idle_touch_face', 'm_idle_nervous', 'm_thoughtful'], ['f_phone_textmessage', 'f_idle_look_around', 'f_idle_touch_hair', 'f_take_picture', 'f_idle_waiting', 'f_idle_touch_face', 'f_idle_nervous', 'f_thoughtful']).filter(n => n in L.lib.clips)); a.play(n, .4);
   if (a.held !== 'umbrella') a.held = /phone|picture/.test(n) ? 'phone' : /drink/.test(n) ? 'bottle' : null;
 }
 
@@ -54,7 +54,7 @@ export function toSit(L, a, dt) {
   const b = a.bench, C = L.lib.clips, fx = Math.cos(b.a), fz = Math.sin(b.a), px = a.bx + fx * .55, pz = a.bz + fz * .55, dx = px - a.x, dz = pz - a.z, d = hyp(dx, dz); a.sitT -= dt; if (a.sitT < 0) { L.unseat(a); L.toGraph(a); return; }
   if (d > .3) { step(L, a, dx / d, dz / d, a.sp, dt); return; } a.x = a.bx; a.z = a.bz; a.st = 'sit'; a.y = L.w.ground(b.x, b.z) - .02; a.yaw = Math.PI / 2 - b.a; a.sitT = 25 + R() * 50; a.play(pick(sexed(a, ['m_sit_neutral', 'm_sit_relaxed'], ['f_sit_neutral', 'f_sit_look_around']).filter(n => C[n])), .7); if (a.held !== 'umbrella') a.held = null;
 }
-export function sitting(L, a, dt) { a.sitT = (a.sitT ?? 15 + R() * 60) - dt; if (a.sitT > 0) return; const b = a.bench; if (b) { a.x += Math.cos(b.a) * .6; a.z += Math.sin(b.a) * .6; } L.unseat(a); L.toGraph(a); a.y = L.w.ground(a.x, a.z); }
+export function sitting(L, a, dt) { if ((a.fid = (a.fid ?? 4 + R() * 14) - dt) < 0) { const n = sexed(a, 'm_sit_', 'f_sit_') + (R() < .7 ? 'thoughtful' : 'shrug'), on = a.ln === n && a.lw; a.fid = on ? 8 + R() * 16 : L.lib.clips[n]?.dur || 9; a.layer(on || !L.lib.clips[n] || a.held ? null : n, .8); } a.sitT = (a.sitT ?? 15 + R() * 60) - dt; if (a.sitT > 0) return; const b = a.bench; if (b) { a.x += Math.cos(b.a) * .6; a.z += Math.sin(b.a) * .6; } L.unseat(a); L.toGraph(a); a.y = L.w.ground(a.x, a.z); }
 
 // ---------- doors ----------
 export function doorNear(L, x, z, r) { const C = L.w.C, i = Math.floor((x - C.X0) / 200), j = Math.floor((z - C.Z0) / 200), D = L.w.doors.get(j * C.NX + i); if (!D) return null; let b = null, bd = r; for (let k = 0; k < D.length; k += 5) { const d = hyp(D[k] - x, D[k + 2] - z); if (d < bd) { bd = d; b = [D[k], D[k + 1], D[k + 2], D[k + 3], D[k + 4]]; } } return b; }
