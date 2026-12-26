@@ -118,7 +118,7 @@ This has to be decided before Game 2 starts, because everything else depends on 
 
 ## How to start the next game
 
-1. **Leave Game 1 alone.** The final version is 1.8.0, the last commit on the branch `claude/adoring-davinci-5a8n9k`. Game 2 gets its own repository and its own link.
+1. **Leave Game 1 alone.** The final version is 1.9.0, the last commit on the branch `claude/adoring-davinci-5a8n9k`. Game 2 gets its own repository and its own link.
 2. **Play Game 1**, and collect a list of what was boring, broken or slow.
 3. **Settle the open decisions** below.
 4. **Build one street first:** one block of Moscow-City with final graphics, people, traffic and one car. Test it on the target computer. Do not go on until it looks better than Game 1 and runs smoothly.
