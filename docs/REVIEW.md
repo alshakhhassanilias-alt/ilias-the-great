@@ -29,7 +29,8 @@ Version 1.8.0 was played by a person for the first time, and the verdict was har
 | **The voices** | One synthetic set, several characters shared a voice | Every character has a different real person's voice as its model; 21 more in the street |
 | **The story starts too fast** | Mission one was a threat | Three ordinary days first, and four quiet evenings later |
 | **No idea where to go** | The next place was shown only when a mission asked for driving | The next place is always on the map, on the small map and as a line on the road, also between missions |
-| **Dead ends** | A wrecked or abandoned car left some missions without a way on | Another taxi turns up, the passengers move over, and the marker leads back to whoever is waiting |
+| **Dead ends** | A wrecked or abandoned car or helicopter left some missions without a way on | Another taxi turns up, the passengers move over, and the marker leads back to the car, the helicopter or whoever is waiting |
+| **Chases in a traffic jam** | The car you had to follow crawled at walking pace | The streets are emptier during chases, and it waits when you fall behind |
 | **"Out of sight" was trivial** | A few metres were enough | They look for you, and the first chase has a second jeep |
 | **Some houses were blocks** | Side walls and low houses had no windows | They have |
 | **The city did not notice you** | Story, news, street and passengers were separate | Crashes, chases, arrests and good rides come back: in the paper, on the phone, in what people say to each other |
