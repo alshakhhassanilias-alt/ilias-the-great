@@ -116,4 +116,23 @@ All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: co
 | `smoke` | [M18 Smoke Grenade](https://sketchfab.com/3d-models/m18-smoke-grenade-6dbb48151a9147b4830aa7bf55fc8282) | RedRogueXIII |
 | `flash` | [Flashbang grenade](https://sketchfab.com/3d-models/flashbang-grenade-2799b0b859c74db6ae8752fdc6bb4c04) | Nikolay Kudrin |
 | `c4` | [C4, Explosive, Device](https://sketchfab.com/3d-models/c4-explosive-device-1136e57481274df78877d323cf7e730a) | Charlie Tinley |
+| `tank` | [Tank T34](https://sketchfab.com/3d-models/tank-t34-c49c38d0165b4afcb074e0df1498b7be) | Long Nguyễn |
+| `plow` | [Kamaz 5330](https://sketchfab.com/3d-models/kamaz-5330-e86a62f4b8c84e03b2c6e32c51474bc7) | Brout |
+| `metrocar` | [Metro Vagon Nomernoy 81-717/714](https://sketchfab.com/3d-models/metro-vagon-nomernoy-81-717714-7feaead4b429459aa15ebb07fb220e46) | deonis |
+| `volga21` | [Game-ready asset "GAZ 21 Volga"](https://sketchfab.com/3d-models/game-ready-asset-gaz-21-volga-12c336887d8d4abd908a464fc656cdfd) | Daniel_Bakunin |
+| `gazaa` | [GAZ AA Truck](https://sketchfab.com/3d-models/gaz-aa-truck-6695044acf2e4b1592d61a4519f5b52a) | rajibkc |
+| `atm` | [ATM Machine](https://sketchfab.com/3d-models/atm-machine-22ca75eb5e0d4ee0a02c5b5100a55006) | oscarherry3d |
+| `chute` | [PUBG Green Parachute](https://sketchfab.com/3d-models/pubg-green-parachute-92386c23092240a9b0948867ca88aebc) | Skin-Tracker |
+| `hat` | [Low Poly Santa Hat](https://sketchfab.com/3d-models/low-poly-santa-hat-7010557be50e459da9d0a2bcc0cfff4a) | scrampunk |
+| `gram` | [Vintage Gramophone](https://sketchfab.com/3d-models/vintage-gramophone-a7508a4233a344008029d21a2f0024bd) | Maxim Mavrichev |
+| `horn` | [Old Loudspeakers on the Pole](https://sketchfab.com/3d-models/old-loudspeakers-on-the-pole-ee600f20ed7e48f79deceee2a079941b) | TwilightFox |
+| `light` | [Searchlight](https://sketchfab.com/3d-models/searchlight-45dc771c96e44e438c1d92f70858be19) | Kuba Wójcik |
+| `c4` | [Simple Old C4](https://sketchfab.com/3d-models/simple-old-c4-43d3b6a933b04aea8006d790627f9555) | Blender3D |
+| `cannon` | [Cannon](https://sketchfab.com/3d-models/cannon-84d7315b51c9473cb3cfd1501a5e5e03) | Lyskilde |
+| `samovar` | [Samovar](https://sketchfab.com/3d-models/samovar-83499690f2c243b2ab67458bc1eb8955) | Nikolay Fedorov |
+| `ring` | [Concrete Tunnel Sections](https://sketchfab.com/3d-models/concrete-tunnel-sections-1c3ba52c66d04101b58bfb32170e62be) | DudleyLong |
+| `hedge` | [Tank Trap](https://sketchfab.com/3d-models/tank-trap-483a5b9634b541c18180936ef434a522) | Killian_Delias |
+| `chain` | [Chain](https://sketchfab.com/3d-models/chain-e028c056cd234ed981deac0da5e73167) | Jorada |
+| `plow blade` | [Bulldozer](https://sketchfab.com/3d-models/bulldozer-dfb95eccec4d48ac93dd5ef58667d9d5) | vsevolod2105 |
+| `dog` | [Low Poly wolf](https://sketchfab.com/3d-models/low-poly-wolf-c6baa6970e724c6a97d5e1ecb8823179) | manoeldarochadeoliveira |
 | `svd` scope | [pso-1](https://sketchfab.com/3d-models/6826bb7852934647a4ab9e3e9706854b) | pokudinev |

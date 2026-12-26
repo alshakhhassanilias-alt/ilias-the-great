@@ -232,3 +232,12 @@ The rest, and everything in assets/world.ogg, comes from [Freesound](https://fre
 - [71739](https://freesound.org/s/71739/) Chrysler LHS tire squeal 04 (04-25-2009).wav, by audible-edge
 
 The CC BY recordings were cut and looped.
+
+## Old records (assets/bala.ogg, flowers.ogg, boatmen.ogg, 1812.ogg)
+
+Public domain (published before 1924), from the Internet Archive:
+
+- [Andreieff's Balalaika Orchestra](https://archive.org/details/andreieffs-balalaika-orch-hmv-d-165-1911), 1911
+- [Waltz of the Flowers](https://archive.org/details/loc-jukebox-59860-waltz-of-the-flowers), Victor Symphony Orchestra, 1922
+- [Song of the Volga Boatmen](https://archive.org/details/78_song-of-the-volga-boatmen-russian-folk-song_feodor-chaliapin-chaliapin-and-koenem_gbia0305689a), Feodor Chaliapin, 1923
+- [1812 Overture](https://archive.org/details/loc-jukebox-62613-1812-overture), Victor Symphony Orchestra, 1923
