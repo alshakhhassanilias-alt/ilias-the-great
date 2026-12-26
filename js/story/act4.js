@@ -5,10 +5,10 @@ export const ACT4 = [
 tamaz: I'm ready! I'm all in black! Three warehouses, Misha, and there's trucks full of paper at every one. Shoot the gas tanks. And stand back!`, stages: [
   { at: 'store1', hour: 3.2, weather: 'clear', run: async m => m.burn('store1', 1, `
 vera: That's the first one. Two trucks. I told the guards it was a fire drill, so be quick.`) },
-  { at: 'store1', car: 1, run: async m => { await m.go('store2', 'Drive to the second warehouse', { car: 1, r: 60, fast: 1, time: 290, late: 'They moved the paper' }); } },
+  { at: 'store1', car: 1, run: async m => { await m.go('store2', 'Drive to the second warehouse', { car: 1, r: 60, fast: 1, time: 410, late: 'They moved the paper' }); } },
   { at: 'store2', run: async m => m.burn('store2', 2, `
 tamaz: Look at that! Look at it burn! That's somebody's mortgage!`) },
-  { at: 'store2', car: 1, run: async m => { await m.go('store3', 'Drive to the last warehouse', { car: 1, r: 60, fast: 1, time: 330, late: 'They moved the paper' }); } },
+  { at: 'store2', car: 1, run: async m => { await m.go('store3', 'Drive to the last warehouse', { car: 1, r: 60, fast: 1, time: 345, late: 'They moved the paper' }); } },
   { at: 'store3', run: async m => { await m.burn('store3', 3, `
 gleb: Mikhail. It's half past four in the morning. I can see three fires from my window.
 misha: You should get some sleep.

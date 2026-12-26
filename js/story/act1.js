@@ -80,7 +80,7 @@ misha: What does that mean? Hello? What does that mean?`, { phone: 1 }); m.free(
 
 { id: 'envelope', name: 'Small Envelope', ru: 'Маленький конверт', ch: 'Act I · The Meter', at: 'belsky', pay: 15000, call: `
 misha: Fifteen thousand. That's three nights' work. I'll do it once and give her the phone back.`, stages: [
-  { at: 'belsky', hour: 20.5, run: async m => { await m.getIn(m.taxi(), 'Get in your taxi'); await m.say(`misha: Seven minutes. On a Friday. She's out of her mind.`); await m.go('lawyer', 'Take the envelope to the notary near Lubyanka', { car: 1, time: 215, late: 'The envelope came too late', r: 13 }); } },
+  { at: 'belsky', hour: 20.5, run: async m => { await m.getIn(m.taxi(), 'Get in your taxi'); await m.say(`misha: Seven minutes. On a Friday. She's out of her mind.`); await m.go('lawyer', 'Take the envelope to the notary near Lubyanka', { car: 1, time: 275, late: 'The envelope came too late', r: 13 }); } },
   { at: 'lawyer', run: async m => { const Q = await m.enter('lawyer', 'Hand over the envelope inside', Q => { m.into(Q, 'rustam', .4, 3.4, 0); }); await m.scene(`
 rustam: Shut the door.
 misha: I've got an envelope for someone.
