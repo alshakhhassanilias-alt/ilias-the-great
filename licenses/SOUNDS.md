@@ -21,6 +21,8 @@ The rest, and everything in assets/world.ogg, comes from [Freesound](https://fre
 
 ### CC0 1.0
 
+- [855248](https://freesound.org/s/855248/) Real Bullet Flyby Sound, by qubodup (assets/bullets.ogg)
+- [886465](https://freesound.org/s/886465/) BLLTBy_Bullet Fly By with Ricochet x 4, by harrisonlace (assets/bullets.ogg)
 - [50903](https://freesound.org/s/50903/) car windshield wipers seamless loop 2 slow squeaky.wav, by RutgerMuller
 - [54850](https://freesound.org/s/54850/) Rubber Metal Wood Impact Collision Bang, by qubodup
 - [54973](https://freesound.org/s/54973/) crow1.wav, by davidworksonline

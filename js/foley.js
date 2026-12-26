@@ -8,11 +8,14 @@ export function foley(Audio) {
   const put = (k, f) => { A[k] = function (...a) { return this.on && this.wb && f.apply(this, a) !== false ? undefined : old[k]?.apply(this, a); }; };
   A.foleyBank = async function () {
     if (this.fb) return; this.fb = 1; const get = async f => { for (let i = 0; i < 3; i++) try { const r = await fetch('assets/' + f + '.ogg'); if (r.ok) return await this.c.decodeAudioData(await r.arrayBuffer()); } catch { await new Promise(q => setTimeout(q, 800)); } return null; };
-    get('people').then(b => this.hb = b); this.wb = await get('world'); if (this.wb) this.beds();
+    get('people').then(b => this.hb = b); get('bullets').then(b => this.bulb = b); this.wb = await get('world'); if (this.wb) this.beds();
   };
   const one = function (B, T, n, out, gain = 1, rate = 1, delay = 0, i) {
     const L = T[n]; if (!L || !B) return null; const q = this.wl ??= {}; if (i === undefined) { i = L.length > 1 ? (q[n] = ((q[n] ?? (R() * L.length | 0)) + 1 + (R() * (L.length - 1) | 0)) % L.length) : 0; } const [t, d] = L[i % L.length], c = this.c, b = c.createBufferSource(), g = c.createGain(); b.buffer = B; b.playbackRate.value = rate; g.gain.value = gain; b.connect(g); g.connect(out); b.start(c.currentTime + delay, t, d); b.onended = () => g.disconnect(); return { s: b, g, d: d / rate, stop: () => { g.gain.setTargetAtTime(0, c.currentTime, .05); try { b.stop(c.currentTime + .3); } catch { } } };
   };
+  /* a round going past your ear, and one that glances off something hard: recordings of real ones */
+  const BUL = { by: [[0, .08]], ric: [[.18, .55], [.83, .62], [1.55, .56], [2.21, .65]] };
+  A.bullet = function (n, o, gain = 1, delay = 0) { if (!this.on || !this.bulb || this.c.currentTime - (this.bulT || -1) < .055) return; const out = this.at(o, n === 'by' ? 3 : 9, n === 'by' ? 12 : 70); if (!out) return; this.bulT = this.c.currentTime; one.call(this, this.bulb, BUL, n, out, gain, n === 'by' ? .75 + R() * .6 : .85 + R() * .35, delay); };
   A.world = function (n, out, gain, rate, delay, i) { return one.call(this, this.wb, WORLD, n, out || this.fx, gain, rate, delay, i); };
   A.near = function (n, o, gain = 1, ref = 8, far = 90, rate = 1, delay = 0) { if (!this.on || !this.wb) return null; const out = this.at(o, ref, far); return out ? this.world(n, out, gain, rate, delay) : null; };
   // a person: everybody keeps one pitch

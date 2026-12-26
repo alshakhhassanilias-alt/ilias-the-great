@@ -17,9 +17,11 @@ export function strike(g, a, me, k, tgt, o = {}) {
 }
 function land(g, a, me, b, M, dx, dz) {
   const P = g.player, isP = b === P, v = isP ? P.a : b; if (v.rag) return; const facing = -(dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)), blk = (isP ? P.blk : b.blk > 0) && facing > .2; const hx = v.gp[(M.h ? B.head : B.spine2) * 3], hy = v.gp[(M.h ? B.head : B.spine2) * 3 + 1], hz = v.gp[(M.h ? B.head : B.spine2) * 3 + 2];
+  if (isP && P.inv > g.time) return; /* stepped out of the way */
+  if (blk && isP && !(g.time - P.blkT > .3) && a !== P.a) { /* the guard came up just in time: the arm is knocked aside and he stands open */ a.open = g.time + 1.5; a.chain = 0; a.pc = 1.6; g.stop = .1; P.jolt(dx, 0, dz, 1.5); g.audio?.punch?.(v, .7); v.jolt(dx, dz, M.j * .25, 0); a.act('x_hitchest', { fade: .05, rate: .55, k: 'hit' }); g.sprites.sparks?.(hx - dx * .3, hy - .15, hz - dz * .3, -dx, .5, -dz, 5, 2); if (!P.parT) { P.parT = 1; g.ui?.toast('Blocked in time', 'He is open: hit him now'); } return; }
   if (blk) { g.audio?.thud(v, .18); v.jolt(dx, dz, M.j * .3, 0); if (!isP) { slide(g, b, dx * .12, dz * .12); return; } P.hurt(M.d * .15); return; }
   g.audio?.punch?.(v, M.ko ? 1.3 : .8); if (me === P || isP) { g.shake = Math.max(g.shake, M.ko ? .22 : .1); g.stop = M.ko ? .075 : .045; } g.sprites.puff(hx - dx * .1, hy, hz - dz * .1, .3, M.h ? .02 : .2, M.h ? .02 : .18, M.h ? 5 : 2, 1.2);
-  const s = M.side || 0; v.jolt(dx + -dz * s, dz + dx * s, M.j, M.h); if (isP) P.struck(M, a, dx, dz); else g.crowd.struck(b, M, me, dx, dz);
+  const s = M.side || 0; v.jolt(dx + -dz * s, dz + dx * s, M.j, M.h); if (isP) P.struck(M, a, dx, dz); else if (me === P && b.open > g.time) { b.open = 0; g.stop = .11; g.shake = Math.max(g.shake, .28); P.jolt(-dx, .1, -dz, 3); g.crowd.struck(b, { ...M, d: M.d * 2.2, ko: 1 }, me, dx, dz); } else g.crowd.struck(b, M, me, dx, dz);
 }
 export function slide(g, a, dx, dz) { a.sx = (a.sx || 0) + dx; a.sz = (a.sz || 0) + dz; }
 // eased push-back left over from blows

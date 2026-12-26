@@ -215,6 +215,18 @@ void main(){vec2 px=1./vec2(textureSize(cT,0)),q=uv-.5;vec3 c=g(uv);float ex=tex
  float l=lum(x);x=mix(vec3(l),x,uG.x);x=mix(x,x*x*(3.-2.*x),uG.y);x*=vec3(1.+uG.z*.08,1.,1.-uG.z*.1);x+=vec3(-.012,.004,.016)*(1.-l)*(1.-l);
  x*=1.-uFx.z*smoothstep(.25,.95,length(q*vec2(1.15,1.)));x*=1.-uG.w;
  float gr=hash12(gl_FragCoord.xy+fract(TIME)*917.)-.5;x+=gr*(uFx.w*(1.-l*.6)+1./255.);o=vec4(x,1);}`;
+// ---------------------------------------------------------------- what tyres and feet leave behind (multiplied over the lit ground)
+export const trkVS = `
+#include <frame>
+layout(location=0) in vec3 aP;layout(location=1) in vec4 aQ;uniform float uT;out vec4 vQ;out float vK;out vec3 vW;
+void main(){vec3 p=aP,e=cam.xyz-p;float d=length(e);p+=e/max(d,.1)*min(.05,.004+d*.0012);vQ=aQ;vW=aP;vK=(1.-smoothstep(45.,85.,d))*(1.-smoothstep(70.,150.,uT-aQ.w));gl_Position=VP*vec4(p,1);}`;
+export const trkFS = `
+#include <frame>
+in vec4 vQ;in float vK;in vec3 vW;out vec4 o;
+void main(){float x=abs(vQ.x),s=abs(vQ.z)*vK;
+ if(vQ.z>0.){float r=.55+.45*vn(vW.xz*vec2(7.)),t=smoothstep(1.,.72,x)*(.82+.18*sin(vQ.x*13.));o=vec4(mix(vec3(1),vec3(.30,.29,.29),s*t*r),1);return;}
+ if(vQ.y!=0.){vec2 c=vQ.xy;c.x*=c.y>-.2?1.:1.25;float g=step(.12,abs(c.y+.28)),f=smoothstep(1.,.7,length(vec2(c.x,pow(abs(c.y),2.2))))*g*(.85+.15*sin(c.y*38.));o=vec4(mix(vec3(1),vec3(.66,.69,.74),f*s),1);return;}
+ float g=smoothstep(1.,.8,x)*(.78+.22*step(.0,sin(vQ.x*9.4)))*(.8+.2*vn(vW.xz*3.));o=vec4(mix(vec3(1),vec3(.63,.65,.69),g*s),1);}`;
 // ---------------------------------------------------------------- particles (premultiplied)
 export const parVS = `
 #include <frame>
