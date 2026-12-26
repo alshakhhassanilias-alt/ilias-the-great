@@ -3,13 +3,13 @@ a great efficient repository ,down to do all your tasks like a bro to bro
 
 ## Download the game for Windows
 
-### [⬇ Sadovoye-Setup-1.8.0.exe](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51861281395/artifacts/17878412176) (211 MB)
+### [⬇ Sadovoye-Setup-1.9.0.exe](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51908718819/artifacts/17897062737) (217 MB)
 
 1. Sign in to GitHub (a free account is enough), then click the link above.
 2. Open the file. If Windows shows "Windows protected your PC", choose *More info*, then *Run anyway*: the app has no paid signature.
 3. Start Sadovoye from the desktop.
 
-Without installing: [Sadovoye-Portable-1.8.0.zip](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51861281395/artifacts/17878726583) (240 MB). For 64-bit Windows. These links work until 25 March 2027.
+Without installing: [Sadovoye-Portable-1.9.0.zip](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51908718819/artifacts/17897655257) (246 MB). For 64-bit Windows. These links work until 26 March 2027.
 
 ## Садовое (Sadovoye)
 
