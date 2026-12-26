@@ -448,7 +448,7 @@ void main(){if(vK!=2)discard;if(uDoorM.x>.5&&door()==(uDoorM.x<1.5))discard;vec3
 export const chrVS = `
 #include <frame>
 layout(location=0) in vec3 aP;layout(location=1) in uint aR;layout(location=2) in vec3 aN;layout(location=3) in vec2 aU;layout(location=4) in uvec4 aJ;layout(location=5) in vec4 aWt;
-layout(location=6) in vec4 iA;layout(location=7) in vec4 iT;layout(location=8) in vec4 iB;layout(location=9) in vec4 iF;layout(location=10) in vec4 m0;layout(location=11) in vec4 m1;layout(location=12) in vec4 m2;layout(location=13) in vec4 m3; // iF: open, round, blink, smile/frown | m: five face shapes | iA: row,hasPrev,fade+wound size,wound place | iT upper tint | iB lower tint
+layout(location=6) in vec4 iA;layout(location=7) in vec4 iT;layout(location=8) in vec4 iB;layout(location=9) in vec4 iF;layout(location=10) in vec4 m0;layout(location=11) in vec4 m1;layout(location=12) in vec4 m2;layout(location=13) in vec4 m3;layout(location=14) in vec4 h0;layout(location=15) in vec4 h1; // h: how a closed hand moves this vertex (metres/.127, side) and its normal then | iF: open, round, blink, smile/frown | m: five face shapes | iA: row,hasPrev,fade+wound size,wound place | iT upper tint | iB lower tint
 uniform sampler2D bones,bonesP;uniform float uS;uniform mat4 uSh;out vec3 vW,vN,vL;out vec2 vU;flat out vec4 vT,vB;flat out int vR;flat out vec2 vD;
 #include <velv>
 mat3x4 bm(sampler2D t,int j,int r){return mat3x4(texelFetch(t,ivec2(j*3,r),0),texelFetch(t,ivec2(j*3+1,r),0),texelFetch(t,ivec2(j*3+2,r),0));}
@@ -458,11 +458,15 @@ void main(){vec4 h=vec4(aP*uS,1);int r=int(iA.x);mat3x4 M=sk(bones,r);
 h.xyz+=(m0.xyz*iF.x+vec3(m0.w,m1.xy)*iF.y+vec3(m1.zw,m2.x)*iF.z+m2.yzw*max(iF.w,0.)+m3.xyz*max(-iF.w,0.))*.0005;
 #endif
 if(iT.w>1.5&&(aR==1u||aR==2u))h.xyz+=normalize(aN)*(iT.w>2.5?.009:.021)*(aR==1u?1.:smoothstep(.83,.9,h.y)); // winter coats: thicker than what is underneath
-vec3 p=h*M;vW=p;vL=h.xyz;vN=vec4(aN,0)*M;vU=aU;vT=iT;vB=iB;vR=int(aR);vD=iA.zw;
+vec3 nn=aN;
+#ifndef SHADOW
+if(h0.w!=0.){float c=floor(iA.y*.5),g=h0.w>0.?mod(c,16.):floor(c/16.);g/=15.;h.xyz+=h0.xyz*.127*g;nn=mix(aN,h1.xyz,g);}
+#endif
+vec3 p=h*M;vW=p;vL=h.xyz;vN=vec4(nn,0)*M;vU=aU;vT=iT;vB=iB;vR=int(aR);vD=iA.zw;
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
 #else
-vec3 q=h*sk(bonesP,r);if(iA.y<.5)q=p;vCur=uVP*vec4(p,1);vPrv=pVP*vec4(q,1);gl_Position=VP*vec4(p,1);
+vec3 q=h*sk(bonesP,r);if(mod(iA.y,2.)<.5)q=p;vCur=uVP*vec4(p,1);vPrv=pVP*vec4(q,1);gl_Position=VP*vec4(p,1);
 #endif
 }`;
 export const chrFS = `
