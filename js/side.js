@@ -6,7 +6,7 @@ import { Veh } from './vehicles.js';
 import { CAST } from './story/cast.js';
 import { MISSIONS } from './story/missions.js';
 import { STRANGERS } from './story/strangers.js';
-import { CALLS, HOURS, MINUTES, CODES, ALIAS, PAY, TAPES, TAPE_END, CATS, NEWS, MEET, BIRD } from './story/phone.js';
+import { CALLS, HOURS, MINUTES, CODES, ALIAS, PAY, TAPES, TAPE_END, CATS, NEWS, PAPER, MEET, BIRD } from './story/phone.js';
 import { SPOTS } from './story/spots.js';
 import { rocket, chimes, thing } from './story/games.js';
 const R = Math.random, pick = a => a[R() * a.length | 0], T5 = [0, 0, 0, 0, 0], fmt = n => Math.round(n).toLocaleString('ru-RU');
@@ -87,7 +87,8 @@ export class Town {
     if (+k === 100) { const h = Math.floor(g.r.hour) % 24, m = Math.floor(g.r.hour % 1 * 12); await this.voice([c[1].trim(), HOURS[h], MINUTES[m]].join('\n'), 'codes'); return; } if (+k === 1147) this.salute(P.x + Math.sin(P.yaw) * 90, P.z + Math.cos(P.yaw) * 90, 34); if (+k === 1812) g.setWeather('snow'); if (+k === 1703) g.setWeather('rain'); if (+k === 333) this.ghost(1);
     const ok = await this.voice(c[1], 'codes'); if (!ok || T.cur) return; if (+k === 640 && first) { P.money += 640; g.audio.cash(); g.ui.toast('+640 ₽'); } if (k === '091064' || +k === 24) { g.ui.deliver('volga'); } if (+k === 1961) g.ui.deliver('heli'); if (+k === 1935) { const n = pick(g.world.C.stations); T.app.fade(() => { g.teleport(n[1], n[2]); }); setTimeout(() => T.big(n[0], 'Mind the gap'), 900); }
   }
-  news() { const S = this.S; return S.done.map(id => [id, NEWS[id]]).filter(q => q[1]).reverse(); }
+  // the paper prints what the player did next to what the story did, newest first
+  news() { const S = this.S, D = S.deeds || {}, L = S.paper ??= []; PAPER.forEach((q, i) => { if (!L.some(p => p[0] === i) && (q[0] === 'rides' ? S.rides || 0 : D[q[0]] || 0) >= q[1]) L.push([i, S.done.length]); }); const o = []; S.done.forEach((id, n) => { for (const [i, at] of L) if (at === n) o.push(['p' + i, PAPER[i].slice(2)]); if (NEWS[id]) o.push([id, NEWS[id]]); }); for (const [i, at] of L) if (at >= S.done.length) o.push(['p' + i, PAPER[i].slice(2)]); return o.reverse(); }
   unread() { return this.news().filter(q => !this.S.news.includes(q[0])).length; }
   // ---------- fireworks ----------
   salute(x, z, n = 20) { const g = this.g, y = g.world.C.terr(x, z); for (let i = 0; i < n; i++) { let t = i * .75 + R() * .5, f = null; const X = x + (R() - .5) * 90, Z = z + (R() - .5) * 90; this.sky.push(dt => { if (!f) { if ((t -= dt) > 0) return true; f = rocket(g, X, Z, y); } return f(dt); }); } g.wild?.fright?.(x, z, 260); }

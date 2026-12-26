@@ -428,3 +428,18 @@ misha: Sure. Put it in neutral.`, b: `
 stuck: Yes! It's running! Thank you, man! What do I owe you?
 misha: Nothing. Go!` },
 };
+
+// what the player does gets into the paper too: [deed, how often, headline, text]
+export const PAPER = [
+  ['crash', 5, 'Bumper found on the Garden Ring', 'And another. Police ask the owner of either to come forward.'],
+  ['crash', 20, 'Panel beaters report best week in ten years', '"It\'s always the same yellow paint," says one. "I\'d like to thank whoever it is."'],
+  ['crash', 60, 'City to raise insurance for everybody', 'Officials will not say whose fault it is. They say only that he drives a taxi.'],
+  ['dead', 1, 'Driver sought after death on crossing', 'Witnesses describe a car that did not stop. Flowers have been left at the kerb.'],
+  ['dead', 8, '"Stay on the pavement": city warns walkers', 'Police say the deaths of the past days may be connected.'],
+  ['chase', 1, 'Police lose car in centre of Moscow', '"It was in front of us," an officer explains, "and then it wasn\'t."'],
+  ['chase', 5, 'Fifth chase ends without an arrest', 'The traffic police have asked for faster cars. The ministry has offered them a leaflet.'],
+  ['busted', 1, 'Taxi driver held, then released', 'He is said to have given the duty officer a lift home.'],
+  ['rides', 5, 'Five stars and a conversation', 'Passengers write to us about a driver who remembers their names. We are looking for him.'],
+  ['rides', 15, 'Our readers\' favourite taxi driver', 'Forty-one letters, one cake and a proposal of marriage have arrived at our office. He has not collected them.'],
+  ['clean', 3, 'A quiet week on the roads', 'Nobody can explain it.'],
+];

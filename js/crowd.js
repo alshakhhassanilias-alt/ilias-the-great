@@ -51,7 +51,7 @@ export class Crowd2 {
   shout(at, k) { this.bubble(at, say(k, at.f === undefined ? null : at)); }
   // what everybody can see: the weather, the hour, the state the player is in, and what happened on this corner
   mood(dt) {
-    if ((this.mdT = (this.mdT || 0) - dt) > 0) return; this.mdT = .5; const g = this.g, P = g.player, v = P.veh || (g.story?.taxi && hyp(g.story.taxi.x - P.x, g.story.taxi.z - P.z) < 14 ? g.story.taxi : null), h = g.r.hour; let f = h > 21.5 || h < 5.5 ? 'n' : 'd'; if (g.r.w.rain > .3) f += 'r'; if (g.r.w.snow > .3) f += 's'; if (P.veh) f += 'c'; if (v?.role === 'taxi') f += 't'; if (v && v.hp < .45) f += 'x'; if (P.gun && !P.veh) f += 'g'; if (g.police.stars) f += 'w'; if (P.hp < 40) f += 'b'; NOW.f = f;
+    if ((this.mdT = (this.mdT || 0) - dt) > 0) return; this.mdT = .5; const g = this.g, P = g.player, v = P.veh || (g.story?.taxi && hyp(g.story.taxi.x - P.x, g.story.taxi.z - P.z) < 14 ? g.story.taxi : null), h = g.r.hour; let f = h > 21.5 || h < 5.5 ? 'n' : 'd'; if (g.r.w.rain > .3) f += 'r'; if (g.r.w.snow > .3) f += 's'; if (P.veh) f += 'c'; if (v?.role === 'taxi') f += 't'; if (v && v.hp < .45) f += 'x'; if (P.gun && !P.veh) f += 'g'; if (g.police.stars) f += 'w'; if (P.hp < 40) f += 'b'; NOW.f = f; const St = g.story?.S; NOW.deeds = St ? { ...St.deeds, rides: St.rides || 0 } : null;
     this.scar = this.marks().find(m => hyp(m[0] - P.x, m[1] - P.z) < 70) || null;
   }
   // corners where the player hurt somebody; the neighbourhood talks about it for two days
