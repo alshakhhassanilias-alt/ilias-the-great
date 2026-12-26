@@ -17,7 +17,7 @@ G=dict(
 atm=dict(f='22ca75eb',h=1.55,lod=(4700,700)),chute=dict(f='92386c23',h=6.9,lod=(9000,1800)),hat=dict(f='7010557b',h=.27,lod=(575,)),
 gram=dict(f='a7508a42',h=.78,lod=(4500,700)),horn=dict(f='ee600f20',h=7.4,lod=(5200,700)),light=dict(f='45dc771c',h=2.2,lod=(9000,1500)),c4=dict(f='43d3b6a9',h=.26,lod=(2600,300)),
 cannon=dict(f='84d7315b',h=1.35,lod=(9000,1400)),samovar=dict(f='83499690',h=.52,lod=(3500,500)),ring=dict(f='1c3ba52c',h=5.6,lod=(2300,600)),hedge=dict(f='483a5b96',h=1.35,lod=(2600,300)),
-chain=dict(f='e028c056',h=.16,lod=(900,160)),helm=dict(f='4033cea4',h=.19,lod=(1500,400)),fur=dict(f='1046cd56',h=.25,lod=(399,)),
+chain=dict(f='e028c056',h=.16,lod=(900,160)),fur=dict(f='1046cd56',h=.25,lod=(399,)),
 )
 def dog(): # a stray, posed from the animations of the model: standing, sniffing, and two gaits. The trot is the gallop calmed down halfway to standing.
     f='c6baa697';import copy
