@@ -212,18 +212,18 @@ misha: Evening.
 misha: Okay. Not a talker.`); } },
   { at: 'hostel', car: 1, run: async m => { m.aboard('seven'); await m.drive('flowers', 'First appointment: the flower shop', `
 misha: You mind if I put the radio on?
-radio: Thick fog on the embankments tonight, so take it slow out there. We're with you until six.`, { r: 13 }); const a = m.ditch('seven'); const w = m.W('flowers'); m.A.go(a, w.x, w.z, { r: 1 }); await m.wait(7); await m.say(`misha: Flowers at eleven at night. Maybe he's got a date.`); m.A.go(a, m.P.x + 2, m.P.z, { r: 2 }); await m.wait(5); await m.ride('seven', 'Wait for the passenger'); await m.say(`misha: No flowers. Okay. Not a date.`); } },
+radio: Thick fog on the embankments tonight, so take it slow out there. We're with you until six.`, { r: 13 }); const a = m.ditch('seven'); const w = m.W('flowers'); m.A.go(a, w.x, w.z, { r: 1 }); m.T.objective('Wait for him here'); await m.wait(7); await m.say(`misha: Flowers at eleven at night. Maybe he's got a date.`); m.A.go(a, m.P.x + 2, m.P.z, { r: 2 }); await m.wait(5); await m.ride('seven', 'Wait for the passenger'); await m.say(`misha: No flowers. Okay. Not a date.`); } },
   { at: 'flowers', car: 1, run: async m => { m.aboard('seven'); await m.drive('widow', 'Second appointment: flat forty', `
 misha: You know, I had a guy propose in this car once. She said no. Longest ride of my life.
 seven: Did he tip you?
 misha: Uh, yeah. He did, actually.
-seven: Good man.`, { r: 13 }); const a = m.ditch('seven'), w = m.W('widow'); m.A.go(a, w.x, w.z, { r: 1 }); await m.wait(6); await m.say(`
+seven: Good man.`, { r: 13 }); const a = m.ditch('seven'), w = m.W('widow'); m.A.go(a, w.x, w.z, { r: 1 }); m.T.objective('Wait for him here'); await m.wait(6); await m.say(`
 misha: A light just went on up there. Third floor. And off again.
 misha: Don't think about it. Just drive.`); m.A.go(a, m.P.x + 2, m.P.z, { r: 2 }); await m.wait(5); await m.ride('seven', 'Wait for the passenger'); } },
   { at: 'widow', car: 1, run: async m => { m.aboard('seven'); await m.drive('store2', 'Third appointment: a warehouse in the south', `
 seven: You got family?
 misha: My mother.
-seven: Then keep the engine running this time.`, { r: 13 }); const a = m.ditch('seven'), w = m.W('store2'); m.A.go(a, w.x, w.z, { r: 1 }); await m.wait(6); for (let i = 0; i < 4; i++) { m.audio.shot('pistol', 0, { x: w.x, y: m.P.y, z: w.z }); await m.wait(.35 + m.R() * .5); } await m.say(`misha: Oh no. No, no, no.`); a.x = w.x + w.nx; a.z = w.z + w.nz; m.A.go(a, m.P.x + 2, m.P.z, { r: 2, run: 1 }); await m.wait(2.5); await m.ride('seven', 'Get him in the car'); m.heat(2, { text: 'Get away from the police' }); m.bg(`
+seven: Then keep the engine running this time.`, { r: 13 }); const a = m.ditch('seven'), w = m.W('store2'); m.A.go(a, w.x, w.z, { r: 1 }); m.T.objective('Wait for him here'); await m.wait(6); for (let i = 0; i < 4; i++) { m.audio.shot('pistol', 0, { x: w.x, y: m.P.y, z: w.z }); await m.wait(.35 + m.R() * .5); } await m.say(`misha: Oh no. No, no, no.`); a.x = w.x + w.nx; a.z = w.z + w.nz; m.A.go(a, m.P.x + 2, m.P.z, { r: 2, run: 1 }); await m.wait(2.5); await m.ride('seven', 'Get him in the car'); m.heat(2, { text: 'Get away from the police' }); m.bg(`
 seven: Go! Go!
 misha: What did you do in there?
 seven: They were waiting for me! Drive!
