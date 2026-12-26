@@ -279,7 +279,7 @@ misha: Four?
 dasha: It gets bigger. Tonight you jumped over a tram.
 kostya: It was a small tram!`); if (F.parrot === 1) await m.say(`
 parrot: Who owes money? Who owes money?
-tamaz: Senator, not at the table!`); const q = await m.ask('The music is on. Kostya is already dancing, badly', ['Dance with him', 'Stay with the watermelon']); if (!q) { const K = m.cast('kostya'); m.A.play(K, 'm_dancing_silly'); const r = await dance(m, { n: 26, bpm: 104, name: 'Garage floor' }); m.A.play(K, null); await m.scene(r.k > .6 ? `
+tamaz: Senator, not at the table!`); const q = await m.ask('The music is on. Kostya is already dancing, badly', ['Dance with him', 'Stay with the watermelon']); if (!q) { const K = m.cast('kostya'); m.A.play(K, 'm_dancing_silly'); const r = await dance(m, { n: 26, bpm: 104, name: 'Garage floor', song: 'polyubi', half: .08 }); m.A.play(K, null); await m.scene(r.k > .6 ? `
 dasha: Wait. You can dance?
 misha: Zina taught my brother. He taught me. In the kitchen, with a chair.
 kostya: I want to be the chair!` : `

@@ -125,12 +125,12 @@ borya: Perfect! I've got a dance contest in ten minutes, and the champion just f
 misha: Boris, I really can't dance.
 borya: Nobody can! That's why they're drinking! Please, or I have to give everyone their money back!`); } },
   { at: 'club', run: async m => { await m.enter('club', 'Go down to the dance floor', Q => { m.into(Q, 'borya', 2, 3, 0); m.crowd(Q, 8); }); const Q = m.g.rooms.cur; Q.dim = .8; const [x, z] = m.inR(Q, 0, Math.min(3.4, Q.dp - 1.5)); m.P.place(x, z, m.P.yaw); m.P.y = Q.y; await m.say(`
-borya: Ladies and gentlemen! He drives a taxi, he's never done this before, and he doesn't want to be here! Give it up for Misha!`); m.T.big('A S W D', 'Or the arrow keys: press as each arrow reaches the line'); await m.wait(1.8); let r; for (let i = 0; ; i++) { r = await dance(m, { n: 30 + i * 0, bpm: 108, name: 'The floor' }); if (r.k > .5 || i > 1) break; await m.say(`
+borya: Ladies and gentlemen! He drives a taxi, he's never done this before, and he doesn't want to be here! Give it up for Misha!`); m.T.big('A S W D', 'Or the arrow keys: press as each arrow reaches the line'); await m.wait(1.8); let r; for (let i = 0; ; i++) { r = await dance(m, { n: 30 + i * 0, bpm: 108, name: 'The floor', song: 'laserpack', half: .08 }); if (r.k > .5 || i > 1) break; await m.say(`
 borya: No! Stop, stop! What was that? Again! And bend your knees!`); } m.T.dk = r.k; await m.say(r.k > .85 ? `
 borya: [sniff] I'm not crying. You're crying. That was beautiful!` : r.k > .5 ? `
 borya: Okay! Okay, that was dancing! It was weird, but it was dancing!` : `
 borya: I've seen a lot of people fall over in here. Never on the beat, though!`); const k = await m.ask('The second round. Borya kicks his other shoe under the bar', ['Dance against Borya', 'Leave while you\'re a legend']); if (k === 0) { await m.say(`
-borya: Faster! He thinks it's over! It's me and you now, taxi boy!`); const a = m.cast('borya'); a.st = 'act'; m.A.play(a, 'm_dancing_silly'); const q = await dance(m, { n: 44, bpm: 128, half: .3, name: 'You against Borya' }); m.A.play(a, null); m.T.dk = Math.max(m.T.dk, q.k); if (q.k > .8) { m.flags.dance = 1; await m.say(`
+borya: Faster! He thinks it's over! It's me and you now, taxi boy!`); const a = m.cast('borya'); a.st = 'act'; m.A.play(a, 'm_dancing_silly'); const q = await dance(m, { n: 44, bpm: 128, half: .3, name: 'You against Borya', song: 'cyberbeats' }); m.A.play(a, null); m.T.dk = Math.max(m.T.dk, q.k); if (q.k > .8) { m.flags.dance = 1; await m.say(`
 borya: [groan] Okay, stop! Stop! You win! My knee's gone!
 misha: Are you all right?
 borya: No! Your name's going on the wall! In lights!`); } else await m.say(`

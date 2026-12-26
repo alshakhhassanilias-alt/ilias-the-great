@@ -86,7 +86,8 @@ Gamepads and touch screens work too.
 | `js/store.js` | saves with a spare copy, and progress as text to move between browser and app |
 | `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
 | `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |
-| `js/audio.js` | every sound and all radio music, synthesised at run time |
+| `js/audio.js` | effects, synthesised at run time: engines, tyres, weather, weapons, sirens |
+| `js/score.js`, `js/tracks.js`, `js/story/cues.js` | music: eight radio stations, the score that follows the action, and which mood each mission has |
 | `js/ui.js`, `js/map.js`, `js/main.js` | HUD, phone, city map, input, settings |
 | `assets/` | packed city, characters, vehicles, textures, fonts |
 | `desktop/` | the Windows app: a window around the same files, saves on disk, installer, and the test that plays it |
@@ -104,6 +105,7 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - **Grass blades, firs, benches, bins, café tables, planters, some lamps, air conditioners, chalkboards, crates, boxes, bags, picnic tables, covered cars**: Poly Haven, CC0.
 - **Surface textures**: Poly Haven and ambientCG, CC0.
+- **Music**: real recordings under CC BY and CC0. Every musician, title, licence and source is in `js/tracks.js` and on the credits page of the game. The tracks were shortened and set to one loudness (`tools/music.py`).
 - **Fonts**: Golos Text and Unbounded, SIL Open Font Licence.
 - **Triangulation**: `vendor/earcut.js` by Mapbox, ISC.
 

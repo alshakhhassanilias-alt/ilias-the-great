@@ -1,4 +1,20 @@
-# Game review, round 9: fix the base, 1.9.0
+# Game review, round 10: music, 1.10.0
+
+The verdict after 1.9.0: six tracks, nothing in the missions, silent and boring. It was true: the radio was four little tunes played by a synthesiser, and everything else was wind and engines.
+
+| Problem | Now |
+| --- | --- |
+| **Synthetic radio** | Eight stations with real recordings by real musicians: phonk and trap, drum and bass and techno, rock and metal, Russian rap, synthwave, Russian pop, folk and classics, lo-fi and jazz. The stations are always on the air, so you come back into the middle of a song. The name of the song and the musician is shown |
+| **Everybody has the same radio** | A lorry driver, a pensioner's Zhiguli and a sports car are tuned to different stations when you take them |
+| **No music in missions** | The score follows what happens: chases, races, fights, sneaking, running clocks, flying, the police. It starts where the track kicks in, not with its intro, and big missions have a track of their own |
+| **Silent scenes** | Every mission has its own mood under the talk, and the music makes room for voices |
+| **Silent city** | On foot, after a while, something quiet plays, then leaves again. Clubs, bars, cafes and garages have their own music, and the club can be heard from the street |
+| **Dancing to a metronome** | The dance floor plays a real record, and the arrows keep to its beat |
+| **A plain chord at the end** | Passed and failed have their own short pieces, and the title screen has a theme |
+
+Every track was chosen by measuring loudness, tempo and character, and by reading a rough transcript of songs with words; songs about drugs, violence or suicide were left out. Nobody has listened to all of it from beginning to end, so something may still not fit. The radio and the mission music have separate volume sliders in the settings.
+
+# Earlier: round 9: fix the base, 1.9.0
 
 Version 1.8.0 was played by a person for the first time, and the verdict was hard: cars that jump, cars like bricks, traffic that queues behind a parked car and hoots, the same lines from everybody, scenes that are cut off, a story that starts at full volume, no idea where to go. Round 8 had proved that every mission can be finished. It had not asked how the game feels. This round adds almost nothing. It repairs what was there, and it was tested the way that person plays.
 
