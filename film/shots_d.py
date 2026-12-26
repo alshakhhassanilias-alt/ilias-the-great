@@ -77,21 +77,32 @@ class Pool:
         h = h + .012 * np.exp(-(d / .05) ** 2) * np.sin(t * 31); update_mesh(s.o, np.stack([s.X, s.Y, z + h * amp], -1).reshape(-1, 3), s.F)
 
 class Jet:
-    """water leaving the lion's mouth"""
-    def __init__(s, mat, p, v=.55, r=.017): s.p = Vector(p); s.v = v; s.r = r; s.o = mesh('jet', [(0, 0, 0)], [], mat); s.n = 90; s.k = 20
+    """water leaving the spout: it runs along the bore, folds over the lip, and arrives as a torn, rounded front with a few drops thrown ahead of it"""
+    IN, BORE, AX = .07, .0172, .952                          # how far inside the pipe it starts; the bore it has to stay in; the height of its axis
+    def __init__(s, mat, p, v=.55, r=.0148):
+        s.p = Vector(p); s.v = v; s.r = r; s.o = mesh('jet', [(0, 0, 0)], [], mat); s.n = 230; s.k = 36; g = np.random.default_rng(8); s.dr = [(g.uniform(-.05, .012), g.normal(0, .07), g.uniform(.75, 1.25), g.normal(.02, .10), g.uniform(.0016, .0046)) for _ in range(16)]
+        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.); s.sv = np.array([q.co for q in bm.verts]); s.sf = np.array([[q.index for q in f.verts] for f in bm.faces]); bm.free()
     def step(s, t, t0, zend, power=1.):
-        T = t - t0
+        T = t - t0 + .21                                     # it is already in the pipe
         if T <= 0: s.o.hide_render = True; return None
-        s.o.hide_render = False; pw = power * (.55 + .45 * smooth(T / 1.2)) * (1 + .05 * mnoise.noise((t * 6, 0, 0))); drop = max(.02, s.p.z - zend); tf = math.sqrt(2 * drop / 9.8); te = min(tf, T); u = np.linspace(0, 1, s.n) * te; V = []
-        a = np.arange(s.k) / s.k * 2 * np.pi
-        y = s.p.y - s.v * pw * u; z = s.p.z - 4.9 * u ** 2; rr = s.r * math.sqrt(pw) * (1 / np.sqrt(1 + u * 5.5)) * np.where(u >= te * .995, .1, 1.)
-        ph = (t - u)[:, None]; R = rr[:, None] * (1 + .20 * np.sin(3 * a[None] + 5 * ph) + (.10 + .9 * u[:, None]) * np_fbm(ph * 34 + 0 * a[None], np.cos(a)[None] * 1.6 + np.sin(a)[None] * .9 + ph * 9, 95, 3, 1.))
-        vx = 0 * u; ty = -s.v * pw * np.ones_like(u); tz = -9.8 * u; L = np.hypot(ty, tz) + 1e-6; ny, nz = -tz / L, ty / L
-        X = R * np.cos(a)[None] * 1.25; Q = R * np.sin(a)[None]; V = np.stack([X + s.p.x + .006 * np.sin(ph * 9) * u[:, None] * 4, y[:, None] + Q * ny[:, None], z[:, None] + Q * nz[:, None]], -1).reshape(-1, 3)
-        i, j = np.meshgrid(np.arange(s.n - 1), np.arange(s.k), indexing='ij'); i = i.ravel(); j = j.ravel(); F = np.stack([i * s.k + j, i * s.k + (j + 1) % s.k, (i + 1) * s.k + (j + 1) % s.k, (i + 1) * s.k + j], 1); update_mesh(s.o, V, F); return (s.p.x, float(y[-1]), T >= tf)
+        s.o.hide_render = False; pw = power * (.55 + .45 * smooth(T / 1.2)) * (1 + .05 * mnoise.noise((t * 6, 0, 0))); vy = s.v * pw; drop = max(.02, s.p.z - zend); tf = math.sqrt(2 * drop / 9.8); ti = s.IN / vy; te = min(tf, T - ti)
+        if te <= -ti + .002: s.o.hide_render = True; return None
+        u = np.concatenate([np.linspace(-ti, 0, 24)[:-1], np.linspace(0, max(te, .004), s.n - 23)]) if te > 0 else np.linspace(-ti, te, s.n); a = np.arange(s.k) / s.k * 2 * np.pi; up = np.maximum(u, 0)
+        y = s.p.y - vy * u; z = s.p.z - 4.9 * up ** 2; rr = s.r * math.sqrt(min(pw, 1.1)) / np.sqrt(1 + up * 5.5); ph = (t - u)[:, None]; ca, sa = np.cos(a)[None], np.sin(a)[None]; g = np.clip(up * 9, 0, 1)[:, None]
+        rag = .020 * np.sin(2 * a + 1.1)[None] + .014 * np.sin(5 * a + .4)[None]; front = np.sqrt(np.clip((T - ti - u[:, None] + rag * g) / .030, 0, 1))                                                          # only until it has reached the basin
+        R = rr[:, None] * (1 + g * (.16 * np.sin(3 * a[None] + 5 * ph) + .07 * np.sin(5 * a[None] - 9 * ph + 1)) + g * (.10 + .8 * up[:, None]) * np_fbm(ph * 34 + 0 * a[None], ca * 1.6 + sa * .9 + ph * 9, 95, 3, 1.) + g * .05 * np_fbm(ph * 120 + 0 * a[None], ca * 3 + sa * 2 + ph * 20, 96, 2, 1.)) * front
+        ty = -vy * np.ones_like(u); tz = -9.8 * up; L = np.hypot(ty, tz) + 1e-6; ny, nz = -tz / L, ty / L; X = R * ca * 1.12 + (s.p.x + .024 * np.sin(ph * 9) * up[:, None]); Q = R * sa; Y = y[:, None] + Q * ny[:, None]; Z = z[:, None] + Q * nz[:, None]
+        ins = Y > s.p.y; d = np.hypot(X, Z - s.AX) + 1e-9; k = np.where(ins, np.minimum(1, s.BORE / d), 1); X = X * k; Z = s.AX + (Z - s.AX) * k
+        V = np.stack([X, Y, Z], -1).reshape(-1, 3); i, j = np.meshgrid(np.arange(s.n - 1), np.arange(s.k), indexing='ij'); i = i.ravel(); j = j.ravel(); F = np.stack([i * s.k + j, i * s.k + (j + 1) % s.k, (i + 1) * s.k + (j + 1) % s.k, (i + 1) * s.k + j], 1); F = np.concatenate([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); W = [V]; G = [F]; m = len(V)
+        for dt, vx, kv, vz, r in s.dr:                       # what the first cough of the pipe throws out
+            q = T - ti - dt; h = s.p.z + vz * q - 4.9 * q * q
+            if q <= 0 or h < zend: r = 1e-5; q = 0; h = s.p.z
+            c = np.array((s.p.x + vx * q, s.p.y - s.v * .62 * kv * q, h)); W.append(c + s.sv * r * (1, 1, 1 + min(.5, q))); G.append(s.sf + m); m += len(s.sv)
+        update_mesh(s.o, np.concatenate(W), np.concatenate(G)); return (s.p.x, float(y[-1]), T - ti >= tf)
 
 # ------------------------------------------------------------------ the fountain, in its little square
 GZ = -.75
+MOUTH = (0, .115, .949)                                      # the lip of the spout
 def _fountain(plaster=(1.0, .72, .42), age=.35, wall='plastered_wall_04', wetattr=True, res='2k', wide=16., hero='basin', stone_age=.12):
     wl = pbr('plaster', A.ph_tex(wall), 3.2, .012, 'World', tint=plaster, var=.30, dirt=.35 * age); sm = stone_mat('b', age=stone_age, wetattr=wetattr); b = load_stone(hero, sm); st = travertine('st', 1.4, .7, age, jitter=True)
     w = mesh('wall', [(-wide, .47, GZ - 1), (wide, .47, GZ - 1), (wide, .47, 9), (-wide, .47, 9)], [(0, 1, 2, 3)], wl)
@@ -117,7 +128,7 @@ def _fountain(plaster=(1.0, .72, .42), age=.35, wall='plastered_wall_04', wetatt
                     if r_.index not in seen: seen.add(r_.index); st_.append(r_)
             parts.append(isl)
         parts.sort(key=len); print('lion parts', [len(p) for p in parts]); bmesh.ops.delete(bm, geom=[v for p in parts[:-1] for v in p], context='VERTS'); bm.to_mesh(o.data); bm.free()
-    sp = mesh('cannella', *cyl(.021, .24, 16, .024), flat('bronze', (.16, .12, .06), .42, Metallic=.85), True); sp.location = (0, .235, .952); sp.rotation_euler = (math.pi / 2, 0, 0)
+    sp = PR.spout(); sp.location = (0, MOUTH[1], .952)
     cb = pbr('cob', A.ph_tex('cobblestone_floor_08'), 1.9, .035, 'World', var=.25, val=.8, sat=.7); g = mesh('ground', [(-30, -40, GZ), (30, -40, GZ), (30, .5, GZ), (-30, .5, GZ)], [(0, 1, 2, 3)], cb)
     return b, wl, st, e, g
 
@@ -204,18 +215,17 @@ def _box(a, b):
     v = [(x, y, z) for z in (a[2], b[2]) for y in (a[1], b[1]) for x in (a[0], b[0])]; return v, [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]
 
 # ------------------------------------------------------------------ 18  and then they let the water in
-MOUTH = (0, .115, .945)
 def s18():
     import shots_const as K
     frames(int(13 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .34, .4); sn = sun(38, 0, 5.8, (1, .85, .64), .5); sn.rotation_euler = Vector((.66, .52, -.56)).to_track_quat('-Z', 'Y').to_euler()
-    b, wl, st, lion, g = _fountain((1.02, .74, .44), .18, stone_age=.06); wm = water_mat(caustic=True); wr = water_mat('jet', refr=True); jet = Jet(wr, MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); film = Film([b], -.98, .98, -.40, .392, 560, 300, wm, 1); V = verts(b); front = V[:, 1] < -.30; ins = (np.abs(V[:, 0]) < .90) & (np.abs(V[:, 1]) < .345)
+    b, wl, st, lion, g = _fountain((1.02, .74, .44), .18, stone_age=.06); wm = water_mat(caustic=True); wr = water_mat('jet', refr=True); jet = Jet(wr, MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); film = Film([b], -.98, .98, -.40, .392, 560, 300, wm, 1); V = verts(b); front = V[:, 1] < -.30; ins = (np.abs(V[:, 0]) < .90) & (np.abs(V[:, 1]) < .345); top = np.clip((V[:, 2] - .366 - .016 * np_fbm(V[:, 0] * 9, V[:, 1] * 9, 21, 4, 1.)) / .014, 0, 1).astype(np.float32)      # the top of the rim, with a soaked, uneven edge
     T0, LIP = K.WATER18, K.SPILL18
     def upd(f):
         t = (f - 1) / FPS; lv = -.19 + (.392 + .19) * smoother(min(1, max(0, (t - T0 - .5) / (LIP - T0 - .5)))) ** .8; pw = 1. if t < T0 + 1 else 1.12
         r = jet.step(t, T0, lv, pw); pool.o.hide_render = t < T0 + .55; pool.step(t, lv, min(1, max(0, t - T0) * 1.2), (0, r[1] if r else 0)); 
         if t > LIP: pool.o.scale = (1.085, 1.33, 1); pool.o.location.z = -.0 
-        a = film.step(max(0, t - LIP), 1., roll=1.); w = np.zeros(len(V), np.float32); w[front] = film.wet(a, V[front]); w[ins & (V[:, 2] < lv + .015)] = 1; w[(V[:, 2] > .33) & (t > LIP)] = min(1, max(0, t - LIP) * 3); setattr_(b, 'wetm', w); b.data.update()
+        a = film.step(max(0, t - LIP), 1., roll=1.); w = np.zeros(len(V), np.float32); w[front] = film.wet(a, V[front]); w[ins & (V[:, 2] < lv + .015)] = 1; w = np.maximum(w, top * min(1, max(0, t - LIP) * 3)); setattr_(b, 'wetm', w); b.data.update()
     camera([(-.62, -1.30, .95), (-.52, -1.55, .72), (-.36, -1.90, .26), (-.26, -1.78, .08)], [(0, .1, .98), (0, 0, .70), (0, -.4, .20), (.0, -.45, .03)], [40, 38, 38, 42], ease=lambda t: smoother(max(0, (t - .22) / .62)), fstop=4., focus=[(0, .1, 1.), (0, -.2, .6), (0, -.45, .15), (0, -.45, .02)], shake=.004)
     return dict(update=upd, spp=16)
 

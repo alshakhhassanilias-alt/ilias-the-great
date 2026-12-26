@@ -22,7 +22,7 @@ KILL10 = dict(sweep=6.12, hit=6.5, out=6.98, trident=7.08, knees=7.60)
 LEAF02, LAND02 = (.35, 1.25, -.151), 5.7
 GRAIN23, LAND23 = (.05, .55, .118), 7.7
 # final pass: every frame rendered, except where one costs over two minutes (those can be filled in later: render.py resumes)
-FULL2 = ('s17', 's18', 's19', 's20', 's22')
+FULL2 = ('s17', 's19', 's22')
 
 def np_fbm(x, y, seed=0, oct=5, base=1.):
     """vectorised value noise"""

@@ -208,6 +208,14 @@ def _trim(me, keep):
 def _moved(o, f):
     me = o.data; co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); me.vertices.foreach_set('co', np.asarray(f(co.reshape(-1, 3))).ravel()); me.update(); me.shade_smooth(); return o
 
+def spout(r=.018, L=.245):
+    """a cast bronze water spout: the turned, open muzzle of a real modelled gun barrel, its own wear kept and turned to old bronze.  Lip at y = 0, the open end towards -Y, r = radius of the bore"""
+    o = real_model('cannella', 'cannon_01', only=lambda q: 'barrel' in q.name); k = r / .072; bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, -1.618 + L / k, 0), plane_no=(0, 1, 0), clear_outer=True); bm.to_mesh(o.data); bm.free()
+    _moved(o, lambda c: np.stack([c[:, 0] * k, (c[:, 1] + 1.618) * k, (c[:, 2] - .65288) * k], 1))
+    m = o.data.materials[0].copy(); o.data.materials[0] = m; nt = NT(m.node_tree); b = next(n for n in nt.n if n.type == 'BSDF_PRINCIPLED'); src = b.inputs['Base Color'].links[0].from_socket; lum = nt.add('ShaderNodeRGBToBW', {0: src}).outputs[0]
+    col = nt.mix(nt.maprange(lum, .02, .22, 0, 1, True), (.085, .050, .022, 1), (.50, .315, .125, 1)); gr = nt.noise(coords(nt, 'Object'), 38., 5, .62)                       # bronze gone brown, rubbed bright where hands and water go, green in the hollows
+    col = nt.mix(nt.maprange(gr, .54, .70, 0, .62, True), col, (.105, .165, .115, 1)); nt.set(b, 'Base Color', col); nt.set(b, 'Metallic', nt.maprange(gr, .54, .70, .95, .35, True)); return o
+
 def pickaxe(iron, L=.88):
     """a real pick: the museum scan of an ancient one (as iron) on a real, worn hammer handle.  Handle along +Z from 0 to L, the point towards -Y"""
     k = .0072; hd = real_model('pick', A.objaverse('pickaxe'), mat=iron); bm = bmesh.new(); bm.from_mesh(hd.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4); bm.to_mesh(hd.data); bm.free(); m = hd.modifiers.new('d', 'DECIMATE'); m.ratio = 3000 / len(hd.data.polygons); bpy.context.view_layer.update()
