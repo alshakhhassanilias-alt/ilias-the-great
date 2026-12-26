@@ -4,17 +4,10 @@ export const ACT1 = [
 tamaz: Misha, are you up?
 misha: [groan] I am now.
 tamaz: It's pouring. Everybody needs a cab. Come on, the car's downstairs, I fixed the noise.
-misha: What was it?
-tamaz: You don't want to know. Go to work.`, stages: [
+misha: You fixed it on Monday.
+tamaz: This is a different noise. Go to work.`, stages: [
   { at: 'home', hour: 21.2, weather: 'rain', run: async m => {
-    if (!m.flags.open) { // the opening: the city, a voice, then the front door
-      let said = 0; m.T.lock = 1; m.bg(`
-misha: My brother drove off a bridge eight months ago. That's what the police say, anyway.
-misha: He left debts. So I drive a taxi. Every night, round and round the Garden Ring.
-misha: I'm Misha. This is the night it all went wrong.`).then(() => said = 1, () => said = 1);
-      await m.view([-560, 150, 560], [-850, 175, 715], 9, .85, { to: [-700, 178, 420], stay: 1 }); await m.view([330, 172, -330], [150, 176, -190], 9, .85, { to: [60, 178, -40], stay: 1 }); await m.view([96, 157, -420], [250, 168, -160], 7, .85, { to: [150, 154, -250], stay: 1 }); await m.until(() => said || m.T.skip); await m.black(() => { m.g.cine = null; m.endScene(); }); m.flags.open = 1;
-    }
-    const v = m.taxi(); await m.getIn(v, 'Get in your taxi: walk up to it and press E'); m.bg(`
+    const v = m.taxi(); await m.getIn(v, 'Get in your taxi'); m.bg(`
 misha: Okay. Eight hours, then bed.`); const k = m.at('mama', 3, 2); m.cast('lida', ...k); await m.go('mama', 'Pick up your first passenger', { car: 1, r: 14 }); await m.ride('lida', 'Stop next to the passenger'); m.flags.lida = 1; } },
   { at: 'mama', car: 1, run: async m => { m.aboard('lida'); await m.drive('flowers', 'Drive the passenger to the flower shop', `
 lida: Hi! Flower shop, please. Sorry, I'm soaking your seat.

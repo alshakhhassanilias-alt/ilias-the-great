@@ -10,7 +10,34 @@ Object.assign(CAST, VOICES);
 // ---------- people to ring: the last entry that fits is said first, then the older ones, then the "nothing new" line ----------
 // n = the mission that has to be finished; no = not once this one is
 export const CALLS = [
+{ id: 'calls', who: 'arina', name: 'Arina', small: 'History, second year', after: 'lost', L: [
+  ['lost', `
+arina: I passed! I passed! He asked me about the fires!
+misha: He did not.
+arina: He did! I talked for eleven minutes! He had to stop me!`],
+  ['books', `
+arina: I'm working in a bookshop now. Well, near one. Well, I'm carrying boxes.
+misha: That counts.
+arina: I tell everybody about the ring and the trees. I say a taxi driver taught me.
+misha: You taught me!
+arina: Yeah, but it's a better story this way.`]] },
+{ id: 'calls', who: 'igor', name: 'Igor', small: 'Proposed in your car', after: 'cake', L: [
+  ['cake', `
+igor: It's Igor. From the taxi. I'm on a train.
+misha: To Kazan?
+igor: I've been sick twice. She's meeting me at the station! [laugh] What do I say?
+misha: The jokes, Igor. Tell her about the jokes.`],
+  ['wet', `
+igor: She said yes. In a supermarket! I wasn't even asking! I'd just picked up a melon!
+misha: Congratulations.
+igor: You're invited. Do you do weddings? Like, as the car?`]] },
 { id: 'calls', who: 'mama', name: 'Mama', small: 'Line B, retired', L: [
+  ['sunday', `
+mama: Did you eat the soup?
+misha: I ate the soup.
+mama: What was in it?
+misha: Potatoes?
+mama: You didn't eat the soup.`],
   ['cake', `
 mama: Are you driving?
 misha: No, I'm parked.
@@ -45,6 +72,10 @@ misha: It's over, Mama.
 mama: Good. Can you fix my balcony now?`],
   [0, `mama: I'm fine, the cat's fine. Drive safe, okay?`]] },
 { id: 'calls', who: 'tamaz', name: 'Tamaz', small: 'Garage. Toasts', L: [
+  ['monday', `
+tamaz: I showed the spoon to a customer today. He didn't believe me!
+misha: Nobody's going to believe you.
+tamaz: I've put it in a frame, Misha. It's on the wall.`],
   ['envelope', `
 tamaz: Misha! What did you break?
 misha: Nothing! I just called to say hi.
@@ -113,6 +144,14 @@ misha: On the Ring.
 vera: Come home when you're done. There's soup.`],
   [0, `vera: The road's clear, for once. Enjoy it.`]] },
 { id: 'calls', who: 'kostya', name: 'Kostya', small: 'Courier. Has a plan', no: 'minutes', L: [
+  ['lesson', `
+kostya: I drew the van! It's blue! Do you want to see it?
+misha: We're on the phone, Kostya.
+kostya: Right. Okay. It's blue, though.`],
+  ['sea', `
+kostya: I looked it up. It's three and a half percent.
+misha: What is?
+kostya: The salt! In the sea! That's so much salt, Misha!`],
   ['doctor', `
 kostya: Misha! Quick question! If a scooter falls in the river, does insurance cover that?
 misha: Kostya, what did you do?
@@ -359,13 +398,14 @@ export const CATS = [
 ];
 // ---------- the news on the phone: what the city makes of it ----------
 export const NEWS = {
+  monday: ['Warmest Monday of the year', 'Nobody did any work. Nobody noticed.'], fares: ['Carp seen under the bridge', 'It\'s the size of a small dog and it seems to know where it\'s going, anglers say.'], sunday: ['Light bulbs last longer', 'If nobody jumps at them, a study has found.'], lesson: ['Ice cream vans are back', 'The city has allowed music until nine.'], sea: ['Trains to the south sell out', 'Half of Moscow is going to the sea. The other half is talking about it.'], dad: ['Teacher, 71, beats eleven at once', 'The chess took place in the hall of a hostel. The twelfth player had gone to get his glasses.'], plates: ['Smell of dumplings in an industrial area', 'Residents ask whoever it is to carry on.'],
   night: ['Taxi app apologises again', 'A fault gave every passenger five stars last night. "It was the happiest night in our history," says the company.'], lost: ['Accountant is missing, his parrot-green sofa isn\'t', 'Neighbours at Patriarch\'s Ponds heard "furniture, and then an opinion".'], cake: ['Two men fall down the stairs of a five-storey building. Twice', 'The building has no lift. The men have no comment.'], volga: ['The Reka 24 turns sixty', 'Owners say that it still starts first time, if you ask politely.'],
   sixty: ['Opera singer appeals for stolen parrot', '"He knows my whole repertoire, and all of my creditors."'], quiet: ['Fog on the embankments', 'Drivers are asked to stay at home. One man has been found at a warehouse. The police call it an accident at work.'], cards: ['Pensioner barred from ninth casino', '"She was very charming about it," says the ninth casino.'], tail: ['Koltso named employer of the year', 'The jury praised its "very low staff turnover".'], interview: ['Shooting near a cafe on Tverskaya', 'Nobody was hurt. The syrniki have been taken as evidence.'],
   stars: ['Savin opens a playground', 'The founder of Koltso gave the city eleven swings and a short speech about responsibility.'], collect: ['Why are we borrowing more?', 'Four people in ten owe a month\'s wages or more. The other six are lying, says an expert.'], doctor: ['Night clinic reports an epidemic of falls', 'The knife was already on the floor, every single patient insists.'], freight: ['Traffic: a lorry on the wrong side', 'Of everything.'], orbita: ['Nightclub robbed by a man with beautiful handwriting', 'The receipt had a heart on it.'], distance: ['Weather: cold, and further apart', 'The two banks of the river are the same distance as yesterday, it only feels like more.'],
   locker: ['Something ticks at Kursky Station', 'It turned out to be a clock. The bomb squad had it repaired.'], books: ['Bookstall burns on the Arbat', 'Firemen saved the second volume of everything.'], cleaner: ['Hotel guest leaves without his mirror', 'And without his carpet, his curtains and a large stain.'], race: ['Taxi seen at 180 km/h', 'The Taxi Drivers\' Union: "That\'s impossible. We\'ve all tried."'], wet: ['Shots on the embankment', 'The fish are being questioned.'], forty: ['Seventh fire this month', 'Insurance companies are beginning to believe in arson.'], heli: ['Helicopter lands where it isn\'t allowed to', 'It was polite about it.'],
   embers: ['Flower shop burns, florist is alive', '"I\'d ordered the tulips for a wedding," she says.'], minutes: ['Courier, 19, dies at a warehouse', 'The company calls it an accident at work. It can\'t say which work.'], wake: ['Who was Konstantin?', 'A drawing of a scooter has appeared on a wall. Nobody\'s painting over it.'], hat: ['The most honest hat in Moscow', 'It was found on a bench with two hundred thousand roubles in it. The owner says that it\'s a bit less than he remembers.'],
   voice: ['Telephone exchange fault', 'For eleven minutes last night, half of the couriers in Moscow had nobody to tell them where to go. Several of them went home.'], captain: ['Drawer opens in police archive', 'By itself, says a captain, and she isn\'t smiling.'], armored: ['Cash van arrives lighter', 'The guards remember nothing, except that somebody told them to fasten their seat belts.'], truth: ['Bridge closed for one hour', 'Somebody had left a pair of shoes on the railing. They\'d been polished.'], burn: ['Lorries burn at Koltso warehouse', 'The company calls it "a planned reduction".'],
-  rollcall: ['Couriers disappear', 'Twelve parcels are late. For the first time in ten years, nobody\'s ringing about it.'], brakes: ['Lorry stopped by a taxi', 'Witnesses say that it leaned on him, "like a drunk friend".'], birth: ['Girl born at the night clinic', 'Three kilos four hundred. She\'s already had more visitors than the mayor.'], mole: ['The best restaurants for a secret', 'Number one is still a garage.'], switch: ['Koltso\'s cars spend a night in the wrong places', 'Eleven vehicles visited a swimming pool, a cemetery and a children\'s theatre. "We were given an address," says a driver.'], bus: ['Yellow bus causes chaos', 'Passengers threw their shopping at a jeep. The jeep has filed a complaint about a watermelon.'], roof: ['Man seen on roof', 'He was enjoying the view, say the people who were shooting at him.'], yoghurt: ['Yoghurt recall', 'Some of the pots contain documents.'],
+  rollcall: ['Couriers disappear', 'Twelve parcels are late. For the first time in ten years, nobody\'s ringing about it.'], brakes: ['Lorry stopped by a taxi', 'Witnesses say that it leaned on him, "like a drunk friend".'], birth: ['Boy born at the night clinic', 'Three kilos four hundred. He\'s already had more visitors than the mayor.'], mole: ['The best restaurants for a secret', 'Number one is still a garage.'], switch: ['Koltso\'s cars spend a night in the wrong places', 'Eleven vehicles visited a swimming pool, a cemetery and a children\'s theatre. "We were given an address," says a driver.'], bus: ['Yellow bus causes chaos', 'Passengers threw their shopping at a jeep. The jeep has filed a complaint about a watermelon.'], roof: ['Man seen on roof', 'He was enjoying the view, say the people who were shooting at him.'], yoghurt: ['Yoghurt recall', 'Some of the pots contain documents.'],
   one: ['An old man finally sleeps', 'Neighbours heard nothing for a whole night, and rang the police.'], strike: ['Taxis stop. All of them', 'For the first time since 1905 you could hear the clock on the Spassky Tower from the Ring.'], onair: ['"If you hear your own name, sit down"', 'At eleven last night the windows were lit up along the whole Garden Ring.'], laps: ['A Volga is dancing on its own on the Ring', 'It\'s only a rumour, but eleven taxi drivers have sworn to it.'], first: ['Mechanic pays off his debt after 26 years', 'It was a tow truck. He\'s asked for a receipt. He\'d like to frame it.'],
   zero: ['Forty-one thousand people owe nothing', 'Nobody knows who did it. Somebody\'s writing "Thank you" on the pillars of the bridges, in different handwriting.'], witness: ['State versus Savin', 'The witness is a taxi driver. Asked for his profession, he said, "I listen."'], seat: ['Koltso has a new head', 'There\'ll be no changes, says the company. The new man takes the stairs.'],
   tram: ['Cat found', 'The notice has been taken down. Somebody\'s drawn a trolleybus on the back of it.'], gravity: ['Taxi driver wins dance contest', 'The jury wept. The jury was one man.'], wedding: ['The best wedding picture of the year', 'The groom has a crumb on his chin.'], exact: ['The clock on the Spassky Tower was late', 'By a second and a half. An anonymous caller informed us, and apologised.'], consult: ['Taxi over Moscow', 'Forty people rang us. All of them had been sitting at Patriarch\'s Ponds, and all of them had been drinking apricot juice.'], league: ['"Beaten by a taxi"', 'It\'s written in gold letters on a blue coupe. The owner\'s father is very proud.'],

@@ -152,6 +152,12 @@ misha: Yeah. He would.
 vera: Nina and Arkady sent me a photo. They bought a kitchen. Can you believe that?
 misha: Did they borrow for it?
 vera: I asked! They saved up!
+misha: I'm taking a week off in June.
+vera: You? What are you going to do?
+misha: Drive to the sea. All of us. Tamaz has already bought the watermelon.
+vera: It's December, Misha.
+misha: I told him that. Kostya wanted to know if it's really salty. I said I'd drive.
+vera: [sniff] I'll bring the sandwiches.
 vera: Do you miss him?
 misha: Every day. But I sleep now.
 vera: You're quiet tonight. Are you sad?

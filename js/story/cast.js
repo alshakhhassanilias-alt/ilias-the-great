@@ -41,6 +41,11 @@ export const CAST = {
   viktor: { name: 'Viktor', id: 'male-adult-03', col: '#b8a888', voice: 'bm_lewis:.6+bm_george:.25+am_santa:.15', sp: .88, up: [.1, .13, .19, .86], lo: [.13, .13, .14, .7] },
   jeep: { name: 'A man in a jeep', id: 'male-adult-12', col: '#c08070', voice: 'am_adam:.7+am_fenrir:.3', sp: 1.06, up: [.05, .05, .06, .8] },
   jeep2: { name: 'The other one', id: 'male-adult-10', col: '#c08070', voice: 'am_liam:.5+am_onyx:.5', sp: 1.08, up: [.06, .06, .07, .8] },
+  arina: { name: 'Arina', id: 'female-adult-07', col: '#f8b8d0', up: [.8, .7, .2, .8] },
+  semyon: { name: 'Semyon Ilyich', id: 'male-adult-13', col: '#c0c8a0', up: [.2, .22, .16, .8] },
+  igor: { name: 'Igor', id: 'male-adult-04', col: '#a8c8f0', up: [.12, .13, .2, .85] },
+  nastya: { name: 'Nastya', id: 'female-adult-08', col: '#f0b0a0', up: [.5, .1, .12, .8] },
+  lev: { name: 'Lev Borisovich', id: 'male-adult-14', col: '#d8c8a8', up: [.3, .24, .16, .8] },
   radio: { name: 'Radio', id: 'female-adult-05', col: '#c0c0c0', voice: 'af_nova:.7+af_bella:.3', sp: 1.08 },
 };
 // x, z = the doorway; nx, nz = the direction out into the street; door = the room behind it

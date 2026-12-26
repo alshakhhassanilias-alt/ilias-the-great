@@ -13,8 +13,8 @@ export function sense(L, a, v, vx, vz, sp, dx, dz) {
     const D = hyp(dx, dz) || 1, sees = -(Math.sin(a.yaw) * dx + Math.cos(a.yaw) * dz) / D, busy = a.held === 'phone' || a.phone || a.st === 'chat' || a.st === 'sit'; h = a.thr = { v, at: L.time, d: .2 + a.seed * .4 + (sees < -.1 ? .35 : 0) + (busy ? .3 : 0) + (sp < 9 ? .15 : 0), still: R() < .15, tried: 0 }; if (v.siren || v.hornT > (L.g.audio?.c?.currentTime ?? 0) - 1.2) h.d *= .4; }
   if (L.time - h.at < h.d || h.tried > 1) return; const sd = Math.sign(cr) || (R() < .5 ? 1 : -1), jx = -vz / sp * sd, jz = vx / sp * sd;
   if (h.still) { if (!h.tried) { h.tried = 2; L.unseat(a); a.layer(null); a.st = 'idle'; a.idleT = 2.5; a.yaw = Math.atan2(-dx, -dz); a.play('x_block', .12); L.g.audio?.scream(a); } return; }
-  if (a.cop && t > .7) return; if (t > .85) { if (a.st === 'flee' && h.tried) return; h.tried = Math.max(h.tried, 1); L.flee(a, a.x - jx * 4 - vx / sp * 1.5, a.z - jz * 4 - vz / sp * 1.5); if (a.st === 'flee') { a.ft = 3 + R() * 3; a.fsp = Math.min(a.fsp || 0, 1.5); } if (R() < .35) L.bubble(a, say('near')); return; }
-  if (t > .22) { h.tried = 2; if (R() < .3) return; L.unseat(a); a.layer(null); a.held = null; a.phone = 0; a.st = 'idle'; a.idleT = 9; a.dv = { x: jx, z: jz, t: 0, d: .62 }; a.yaw = Math.atan2(jx, jz); a.act('x_roll', { fade: .09, from: .12, rate: 1.25, rs: 1, k: 'dive', end: () => { a.dv = null; if (a.cop) { a.st = 'cop'; return; } if (a.hp > 0 && !a.rag) { L.flee(a, a.x - jx * 3, a.z - jz * 3); a.ft = 4; } } }); if (R() < .5) L.bubble(a, say('near')); }
+  if (a.cop && t > .7) return; if (t > .85) { if (a.st === 'flee' && h.tried) return; h.tried = Math.max(h.tried, 1); L.flee(a, a.x - jx * 4 - vx / sp * 1.5, a.z - jz * 4 - vz / sp * 1.5); if (a.st === 'flee') { a.ft = 3 + R() * 3; a.fsp = Math.min(a.fsp || 0, 1.5); } if (R() < .35) L.bubble(a, say('near', a)); return; }
+  if (t > .22) { h.tried = 2; if (R() < .3) return; L.unseat(a); a.layer(null); a.held = null; a.phone = 0; a.st = 'idle'; a.idleT = 9; a.dv = { x: jx, z: jz, t: 0, d: .62 }; a.yaw = Math.atan2(jx, jz); a.act('x_roll', { fade: .09, from: .12, rate: 1.25, rs: 1, k: 'dive', end: () => { a.dv = null; if (a.cop) { a.st = 'cop'; return; } if (a.hp > 0 && !a.rag) { L.flee(a, a.x - jx * 3, a.z - jz * 3); a.ft = 4; } } }); if (R() < .5) L.bubble(a, say('near', a)); }
 }
 export function dive(L, a, dt) { const d = a.dv; d.t += dt; const u = d.t / d.d; if (u < 1) { const s = 4.3 * (1 - u * .65) * Math.min(1, d.t * 9); L.move(a, d.x * s * dt, d.z * s * dt); } }
 
@@ -23,15 +23,15 @@ export function witness(L, x, z, body, k = 1) {
   const g = L.g; if (L.time - (L.wt || -9) < .8) return; L.wt = L.time; let film = 0, call = 0, help = 0;
   for (const a of L.list) { if (a === body || a.cop || a.rag || a.hp <= 0 || a.ac || a.jack || a.jump || /flee|fight|cower|enter|tocar|help/.test(a.st)) continue; const dx = x - a.x, dz = z - a.z, d = hyp(dx, dz); if (d > 38 * k) continue; const r = R(), near = d < 9;
     if (r < (near ? .5 : .3) * k) { a.fleeT = .1 + R() * .9; a.fx = x; a.fz = z; continue; }
-    if (r > .93 && !a.f && a.brave > .7 && d < 22 && g.player && !g.player.gun) { a.st = 'fight'; a.target = g.player; a.ft = 24; a.pc = .4; L.unseat(a); L.bubble(a, say('fight')); continue; }
+    if (r > .93 && !a.f && a.brave > .7 && d < 22 && g.player && !g.player.gun) { a.st = 'fight'; a.target = g.player; a.ft = 24; a.pc = .4; L.unseat(a); L.bubble(a, say('fight', a)); continue; }
     L.unseat(a); a.layer(null); if (a.held !== 'umbrella') a.held = null; a.phone = 0; a.st = 'idle'; a.idleT = 7 + R() * 9; a.back = null; a.face = [x, z];
     if (body && help < 2 && d < 24 && a.brave > .3 && r > .55) { help++; a.st = 'help'; a.hb = body; a.idleT = 22; a.play(a.f ? 'f_run_neutral' : 'm_run_neutral', .25); }
-    else if (call < 2 && r > .45 && a.hp > 0) { call++; a.play('x_call', .3); a.held = 'phone'; a.callT = 5 + R() * 4; L.bubble(a, say('call')); }
-    else if (film < 4) { film++; a.play(a.f ? 'f_take_picture' : 'm_take_picture', .3); a.held = 'phone'; if (R() < .5) L.bubble(a, say('film')); } else a.play(a.f ? 'f_idle_look_around' : 'm_idle_look_around', .3); }
+    else if (call < 2 && r > .45 && a.hp > 0) { call++; a.play('x_call', .3); a.held = 'phone'; a.callT = 5 + R() * 4; L.bubble(a, say('call', a)); }
+    else if (film < 4) { film++; a.play(a.f ? 'f_take_picture' : 'm_take_picture', .3); a.held = 'phone'; if (R() < .6) L.bubble(a, say(body && body.hp <= 0 && R() < .6 ? 'body' : 'film', a)); } else a.play(a.f ? 'f_idle_look_around' : 'm_idle_look_around', .3); }
 }
 export function help(L, a, dt) { // run to the person on the ground and kneel beside them
   const b = a.hb; a.idleT -= dt; if (!b || b.gone || b.dead || a.idleT < 0 || !b.rag && b.hp > 0) { a.hb = null; L.toGraph(a); return; } const dx = b.x - a.x, dz = b.z - a.z, d = hyp(dx, dz) || 1; a.yaw += wrap(Math.atan2(dx, dz) - a.yaw) * Math.min(1, dt * 8);
-  if (d > 1.05) { const k = a.f ? 'f_run_neutral' : 'm_run_neutral'; a.play(k, .2, 3.6 / L.lib.clips[k].speed); L.move(a, dx / d * 3.6 * dt, dz / d * 3.6 * dt); } else { a.play('m_crouch_idle', .35); if (!a.told2) { a.told2 = 1; L.bubble(a, say('help')); } }
+  if (d > 1.05) { const k = a.f ? 'f_run_neutral' : 'm_run_neutral'; a.play(k, .2, 3.6 / L.lib.clips[k].speed); L.move(a, dx / d * 3.6 * dt, dz / d * 3.6 * dt); } else { a.play('m_crouch_idle', .35); if (!a.told2) { a.told2 = 1; L.bubble(a, say('help', a)); } }
 }
 export function idling(L, a, dt) { // someone standing and watching keeps facing what happened; an emergency call brings a patrol
   if (a.face) { a.yaw += wrap(Math.atan2(a.face[0] - a.x, a.face[1] - a.z) - a.yaw) * Math.min(1, dt * 5); }
@@ -86,7 +86,7 @@ export function atCar(L, a, dt, P) {
   const v = P.veh, g = L.g, sp = hyp(v.vx || 0, v.vz || 0), c = v.loc(a.x, a.y, a.z), ex = Math.max(0, Math.abs(c[0]) - v.m.hx), ez = Math.max(0, Math.abs(c[2]) - v.m.hz), d = hyp(ex, ez), dx = v.x - a.x, dz = v.z - a.z, D = hyp(dx, dz) || 1; a.layer(null);
   if (D > 26 || sp > 9 && D > 8 || v.k === 'heli') return false; a.yaw += wrap(Math.atan2(dx, dz) - a.yaw) * Math.min(1, dt * 8);
   if (d > .75) { const k = a.f ? 'f_run_neutral' : 'm_run_neutral'; a.play(k, .2, 4 / L.lib.clips[k].speed); L.move(a, dx / D * 4 * dt, dz / D * 4 * dt); return true; }
-  a.play('x_guard', .2); a.pc = (a.pc ?? .4) - dt; if (a.pc < 0) { a.pc = 1.1 + R() * .8; a.act(R() < .6 ? 'x_kick3' : 'x_kick', { fade: .08, rate: 1.15, k: 'blow', ev: [[.4, () => { if (P.veh !== v) return; g.audio?.crash(v, .25); g.shake = Math.max(g.shake, .1); v.dent = [clamp(c[0], -v.m.hx, v.m.hx), .6, clamp(c[2], -v.m.hz, v.m.hz), Math.min(.22, (v.dent[3] || 0) + .05)]; v.hp -= .012; }]] }); if (R() < .5) L.bubble(a, say('fight')); } return true;
+  a.play('x_guard', .2); a.pc = (a.pc ?? .4) - dt; if (a.pc < 0) { a.pc = 1.1 + R() * .8; a.act(R() < .6 ? 'x_kick3' : 'x_kick', { fade: .08, rate: 1.15, k: 'blow', ev: [[.4, () => { if (P.veh !== v) return; g.audio?.crash(v, .25); g.shake = Math.max(g.shake, .1); v.dent = [clamp(c[0], -v.m.hx, v.m.hx), .6, clamp(c[2], -v.m.hz, v.m.hz), Math.min(.22, (v.dent[3] || 0) + .05)]; v.hp -= .012; }]] }); if (R() < .5) L.bubble(a, say('fight', a)); } return true;
 }
 // a falling body meets a car: over the bonnet, up the windscreen, off the roof, or shoved along in front
 const roofAt = (m, x) => { const f = x / m.hx; if (m.hx > 2.75 || m.h > 2.2) return m.h; const hood = Math.min(m.h * .62, 1.02), t = f > .5 ? 0 : f > .12 ? (.5 - f) / .38 : f > -.55 ? 1 : f > -.8 ? 1 - (-.55 - f) / .25 * .6 : .4; return hood + (m.h - hood) * t; };
