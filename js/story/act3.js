@@ -29,7 +29,7 @@ vera: I don't have a coat. I came here in the summer.
 misha: Take mine.
 vera: They'll be here in a minute.
 misha: Then run.`); m.free(); } },
-  { at: 'dispatch', run: async m => { if (m.flags.veraOut) { const a = m.cast('vera'); m.A.follow(a); m.keep(a, 'Vera was killed'); const c = m.at('dispatch', 14, 0), L = m.foes(m.spots(c[0], c[1], 4, 5, 18), { gun: 'pistol', hp: 75, ids: ['security-male-01'] }); m.alarm(L); await m.kill(L, 'Protect Vera'); const v = m.taxi(); await m.getIn(v, 'Get Vera to the car'); await m.until(() => a.seat || (m.A.follow(a), 0)); const H = m.hunters(2, { gun: 'pistol', d: 80, lim: 32 }); m.bg(`
+  { at: 'dispatch', run: async m => { if (m.flags.veraOut) { const a = m.cast('vera'); m.A.follow(a); m.keep(a, 'Vera was killed'); const c = m.at('dispatch', 14, 0), L = m.foes(m.spots(c[0], c[1], 4, 5, 18), { gun: 'pistol', hp: 75, ids: ['security-male-01'] }); m.alarm(L); await m.kill(L, 'Protect Vera'); const v = m.taxi(); await m.getIn(v, 'Get Vera to the car'); m.T.objective('Wait until everybody is in'); await m.until(() => a.seat || (m.A.follow(a), 0)); m.T.objective(null); const H = m.hunters(2, { gun: 'pistol', d: 80, lim: 32 }); m.bg(`
 vera: Right at the lights! Then second left!
 misha: How do you know?
 vera: I've been looking at this map for six years! I just never saw it!`); await m.shake(H, 'Lose them. Vera knows the way', { t: 8, d: 150, min: 30 }); await m.drive('mama', 'Hide Vera at Mama\'s', `
@@ -57,7 +57,7 @@ misha: What's the code?
 belsky: I don't know! Your brother changed it! He just sent me a photo of a dashboard, with a smiley face!
 misha: A dashboard?
 belsky: Oh no. Oh no, no. There's a black jeep outside.`); m.free(); } },
-  { at: 'hostel', run: async m => { const b = m.cast('belsky'); m.A.follow(b); m.keep(b, 'Belsky was killed'); const v = m.taxi(); await m.getIn(v, 'Get Belsky to the car'); await m.until(() => b.seat || (m.A.follow(b), 0)); const H = m.hunters(3, { gun: 'pistol', d: 65, lim: 33, acc: 1.5 }); m.bg(`
+  { at: 'hostel', run: async m => { const b = m.cast('belsky'); m.A.follow(b); m.keep(b, 'Belsky was killed'); const v = m.taxi(); await m.getIn(v, 'Get Belsky to the car'); m.T.objective('Wait until everybody is in'); await m.until(() => b.seat || (m.A.follow(b), 0)); m.T.objective(null); const H = m.hunters(3, { gun: 'pistol', d: 65, lim: 33, acc: 1.5 }); m.bg(`
 belsky: There's three of them! Last time there was one!
 misha: Get down! Behind the seat!
 belsky: I hate this! I hate this so much!`); await m.shake(H, 'Lose three cars', { t: 8, d: 160, min: 45 }); await m.drive('locker', 'Take Belsky to the station', `
@@ -220,7 +220,7 @@ misha: Come on. We're going to Tamaz's.
 mama: I'm driving.
 misha: Mama...
 mama: I drove a trolleybus for thirty-one years. Get in.`); m.free(); } },
-  { at: 'store3', run: async m => { const v = m.taxi(); m.cast('mama'); m.A.follow(m.T.cast.mama); m.keep(m.T.cast.mama, 'Mama was killed'); await m.getIn(v, 'Get Mama to the car'); await m.until(() => m.T.cast.mama.seat || (m.A.follow(m.T.cast.mama), 0)); const H = m.hunters(2, { gun: 'pistol', d: 90, lim: 30, acc: 1.9 }); m.bg(`
+  { at: 'store3', run: async m => { const v = m.taxi(); m.cast('mama'); m.A.follow(m.T.cast.mama); m.keep(m.T.cast.mama, 'Mama was killed'); await m.getIn(v, 'Get Mama to the car'); m.T.objective('Wait until Mama is in'); await m.until(() => m.T.cast.mama.seat || (m.A.follow(m.T.cast.mama), 0)); m.T.objective(null); const H = m.hunters(2, { gun: 'pistol', d: 90, lim: 30, acc: 1.9 }); m.bg(`
 mama: Mirror. Signal.
 misha: Mama, they're shooting at us!
 mama: That's no reason not to signal!

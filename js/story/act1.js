@@ -348,7 +348,7 @@ misha: [sniff] You idiot, Lyosha.
 dasha: That phone, the one she calls you on. That's where the list is. You're carrying it.
 misha: What?
 dasha: Don't turn around. Two men just came in, and they're not here for coffee.`); m.free(); } },
-  { at: 'cafe', run: async m => { m.cast('dasha'); m.follow('dasha'); m.keep(m.T.cast.dasha, 'Dasha was killed'); const v = m.taxi(); await m.getIn(v, 'Get Dasha to the car'); await m.until(() => m.T.cast.dasha.seat || (m.A.follow(m.T.cast.dasha), 0)); const H = m.hunters(2, { d: 60, gun: 'pistol', acc: 1.6, lim: 31 }); m.bg(`
+  { at: 'cafe', run: async m => { m.cast('dasha'); m.follow('dasha'); m.keep(m.T.cast.dasha, 'Dasha was killed'); const v = m.taxi(); await m.getIn(v, 'Get Dasha to the car'); m.T.objective('Wait until Dasha is in'); await m.until(() => m.T.cast.dasha.seat || (m.A.follow(m.T.cast.dasha), 0)); m.T.objective(null); const H = m.hunters(2, { d: 60, gun: 'pistol', acc: 1.6, lim: 31 }); m.bg(`
 dasha: Left! Go left!
 misha: Get your head down!
 dasha: Are they shooting at us? They're shooting at us!
