@@ -1,5 +1,6 @@
 // Vector city map shared by the minimap and the full-screen map.
 import { hyp } from './nav.js';
+import { clamp } from './gl.js';
 const CS = 400;
 export class CityMap {
   constructor(g) {
@@ -14,11 +15,35 @@ export class CityMap {
   // ctx already transformed to world metres; s = pixels per metre, box = visible world rect
   draw(c, s, x0, z0, x1, z1, o = {}) {
     this.pull(); const L = []; for (const k of this.cells.values()) if ((k.i + 1.4) * CS > x0 && (k.i - .4) * CS < x1 && (k.j + 1.4) * CS > z0 && (k.j - .4) * CS < z1) L.push(k); c.fillStyle = '#23454b'; c.fill(this.water, 'evenodd'); c.fillStyle = 'rgba(92,140,84,.42)'; if (s > .09) for (const k of L) c.fill(k.t); c.fillStyle = 'rgba(214,150,120,.18)'; c.fill(this.sq); c.fillStyle = o.bld || '#2c3036'; if (s > .1) for (const k of L) c.fill(k.b, 'evenodd'); c.lineCap = 'round'; c.lineJoin = 'round'; const col = ['#5d636c', '#878d96', '#d8b98c']; for (let i = 0; i < 3; i++) { c.strokeStyle = col[i]; c.lineWidth = Math.max(this.w[i] * .62, [1, 1.6, 2.4][i] / s); for (const k of L) c.stroke(k.r[i]); }
-    if (o.route?.length) { c.strokeStyle = '#ff4d2e'; c.lineWidth = Math.max(8, 4.5 / s); c.beginPath(); o.route.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
+    for (const [N, col] of [[o.guide?.own, '#b58cff'], [o.guide?.job, '#ffc233']]) { const r = N?.r; if (!r?.length) continue; c.beginPath(); r.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.strokeStyle = 'rgba(12,13,16,.85)'; c.lineWidth = Math.max(12, 7.5 / s); c.stroke(); c.strokeStyle = col; c.lineWidth = Math.max(7.5, 4.6 / s); c.stroke(); }
   }
 }
-// GPS line from the player to a goal
-export function gps(g) { const P = g.player, G = g.goal; if (!G) return null; const a = g.roads.near(P.x, P.z, 160, e => e.ok), b = g.roads.near(G.x, G.z, 240, e => e.ok); if (!a || !b) return null; const r = g.roads.route(a.e, b.e, 9000); if (!r) return null; const o = [[P.x, P.z]], t = []; r.forEach((e, i) => { for (let s = i ? 0 : a.s; s <= e.L; s += 7) { const q = g.roads.at(e, s, e.o0 + e.ln * e.lw / 2, t); o.push([q[0], q[2]]); if (e === b.e && i && s > b.s) break; } }); o.push([G.x, G.z]); return o; }
+// The way from here to there along the streets: [[x, z] …] with the turns to take. Goes with the traffic; against a one-way street only when nothing else leads there.
+export function path(g, x0, z0, x1, z1, yaw) {
+  const D = g.roads, near = (x, z) => D.near(x, z, 130, e => e.ok) || D.near(x, z, 300, e => !e.blk), a = near(x0, z0), b = near(x1, z1), line = [[x0, z0], [x1, z1]]; line.turns = []; if (!a || !b || hyp(x1 - x0, z1 - z0) < 45) return line;
+  const N = D.nx.length, G = path.G?.length === N ? path.G : path.G = new Float32Array(N), from = new Array(N), done = new Uint8Array(N), H = []; G.fill(1e9); const tx = D.nx[b.e.a], tz = D.nz[b.e.a];
+  const push = (n, f) => { let i = H.push([f, n]) - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= H[i][0]) break; [H[p], H[i]] = [H[i], H[p]]; i = p; } }, pop = () => { const r = H[0], l = H.pop(); if (H.length) { H[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[i][0] <= H[c][0]) break; [H[c], H[i]] = [H[i], H[c]]; i = c; } } return r; };
+  const cost = (e, L) => L * 14 / e.sp, back = e => e.rev ? 1 : 3, T = [0, 0, 0, 0, 0], T2 = [0, 0, 0, 0, 0], see = (n, c, f) => { if (c < G[n]) { G[n] = c; from[n] = f; push(n, c + hyp(D.nx[n] - tx, D.nz[n] - tz) * .7); } };
+  let u0 = 0, u1 = 0; if (yaw !== undefined) { D.at(a.e, a.s, 0, T); const c = T[3] * Math.cos(yaw) + T[4] * Math.sin(yaw); c < -.3 ? u0 = 90 : c > .3 && (u1 = 90); }
+  const seg = (e, s0, s1) => { if (s1 < s0 && e.rev) return [e.rev, clamp(e.rev.L - s0 * e.rev.L / e.L, 0, e.rev.L), clamp(e.rev.L - s1 * e.rev.L / e.L, 0, e.rev.L)]; return [e, s0, s1]; }; let S = null, best = 1e9;
+  if (a.e === b.e || a.e.rev === b.e) { const sb = a.e === b.e ? b.s : a.e.L - b.s, f = sb >= a.s; best = f ? cost(a.e, sb - a.s) + u0 : cost(a.e, a.s - sb) * back(a.e) + u1; S = [seg(a.e, a.s, sb)]; }
+  see(a.e.b, cost(a.e, a.e.L - a.s) + u0, { s: seg(a.e, a.s, a.e.L) }); see(a.e.a, cost(a.e, a.s) * back(a.e) + u1, { s: seg(a.e, a.s, 0) }); let end = null; const ca = cost(b.e, b.s), cb = cost(b.e, b.e.L - b.s) * back(b.e);
+  for (let it = 0; H.length && it < 30000; it++) { const [f, n] = pop(); if (f > best + 400) break; if (done[n]) continue; done[n] = 1; if (n === b.e.a && G[n] + ca < best) { best = G[n] + ca; end = [n, seg(b.e, 0, b.s)]; } if (n === b.e.b && G[n] + cb < best) { best = G[n] + cb; end = [n, seg(b.e, b.e.L, b.s)]; } if (end && f > best) break; for (const e of D.out[n]) see(e.b, G[n] + cost(e, e.L) * (e.ok ? 1 : 2.5) + 6, { p: n, s: [e, 0, e.L] }); for (const e of D.inn[n]) if (!e.rev) see(e.a, G[n] + cost(e, e.L) * 3 + 30, { p: n, s: [e, e.L, 0] }); }
+  if (end) { S = [end[1]]; let k = end[0]; for (let i = 0; i < 3000; i++) { const f = from[k]; S.push(f.s); if (f.p === undefined) break; k = f.p; } S.reverse(); } if (!S) return line;
+  const o = [[x0, z0]]; o.turns = []; let last = null; for (const [e, s0, s1] of S) { const L = Math.abs(s1 - s0); if (L < .5) continue; const n = Math.max(1, Math.round(L / 7)), d = Math.sign(s1 - s0), m = e.o0 + e.ln * e.lw / 2; if (last) { D.at(last[0], last[1] - last[2] * Math.min(9, last[3]), 0, T); D.at(e, s0 + d * Math.min(9, L), 0, T2); const A = Math.atan2(T[4] * last[2], T[3] * last[2]), B = Math.atan2(T2[4] * d, T2[3] * d), q = Math.atan2(Math.sin(B - A), Math.cos(B - A)); if (Math.abs(q) > .55 && D.out[d > 0 ? e.a : e.b].length > (e.rev ? 2 : 1)) o.turns.push({ i: o.length, a: q, st: e.st }); } for (let i = 0; i <= n; i++) { D.at(e, s0 + (s1 - s0) * i / n, m, T); const l = o[o.length - 1]; if (hyp(l[0] - T[0], l[1] - T[2]) > 2) o.push([T[0], T[2]]); } last = [e, s1, d, L]; }
+  o.push([x1, z1]); return o;
+}
+// Where to go: one target for the job, one for the point the player has set on the map. Both always have a line on the ground plan.
+export class Guide {
+  constructor(g) { this.g = g; this.job = null; this.own = null; }
+  // the job as the story sees it now
+  target() { const T = this.g.story; return T?.on ? T.target() : null; }
+  trim(r, P) { let b = 0, bd = 1e9; const n = Math.min(r.length - 1, 40); for (let i = 0; i < n; i++) { const [ax, az] = r[i], dx = r[i + 1][0] - ax, dz = r[i + 1][1] - az, l = dx * dx + dz * dz || 1, t = clamp(((P.x - ax) * dx + (P.z - az) * dz) / l, 0, 1), d = hyp(P.x - ax - dx * t, P.z - az - dz * t); if (d < bd) { bd = d; b = i; } } if (b) { r.splice(0, b); for (const t of r.turns) t.i -= b; r.turns = r.turns.filter(t => t.i > 0); } r[0] = [P.x, P.z]; return bd; }
+  one(k, t, dt) { let N = this[k]; const g = this.g, P = g.player; if (!t) { this[k] = null; return; } if (!N || N.key !== t.key) N = this[k] = { key: t.key, r: null, w: 0 }; N.x = t.x; N.z = t.z; N.t = t; N.d = hyp(t.x - P.x, t.z - P.z); N.w -= dt; const off = N.r ? this.trim(N.r, P) : 1e9, moved = N.r ? hyp(N.r.X - t.x, N.r.Z - t.z) : 1e9; if (N.r && N.w > 0 && moved < 12) return; if (N.r && off < 26 && moved < 12) { N.w = .8; if ((N.full = (N.full || 0) + 1) < 12) return; } N.full = 0; N.w = .9; const v = P.veh; N.r = v?.k === 'heli' ? Object.assign([[P.x, P.z], [t.x, t.z]], { turns: [] }) : path(g, P.x, P.z, t.x, t.z, v && hyp(v.vx, v.vz) > 3 ? v.yaw : undefined); N.r.X = t.x; N.r.Z = t.z; }
+  update(dt) { this.one('job', this.target(), dt); const G = this.g.goal; this.one('own', G && { x: G.x, z: G.z, key: 'own' + G.x + ',' + G.z }, dt); }
+  // the next thing to do at the wheel: [metres, angle, street index, metres left]
+  next() { const N = this.job || this.own, r = N?.r; if (!r) return null; let s = 0, at = 0, T = null; const q = r.turns[0]; for (let i = 0; i + 1 < r.length; i++) { if (q && i === q.i) { T = q; at = s; } s += hyp(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]); } return { d: T ? at : s, a: T ? T.a : 0, st: T ? T.st : -1, all: s, end: !T }; }
+}
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };
 const WD = [[/улица/gi, 'St'], [/переулок/gi, 'Lane'], [/проспект/gi, 'Avenue'], [/набережная/gi, 'Embankment'], [/площадь/gi, 'Square'], [/бульвар/gi, 'Boulevard'], [/проезд/gi, 'Passage'], [/тупик/gi, 'Dead End'], [/мост/gi, 'Bridge'], [/шоссе/gi, 'Highway'], [/Большая|Большой|Большое/g, 'Bolshaya'], [/тоннель/gi, 'Tunnel']];
 export const latin = s => { for (const [a, b] of WD) s = s.replace(a, b); s = s.replace(/[а-яё]/gi, c => { const l = c.toLowerCase(), t = TR[l] ?? c; return c === l ? t : t.charAt(0).toUpperCase() + t.slice(1); }); const m = s.match(/^(St|Lane|Avenue|Embankment|Square|Boulevard|Passage)\s+(.*)$/); return m ? m[2] + ' ' + m[1] : s; };

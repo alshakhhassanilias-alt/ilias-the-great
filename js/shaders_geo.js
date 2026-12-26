@@ -396,13 +396,16 @@ void main(){vec3 N=normalize(vN);vec3 u=vec3(vT.xy,floor(vT.z+.5));float r=.85,s
 export const carVS = `
 #include <frame>
 layout(location=0) in vec3 aP;layout(location=1) in vec3 aN;layout(location=2) in vec2 aU;layout(location=3) in vec4 aC;
-layout(location=4) in vec4 m0;layout(location=5) in vec4 m1;layout(location=6) in vec4 m2;layout(location=7) in vec4 pv;layout(location=8) in vec4 iC;layout(location=9) in vec4 iS;layout(location=10) in vec4 iD;
+layout(location=4) in vec4 m0;layout(location=5) in vec4 m1;layout(location=6) in vec4 m2;layout(location=7) in vec4 pv;layout(location=8) in vec4 iC;layout(location=9) in vec4 iS;layout(location=10) in vec4 iD;layout(location=11) in vec4 iE;
+// iE how far the front, the back, the +z and the -z side are pushed in
 // m0..m2 rows of world matrix; pv prev position delta + yaw delta; iC paint + dirt; iS lights(brake, head, indicator, damage); iD dent local pos + depth
-uniform mat4 uSh;uniform float uS;out vec3 vW,vN,vL,vLN;out vec2 vU;out vec4 vC;flat out vec4 vP,vS;flat out int vK;
+uniform mat4 uSh;uniform float uS;uniform vec3 uBx;out vec3 vW,vN,vL,vLN;out vec2 vU;out vec4 vC;flat out vec4 vP,vS;flat out int vK;
 #include <velv>
 float hs(vec3 p){return fract(sin(dot(floor(p*3.7),vec3(12.98,78.23,37.71)))*43758.5);}
 void main(){vec3 q=aP*uS;vC=aC;vK=int(round(aC.a*255./20.));vec3 n=aN;
  if(iD.w>0.){float d=length(q-iD.xyz);float f=iD.w*exp(-d*d*1.1);vec3 c=normalize(vec3(-q.x*.6,.0,-q.z)+vec3(0,-.25,0));q+=c*f*(.6+.7*hs(q));n=normalize(n+(vec3(hs(q),hs(q+3.),hs(q+7.))-.5)*f*2.6);}
+ if(iE.x+iE.y+iE.z+iE.w>.01){float a=q.x/uBx.x,H=q.y/uBx.y,k=hs(q),k2=hs(q*.6+5.);float e=a>0.?iE.x:iE.y,t=smoothstep(.42,1.,abs(a));if(e>.01&&t>0.){float c=e*t;q.x-=sign(a)*c*(.34+.3*k);q.y+=c*(.30*sin(t*3.1)*smoothstep(.35,.75,H)+(k2-.5)*.16)*step(.12,H);q.z*=1.-c*(.10*k2);n=normalize(n+(vec3(k,hs(q+3.),hs(q+7.))-.5)*c*1.7);}
+  float g=q.z>0.?iE.z:iE.w,z=abs(q.z)/uBx.z;if(g>.01&&z>.45){float c=g*exp(-a*a*2.2)*smoothstep(.45,1.,z)*step(.12,H);q.z-=sign(q.z)*c*(.2+.2*k);n=normalize(n+(vec3(k2,hs(q+3.),hs(q+7.))-.5)*c*1.5);}}
  vL=q;vLN=aN;vec4 h=vec4(q,1);vec3 p=vec3(dot(m0,h),dot(m1,h),dot(m2,h));vN=vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n));vW=p;vU=aU;vP=iC;vS=iS;
 #ifdef SHADOW
 gl_Position=uSh*vec4(p,1);
