@@ -33,6 +33,11 @@ C={
 'yacht':dict(f='0dd451f2',L=34,F='+Z',nowheel=1),
 'ak':dict(f='5c5c30e6',L=.88,F='+Z',nowheel=1,M=(4500,900,150)),
 'pistol':dict(f='5f6ec542',L=.2,F='+Z',nowheel=1,M=(2500,500,80)),
+'kedr':dict(f='974f6d83',L=.54,F='+Z',nowheel=1,M=(4500,900,150)),
+# the file holds the gun twice: keep the one along the z axis
+'pump':dict(f='9f647643',L=1.06,F='-Z',nowheel=1,M=(4600,900,150),sel=lambda p:p['p'][:,0].max()<-34.8 and p['p'][:,0].min()>-35.4 and p['p'][:,1].max()<42.95),
+# without the silencer, with a PSO-1 sight on the rail (scale, position of the sight's centre)
+'svd':dict(f='d4a94122',L=1.225,F='+Z',nowheel=1,ex='Icosphere|Obj\\.001',M=(6000,1000,160),add=('6826bb78','-X',.375,(-.115,.152,-.012))),
 'busstop':dict(f='f0e7ff79',L=5.0,F='+X',nowheel=1,M=(6000,1500,200)),
 }
 ROT={'+X':[[1,0,0],[0,1,0],[0,0,1]],'-X':[[-1,0,0],[0,1,0],[0,0,-1]],'+Z':[[0,0,1],[0,1,0],[-1,0,0]],'-Z':[[0,0,-1],[0,1,0],[1,0,0]]}
@@ -78,9 +83,13 @@ def renorm(v,n,ix,deg=38):
             A=np.array(adj[t[f,j]]);w=(u[A]@u[f]>c)*ar[A];w[A==f]=max(ar[f],1e-12);q=(u[A]*w[:,None]).sum(0);out[f,j]=q/(np.linalg.norm(q)+1e-12)
     return out.reshape(-1,3)
 def conv(k):
-    c=C[k];g=GLB(f"glb/{c['f']}.glb");P=[p for p in g.prims() if not('ex' in c and re.search(c['ex'],p['name']+p['mat'].get('name','')))]
+    c=C[k];g=GLB(f"glb/{c['f']}.glb");P=[p for p in g.prims() if not('ex' in c and re.search(c['ex'],p['name']+p['mat'].get('name',''))) and c.get('sel',lambda p:1)(p)]
     R=np.array(ROT[c['F']],float)
     texs=[];V=[];N=[];U=[];Cc=[];K=[];I=[];b=0
+    if 'add' in c: # another model fixed to this one, given in the finished model's own metres
+        f2,F2,L2,at2=c['add'];g2=GLB(f'glb/{f2}.glb');Q=g2.prims();R2=np.array(ROT[F2],float);a=np.vstack([q['p']@R2.T for q in Q]);b2=np.vstack([p['p']@R.T for p in P]);s1=c['L']/(b2[:,0].max()-b2[:,0].min());s2=L2/(a[:,0].max()-a[:,0].min());c1=np.array([(b2[:,0].max()+b2[:,0].min())/2,b2[:,1].min(),(b2[:,2].max()+b2[:,2].min())/2]);ca=(a.max(0)+a.min(0))/2
+        for q in Q: q['p']=(((q['p']@R2.T-ca)*s2+at2)/s1+c1)@R;q['n']=(q['n']@R2.T)@R;q['g']=g2
+        P+=Q
     for p in P:
         m=p['mat'];pb=m.get('pbrMetallicRoughness',{});nm=m.get('name','')
         if m.get('extensions',{}).get('KHR_materials_pbrSpecularGlossiness'):
@@ -88,7 +97,7 @@ def conv(k):
             if 'diffuseTexture' in q: pb['baseColorTexture']=q['diffuseTexture']
         fc=np.array(pb.get('baseColorFactor',[1,1,1,1])[:3]);t=-1
         if 'baseColorTexture' in pb:
-            ti=g.j['textures'][pb['baseColorTexture']['index']]['source']
+            g_=p.get('g',g);ti=(g_,g_.j['textures'][pb['baseColorTexture']['index']]['source'])
             if ti not in texs: texs.append(ti)
             t=texs.index(ti)
         kl=cls(nm,m)
@@ -131,8 +140,8 @@ def conv(k):
     nt=len(texs);gn=1 if nt<=1 else 2 if nt<=4 else 3 if nt<=9 else 4;A=1024;cs=A//gn;at=np.zeros((A,A,4),np.float32);at[...,:3]=1
     uv=np.zeros((len(v),2))+[(A-2.5)/A,(A-2.5)/A] ;b=0
     for i,ti in enumerate(texs):
-        im=g.j['images'][ti];bv=g.j['bufferViews'][im['bufferView']];import io
-        a=np.asarray(Image.open(io.BytesIO(g.b[bv.get('byteOffset',0):bv.get('byteOffset',0)+bv['byteLength']])).convert('RGBA').resize((cs,cs),Image.LANCZOS)).astype(np.float32)/255
+        g_,ti=ti;im=g_.j['images'][ti];bv=g_.j['bufferViews'][im['bufferView']];import io
+        a=np.asarray(Image.open(io.BytesIO(g_.b[bv.get('byteOffset',0):bv.get('byteOffset',0)+bv['byteLength']])).convert('RGBA').resize((cs,cs),Image.LANCZOS)).astype(np.float32)/255
         rgb=a[...,:3].copy();mask=np.zeros((cs,cs))
         if c.get('hue'):
             sat=rgb.max(-1)-rgb.min(-1);L=rgb.mean(-1);w=np.clip(sat/np.maximum(rgb.max(-1),.05)-.12,0,1)*(L>.06)
@@ -202,8 +211,14 @@ def conv(k):
     return k,hd,b''.join(out),{nm:len(p[5]) for nm,p in parts}
 if __name__=='__main__':
     import os;os.makedirs('/home/user/ilias-the-great/assets/veh',exist_ok=True)
-    with Pool(4) as p: r=p.map(conv,list(C),1)
+    only=sys.argv[1:];OUT='/home/user/ilias-the-great/assets/vehicles.bin' # with names: convert just those and keep the rest as it is
+    old={}
+    if only:
+        d=gzip.decompress(open(OUT,'rb').read());n=struct.unpack('<I',d[4:8])[0];o_=json.loads(d[8:8+n]);D=d[8+n:]
+        for i,h in enumerate(o_): old[h['id']]=(h['id'],h,D[h['off']:o_[i+1]['off'] if i+1<len(o_) else len(D)],{})
+    with Pool(4) as p: r=p.map(conv,only or list(C),1)
+    if only: N={x[0]:x for x in r};r=[N.pop(k,old[k]) for k in old]+list(N.values())
     H=[];o=0;B=[]
     for k,h,b,t in r: h['off']=o;H.append(h);B.append(b);o+=len(b);print(k,t,'wheels',len(h['wheels']),[w[:4] for w in h['wheels'][:2]],h['size'],h.get('hl'),h.get('tl'))
     j=json.dumps(H,separators=(',',':')).encode();j+=b' '*((-len(j))%4)
-    open('/home/user/ilias-the-great/assets/vehicles.bin','wb').write(gzip.compress(struct.pack('<4sI',b'VEH1',len(j))+j+b''.join(B),9,mtime=0))
+    open(OUT,'wb').write(gzip.compress(struct.pack('<4sI',b'VEH1',len(j))+j+b''.join(B),9,mtime=0))
