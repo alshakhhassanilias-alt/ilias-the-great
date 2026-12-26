@@ -218,11 +218,3 @@ def pickaxe(iron, L=.88):
         u = (c[:, 2] + .124) / .222; r = c[:, :2] - (np.median(c[:, 0]), np.median(c[:, 1])); r = r / np.abs(r).max(0) * (.017, .0215); w = np.clip((u - .84) / .12, 0, 1); w = (w * w * (3 - 2 * w))[:, None]; a = np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6)
         return np.concatenate([r * (1 - w) + r / a * np.minimum(a * 1.7, .0305) * w, u[:, None] * L], 1)
     return [hd, _moved(ha, f)]
-
-def mason_hammer(mat):
-    """a stone cutter's short iron hammer: the real sledgehammer, small.  Held at the origin, head up +Z"""
-    return real_model('hammer', 'sledgehammer_01', mat=mat, M=Matrix.Translation((0, 0, .06)) @ Matrix.Diagonal((.52, .52, .24, 1)))
-
-def chisel():
-    """the straight flat-tipped half of the real crowbar, short: a stone chisel.  Middle at the origin, along Z, edge towards +Z"""
-    o = real_model('chisel', 'crowbar_01'); _trim(o.data, lambda c: c[:, 2] < .16); return _moved(o, lambda c: np.stack([c[:, 0] - np.median(c[:, 0]), c[:, 1] - np.median(c[:, 1]), -(c[:, 2] + .068) * 1.0], 1) * (.6, .6, .52))

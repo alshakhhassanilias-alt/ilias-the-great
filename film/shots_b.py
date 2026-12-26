@@ -314,7 +314,7 @@ def s08():
         tries += 1; a = P0 + N0 * rng.uniform(7, 50) + T0 * rng.uniform(-40, 40); h = rng.uniform(0, 6.283); d = (N0 * math.cos(h) + T0 * math.sin(h)).normalized(); L = rng.uniform(9, 24); b = a + d * L; nb = (b - P0).dot(N0)
         if not 6 < nb < 52 or abs((b - P0).dot(T0)) > 44: continue
         if min((q - (a + d * min(L, max(0, (q - a).dot(d))))).length for q in piles) < 1.75: continue           # nobody walks through a stone
-        men.append((put(cy[len(men) % 4][0], a, 0), a, d, L, rng.uniform(3.2, 4.6), rng.uniform(0, 100)))
+        men.append((put(cy[len(men) % 4].body(), a, 0), a, d, L, rng.uniform(3.2, 4.6), rng.uniform(0, 100)))
     masts = []
     for i in range(51, 90):
         P, Tn, Nn = [Vector(q) for q in bay_frame(i)]
@@ -326,7 +326,7 @@ def s08():
         h = np.clip((t - .5) / 7.3, 0.01, 1); m2 = mv.copy(); m2[:, 2] = PH * h; mass.data.vertices.foreach_set('co', m2.astype(np.float32).ravel()); mass.data.update()
         for q, b in sc_: q.hide_render = not (b < t < b + 2.3 + .1 * (hash(q.name) % 9))
         for i, (q, a, d, L, v_, ph) in enumerate(men):
-            x = (t * v_ + ph) % (2 * L); back = x > L; dd = -d if back else d; p = a + d * (2 * L - x if back else x); k_ = x / STRIDE * 48; q.location = p + dd * (round(k_) - k_) / 48 * STRIDE; q.rotation_euler = (0, 0, math.atan2(dd.x, -dd.y)); q.data = cy[i % 4][round(k_) % 48]; q.hide_render = t > 8.3 + i * .04 and i % 4 != 0
+            x = (t * v_ + ph) % (2 * L); back = x > L; dd = -d if back else d; p = a + d * (2 * L - x if back else x); k_ = x / STRIDE * 48; q.location = p + dd * (round(k_) - k_) / 48 * STRIDE; q.rotation_euler = (0, 0, math.atan2(dd.x, -dd.y)); cy[i % 4].show(q, round(k_) % 48); q.hide_render = t > 8.3 + i * .04 and i % 4 != 0
         for i, q in enumerate(masts): q.hide_render = t < 8.0 + .008 * (i * 37 % 100)
         a = smooth(t / 10.5); el = 13 + 42 * math.sin(math.pi * (.08 + .74 * a)); az = lerp(-95, 62, a); base = math.atan2(-N0.y, -N0.x)
         d = Vector((math.cos(base + math.radians(az)) * math.cos(math.radians(el)), math.sin(base + math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = sn['k'] * 5.5; sn.data.color = (1, lerp(.70, .88, math.sin(math.pi * a)), lerp(.45, .72, math.sin(math.pi * a)))
