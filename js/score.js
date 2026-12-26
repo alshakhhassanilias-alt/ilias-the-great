@@ -23,7 +23,7 @@ class Store { // the files in use; a song is a couple of megabytes, so only a fe
   constructor(base) { this.base = base; this.m = new Map(); this.bad = 0; }
   get(t) {
     let p = this.m.get(t.id); if (p) { this.m.delete(t.id); this.m.set(t.id, p); return p; }
-    p = (async () => { for (let i = 0; i < 3; i++) { try { const r = await fetch(this.base + 'music/' + t.id + '.bin'); if (r.ok) { const b = await r.arrayBuffer(); return { b, url: URL.createObjectURL(new Blob([b], { type: 'audio/ogg' })) }; } } catch { } await new Promise(f => setTimeout(f, 500 * (i + 1))); } this.m.delete(t.id); return null; })();
+    p = (async () => { for (let i = 0; i < 3; i++) { try { const r = await fetch(this.base + 'music/' + t.id + '.ogg'); if (r.ok) { const b = await r.arrayBuffer(); return { b, url: URL.createObjectURL(new Blob([b], { type: 'audio/ogg' })) }; } } catch { } await new Promise(f => setTimeout(f, 500 * (i + 1))); } this.m.delete(t.id); return null; })();
     this.m.set(t.id, p); if (this.m.size > 7) { const [k, q] = this.m.entries().next().value; this.m.delete(k); q.then(f => f && setTimeout(() => URL.revokeObjectURL(f.url), 60000)); } return p;
   }
 }
@@ -103,8 +103,8 @@ export class Score {
     const on = T?.on && T.cur, C = on ? CUES[T.cur.id] : null, base = C ? C.at?.[T.stage] ?? C.m : null; if (T?.ending || T?.failPick) return null;
     if (T?.on && T.scene_) return C?.scene?.[T.stage] ?? (g.rooms?.inside && this.room ? null : base) ?? null;
     let k = null; for (const o of this.acts) if (!k || (RANK[o.k] || 0) > (RANK[k] || 0)) k = o.k; if (on) for (const o of T.tint || []) if (T.tasks?.includes(o.f)) { const q = ACT[o.k]; if (!k || (RANK[q] || 0) > (RANK[k] || 0)) k = q; }
-    const s = g.police.stars, H = this.foes(); if (H && (RANK[k] || 0) < 5) k = H; if (s >= 3) k = 'big'; else if (s > (P.veh ? 1 : 0) && (RANK[k] || 0) < 4) k = 'heat'; // a single star doesn't take the radio away
-    if (k) { this.last = k; this.hold = 2.2; return k; } if (this.hold > 0) return this.last; if (base) return base === '-' ? null : base; return this.stroll();
+    const s = g.police.stars, H = this.foes(); let keep = 2.2; if (H && (RANK[k] || 0) < 5) { k = H; keep = 7; } /* people come in and out of sight: the song stays */ if (s >= 3) k = 'big'; else if (s > (P.veh ? 1 : 0) && (RANK[k] || 0) < 4) k = 'heat'; /* a single star doesn't take the radio away */
+    if (k) { if (this.hold > 0 && this.far && H && RANK[this.last] >= 5) k = this.last; this.last = k; this.far = keep > 3; this.hold = keep; return k; } if (this.hold > 0) return this.last; if (base) return base === '-' ? null : base; return this.stroll();
   }
   // somebody nearby means harm, story or not
   foes() { const g = this.a.g, P = g.player; let n = 0, car = 0; for (const a of g.actors.list) { if (a.team !== 'foe' || a.killed || a.removed) continue; const c = a.seat && a.seat.ai ? 1 : 0; if (!c && !a.alert && a.st !== 'fight' && a.cmd?.k !== 'shoot' && a.cmd?.k !== 'attack') continue; const d = hyp(a.x - P.x, a.z - P.z); if (c ? d < 160 && P.veh : d < 45) { n++; car += c; } } return n ? car * 2 > n ? 'chase' : 'fight' : null; }
@@ -117,8 +117,8 @@ export class Score {
     const P = g.player, veh = P?.veh && P.veh.k !== 'heli', loud = LOUD.has(m), radio = !a.title && (veh || a.phones) && a.radio.st > 0; if (m && radio && !loud && !g.story?.scene_ && m !== 'sneak') m = null; // a drive and a talk: the radio is the music
     this.big = !!m && (loud || m === 'sneak' || !!g.story?.scene_) || this.hush > 0; const M = m && MOOD[m];
     if (m !== this.mood) {
-      const o = this.mood && MOOD[this.mood]; if (this.mood === 'day' || this.mood === 'night') this.quiet = 45 + R() * 60; this.mood = m; this.g0 = c.currentTime;
-      if (!m) this.P.stop(o ? o[2] : 1); else { const T = g.story, key = T?.on && T.cur && RANK[m] ? T.cur.id + T.stage + m : null, pick = T?.on && T.cur && CUES[T.cur.id]?.song?.[m], t = pick && ID[pick] || this.choose(m, key), hot = (RANK[m] || 0) >= 3 || m === 'theme'; this.P.play(t, hot ? t.cue || 0 : 0, M[1], M[0], o ? Math.min(o[2], loud ? .5 : 2) : .3); }
+      const o = this.mood && MOOD[this.mood]; if (this.mood === 'day' || this.mood === 'night') this.quiet = 45 + R() * 60; { const d = this.P.d; if (this.mood && d.on && d.p0 !== undefined) (this.back ??= {})[this.mood] = { t: d.t, pos: d.pos, at: c.currentTime }; } this.mood = m; this.g0 = c.currentTime;
+      if (!m) this.P.stop(o ? o[2] : 1); else { const T = g.story, key = T?.on && T.cur && RANK[m] ? T.cur.id + T.stage + m : null, pick = T?.on && T.cur && CUES[T.cur.id]?.song?.[m], t = pick && ID[pick] || this.choose(m, key), hot = (RANK[m] || 0) >= 3 || m === 'theme', b = this.back?.[m], same = b && b.t === t && c.currentTime - b.at < 60 && b.pos < t.d - 25; /* it flares up again: the song goes on where it was */ this.P.play(t, same ? b.pos : hot ? t.cue || 0 : 0, M[1], M[0], o ? Math.min(o[2], loud ? .5 : 2) : .3); }
     } else if (m) {
       const d = this.P.d; if (d.on && d.left < 3.2) { if (m === 'day' || m === 'night') { this.quiet = 60 + R() * 90; this.mood = null; d.stop(3); } else { const t = this.choose(m); this.P.play(t, RANK[m] ? t.cue || 0 : 0, 1.6, M[0], 2.4); } } else if (!d.on && c.currentTime - this.g0 > 12) this.mood = null;
     }

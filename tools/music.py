@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns chosen recordings into the game's music: assets/music/<id>.bin (Opus in Ogg) and js/tracks.js.
+"""Turns chosen recordings into the game's music: assets/music/<id>.ogg (Opus in Ogg) and js/tracks.js.
 
 usage: music.py picks.json folder-of-recordings
 picks.json: [{"id","file","title","by","lic","src","in":[stations and moods],"from":s,"max":s,"cue":s}]
@@ -25,7 +25,7 @@ def beat(x, bpm, sr=11025, h=64):
     n = len(x) // h; X = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(np.pad(x[:n * h], (256, 256)), 512)[::h][:n] * np.hanning(512), axis=1))[:, 1:8].sum(1); o = np.maximum(0, np.diff(np.log1p(X), prepend=0)); t = np.arange(len(o)) * h / sr
     f = bpm / 60; return round(float((-np.angle((o * np.exp(-2j * np.pi * t * f)).sum()) / (2 * np.pi) / f) % (1 / f)), 3)
 def make(p, root):
-    src = os.path.join(root, p['file']); dst = os.path.join(OUT, p['id'] + '.bin'); x = pcm(src); L = level(x); live = np.where(L > -50)[0]
+    src = os.path.join(root, p['file']); dst = os.path.join(OUT, p['id'] + '.ogg'); x = pcm(src); L = level(x); live = np.where(L > -50)[0]
     a = max(float(p.get('from', 0)), max(0, live[0] * .1 - .05)); e = min(len(x) / 11025, live[-1] * .1 + .4); d = e - a; cap = p.get('max', 200)
     fade = .4
     if d > cap and cap < 30: d, fade = cap, 2.5
@@ -40,7 +40,7 @@ def make(p, root):
     assert re.search(r'/(by/[34]\.0|zero/1\.0)', p['lic']), p['lic']
     print(f"{p['id']:24} {d:6.1f}s cue {q['cue']:5.1f} was {I:6.1f} is {loud(dst):6.1f} LUFS {os.path.getsize(dst) / 1e6:.2f} MB", flush=True); return q
 if __name__ == '__main__':
-    P = json.load(open(sys.argv[1])); os.makedirs(OUT, exist_ok=True); keep = {p['id'] + '.bin' for p in P}
+    P = json.load(open(sys.argv[1])); os.makedirs(OUT, exist_ok=True); keep = {p['id'] + '.ogg' for p in P}
     for f in os.listdir(OUT):
         if f not in keep: os.remove(os.path.join(OUT, f))
     with ThreadPoolExecutor(4) as X: T = list(X.map(lambda p: make(p, sys.argv[2]), P))
