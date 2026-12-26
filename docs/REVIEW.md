@@ -23,6 +23,7 @@ Version 1.8.0 was played by a person for the first time, and the verdict was har
 | **Traffic freezes for no reason** | At junctions without lights, car A waited for B, and B for A. At the worst place 15 cars in a hundred stood still | Whoever joins behind you is no longer waited for, and a circle is broken by letting one car go. 2 in a hundred at that place, less than 1 elsewhere |
 | **Cars drive through each other** | The same junctions. 30 overlaps per hundred cars at the worst place | 0.5 |
 | **People walk on the spot** | They pushed against lamp posts | They step round them |
+| **People jump when they are knocked down** | They fell from where they had last been drawn, not from where they stood | They fall where they are. 520 throws, no jump |
 | **Scenes are cut off, and story characters are hurt by strangers** | A scene was an ordinary part of the street | Nobody can hurt anybody during a scene, passers-by turn round, and a mission ends when its last line has been said |
 | **Everybody says the same** | One list of lines, drawn at random | Lines are remembered and not repeated. They depend on the weather, the hour, the story and what you have done |
 | **No emotion** | Faces were never told what was being said, and their shapes were too weak to see | Smile, anger and sadness follow the words, and so do the hands; the listener reacts too |
