@@ -225,7 +225,7 @@ def s18(img, Z, cam, f, t, N):
     return img, dict(exp=.80, contrast=1.12, bloom=dict(thr=1.2, amt=.14, hal=.08))
 
 def s20(img, Z, cam, f, t, N): return dust(img, Z, cam, t, 60, (-.7, -1.2, -.5), (.7, -.5, .5), (.02, 0, -.01), .0007, (1.5, 1.2, .8), .5, 3), dict(exp=.95, contrast=1.06, bloom=dict(thr=1.2, amt=.12, hal=.08))
-def s22(img, Z, cam, f, t, N): return img, dict(exp=.95, contrast=1.08, vig=.35, bloom=dict(thr=1.1, amt=.16, hal=.08), fade=0)
+def s22(img, Z, cam, f, t, N): return img, dict(exp=.95, contrast=1.08, vig=.35, bloom=dict(thr=1.1, amt=.16, hal=.03, hue=1.), fade=0)          # hue: glow in the colour of the light itself; without it only the red passes the threshold and fills the small holes with what looks like blood
 
 def s05(img, Z, cam, f, t, N):
     img = dust(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6, 1.2, .8), .6, 3)
