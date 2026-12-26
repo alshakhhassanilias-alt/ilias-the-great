@@ -124,15 +124,36 @@ class Jet:
 # ------------------------------------------------------------------ the fountain, in its little square
 GZ = -.75
 MOUTH = (0, .115, .949)                                      # the lip of the spout
+def _worn(P, o, sd):
+    """how far a moulding has worn back: a little everywhere, and knocks along whatever sticks out"""
+    n = np_fbm(P[:, 0] * 1.3 + 7 * sd, P[:, 2] * 1.3 + P[:, 1] * 2, 300 + sd, 4, 9.); k = np_fbm(P[:, 0] + 3 * sd, P[:, 2] + P[:, 1], 310 + sd, 4, 5.5); return .0022 * n + .016 * np.clip((k - .42) / .25, 0, 1) * np.clip(o / .10, 0, 1)
+
+def _gable(st, z0=2.12, X=1.65):
+    """the head of the fountain: a run cornice, a raking one that mitres at the top, and between them a shell (a scanned scallop, CC0)"""
+    ar = lambda a, b, c, d, n=9, q=1: [(a + (c - a) * (math.sin(t) if q > 0 else 1 - math.cos(t)), b + (d - b) * (1 - math.cos(t) if q > 0 else math.sin(t))) for t in np.linspace(0, math.pi / 2, n)]
+    fine = lambda pr, h=.006: [tuple(np.array(a) + (np.array(b) - np.array(a)) * k / m) for a, b in zip(pr[:-1], pr[1:]) for m in [max(1, math.ceil(math.dist(a, b) / h))] for k in range(m)] + [pr[-1]]
+    # out, up: fillet, ovolo, soffit, corona, fillet, cyma
+    low = fine([(0, 0), (.012, 0), (.012, .014)] + ar(.014, .014, .046, .046) + [(.050, .046), (.050, .054), (.105, .054), (.105, .098), (.113, .100), (.113, .108)] + ar(.113, .108, .128, .128, 6, -1) + ar(.128, .128, .150, .150, 6) + [(.150, .162), (.02, .168)])
+    U = np.array(low); m = len(U); path = []; hx, fy, bk = X, .23, .50; n = 230
+    for o, u in low: path.append([(-hx - o, bk + (fy - o - bk) * k / 30, z0 + u) for k in range(30)] + [(-hx - o + 2 * (hx + o) * k / n, fy - o, z0 + u) for k in range(n)] + [(hx + o, fy - o + (bk - fy + o) * k / 30, z0 + u) for k in range(31)])
+    P = np.array(path); c = P.shape[1]; w = _worn(P.reshape(-1, 3), np.repeat(U[:, 0], c), 1).reshape(m, c); fr = (np.abs(P[..., 0]) < hx); P[..., 1] += np.where(fr, w, 0); P[..., 0] -= np.where(fr, 0, np.sign(P[..., 0]) * w); grid = lambda m, c: [(j * c + i, j * c + i + 1, (j + 1) * c + i + 1, (j + 1) * c + i) for j in range(m - 1) for i in range(c - 1)]
+    mesh('cornice', P.reshape(-1, 3), grid(m, c), st, True); zt = z0 + .160; hw = X + .150; sl = .40
+    rk = fine([(0, 0), (.010, 0), (.010, .012)] + ar(.012, .012, .036, .036) + [(.040, .036), (.040, .044), (.098, .044), (.098, .084), (.106, .086), (.106, .094)] + ar(.106, .094, .122, .114, 6, -1) + ar(.122, .114, .146, .134, 6) + [(.146, .146), (-.30, .152)])
+    U = np.array(rk); m = len(U); x = np.linspace(-hw, hw, 301); P = np.stack([np.stack([x, np.full(301, .20 - o), zt + sl * (hw - np.abs(x)) + u * math.hypot(1, sl) - .062], 1) for o, u in rk]); P[..., 1] += _worn(P.reshape(-1, 3), np.repeat(U[:, 0], 301), 2).reshape(m, 301); P[..., 2] = np.maximum(P[..., 2], zt - .004)
+    mesh('raking', P.reshape(-1, 3), grid(m, 301), st, True)
+    q = np.linspace(-hw, hw, 121); r_ = np.linspace(0, 1, 30); V = np.array([(a, .20, zt - .01 + b * max(sl * (hw - abs(a)) - .02, 0)) for b in r_ for a in q]); V[:, 1] += .004 * np_fbm(V[:, 0], V[:, 2], 320, 4, 4.); mesh('tympanum', V, grid(30, 121), st, True)
+    sh = real_model('shell', A.objaverse('scallop'), mat=st); V = verts(sh); V -= (V.max(0) + V.min(0)) / 2; V *= .43 / np.ptp(V[:, 2]); V[:, 1] *= .115 / np.ptp(V[:, 1]); V[:, 1] += .20 - .115 / 2 + .012; V[:, 2] += zt + .43 / 2 + .012
+    sh.matrix_world = Matrix.Identity(4); sh.data.vertices.foreach_set('co', V.astype(np.float32).ravel()); sh.data.update(); sh.data.shade_smooth()
+
 def _fountain(plaster=(1.0, .72, .42), age=.35, wall='plastered_wall_04', wetattr=True, res='2k', wide=16., hero='basin', stone_age=.12):
     wl = pbr('plaster', A.ph_tex(wall), 3.2, .012, 'World', tint=plaster, var=.30, dirt=.35 * age); sm = stone_mat('b', age=stone_age, wetattr=wetattr); b = load_stone(hero, sm); st = travertine('st', 1.4, .7, age, jitter=True)
     w = mesh('wall', [(-wide, .47, GZ - 1), (wide, .47, GZ - 1), (wide, .47, 9), (-wide, .47, 9)], [(0, 1, 2, 3)], wl)
-    pl = stone_block('step', (2.7, 1.45, .36), st, 40, .008, .03, 5, bevel=.02); pl.location = (0, -.16, GZ + .165)
+    pl = stone_block('step', (2.7, 1.45, .36), st, 60, .003, .012, 5, bevel=.016); pl.location = (0, -.16, GZ + .165)
     for sg in (-1, 1):
         k = 0
-        for z0, z1, wd in ((GZ, GZ + .32, .50), (GZ + .32, .55, .38), (.55, 1.72, .38), (1.72, 1.90, .48)): q = stone_block(f'pil{sg}{k}', (wd, .30, z1 - z0 - .006), st, 26, .006, .02, 20 + k + sg * 7, bevel=.010); q.location = (sg * 1.33, .36, (z0 + z1) / 2); k += 1
-    for z0, z1, L, d in ((1.90, 2.12, 3.30, .36), (2.12, 2.20, 3.44, .46), (2.20, 2.28, 3.56, .56)): q = stone_block('ent', (L, d, z1 - z0 - .004), st, 60, .003, .012, int(z0 * 10), bevel=.008); q.location = (0, .47 - d / 2 + .06, (z0 + z1) / 2)
-    v = [(-1.72, .12, 2.28), (1.72, .12, 2.28), (0, .12, 2.95), (-1.72, .5, 2.28), (1.72, .5, 2.28), (0, .5, 2.95)]; pd = mesh('ped', v, [(0, 1, 2), (0, 2, 5, 3), (1, 4, 5, 2)], st)
+        for z0, z1, wd in ((GZ, GZ + .32, .50), (GZ + .32, .55, .38), (.55, 1.72, .38), (1.72, 1.90, .48)): q = stone_block(f'pil{sg}{k}', (wd, .30, z1 - z0 - .006), st, 44, .0016, .006, 20 + k + sg * 7, bevel=.008); q.location = (sg * 1.33, .36, (z0 + z1) / 2); k += 1
+    q = stone_block('ent', (3.30, .36, .216), st, 90, .0009, .004, 19, bevel=.007); q.location = (0, .35, 2.01)
+    _gable(st)
     back = stone_block('slab', (2.24, .10, 2.30), travertine('sl', 1.8, .6, age * 1.1, jitter=True), 40, .004, .01, 9, bevel=.006); back.location = (0, .44, .74)
     e, ob = append_model('lion_head', res); me = [o for o in ob if o.type == 'MESH']; bpy.context.view_layer.update(); c = np.array([o.matrix_world @ Vector(q) for o in me for q in o.bound_box]); sz = c.max(0) - c.min(0); mid = (c.max(0) + c.min(0)) / 2; e['_s'] = [float(q) for q in sz]
     k = .50 / sz[2]; e.scale = (k,) * 3; e.location = Vector((0, .36, 1.02)) - Vector(mid) * k

@@ -137,7 +137,10 @@ def s01(img, Z, cam, f, t, N):
 def s11(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.60, .62, .64), .006); sn = np.clip((t - 8.5) / .6, 0, 1) * np.clip((11.6 - t) / 1.2, 0, 1)
     if sn > 0:
-        img = dots(img, Z, cam, t * 3.0, int(1900 * sn), (-2.6, -2.1, -1.6), (2.6, -.47, 2.2), (.35, .05, -1.1), .0042, (1.2, 1.28, 1.42), .85, 5, .05)
+        n = 2600; g = np.random.default_rng(5); lo, hi = np.array((-2.6, -2.1, -1.6)), np.array((2.6, -.47, 2.2)); u = g.random(n); vz = g.uniform(.65, 1.45, n); vx = .35 + g.normal(0, .16, n); ph = g.uniform(0, 6.28, (n, 2)); size = .0013 + .0042 * g.random(n) ** 2.6; m = u < sn; S = 5      # flakes of every size, each tumbling at its own pace, drawn as long as the shutter was open
+        for k in range(S):
+            a = t * 3.0 + (k / (S - 1) - .5) * .0058; P = wrap(field(n, lo, hi, 5) + np.stack([vx * a, .05 * a + 0 * vx, -vz * a], 1), lo, hi) + np.stack([.035 * np.sin(a * 2.1 + ph[:, 0]), .03 * np.cos(a * 1.7 + ph[:, 1]), 0 * a + 0 * vx], 1)
+            img = splat(img, Z, cam, P[m], size[m], (.95, 1.0, 1.08), .26 + .14 * u[m], sprite='dot', soft=3)
     return img, dict(exp=1.02, contrast=1.08, sat=1.04, fade=max(0, (t - (N / 24 - .9)) / .9))
 
 def _embers(img, Z, cam, t, lo, hi, n, v=(.15, 0, .9), seed=4, r=.0045, col=(14, 4.2, .7)):

@@ -113,10 +113,10 @@ def s12():
             w_ = hw * se(np.sin(a)); d_n = hd * se(np.cos(a)); no = .0011 * np_fbm(a * 1.6 + 3, a * 0 + i * .35, 53, 4, 1.); w_ = w_ + no * np.sin(a); d_n = d_n + no * np.cos(a); V += [(p[0] + nm[0] * d, p[1] + nm[1] * d, w) for w, d in zip(w_, d_n)]
         m = len(P); return mesh('cramp', V, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m - 1) for i in range(n)], iron, True)
     cr = cramp(); cr.location = (1.005, -.457, .24)
-    ld = pbr('lead', A.ph_tex('rust_coarse_01'), .3, .004, sat=.05, val=1.7, rough=.42); LD = []          # the lead it was poured in
+    ld = pbr('lead', A.ph_tex('rust_coarse_01'), .11, .004, sat=.10, val=.95, rough=.55); LD = []          # the lead it was poured in
     for x_, sd_ in ((.80, 1), (1.21, 2)):
-        q_ = np.linspace(0, 2 * np.pi, 72, endpoint=False); rg = np.linspace(0, 1, 9); r0 = .043 * (1 + .13 * np_fbm(np.cos(q_) * .7 + 7 * sd_, np.sin(q_) * .7, 160, 4, 1.)); V, F = [(x_, -.4535, .24)], []
-        for u in rg[1:]: V += [(x_ + a * u * math.cos(b) * 1.15, -.4535 + .0055 * u ** 4 + .0012 * float(np_fbm(np.array([u * 5 + b]), np.array([b * 2.]), 161, 3, 1.)[0]), .24 + a * u * math.sin(b)) for a, b in zip(r0, q_)]
+        q_ = np.linspace(0, 2 * np.pi, 72, endpoint=False); rg = np.linspace(0, 1, 9); r0 = .037 * (1 + .30 * np_fbm(np.cos(q_) * .9 + 7 * sd_, np.sin(q_) * .9, 160, 5, 1.3)); V, F = [(x_, -.4535, .24)], []
+        for u in rg[1:]: V += [(x_ + a * u * math.cos(b) * 1.15, -.4575 + .0095 * u ** 3 + .0042 * float(np_fbm(np.array([a * u * math.cos(b) * 60 + 9 * sd_]), np.array([a * u * math.sin(b) * 60]), 161, 4, 1.)[0]), .24 + a * u * math.sin(b)) for a, b in zip(r0, q_)]
         F = [(0, 1 + (i + 1) % 72, 1 + i) for i in range(72)] + [(1 + j * 72 + i, 1 + j * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + i) for j in range(7) for i in range(72)]; LD.append(mesh('leadset', V, F, ld, True))
     lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045); 
     ps = []
@@ -303,7 +303,7 @@ def s15():
     gr = pbr('g', A.ph_tex('burned_ground_01'), 3., .05, 'World', val=.9); xs = np.linspace(-12, 12, 220); X, Y = np.meshgrid(xs, xs + 4, indexing='ij'); g = mesh('g', [(0, 0, 0)], [], gr); update_mesh(g, np.stack([X, Y, np_fbm(X, Y, 61, 5, .6) * .10 - .05], -1).reshape(-1, 3), gridfaces(220, 220))
     # what is waiting to be burned
     white = [None]
-    e_, obs = append_model('marble_bust_01', '2k'); bb = [o for o in obs if o.type == 'MESH']; zmin = min((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box); ht = max((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box) - zmin; s_ = .74 / ht; e_.scale = (s_,) * 3
+    e_, obs = append_model('marble_bust_01', '2k'); bb = [o for o in obs if o.type == 'MESH']; [(setattr(q_, 'levels', 2), setattr(q_, 'render_levels', 2)) for o in bb for q_ in [o.modifiers.new('round', 'SUBSURF')]]; zmin = min((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box); ht = max((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box) - zmin; s_ = .74 / ht; e_.scale = (s_,) * 3
     pl = stone_block('pl', (.95, .75, .52), tr, 26, .03, .09, 3); pl.location = (-.72, .55, .20); pl.rotation_euler = (.04, .03, .3); e_.location = (-.72, .52, .45); e_.rotation_euler = (math.radians(3), math.radians(-6), math.radians(38)); L3 = lamp('POINT', (.05, -.45, .98), 30, (1, .46, .15), .16); L4 = lamp('AREA', (-2.6, -1.6, 2.4), 9, (.55, .68, 1.), 1.6, (-.7, .5, .8))
     mb = pbr('mb', A.ph_tex('marble_01'), 1.1, .01, val=1.15, sat=.3); r = np.random.default_rng(5)
     for i in range(34):

@@ -85,7 +85,7 @@ def s19():
     # what each century leaves in the frame
     PR = {n: [] for n in range(4)}; pot, po = append_model('potted_plant_01', '1k') if False else (None, [])
     wd = pbr('wood', A.ph_tex('rough_wood'), .8, .02, tint=(.6, .5, .4)); dark = flat('dk', (.03, .028, .025), .6); 
-    for x in (-3.0, 3.05): fr = travertine(f'win{x}', 1., .5, .7); [setattr(o, 'location', l) for o, l in ((stone_block('w1', (.16, .14, 1.9), fr, 20, .004, .02, 1, bevel=.008), (x - .55, .42, 1.15)), (stone_block('w2', (.16, .14, 1.9), fr, 20, .004, .02, 2, bevel=.008), (x + .55, .42, 1.15)), (stone_block('w3', (1.42, .20, .16), fr, 20, .004, .02, 3, bevel=.008), (x, .40, 2.18)), (stone_block('w4', (1.46, .24, .12), fr, 20, .004, .02, 4, bevel=.008), (x, .38, .16)))]; mesh('vo', *_box((x - .48, .465, .22), (x + .48, .60, 2.1)), dark)
+    for x in (-3.0, 3.05): fr = travertine(f'win{x}', 1., .5, .7); [setattr(o, 'location', l) for o, l in ((stone_block('w1', (.16, .14, 1.9), fr, 60, .0009, .0035, 1, bevel=.008), (x - .55, .42, 1.15)), (stone_block('w2', (.16, .14, 1.9), fr, 60, .0009, .0035, 2, bevel=.008), (x + .55, .42, 1.15)), (stone_block('w3', (1.42, .20, .16), fr, 60, .0009, .0035, 3, bevel=.008), (x, .40, 2.18)), (stone_block('w4', (1.46, .24, .12), fr, 60, .0009, .0035, 4, bevel=.008), (x, .38, .16)))]; mesh('vo', *_box((x - .48, .465, .22), (x + .48, .60, 2.1)), dark)
     def shutters(e, col, op):
         m = pbr(f'sh{e}', A.ph_tex('green_rough_planks'), .9, .006, tint=col, sat=.15, val=1.5, var=.15, dirt=.35, rough=.65)
         for x in (-3.0, 3.05):
