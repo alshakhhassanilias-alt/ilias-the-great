@@ -21,7 +21,7 @@ export function dive(L, a, dt) { const d = a.dv; d.t += dt; const u = d.t / d.d;
 // ---------- somebody got hurt nearby ----------
 export function witness(L, x, z, body, k = 1) {
   const g = L.g; if (L.time - (L.wt || -9) < .8) return; L.wt = L.time; let film = 0, call = 0, help = 0;
-  for (const a of L.list) { if (a === body || a.cop || a.rag || a.hp <= 0 || a.ac || a.jack || a.jump || /flee|fight|cower|enter|tocar|help/.test(a.st)) continue; const dx = x - a.x, dz = z - a.z, d = hyp(dx, dz); if (d > 38 * k) continue; const r = R(), near = d < 9;
+  for (const a of L.list) { if (a === body || a.cop || a.scr /* people of the story keep to it */ || a.rag || a.hp <= 0 || a.ac || a.jack || a.jump || /flee|fight|cower|enter|tocar|help/.test(a.st)) continue; const dx = x - a.x, dz = z - a.z, d = hyp(dx, dz); if (d > 38 * k) continue; const r = R(), near = d < 9;
     if (r < (near ? .5 : .3) * k) { a.fleeT = .1 + R() * .9; a.fx = x; a.fz = z; continue; }
     if (r > .93 && !a.f && a.brave > .7 && d < 22 && g.player && !g.player.gun) { a.st = 'fight'; a.target = g.player; a.ft = 24; a.pc = .4; L.unseat(a); L.bubble(a, say('fight', a)); continue; }
     L.unseat(a); a.layer(null); if (a.held !== 'umbrella') a.held = null; a.phone = 0; a.st = 'idle'; a.idleT = 7 + R() * 9; a.back = null; a.face = [x, z];

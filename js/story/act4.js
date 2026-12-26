@@ -54,7 +54,7 @@ zina: I'm Two, dears. Did you two really never meet?
 seven: They told us you'd turn us in.
 vika: They told me Nine was dead.
 misha: He is. I'm his brother.
-zina: I'm sorry, sweetheart. He was a lovely boy.`, { r: 15 }); for (const n of ['zina', 'seven', 'vika']) m.ditch(n); const p = m.at('garage2', 3, -1); m.cast('tamaz', ...p); await m.scene(`
+zina: I'm sorry, sweetheart. He was a lovely boy.`, { r: 15 }); const p = m.at('garage2', 3, -1); m.cast('tamaz', ...p); await m.out('Get out: Tamaz is waiting'); for (const n of ['zina', 'seven', 'vika']) m.ditch(n); await m.go([p[0], p[1]], 'Go to Tamaz', { r: 4, foot: 1 }); await m.scene(`
 tamaz: Come in, come in! My other garage. Even my wife doesn't know about this one.
 zina: Is there tea?
 tamaz: There's tea, there's a heater, and there's eleven sofas.
@@ -405,9 +405,9 @@ tamaz: Mine broke down in eighty-seven!`); for (const g of G) { g.team = 'foe'; 
 tamaz: Oh my God. It's files, all the way up to the roof.
 driver: Hey, that's my name. That's me! Eighty thousand, for a gearbox!
 driver2: That's my wife. She never told me. She never said anything.
-misha: Nobody ever does. That's how he gets away with it.`); const q = await m.ask('Eleven tonnes of names, and it\'s a windy night', ['Burn it, here on the Ring', 'Let everybody find their own folder']); m.flags.copy = q ? 'found' : 'burnt'; if (!q) { const F = m.spots(c[0], c[1], 3, 4, 8).map(p => [p[0], m.g.world.ground(p[0], p[1], 1e9), p[1]]), off = m.blaze(F, 1.8); await m.scene(`
+misha: Nobody ever does. That's how he gets away with it.`); const q = await m.ask('Eleven tonnes of names, and it\'s a windy night', ['Burn it, here on the Ring', 'Let everybody find their own folder']); m.flags.copy = q ? 'found' : 'burnt'; if (!q) { await m.scene(`
 tamaz: Has anyone got a light?
-driver2: Here!
+driver2: Here!`, { hold: .5 }); /* the paper burns once somebody has lit it, and well away from them */ const far = p => Math.min(...[m.P, a, b, z].map(q => Math.hypot(q.x - p[0], q.z - p[1]))), F = [...m.spots(c[0], c[1], 8, 5, 14), ...m.spots(m.P.x, m.P.z, 8, 7, 13)].filter(p => far(p) > 6.5).sort((p, q) => far(p) - far(q)).slice(0, 3).map(p => [p[0], m.g.world.ground(p[0], p[1], 1e9), p[1]]), off = m.blaze(F, 1.1); await m.scene(`
 misha: Everybody get back! Further than that!
 driver: [laugh] Look at it go!`); await m.wait(3); off(); } else await m.scene(`
 misha: Find your own. Then call anybody you know in there, and tell them.

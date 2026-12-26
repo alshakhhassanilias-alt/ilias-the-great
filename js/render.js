@@ -62,6 +62,11 @@ export class Renderer {
     this.R = { w, h, all, fb, g, d, gF: F(g, d), hdr, hdrF: F([hdr]), hdrD: F([hdr], d), hz, hzF: F([hz]), ao, aoF: F([ao]), aob, aobF: F([aob]), ss, ssF: F([ss]), vl, vlF: F([vl]), vl2, vl2F: F([vl2]) }; this.clearFx = 1;
   }
   // ---------- sun / moon ----------
+  readEx() { // how bright the picture is, read back a few pictures later without making anybody wait for the graphics card
+    if (this.exS) { const q = gl.clientWaitSync(this.exS, 0, 0); if (q === gl.TIMEOUT_EXPIRED) return; gl.deleteSync(this.exS); this.exS = null; if (q !== gl.WAIT_FAILED) { gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.exP); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, this.exF); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); const e = this.exF[0]; if (e > 0 && e < 100) this.expo = e; } }
+    if (!this.exP) { this.exP = gl.createBuffer(); this.exF = new Float32Array(4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.exP); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16, gl.STREAM_READ); }
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.exP); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.exS = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  }
   celestial() {
     const phi = 55.75 * Math.PI / 180, dec = (this.w.snow > .5 ? -17 : 17) * Math.PI / 180, f = (H, d) => { const y = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(H); return [-Math.cos(d) * Math.sin(H), y, Math.sin(phi) * Math.cos(d) * Math.cos(H) - Math.cos(phi) * Math.sin(d)]; };
     const H = (this.hour - 12.55) / 24 * 2 * Math.PI; this.sunReal = f(H, dec); this.moonDir = f(H + Math.PI * .86, .25);
@@ -123,7 +128,7 @@ export class Renderer {
     const cur = 1 - (this.frame & 1); bind(O.hsF[cur]); p.taa.use().set('uO', O.w, O.h, 1 / O.w, 1 / O.h).tex('cT', R.hdr).tex('hT', O.hs[1 - cur]).tex('vT', R.g[3]).tex('dT', R.d).set('uReset', this.reset ? 1 : 0).set('uEx', this.night > .5 ? 2.5 : .6); fullscreen(); let out = O.hs[cur];
     if (this.dof[1] > 0) { if (!this.mb) { const t = texture({ w: O.w, h: O.h, fmt: 'rgba16f' }); this.mb = { t, f: fbo([t]) }; } bind(this.mb.f); p.mb.use().tex('cT', out).tex('dT', R.d).set('uDof', this.dof[0], this.dof[1], 0, 0); fullscreen(); out = this.mb.t; }
     p.bdn.use(); let src = out; O.bl.forEach((b, i) => { bind(b.f); p.bdn.tex('tT', src).set('uFirst', i ? 0 : 1); fullscreen(); src = b.t; });
-    this.exI = 1 - this.exI; bind(this.ex[this.exI].f); p.exp.use().tex('tT', O.bl[Math.min(2, O.bl.length - 1)].t).tex('pT', this.ex[1 - this.exI].t).set('uDt', this.reset ? 99 : dt).set('uKey', lerp(this.exposureKey, this.exposureKey * .9, this.night)).set('uMin', .06).set('uMax', lerp(1.1, 11, this.night)); fullscreen();
+    this.exI = 1 - this.exI; bind(this.ex[this.exI].f); p.exp.use().tex('tT', O.bl[Math.min(2, O.bl.length - 1)].t).tex('pT', this.ex[1 - this.exI].t).set('uDt', this.reset ? 99 : dt).set('uKey', lerp(this.exposureKey, this.exposureKey * .9, this.night)).set('uMin', .06).set('uMax', lerp(1.1, 11, this.night)); fullscreen(); if (this.meter) this.readEx();
     p.bup.use().set('uR', 1); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (let i = O.bl.length - 1; i > 0; i--) { bind(O.bl[i - 1].f); p.bup.tex('tT', O.bl[i].t); fullscreen(); } gl.disable(gl.BLEND);
     bind(null); const F = this.fx, G = this.grade, n = this.night; p.fin.use().tex('cT', out).tex('bT', O.bl[0].t).tex('eT', this.ex[this.exI].t).set('uG', G[0], G[1], G[2] * (1 - .6 * n) * (1 - this.w.snow * .8), G[3]).set('uFx', F.bloom / O.bl.length * lerp(1, 1.9, n), w < this.c.width ? .165 : .13, F.vig, F.grain * lerp(.7, 1.5, n)).set('uOut', this.c.width, this.c.height); fullscreen();
     this.frame++; if (this.reset) this.reset--;
