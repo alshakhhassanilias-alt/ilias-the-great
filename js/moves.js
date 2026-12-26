@@ -13,12 +13,12 @@ export const BLOW = {
 export const COMBO = ['jab', 'cross', 'hook', 'upper', 'jab', 'body', 'cross', 'kick'];
 // throw a blow; aim() returns the target at the moment of contact, so a dodge really dodges
 export function strike(g, a, me, k, tgt, o = {}) {
-  const M = BLOW[k]; g.audio?.whoosh(a); if (M.ko || R() < .35) g.audio?.effort?.(a); const A = a.act(M.c, { fade: .08, rate: o.rate || 1.2, k: 'blow', ev: [[M.t, () => { let b = tgt; if (!b) return o.miss?.(M); const dx = b.x - a.x, dz = b.z - a.z, D = hyp(dx, dz) || .01; if (D > M.r + .15 || Math.abs(b.y - a.y) > 1.2 || (dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) / D < .4) return; land(g, a, me, b, M, dx / D, dz / D); }], [M.to, () => { A.free = 1; }]] }); A.M = M; A.tgt = tgt; return A;
+  const M = BLOW[k]; g.audio?.whoosh(a); const A = a.act(M.c, { fade: .08, rate: o.rate || 1.2, k: 'blow', ev: [[M.t, () => { let b = tgt; if (!b) return o.miss?.(M); const dx = b.x - a.x, dz = b.z - a.z, D = hyp(dx, dz) || .01; if (D > M.r + .15 || Math.abs(b.y - a.y) > 1.2 || (dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) / D < .4) return; land(g, a, me, b, M, dx / D, dz / D); }], [M.to, () => { A.free = 1; }]] }); A.M = M; A.tgt = tgt; return A;
 }
 function land(g, a, me, b, M, dx, dz) {
   const P = g.player, isP = b === P, v = isP ? P.a : b; if (v.rag) return; const facing = -(dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)), blk = (isP ? P.blk : b.blk > 0) && facing > .2; const hx = v.gp[(M.h ? B.head : B.spine2) * 3], hy = v.gp[(M.h ? B.head : B.spine2) * 3 + 1], hz = v.gp[(M.h ? B.head : B.spine2) * 3 + 2];
   if (blk) { g.audio?.thud(v, .18); v.jolt(dx, dz, M.j * .3, 0); if (!isP) { slide(g, b, dx * .12, dz * .12); return; } P.hurt(M.d * .15); return; }
-  g.audio?.punch?.(v, M.ko ? 1.3 : .8); if (me === P || isP) { g.shake = Math.max(g.shake, M.ko ? .22 : .1); g.stop = M.ko ? .075 : .045; } g.sprites.puff(hx - dx * .1, hy, hz - dz * .1, .3, M.h ? .02 : .2, M.h ? .02 : .18, M.h ? 5 : 2, 1.2);
+  g.audio?.thud(v, M.ko ? .85 : .5); if (me === P || isP) { g.shake = Math.max(g.shake, M.ko ? .22 : .1); g.stop = M.ko ? .075 : .045; } g.sprites.puff(hx - dx * .1, hy, hz - dz * .1, .3, M.h ? .02 : .2, M.h ? .02 : .18, M.h ? 5 : 2, 1.2);
   const s = M.side || 0; v.jolt(dx + -dz * s, dz + dx * s, M.j, M.h); if (isP) P.struck(M, a, dx, dz); else g.crowd.struck(b, M, me, dx, dz);
 }
 export function slide(g, a, dx, dz) { a.sx = (a.sx || 0) + dx; a.sz = (a.sz || 0) + dz; }

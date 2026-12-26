@@ -27,7 +27,7 @@ def lines():
         k=key(who,t)
         if k in seen: return
         assert who in C,who; seen.add(k);L.append(dict(k=k,who=who,t=t,p=pk))
-    for f in('days','act1','act2','act3','act4','act5','extra','legends','strangers','phone','rides'):
+    for f in('days','act1','act2','act3','act4','act5','extra','strangers','phone','rides'):
         s=open(f'{R}/js/story/{f}.js').read();pk='rides' if f=='rides' else None;pos=0
         ids=[(m.start(),m[1]) for m in re.finditer(r"\{ id: '(\w+)'",s)]+([(s.index('export async function FINALE'),'finale')] if 'async function FINALE' in s else [])+[(m.start(),'codes') for m in re.finditer(r'export const (?:HOURS|MINUTES|CODES)\b',s)]+[(m.start(),'zero') for m in re.finditer(r'export const FETCH\b',s)];ids.sort()
         for b in re.finditer(r'`([^`]*)`',s):

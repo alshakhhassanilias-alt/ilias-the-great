@@ -11,7 +11,7 @@ export class Phys {
   constructor(world, game) { this.w = world; this.g = game; this.debris = []; this.mu = 1; }
   // ctl: th -1..1, br 0..1, st -1..1, hb bool
   step(v, c, dt) {
-    initBody(v); const W = this.w, m = v.m, S = v.spec, n = Math.max(1, Math.min(6, Math.ceil(dt * 100))), h = dt / n, a = m.fx || m.hx * .6, b = -(m.rx || -m.hx * .6), L = a + b, dead = v.hp <= 0 || v.sunk, k = W.surf(v.x, v.z), mu = S.grip * this.mu * (k === 4 ? .86 : k === 0 ? W.ice && v.y < W.C.waterY + 1 && W.inWater(v.x, v.z) ? .46 : .8 : 1), gy = G * GR * mu;
+    initBody(v); const W = this.w, m = v.m, S = v.spec, n = Math.max(1, Math.min(6, Math.ceil(dt * 100))), h = dt / n, a = m.fx || m.hx * .6, b = -(m.rx || -m.hx * .6), L = a + b, dead = v.hp <= 0 || v.sunk, k = W.surf(v.x, v.z), mu = S.grip * this.mu * (k === 4 ? .86 : k === 0 ? .8 : 1), gy = G * GR * mu;
     const th = dead ? 0 : c.th, me = c.assist !== 0, slide = v.free > 0 && v !== this.g?.player?.veh; let br = c.br; if (v.free > 0) v.free -= dt;
     for (let i = 0; i < n; i++) {
       const cy = Math.cos(v.yaw), sy = Math.sin(v.yaw); let u = v.vx * cy + v.vz * sy, l = -v.vx * sy + v.vz * cy; const sp = Math.abs(u), dir = u < -.3 ? -1 : 1;
