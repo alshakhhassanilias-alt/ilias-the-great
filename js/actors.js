@@ -36,7 +36,7 @@ export class Actors {
   tick(a, dt) {
     const g = this.g, w = g.world, P = g.player, c = a.cmd; if (a.killed) return; if (a.seat) return; a.aimw = c?.k === 'shoot' ? a.aimw || 0 : Math.max(0, (a.aimw || 0) - dt * 3);
     if (!P.veh && !P.dead && a.dist < .6 && c?.k !== 'sit' && Math.abs(P.y - a.y) < 1.4) { const dx = a.x - P.x, dz = a.z - P.z, D = hyp(dx, dz) || .01; g.crowd.move(a, dx / D * (.6 - D) * .7, dz / D * (.6 - D) * .7); }
-    if (c?.k === 'sit') { a.y = a.sy; a.play(a.clip || 'm_sit_neutral', .3); a.layer(a.say && this.g.story?.scene_ ? a.f ? 'f_talk_neutral' : 'm_talk_neutral' : null, .7); return; }
+    if (c?.k === 'sit') { a.y = a.sy; a.play(a.clip || 'm_sit_neutral', .3); a.layer(!this.g.story?.scene_ ? null : a.say ? a.talk || (a.f ? 'f_talk_neutral' : 'm_talk_neutral') : this.g.story.acting?.now(a, dt) || null, .7); return; }
     if (c?.k === 'go') { c.t += dt; const [x, z] = this.via(a, c.x, c.z), dx = c.x - a.x, dz = c.z - a.z, d = hyp(dx, dz); if (d < c.r || c.t > 60 || d < c.r + 1.4 && a.fails > 4) { a.cmd = null; a.fails = 0; if (c.yaw !== undefined) a.fy = c.yaw; else a.fy = a.yaw; c.cb?.(a); } else this.step(a, x - a.x, z - a.z, c.run ? 5 : 1.55, dt, c.run); }
     else if (c?.k === 'follow') { const W = c.who, dx = W.x - a.x, dz = W.z - a.z, d = hyp(dx, dz); if (W === P && P.veh) { this.board(a, P.veh, dt); } else if (d > 45 && a.dist > 45) { this.warp(a, W); } else if (d > (a.mv ? c.d : c.d + 1.3)) { a.mv = 1; const [x, z] = this.via(a, W.x, W.z); this.step(a, x - a.x, z - a.z, d > 5.5 || (W.v || 0) > 3 ? clamp(d * .9, 3, 6.6) : 1.7, dt, d > 5.5 || (W.v || 0) > 3); } else { a.mv = 0; a.look = W; this.still(a, dt); } }
     else if (c?.k === 'car') this.board(a, c.v, dt, c);
@@ -45,7 +45,7 @@ export class Actors {
     else this.still(a, dt);
     const y = w.ground(a.x, a.z, a.y + 1.2); a.y += (y - a.y) * Math.min(1, dt * 14);
   }
-  still(a, dt) { const L = a.look, y = L ? Math.atan2(L.x - a.x, L.z - a.z) : a.fy; if (y !== undefined && !(L && hyp(L.x - a.x, L.z - a.z) < .1)) { const e = wrap(y - a.yaw); a.yaw += e * Math.min(1, dt * 4); } a.play(a.say && !a.clip ? a.talk || (a.talk = this.talkClip(a)) : a.clip || this.idle(a), .35); if (!a.say) a.talk = null; }
+  still(a, dt) { const g_ = this.g, L = a.look, y = L ? Math.atan2(L.x - a.x, L.z - a.z) : a.fy; if (y !== undefined && !(L && hyp(L.x - a.x, L.z - a.z) < .1)) { const e = wrap(y - a.yaw); a.yaw += e * Math.min(1, dt * 4); } a.play(a.say && !a.clip ? a.talk || (a.talk = this.talkClip(a)) : a.clip || g_.story?.scene_ && g_.story.acting?.now(a, dt) || this.idle(a), .4); if (!a.say) a.talk = null; }
   talkClip(a) { const C = this.g.chars.clips; return pick((a.f ? ['f_talk_neutral'] : ['m_talk_neutral', 'm_talk_cool', 'm_talk_neutral']).filter(n => n in C)); }
   warp(a, W) { const g = this.g, c = g.cam; for (let i = 0; i < 12; i++) { const b = Math.atan2(-c.dir[0], -c.dir[2]) + (R() - .5) * 2, x = W.x + Math.sin(b) * 7, z = W.z + Math.cos(b) * 7; if (g.world.surf(x, z) < 1 || g.world.roofAt(x, z) > g.world.C.terr(x, z) + 1) continue; a.x = x; a.z = z; a.y = g.world.ground(x, z, W.y + 2); return; } }
   // ---------- riding along ----------

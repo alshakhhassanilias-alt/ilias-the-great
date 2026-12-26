@@ -9,6 +9,7 @@ import { CAST, WHERE } from './story/cast.js';
 import { MISSIONS } from './story/missions.js';
 import { REACT, DEEDS } from './story/react.js';
 import { tone } from './talk.js';
+import { Acting } from './acting.js';
 import { Director, pace, guess } from './director.js';
 import { load, store } from './store.js';
 import { send } from './cloud.js';
@@ -120,7 +121,7 @@ export class Story {
     if (go) { D.N = was.N; D.moved = was.moved; D.room = was.room; D.y = was.y; if (was.A.length > D.A.length) { D.A = was.A; } this.scene_ = D; D.side(); D.cur = was.cur; D.age = was.age; D.wideN = was.wideN; D.lead = .45; return D; }
     await this.dip(0, .24); if (o.stand) { const w = o.stand; P.place(w[0], w[1], w[2] ?? P.yaw); } P.a.hide = o.away ? 1 : 0; this.scene_ = D; D.stage(); this.stage_(1); await this.wait(.2); D.open(); g.r.reset = 3; const wide = D.cur?.k === 'wide'; await this.wait(.08); this.dip(1, .4).catch(() => { }); D.lead = wide ? 1.7 : 1; return D;
   }
-  async wrap(D, o) { let h = o.hold ?? 1.35; D.hold(h); await this.until(dt => (h -= dt) <= 0 || this.skip); this.skip = 0; this.scene_ = null; this.sub(null); if (o.stay) return; this.tail = D; D.t1 = this.t; }
+  async wrap(D, o) { let h = o.hold ?? 1.35; D.hold(h); await this.until(dt => (h -= dt) <= 0 || this.skip); this.skip = 0; this.scene_ = null; this.acting?.rest([...Object.values(this.cast), this.g.player.a]); this.sub(null); if (o.stay) return; this.tail = D; D.t1 = this.t; }
   release(hard) { // the picture goes back to the player
     const g = this.g, P = g.player, D = this.tail, c = g.cine; this.tail = null; this.lock = 0; this.letter(0); P.a.hide = 0; g.cine = null; const h = this.held; if (!hard) this.held = null; if (h && !hard && !P.veh && P.has?.[h]) P.take(h); const sat = P.sit; if (sat) { P.sit = null; P.a.layer(null); P.place(sat.bx, sat.bz, Math.atan2(sat.x - sat.bx, sat.z - sat.bz)); P.y = P.a.y = sat.by; P.a.play('m_idle_neutral', 0); } if (D?.moved || sat) { P.cam.yaw = Math.PI / 2 - P.yaw; P.cam.pitch = -.1; P.cam.t = undefined; } if (hard || sat || !c || D?.o.away) { g.r.reset = 2; g.cineOut = null; } else g.cineOut = { pos: [...c.pos], dir: [...c.dir], fov: c.fov, t: 0, d: 1.1 };
   }
@@ -161,14 +162,14 @@ export class Story {
   get talking() { return (this.convs || []).some(c => c.run === this.run); }
   async line(who, text, o = {}) {
     const g = this.g, c = CAST[who], D = o.D; if (!c) throw new Error('no voice ' + who); if (/^[\s.]+$/.test(text)) { D?.beat(o.i); await this.wait(D ? 1.7 : 1.2); return; } if (o.soft && this.cur && !o.phone) return; const clip = g.voice ? await g.voice.get(who, text) : null, shown = text.replace(/\s*\[[a-z ]+\]\s*/g, ' ').trim(), T = clip ? clip.d : .9 + shown.length * .055; let gap = D && !o.i ? D.lead : o.gap && o.prev ? o.gap : pace(o.prev, who, text, D); if (D) { D.L[o.i].d = T; D.next(o.i, gap, T); }
-    if (gap > 0) await this.until(dt => (gap -= dt) <= 0); const a = this.who(who), P = g.player, far = !a || a !== P.a && hyp(a.x - P.x, a.z - P.z) > 40 && !D, h = clip && g.voice.play(clip, far ? null : a, { phone: far && !c.here }); if (a) { a.say = h || { t: 0, d: T }; if (a.scr && !a.seat && a.cmd?.k !== 'sit') a.talk = null; this.feel(a, text); } this.speaker = a; this.skip = 0; const pg = this.pages(shown, clip, T); let pi = 0; this.sub(c.name, pg[0][1], who); let t = T; const id = this.lineN = (this.lineN || 0) + 1;
+    if (gap > 0) await this.until(dt => (gap -= dt) <= 0); const a = this.who(who), P = g.player, far = !a || a !== P.a && hyp(a.x - P.x, a.z - P.z) > 40 && !D, h = clip && g.voice.play(clip, far ? null : a, { phone: far && !c.here }); if (a) { a.say = h || { t: 0, d: T }; if (a.scr && !a.seat && a.cmd?.k !== 'sit') a.talk = null; this.feel(a, text, who, D, o.i, T); } this.speaker = a; this.skip = 0; const pg = this.pages(shown, clip, T); let pi = 0; this.sub(c.name, pg[0][1], who); let t = T; const id = this.lineN = (this.lineN || 0) + 1;
     try { await this.until(dt => { t -= dt; if (pi + 1 < pg.length && T - t >= pg[pi + 1][0] && this.lineN === id) this.sub(c.name, pg[++pi][1], who); return t <= 0 || this.skip; }); } finally { if (a) { a.say = null; } if (this.skip) { h?.stop(); } if (this.lineN === id) { if (this.skip) this.sub(null); else this.subT = .32; } this.skip = 0; }
   }
   // how a line is meant: the face and the hands follow the words, and the others in the scene react to them
-  feel(a, t) {
+  feel(a, t, who, D, i, d) {
     const { m, n, joy, sad, bad, low } = tone(t); a.mood = m; a.low = sad && !bad && m < 0; // heavy eyelids
-    const C = this.g.chars.clips, has = (...L) => L.filter(c => c in C), pickOf = L => L[Math.random() * L.length | 0]; if ((a.scr || a === this.g.player.a) && !a.seat && a.cmd?.k !== 'sit') a.talk = pickOf(joy && t.length < 60 ? has(a.f ? 'f_laugh_low' : 'm_laugh_loud') : m <= -.6 && bad ? has(a.f ? 'f_talk_angry' : 'm_talk_excited') : sad ? has(a.f ? 'f_talk_neutral' : 'm_talk_neutral') : n && t.length > 26 ? has(a.f ? 'f_talk_excited' : 'm_talk_excited') : /^(i don't know|who knows|maybe|what do i know)/.test(low) && !a.f && t.length < 45 ? has('m_shrug') : has(...(a.f ? ['f_talk_neutral'] : ['m_talk_neutral', 'm_talk_cool']))) || null;
-    if (this.scene_) for (const q of [...Object.values(this.cast), this.g.player.a]) if (q && q !== a && !q.killed && !q.removed && hyp(q.x - a.x, q.z - a.z) < 12) q.mood = joy ? .7 : m < -.5 ? -.45 : m * .5;
+    const A = this.acting ??= new Acting(this.g); if (a.scr || a === this.g.player.a) { a.hear = a.rct = null; if (!a.seat) a.talk = A.speak(a, who, t); }
+    if (this.scene_) for (const q of [...Object.values(this.cast), this.g.player.a]) if (q && q !== a && !q.killed && !q.removed && hyp(q.x - a.x, q.z - a.z) < 12) { q.mood = joy ? .7 : m < -.5 ? -.45 : m * .5; if (D && !q.seat) A.hear(q, a, t, d || 3, D.L[i + 1]?.a === q ? D.L[i + 1].text : null); }
   }
   // a long line is shown the way films do it: one or two short sentences at a time, changing in the pauses of the voice
   pages(t, clip, T) {
