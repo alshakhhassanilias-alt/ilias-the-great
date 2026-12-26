@@ -50,6 +50,7 @@ int pick(ivec4 vA,vec3 vB,vec2 U,out int bay,out int f,out bool shop,out bool do
   int sd=int(vB.x),st=min(vA.x,12),nb=max(vA.y,1),nf=max(vA.z,1),fl=vA.w&3,eid=(vA.w>>2)&31;bool part=(vA.w&128)!=0;float fh=vB.z/float(nf),bw=vB.y/float(nb);int L;
   bay=int(clamp(floor(U.x/bw),0.,float(nb-1)));f=int(clamp(floor(U.y/fh),0.,float(nf-1)));shop=false;door=false;
   if(U.y<0.)return 39;
+  if(fl==2&&vB.y>6.&&f>0&&st!=6&&st!=9&&st<11&&h01(sd,eid,61)<.94&&(bay+int(ihash(sd,eid,62)%3u))%3==1)return LM[st];
   if(vB.y<1.5||fl==2)return st==7||(st==4&&(sd&1)==0)?35:st==4||st==5||st==8||st==11?36:st==12?38:34;
   if(f==0&&!part){L=LG[st];if(st==4&&nf>9&&(sd&7)<2)L=28;
     int db=nb<3?-1:int(ihash(sd,eid,77)%uint(nb));

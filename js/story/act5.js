@@ -79,10 +79,10 @@ misha: Forty-one thousand people, in my left pocket. Okay. Think.`); const q = a
 
 { id: 'zero', name: 'Zero', ru: 'Обнуление', ch: 'Act V · The Garden Ring', at: 'home', when: f => f.end === 'zero', pay: 0, call: `
 vera: Good morning, Nine. You've got one job today.`, stages: [
-  { at: 'home', hour: 5.8, weather: 'fog', run: async m => { await m.getIn(m.taxi(), 'Get in your taxi'); const H = m.hunters(2, { gun: 'pistol', d: 110, lim: 28 }); m.bg(`
+  { at: 'home', hour: 5.8, weather: 'fog', run: async m => { await m.getIn(m.taxi(), 'Get in your taxi'); const H = m.hunters(2, { gun: 'pistol', d: 110, lim: 31 }); m.bg(`
 vera: Two cars, right behind you. Stay on the Ring, you'll have more room.
 misha: What's my number today, Dispatcher?
-vera: You don't have one. Just drive, Misha.`, { phone: 1 }); await m.shake(H, 'Get rid of the escort', { t: 5, d: 140, min: 30 }); await m.go('lawyer', 'Drive to the mast at Lubyanka', { car: 1, r: 18 }); } },
+vera: You don't have one. Just drive, Misha.`, { phone: 1 }); await m.shake(H, 'Get rid of the escort', { t: 7, d: 140, min: 30 }); await m.go('lawyer', 'Drive to the mast at Lubyanka', { car: 1, r: 18 }); } },
   { at: 'lawyer', run: async m => { m.P.has.ak = 1; if (m.P.ammo.ak[1] < 120) m.gun('ak', 120); const w = m.at('lawyer', 5, 0); await m.use(w[0], w[1], 'Connect the phone to the mast', 'Enter the number', { r: 2.2 }); await m.say(`
 misha: Zero nine. One zero. Six four.
 misha: Here we go.
@@ -103,10 +103,10 @@ gleb: I'm right behind you, Mikhail. I came myself this time.`, { phone: 1 }); c
 
 { id: 'witness', name: 'The Witness', ru: 'Свидетель', ch: 'Act V · The Garden Ring', at: 'home', when: f => f.end === 'witness', pay: 0, call: `
 morozova: Come straight to me. Don't stop for anything. I'll have the door open.`, stages: [
-  { at: 'home', hour: 5.8, weather: 'fog', run: async m => { await m.getIn(m.taxi(), 'Get in your taxi'); const H = m.hunters(3, { gun: 'pistol', d: 90, lim: 30, acc: 1.5 }); m.bg(`
+  { at: 'home', hour: 5.8, weather: 'fog', run: async m => { await m.getIn(m.taxi(), 'Get in your taxi'); const H = m.hunters(3, { gun: 'pistol', d: 90, lim: 33, acc: 1.5 }); m.bg(`
 morozova: Where are you?
 misha: On the Ring! I've got three cars on me!
-morozova: I've got eleven officers here. Yesterday I had two. They heard the broadcast, and they just turned up. Get here in one piece!`, { phone: 1 }); await m.shake(H, 'Get rid of the escort', { t: 5, d: 150, min: 45 }); await m.go('police', 'Bring the book to Captain Morozova', { car: 1, r: 18 }); } },
+morozova: I've got eleven officers here. Yesterday I had two. They heard the broadcast, and they just turned up. Get here in one piece!`, { phone: 1 }); await m.shake(H, 'Get rid of the escort', { t: 7, d: 150, min: 45 }); await m.go('police', 'Bring the book to Captain Morozova', { car: 1, r: 18 }); } },
   { at: 'police', run: async m => { m.P.has.ak = 1; if (m.P.ammo.ak[1] < 120) m.gun('ak', 120); const c = m.at('police', 9, 0), a = m.cast('morozova', ...m.at('police', 2.5, 2)); a.team = 'ally'; a.hp = 600; if (!a.gun) m.A.arm(a, 'pistol'); m.arm('ak'); m.bg(`morozova: They're attacking a police station. In broad daylight! Get behind something!`); await m.waves(3, [m.spots(c[0], c[1], 5, 14, 32), m.spots(c[0], c[1], 6, 14, 34), m.spots(c[0], c[1], 7, 16, 38)], { gun: 'pistol', hp: 85, text: 'Defend the police station' }); await m.scene(`
 morozova: Okay. In front of the camera. Tell me what this is.
 misha: It's a list of everybody Savin owns. My brother died for it. The code's zero nine, one zero, six four.

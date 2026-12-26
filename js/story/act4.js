@@ -280,9 +280,9 @@ misha: Keep walking.`); m.A.follow(ge); const v = m.taxi(); if (paid) { m.leave(
 buyer: Orlov! What is this? Is this yoghurt?
 gena: Is he shouting about the yoghurt? What's wrong with it?
 misha: Get in the car!`); m.leave('buyer', m.W('rival').x, m.W('rival').z); for (const a of F) a.team = 'foe'; m.alarm(F); } } },
-  { at: 'rival', car: 1, run: async m => { m.aboard('gena'); if (m.flags.lang !== 'paid') { const H = m.hunters(2, { gun: 'pistol', d: 75, lim: 29, acc: 1.6 }); m.bg(`
+  { at: 'rival', car: 1, run: async m => { m.aboard('gena'); if (m.flags.lang !== 'paid') { const H = m.hunters(2, { gun: 'pistol', d: 75, lim: 32, acc: 1.6 }); m.bg(`
 gena: Are those the same guys? They were so nice to me!
-misha: Get your head down, Gennady!`); await m.shake(H, 'Lose Lang\'s men', { t: 6, d: 155, min: 25 }); } await m.drive('books', 'Take Gennady to the Professor\'s cellar', `
+misha: Get your head down, Gennady!`); await m.shake(H, 'Lose Lang\'s men', { t: 8, d: 155, min: 25 }); } await m.drive('books', 'Take Gennady to the Professor\'s cellar', `
 gena: I worked in customs, you know. Nineteen years.
 misha: So how'd you end up with a number?
 gena: I found a truck full of yoghurt that weighed too much. I told my boss about it. I told him for about three hours.
@@ -315,7 +315,7 @@ vera: Good. I can see you nodding.`); const R0 = { go: [`vera: Please go to the 
 vera: Two of them are out in the yard. The third one's asleep at his desk. Don't wake him.
 misha: Vera, if they find out it was you...
 vera: I sent somebody out once, and then I went home and slept. I'm not going home until you're out of that door.`); m.free(); } },
-  { at: 'cellar', run: async m => { const w = m.W('cellar'), c = m.at('cellar', 9, 0); m.P.gun = null; const L = m.spots(c[0], c[1], 3, 5, 18).map(([x, z]) => { const a = m.A.add('security-male-01', x, z, m.R() * 6, { near: 1, hp: 80 }); a.path = [[x, z], ...m.spots(c[0], c[1], 2, 5, 22)]; m.blip(a, '#5b8cff'); return a; }); let hot = 0; const stop = m.sneak(L, { d: 13, cb: () => { hot = 1; for (const a of L) { a.team = 'foe'; m.A.attack(a); } m.bg(`guard: He's out! The taxi driver's out!`); } }); m.bg(`vera: Your taxi's on the corner, with the keys in it. Go!`); const r = m.A.road(w.x - w.nz * 80 + w.nx * 10, w.z + w.nx * 80 + w.nz * 10, { kerb: 1 }) || { x: w.x + 60, z: w.z, yaw: 0 }; const old = m.T.taxi; if (old) { m.T.taxi = null; m.A.dropCar(old); } const v = m.T.taxi = m.A.car('sedan', r.x, r.z, r.yaw, { role: 'taxi', paint: [1, .72, .05], dirt: .3 }); v.mine = 1; await m.getIn(v, 'Slip past the guards to your taxi'); stop(); if (hot) { const H = m.hunters(2, { gun: 'pistol', d: 70, lim: 28 }); await m.shake(H, 'Lose them', { t: 5, d: 150, min: 15 }); } await m.go('books', 'Drive to the Professor\'s cellar', { car: 1, r: 16 }); m.T.kit(); m.audio.ring(); await m.wait(1); await m.say(`
+  { at: 'cellar', run: async m => { const w = m.W('cellar'), c = m.at('cellar', 9, 0); m.P.gun = null; const L = m.spots(c[0], c[1], 3, 5, 18).map(([x, z]) => { const a = m.A.add('security-male-01', x, z, m.R() * 6, { near: 1, hp: 80 }); a.path = [[x, z], ...m.spots(c[0], c[1], 2, 5, 22)]; m.blip(a, '#5b8cff'); return a; }); let hot = 0; const stop = m.sneak(L, { d: 13, cb: () => { hot = 1; for (const a of L) { a.team = 'foe'; m.A.attack(a); } m.bg(`guard: He's out! The taxi driver's out!`); } }); m.bg(`vera: Your taxi's on the corner, with the keys in it. Go!`); const r = m.A.road(w.x - w.nz * 80 + w.nx * 10, w.z + w.nx * 80 + w.nz * 10, { kerb: 1 }) || { x: w.x + 60, z: w.z, yaw: 0 }; const old = m.T.taxi; if (old) { m.T.taxi = null; m.A.dropCar(old); } const v = m.T.taxi = m.A.car('sedan', r.x, r.z, r.yaw, { role: 'taxi', paint: [1, .72, .05], dirt: .3 }); v.mine = 1; await m.getIn(v, 'Slip past the guards to your taxi'); stop(); if (hot) { const H = m.hunters(2, { gun: 'pistol', d: 70, lim: 31 }); await m.shake(H, 'Lose them', { t: 7, d: 150, min: 15 }); } await m.go('books', 'Drive to the Professor\'s cellar', { car: 1, r: 16 }); m.T.kit(); m.audio.ring(); await m.wait(1); await m.say(`
 vera: I heard the car door. Is that you?
 misha: It's me. I'm out.
 vera: [sigh] Oh, thank God.

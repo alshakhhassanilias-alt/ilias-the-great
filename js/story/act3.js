@@ -29,10 +29,10 @@ vera: I don't have a coat. I came here in the summer.
 misha: Take mine.
 vera: They'll be here in a minute.
 misha: Then run.`); m.free(); } },
-  { at: 'dispatch', run: async m => { if (m.flags.veraOut) { const a = m.cast('vera'); m.A.follow(a); m.keep(a, 'Vera was killed'); const c = m.at('dispatch', 14, 0), L = m.foes(m.spots(c[0], c[1], 4, 5, 18), { gun: 'pistol', hp: 75, ids: ['security-male-01'] }); m.alarm(L); await m.kill(L, 'Protect Vera'); const v = m.taxi(); await m.getIn(v, 'Get Vera to the car'); await m.until(() => a.seat || (m.A.follow(a), 0)); const H = m.hunters(2, { gun: 'pistol', d: 80, lim: 29 }); m.bg(`
+  { at: 'dispatch', run: async m => { if (m.flags.veraOut) { const a = m.cast('vera'); m.A.follow(a); m.keep(a, 'Vera was killed'); const c = m.at('dispatch', 14, 0), L = m.foes(m.spots(c[0], c[1], 4, 5, 18), { gun: 'pistol', hp: 75, ids: ['security-male-01'] }); m.alarm(L); await m.kill(L, 'Protect Vera'); const v = m.taxi(); await m.getIn(v, 'Get Vera to the car'); await m.until(() => a.seat || (m.A.follow(a), 0)); const H = m.hunters(2, { gun: 'pistol', d: 80, lim: 32 }); m.bg(`
 vera: Right at the lights! Then second left!
 misha: How do you know?
-vera: I've been looking at this map for six years! I just never saw it!`); await m.shake(H, 'Lose them. Vera knows the way', { t: 6, d: 150, min: 30 }); await m.drive('mama', 'Hide Vera at Mama\'s', `
+vera: I've been looking at this map for six years! I just never saw it!`); await m.shake(H, 'Lose them. Vera knows the way', { t: 8, d: 150, min: 30 }); await m.drive('mama', 'Hide Vera at Mama\'s', `
 vera: Can I open the window?
 misha: Sure. It's freezing, though.
 vera: I don't care.`, { r: 14 }); m.ditch('vera'); await m.say(`
@@ -57,10 +57,10 @@ misha: What's the code?
 belsky: I don't know! Your brother changed it! He just sent me a photo of a dashboard, with a smiley face!
 misha: A dashboard?
 belsky: Oh no. Oh no, no. There's a black jeep outside.`); m.free(); } },
-  { at: 'hostel', run: async m => { const b = m.cast('belsky'); m.A.follow(b); m.keep(b, 'Belsky was killed'); const v = m.taxi(); await m.getIn(v, 'Get Belsky to the car'); await m.until(() => b.seat || (m.A.follow(b), 0)); const H = m.hunters(3, { gun: 'pistol', d: 65, lim: 30, acc: 1.5 }); m.bg(`
+  { at: 'hostel', run: async m => { const b = m.cast('belsky'); m.A.follow(b); m.keep(b, 'Belsky was killed'); const v = m.taxi(); await m.getIn(v, 'Get Belsky to the car'); await m.until(() => b.seat || (m.A.follow(b), 0)); const H = m.hunters(3, { gun: 'pistol', d: 65, lim: 33, acc: 1.5 }); m.bg(`
 belsky: There's three of them! Last time there was one!
 misha: Get down! Behind the seat!
-belsky: I hate this! I hate this so much!`); await m.shake(H, 'Lose three cars', { t: 6, d: 160, min: 45 }); await m.drive('locker', 'Take Belsky to the station', `
+belsky: I hate this! I hate this so much!`); await m.shake(H, 'Lose three cars', { t: 8, d: 160, min: 45 }); await m.drive('locker', 'Take Belsky to the station', `
 belsky: [sigh] My sister's got goats. Up north. I always laughed at her.
 misha: Goats sound good right now.
 misha: Anton, that dashboard. Was it an old car? A Volga?
@@ -107,7 +107,7 @@ morozova: Don't tell me. If I know it, it goes in a file, and then the file disa
   { at: 'police', run: async m => { await m.getIn(m.taxi(), 'Go back to the taxi'); const H = m.hunters(1, { k: 'sedan', gun: 0, quiet: 1, d: 60, lim: 22, catch: 0 }); m.bg(`
 morozova: One more thing. There's a grey car behind you. He works in my office, but he doesn't work for me. Lose him. And don't hurt him.
 misha: How many of your people work for Savin?
-morozova: I don't know. That's the problem.`, { phone: 1 }); await m.shake(H, 'Shake off the police tail', { t: 6, d: 150, min: 15 }); await m.go('home', 'Go home', { car: 1, r: 14 }); } } ] },
+morozova: I don't know. That's the problem.`, { phone: 1 }); await m.shake(H, 'Shake off the police tail', { t: 8, d: 150, min: 15 }); await m.go('home', 'Go home', { car: 1, r: 14 }); } } ] },
 
 { id: 'diver', name: 'Three Black Cars', ru: 'Три чёрные машины', ch: 'Act III · The Dispatcher', at: 'rival', pay: 20000, call: `
 morozova: Orlov. The diver who pulled your brother out is missing. He's been gone two weeks.
@@ -153,7 +153,7 @@ misha: We've got you and a podcaster.
 tamaz: That works too.
 misha: Nobody gets killed. We stop the van, we take the bags, we leave.
 tamaz: Take my jeep. The big one. It weighs as much as a house.`); m.free(); } },
-  { at: 'studio', run: async m => { const w = m.W('studio'), g = m.car('gwagon', w.x + w.nx * 12, w.z + w.nz * 12, { kerb: 1, paint: [.05, .1, .07], hp: 2.4 }); await m.getIn(g, 'Take Tamaz\'s jeep'); g.hp = 2.4; m.g.police.off = 1; m.failIf(() => g.hp < .1 && 'The jeep is finished'); const b = m.W('bank'); await m.go('bank', 'Drive to the bank', { car: 1, r: 40, fast: 1 }); const v = m.car('gazel', b.x + b.nx * 34, b.z + b.nz * 34, { kerb: 1, paint: [.9, .9, .92], hp: 1 }); m.crew(v, ['security-male-01'], { quiet: 1 }); const H = m.hunters(2, { k: 'suv', gun: 'pistol', d: 45, lim: 27, acc: 1.7 }); m.bg(`
+  { at: 'studio', run: async m => { const w = m.W('studio'), g = m.car('gwagon', w.x + w.nx * 12, w.z + w.nz * 12, { kerb: 1, paint: [.05, .1, .07], hp: 2.4 }); await m.getIn(g, 'Take Tamaz\'s jeep'); g.hp = 2.4; m.g.police.off = 1; m.failIf(() => g.hp < .1 && 'The jeep is finished'); const b = m.W('bank'); await m.go('bank', 'Drive to the bank', { car: 1, r: 40, fast: 1 }); const v = m.car('gazel', b.x + b.nx * 34, b.z + b.nz * 34, { kerb: 1, paint: [.9, .9, .92], hp: 1 }); m.crew(v, ['security-male-01'], { quiet: 1 }); const H = m.hunters(2, { k: 'suv', gun: 'pistol', d: 45, lim: 30, acc: 1.7 }); m.bg(`
 dasha: There it is! The yoghurt van! Go, go!
 tamaz: Hit it from the side! Hit it hard!
 misha: Tamaz, get off the phone!`, { phone: 1 }); await m.chase(v, 'Ram the yoghurt van until it stops', { lim: 21, hp: .95, meter: 'The van' }); m.flags.vanAt = [v.x, v.z]; m.g.police.off = 1; await m.use(v.x + 2.2, v.z + 1.6, 'Take the bags from the van', 'Take the money', { r: 4 }); await m.say(`misha: Eight bags. And there's actually yoghurt in here.`); m.heat(3, {}); await m.getIn(g.dead || g.hp < .1 ? m.taxi() : g, 'Back to the car!'); for (const h of H) if (h.ai) h.ai.catch = 1; } },
@@ -220,11 +220,11 @@ misha: Come on. We're going to Tamaz's.
 mama: I'm driving.
 misha: Mama...
 mama: I drove a trolleybus for thirty-one years. Get in.`); m.free(); } },
-  { at: 'store3', run: async m => { const v = m.taxi(); m.cast('mama'); m.A.follow(m.T.cast.mama); m.keep(m.T.cast.mama, 'Mama was killed'); await m.getIn(v, 'Get Mama to the car'); await m.until(() => m.T.cast.mama.seat || (m.A.follow(m.T.cast.mama), 0)); const H = m.hunters(2, { gun: 'pistol', d: 90, lim: 27, acc: 1.9 }); m.bg(`
+  { at: 'store3', run: async m => { const v = m.taxi(); m.cast('mama'); m.A.follow(m.T.cast.mama); m.keep(m.T.cast.mama, 'Mama was killed'); await m.getIn(v, 'Get Mama to the car'); await m.until(() => m.T.cast.mama.seat || (m.A.follow(m.T.cast.mama), 0)); const H = m.hunters(2, { gun: 'pistol', d: 90, lim: 30, acc: 1.9 }); m.bg(`
 mama: Mirror. Signal.
 misha: Mama, they're shooting at us!
 mama: That's no reason not to signal!
-misha: Oh my God. Faster!`); await m.shake(H, 'Get Mama away from them', { t: 6, d: 150, min: 25 }); await m.go('garage', 'Hide Mama at Tamaz\'s garage', { car: 1, r: 15 }); m.ditch('mama'); await m.say(`
+misha: Oh my God. Faster!`); await m.shake(H, 'Get Mama away from them', { t: 8, d: 150, min: 25 }); await m.go('garage', 'Hide Mama at Tamaz\'s garage', { car: 1, r: 15 }); m.ditch('mama'); await m.say(`
 mama: Remember when you lost Lyosha in the metro? He was four.
 misha: I remember.
 mama: You went round and round the Circle Line for three hours, until you found him.

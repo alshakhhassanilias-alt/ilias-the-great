@@ -87,10 +87,10 @@ rustam: [chuckle] Take this. Don't point it at me.`); m.gun('pistol', 60); await
 misha: You said I drove you once.
 rustam: Yes.
 misha: Where from?
-rustam: Watch the road.`); await m.go([-650, -1950], 'Take the lorry to the customs depot', { car: 1, r: 60, fast: 1 }); const H = m.hunters(2, { k: 'suv', gun: 'pistol', d: 70, lim: 24, acc: 1.7, paint: [.3, .3, .32] }); m.bg(`
+rustam: Watch the road.`); await m.go([-650, -1950], 'Take the lorry to the customs depot', { car: 1, r: 60, fast: 1 }); const H = m.hunters(2, { k: 'suv', gun: 'pistol', d: 70, lim: 27, acc: 1.7, paint: [.3, .3, .32] }); m.bg(`
 rustam: Two cars, coming up behind.
 misha: What do I do?
-rustam: You're in a truck. Use it.`); await m.shake(H, 'Shake off the hijackers: ram them, or let Rustam shoot', { t: 6, d: 130, min: 45 }); await m.drive('rival', 'Take the lorry to the customs depot', `
+rustam: You're in a truck. Use it.`); await m.shake(H, 'Shake off the hijackers: ram them, or let Rustam shoot', { t: 8, d: 130, min: 45 }); await m.drive('rival', 'Take the lorry to the customs depot', `
 rustam: You kept your eyes open. Most people don't, the first time.
 misha: I wanted to close them.
 rustam: Good. Don't lose that.`, { r: 18 }); } },
@@ -281,7 +281,7 @@ rustam: Wrong man. The clerk's not here. The barman told me where he lives.
 misha: I heard a shot.
 rustam: Yes.`); return; } const p = m.at('oldclub', 3, 5), c = m.cast('tailorman', p[0], p[1], p[2], { id: 'male-adult-14', name: 'Clerk' }); await m.go([p[0], p[1]], 'Warn the clerk by the side wall', { r: 3, foot: 1, time: 45, late: 'Rustam found him first' }); m.bg(`
 misha: Hey! You're the clerk, right? Don't go home. They're waiting for you. Get to a station, get on a train, any train!
-misha: Go! Now!`); await m.wait(4); const v = m.taxi(); m.A.go(c, v.x + 2, v.z, { run: 1, r: 2 }); await m.getIn(v, 'Get him away from here'); m.A.unseat(c); m.A.seat(c, v, 2); const H = m.hunters(1, { k: 'gwagon', d: 60, gun: 'pistol', lim: 28 }); await m.shake(H, 'Lose Rustam\'s men', { t: 6, d: 140, min: 25 }); const a = m.ditch('tailorman'); m.leave('tailorman'); await m.say(`misha: Keep your head down! Don't call anyone!`); } },
+misha: Go! Now!`); await m.wait(4); const v = m.taxi(); m.A.go(c, v.x + 2, v.z, { run: 1, r: 2 }); await m.getIn(v, 'Get him away from here'); m.A.unseat(c); m.A.seat(c, v, 2); const H = m.hunters(1, { k: 'gwagon', d: 60, gun: 'pistol', lim: 31 }); await m.shake(H, 'Lose Rustam\'s men', { t: 8, d: 140, min: 25 }); const a = m.ditch('tailorman'); m.leave('tailorman'); await m.say(`misha: Keep your head down! Don't call anyone!`); } },
   { at: 'oldclub', car: 1, run: async m => { m.audio.ring(); await m.wait(1.5); await m.say(m.flags.clerk ? `
 rustam: He was gone. The back door was open.
 misha: Maybe somebody warned him.

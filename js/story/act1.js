@@ -27,12 +27,15 @@ misha: It's fine. We're nearly there.`); const a = m.ditch('lida'); m.bg(`lida: 
 belsky: Go. Go, go, please, just drive!
 misha: Drive where?
 belsky: I don't care! Away from here!`); } },
-  { at: 'safe', car: 1, run: async m => { m.aboard('belsky'); const H = m.hunters(1, { k: 'gwagon', d: 90, gun: 0, quiet: 1, lim: 25, catch: 0 }); m.bg(`
+  { at: 'safe', car: 1, run: async m => { m.aboard('belsky'); const H = m.hunters(1, { k: 'gwagon', d: 60, gun: 0, quiet: 1, lim: 33, catch: 0 }); m.bg(`
 belsky: Behind us. The black jeep. You see it?
 misha: Yeah. Friends of yours?
 belsky: Don't stop. Whatever you do, don't stop!
 misha: What did you do to them?
-belsky: Nothing! I'm an accountant!`); await m.shake(H, 'Lose the black jeep', { t: 5, d: 130, min: 14 }); await m.say(`
+belsky: Nothing! I'm an accountant!`); await m.shake(H, 'Lose the black jeep', { t: 8, more: L => { L.push(...m.hunters(1, { k: 'gwagon', d: 75, gun: 0, quiet: 1, lim: 35, catch: 0 })); m.bg(`
+belsky: There's two! There's two of them!
+misha: I can count!
+belsky: So can they! They count everything!`); } }); await m.say(`
 misha: I think we lost them. You all right?
 belsky: No. [sigh] No, I'm not. Just drop me at the bank. Please.`); } },
   { at: 'safe', car: 1, run: async m => { m.aboard('belsky'); await m.go('bank', 'Drop the passenger off near the bank', { car: 1, r: 14 }); await m.say(`
@@ -146,11 +149,11 @@ misha: [sigh] Where is it?
 tamaz: You're a good boy. Drive it gently. And, uh, the son has some friends.
 misha: Of course he does.`); m.free(); } },
   { at: 'garage', car: 1, run: async m => { const v = m.car('volga', m.W('pawn').x + 5, m.W('pawn').z, { kerb: 1, paint: [.55, .6, .58] }); m.g.actors.keepV = v; await m.go('pawn', 'Drive to the pawnshop yard where the Volga stands', { car: 1, r: 26 }); await m.getIn(v, 'Take the Volga'); } },
-  { at: 'pawn', run: async m => { const g = m.g; let v = m.P.veh?.k === 'volga' ? m.P.veh : null; if (!v) { v = m.car('volga', m.W('pawn').x + 5, m.W('pawn').z, { kerb: 1, paint: [.55, .6, .58] }); await m.getIn(v, 'Take the Volga'); } v.hp = 1; const f = m.failIf(() => v.hp < .5 && 'You ruined Tamaz\'s Volga'); m.task(() => { if (!m.T.cur || m.P.veh !== v && v.dead) return false; m.T.meter('The lady\'s condition', (v.hp - .5) * 2, v.hp < .7); }); const H = m.hunters(2, { k: 'vaz07', d: 70, quiet: 1, gun: 0, lim: 24, hp: .7, paint: [.5, .06, .05] }); m.bg(`
+  { at: 'pawn', run: async m => { const g = m.g; let v = m.P.veh?.k === 'volga' ? m.P.veh : null; if (!v) { v = m.car('volga', m.W('pawn').x + 5, m.W('pawn').z, { kerb: 1, paint: [.55, .6, .58] }); await m.getIn(v, 'Take the Volga'); } v.hp = 1; const f = m.failIf(() => v.hp < .5 && 'You ruined Tamaz\'s Volga'); m.task(() => { if (!m.T.cur || m.P.veh !== v && v.dead) return false; m.T.meter('The lady\'s condition', (v.hp - .5) * 2, v.hp < .7); }); const H = m.hunters(2, { k: 'vaz07', d: 70, quiet: 1, gun: 0, lim: 27, hp: .7, paint: [.5, .06, .05] }); m.bg(`
 tamaz: Have you got her? How does she sound?
 misha: Like a tractor. Tamaz, there are two cars behind me.
 tamaz: Don't let them touch her!
-misha: I'll do my best!`, { phone: 1 }); m.bgShake = m.shake(H, 'Bring the Volga to Tamaz without wrecking it', { t: 5, d: 120, min: 40 }); m.bgShake.catch(() => { }); await m.go('garage', 'Bring the Volga to Tamaz without wrecking it', { car: 1, r: 14 }); m.unfail(f); m.T.meter(null); const good = v.hp > .82; m.flags.volga = good; m.cast('tamaz', ...m.at('garage', 2.4, 1)); await m.out('Get out and show Tamaz'); await m.scene(good ? `
+misha: I'll do my best!`, { phone: 1 }); m.bgShake = m.shake(H, 'Bring the Volga to Tamaz without wrecking it', { t: 7, d: 120, min: 40 }); m.bgShake.catch(() => { }); await m.go('garage', 'Bring the Volga to Tamaz without wrecking it', { car: 1, r: 14 }); m.unfail(f); m.T.meter(null); const good = v.hp > .82; m.flags.volga = good; m.cast('tamaz', ...m.at('garage', 2.4, 1)); await m.out('Get out and show Tamaz'); await m.scene(good ? `
 tamaz: Look at that. Not a scratch! Misha, I could kiss you.
 misha: Please don't.
 tamaz: She's yours whenever you need her. I mean it. Nobody looks twice at an old Volga.` : `
@@ -345,11 +348,11 @@ misha: [sniff] You idiot, Lyosha.
 dasha: That phone, the one she calls you on. That's where the list is. You're carrying it.
 misha: What?
 dasha: Don't turn around. Two men just came in, and they're not here for coffee.`); m.free(); } },
-  { at: 'cafe', run: async m => { m.cast('dasha'); m.follow('dasha'); m.keep(m.T.cast.dasha, 'Dasha was killed'); const v = m.taxi(); await m.getIn(v, 'Get Dasha to the car'); await m.until(() => m.T.cast.dasha.seat || (m.A.follow(m.T.cast.dasha), 0)); const H = m.hunters(2, { d: 60, gun: 'pistol', acc: 1.6, lim: 28 }); m.bg(`
+  { at: 'cafe', run: async m => { m.cast('dasha'); m.follow('dasha'); m.keep(m.T.cast.dasha, 'Dasha was killed'); const v = m.taxi(); await m.getIn(v, 'Get Dasha to the car'); await m.until(() => m.T.cast.dasha.seat || (m.A.follow(m.T.cast.dasha), 0)); const H = m.hunters(2, { d: 60, gun: 'pistol', acc: 1.6, lim: 31 }); m.bg(`
 dasha: Left! Go left!
 misha: Get your head down!
 dasha: Are they shooting at us? They're shooting at us!
-misha: I noticed!`); await m.shake(H, 'Lose Savin\'s men', { t: 6, d: 150, min: 30 }); } },
+misha: I noticed!`); await m.shake(H, 'Lose Savin\'s men', { t: 8, d: 150, min: 30 }); } },
   { at: 'cafe', car: 1, run: async m => { m.aboard('dasha'); await m.drive('studio', 'Take Dasha to her studio', `
 dasha: [sigh] Okay. Okay, I think they're gone.
 misha: Do you do this a lot?
