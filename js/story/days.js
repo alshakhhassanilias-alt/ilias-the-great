@@ -2,7 +2,7 @@
 import { dance } from './games.js';
 const speed = P => P.veh ? Math.hypot(P.veh.vx, P.veh.vz) : 0;
 // something to do with the car that a passenger wants to see; nobody loses for not managing it
-const show = async (m, text, ok, s = 75) => { let t = 0, d = 0; m.T.objective(text); try { await m.until(dt => { t += dt; if (ok(dt)) d = 1; return d || t > s; }); } finally { m.T.objective(null); m.T.meter(null); } return d; };
+const show = async (m, text, ok, s = 75) => { let t = 0, d = 0; m.T.objective(text); try { await m.wheels(dt => { if (m.P.veh) t += dt; if (ok(dt)) d = 1; return d || t > s; }); } finally { m.T.objective(null); m.T.meter(null); } return d; };
 const PRO = 'Prologue · Green Light';
 export const DAYS = [
 { id: 'monday', name: 'Monday, Ten A.M.', ru: 'Понедельник, десять утра', ch: PRO, at: 'home', pay: 0, stages: [

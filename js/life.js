@@ -73,7 +73,7 @@ export function notice(L, a, dt, P) {
   a.lookY = (a.lookY || 0) + (clamp(y, -1.15, 1.15) * on - (a.lookY || 0)) * Math.min(1, dt * 3.5);
   // a gun in the hand, or a face that this street remembers
   if (near && !a.saw && on) { if (P.gun && R() < dt * 1.6) { a.saw = 1; L.bubble(a, say('armed', a)); if (R() < .7) L.flee(a, P.x, P.z); return; } if (L.scar && L.scar[3] > 1 && R() < dt * .22) { a.saw = 1; L.bubble(a, say('recog', a)); L.flee(a, P.x, P.z); return; } }
-  if (near && a.dist < 1.7 && P.v < .4 && a.st !== 'sit' && a.st !== 'chat') { a.star = (a.star || 0) + dt; if (a.star > 3.2 && !a.told) { a.told = 1; L.bubble(a, say(a.knows ? 'known' : 'hello', a)); if (a.knows > .4) { L.flee(a, P.x, P.z); return; } if (a.st === 'idle') { a.play(a.f ? 'f_talk_neutral' : R() < .5 ? 'm_shrug' : 'm_talk_neutral', .3); a.idleT = Math.min(a.idleT, 3); } } } else { a.star = 0; if (a.dist > 12) a.told = 0; }
+  if (near && a.dist < 1.7 && P.v < .4 && a.st !== 'sit' && a.st !== 'chat') { a.star = (a.star || 0) + dt; if (a.star > 3.2 && !a.told) { a.told = 1; L.bubble(a, say(a.knows ? 'known' : L.shock && L.time - L.shock[2] < 60 ? 'film' : 'hello', a)); if (a.knows > .4) { L.flee(a, P.x, P.z); return; } if (a.st === 'idle') { a.play(a.f ? 'f_talk_neutral' : R() < .5 ? 'm_shrug' : 'm_talk_neutral', .3); a.idleT = Math.min(a.idleT, 3); } } } else { a.star = 0; if (a.dist > 12) a.told = 0; }
 }
 export function headTurn(a) { const y = a.lookY; if (!y || Math.abs(y) < .02 || a.ac || a.rag) return; a.turn(B.neck, qaxis(0, 1, 0, y * .4)); a.turn(B.head, qaxis(0, 1, 0, y * .55)); }
 
