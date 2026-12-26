@@ -226,3 +226,68 @@ def pickaxe(iron, L=.88):
         u = (c[:, 2] + .124) / .222; r = c[:, :2] - (np.median(c[:, 0]), np.median(c[:, 1])); r = r / np.abs(r).max(0) * (.017, .0215); w = np.clip((u - .84) / .12, 0, 1); w = (w * w * (3 - 2 * w))[:, None]; a = np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6)
         return np.concatenate([r * (1 - w) + r / a * np.minimum(a * 1.7, .0305) * w, u[:, None] * L], 1)
     return [hd, _moved(ha, f)]
+
+def bronze(name='bronze', k=1.):
+    """old arms bronze: brown in the hollows, rubbed on the heights, the wear taken from scanned metal"""
+    t = A.ph_tex('rusty_metal_02'); m, nt, b, out = material(name); w = coords(nt, 'Object'); v = coords(nt, 'Object', 1 / .42); lum = nt.add('ShaderNodeRGBToBW', {0: boximg(nt, t['diff'], v)}).outputs[0]
+    n = nt.noise(w, 7., 6, .62); f = nt.math('ADD', nt.math('MULTIPLY', nt.maprange(lum, .03, .22, 0, 1, True), .55), nt.math('MULTIPLY', nt.maprange(n, .32, .66, 0, 1, True), .45))
+    c = nt.mix(f, (.060, .034, .016, 1), (.30 * k, .200 * k, .105 * k, 1)); g = nt.maprange(nt.noise(w, 23., 5, .6), .60, .74, 0, .40, True); nt.set(b, 'Base Color', nt.mix(g, c, (.085, .125, .085, 1)))
+    nt.set(b, 'Metallic', nt.maprange(f, 0, .8, .55, .95, True)); nt.set(b, 'Roughness', nt.maprange(f, 0, 1, .78, .50, True))
+    nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': nt.math('ADD', nt.noise(w, 34., 3, .5), nt.math('MULTIPLY', boximg(nt, t['disp'], v, True), .5)), 'Strength': .55, 'Distance': .004}).outputs[0]); return m
+
+def _scutum_paint():
+    """the paint of the scanned-looking shield turned Roman: every painted patch, white or red, becomes one worn madder red; the chips down to the wood stay where they are"""
+    import cv2
+    src = A.ph_model('kite_shield', '4k'); d = os.path.dirname(src) + '/textures/'; dst = d + 'scutum_diff_v2.png'
+    if not os.path.exists(dst):
+        a = cv2.resize(cv2.imread(d + 'kite_shield_body_diff_4k.png')[..., ::-1], (2048, 2048), interpolation=cv2.INTER_AREA).astype(np.float32) / 255; h, w, _ = a.shape; r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        red = np.clip((r - 1.9 * np.maximum(g, b)) / .08, 0, 1); grey = np.clip((.105 - (r - b)) / .035, 0, 1) * np.clip((a.mean(-1) - .36) / .12, 0, 1); isl = np.zeros((h, w), np.float32); isl[:, :int(.412 * w)] = 1
+        p = np.maximum(red, grey) * isl; m_ = a.mean(-1); hard = (p > .5).astype(np.float32); bl = lambda q, k: cv2.GaussianBlur(q, (0, 0), k); tone = [np.clip(m_ / np.maximum(bl(m_ * q, 14) / np.maximum(bl(q, 14), 1e-3), .02), .25, 1.7) for q in (hard * (red > grey), hard * (red <= grey))]; l = np.where(red > grey, tone[0], tone[1]); l = bl(l, .7)      # each old colour keeps its scratches and grain, not its shade
+        blot = cv2.resize(bl(np.random.default_rng(3).normal(0, 1, (64, 64)).astype(np.float32), 1.6), (w, h), interpolation=cv2.INTER_CUBIC); blot /= blot.std()
+        paint = np.stack([.36 * l, .080 * l, .058 * l], -1) * (1 + .07 * blot)[..., None]; thin = (np.clip(blot - 1.2, 0, 1) * .35 + np.clip(.62 - l, 0, .5) * .6)[..., None]; paint = paint * (1 - thin) + np.array([.23, .17, .125]) * l[..., None] * thin
+        o = a * (1 - p[..., None]) + paint * p[..., None]; cv2.imwrite(dst + '.tmp.png', (np.clip(o, 0, 1) * 255).astype(np.uint8)[..., ::-1]); os.replace(dst + '.tmp.png', dst)
+    return dst
+
+def scutum(H=.52, Wd=.305, bend=.95):
+    """the long shield of a secutor, cut from a real modelled wooden shield (Poly Haven, CC0): its own boards, thickness, chipped paint, iron rim, clamps, nails and back brace, brought to the Roman outline.
+    x across, z up, the painted face looks along -y; the grip runs along x at (0, .065, 0)"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    with bpy.data.libraries.load(A.ph_model('kite_shield', '2k'), link=False) as (a, b): b.objects = list(a.objects)
+    P = {}
+    for o in b.objects:
+        me = o.data; v = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3) + np.array(o.location); e = np.zeros(len(me.edges) * 2, int); me.edges.foreach_get('vertices', e); e = e.reshape(-1, 2)
+        _, l = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (len(v), len(v))), directed=False); P[o.name.split('kite_shield_')[1][:4]] = (me, v, l)
+    me, v, l = P['body']; big = v[l == 0]; Q = lambda c: np.stack([np.ones(len(c)), c[:, 0], c[:, 0] ** 2, c[:, 2], c[:, 2] ** 2, c[:, 0] ** 2 * c[:, 2]], 1); fit = np.linalg.lstsq(Q(big), big[:, 1], rcond=None)[0]
+    from scipy.spatial import ConvexHull
+    S_ = np.concatenate([np.stack([k_ * big[:, 0], big[:, 2]], 1) for k_ in (1, -1)]); R_ = S_[ConvexHull(S_).vertices]; R_ = R_[R_[:, 0] > -1e-4]; kc = R_[np.argmax(R_[:, 0] + .25 * R_[:, 1])]; lo = R_[R_[:, 1] <= kc[1] + 1e-5]; lo = lo[np.argsort(lo[:, 1])]; hi = R_[R_[:, 1] >= kc[1] - 1e-5]; hi = hi[np.argsort(hi[:, 0])]
+    zs, hw, xs, ar = lo[:, 1], lo[:, 0], hi[:, 0], hi[:, 1]                                                      # its outline: the long sides up to the corner, and the arch over the top
+    Z0 = -.40; TOP = lambda x: H - .028 * (np.abs(x) / .266) ** 2
+    def warp(c):
+        x, y, z = c.T; w = np.interp(z, zs, hw); d = w - np.abs(x); q = .07; nx = np.sign(x) * np.where(d < q, Wd - d, np.abs(x) / (w - q) * (Wd - q)); t = np.interp(np.abs(x), xs, ar); e = t - z; k = .06; tp = TOP(x)
+        nz = np.where(e < k, tp - e, -tp + (z - Z0) / (t - k - Z0) * (2 * tp - k)); return np.stack([nx, y - Q(c) @ fit + bend * nx * nx, nz], 1)
+    out = []
+    def part(me, keep, co, cut=None, name='p'):
+        m = me.copy(); m.vertices.foreach_set('co', np.asarray(co, np.float32).ravel()); bm = bmesh.new(); bm.from_mesh(m); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(~keep)[0]], context='VERTS')
+        if cut:
+            g = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=cut[0], plane_no=cut[1], clear_inner=True); ed = [q for q in g['geom_cut'] if isinstance(q, bmesh.types.BMEdge)]
+            if cut[2]: bmesh.ops.holes_fill(bm, edges=ed, sides=0)
+        bm.to_mesh(m); bm.free(); o = _new(name, m); out.append(o); return o
+    def turned(o): q = _new(o.name + 't', o.data.copy()); q.data.transform(Matrix.Diagonal((-1, 1, -1, 1))); out.append(q); return q
+    from mathutils import Matrix
+    board = part(me, (l == 0), v, ((0, 0, Z0 + .004), (0, 0, 1), True), 'board'); c = np.zeros(len(board.data.vertices) * 3); board.data.vertices.foreach_get('co', c); board.data.vertices.foreach_set('co', warp(c.reshape(-1, 3)).astype(np.float32).ravel())
+    br = np.isin(l, (7, 8, 9)); c = v[br]; arc = np.polyfit(c[:, 0], c[:, 2], 4)                                  # the back brace, straightened: one above, one below, one bowed out in the middle for the fist
+    for z0, grip in ((.325, 0), (-.325, 0), (0, 1)):
+        n = v.copy(); r = v[:, 1] - Q(v) @ fit; n[:, 0] = v[:, 0] * 1.26; n[:, 1] = r + bend * n[:, 0] ** 2 - .004; n[:, 2] = (v[:, 2] - np.polyval(arc, v[:, 0])) * (.85 if grip else 1.) + z0
+        if grip: s = np.clip((.115 - np.abs(n[:, 0])) / .045, 0, 1); n[:, 1] += (.065 - .024) * s * s * (3 - 2 * s)
+        part(me, br, n, name='brace')
+    me, v, l = P['meta']; turned(part(me, v[:, 2] > -.42, warp(v), ((0, 0, 0), (0, 0, 1), False), 'rim'))
+    me, v, l = P['clam']; turned(part(me, v[:, 2] > 0, warp(v), name='clamps'))
+    pt = bpy.data.images.load(_scutum_paint(), check_existing=True); seen = {}
+    for o in out:
+        for i, m in enumerate(o.data.materials):
+            if 'body' in m.name:
+                if m.name not in seen:
+                    for n_ in m.node_tree.nodes:
+                        if n_.type == 'TEX_IMAGE' and n_.image and '_diff' in n_.image.name: n_.image = pt
+                    seen[m.name] = m
+    bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in out]; bpy.context.view_layer.objects.active = board; bpy.ops.object.join(); board.name = 'shield'; board.data.name = 'shield'; board.data.shade_smooth(); return board

@@ -371,7 +371,7 @@ def _bear(ar, gear):
     ar_m = ar.matrix_world.to_3x3(); F = ar_m @ Vector((0, -1, 0)); F.z = 0; F.normalize(); L = Vector((-F.y, F.x, 0)); Z = Vector((0, 0, 1)); cb = ar.pose.bones['chest']; C = ar.matrix_world @ cb.head; Q = (ar.matrix_world @ cb.matrix @ cb.bone.matrix_local.inverted()).to_3x3(); cf = Q @ Vector((0, -1, 0)); up = Q @ Z; lean = math.atan2(up.dot(F), up.z)
     tw = math.degrees(math.atan2(cf.dot(L), Vector((cf.x, cf.y, 0)).dot(F))); w = max(smooth((tw + 12) / 34), gear['swing']); k = gear['knock']; mx = lambda a, b: a + (b - a) * w; fd = gear['fdL']
     if gear['ground']:                             # the fight is over: it stands on the sand, his hand on its rim
-        n = (L * .93 + F * .36).normalized(); c = C + L * .43 + F * .10; c.z = .53; tilt = -.07; grip = Vector((0, .02, .53))
+        n = (L * .93 + F * .36).normalized(); c = C + L * .455 + F * .10; c.z = .53; tilt = -.07; grip = Vector((0, .02, .53))
     else:
         n = (F * mx(1., .86) + L * mx(-.06, .50)).normalized(); c = C + F * (mx(.50, .47) - .07 * k) + L * mx(.13, .47) + Z * mx(-.02, .02); tilt = mx(.10, .16) * (lean / .5) - .16 * k; c.z = max(c.z, .60); grip = Vector((0, .065, 0))
     z = (Z + n * tilt).normalized(); n = (n - z * n.dot(z)).normalized(); x = n.cross(z); M = Matrix((x, -n, z)).transposed().to_4x4(); M.translation = c; ip = -L if gear['ground'] else -x if x.dot(L) > 0 else x
@@ -394,22 +394,17 @@ def _keep_shield(A1, hold, N, b=ARMS[:3]):
     _keep((A1,), rows, b)
 
 def _gladiators():
-    sk = skin_mat((.33, .18, .11), .4); br = flat('bronze', (.42, .24, .08), .35, Metallic=.9); st = flat('steel', (.45, .44, .42), .3, Metallic=.95); lc = flat('loin', (.45, .10, .06), .85); sh = flat('scutum', (.38, .05, .035), .5)
+    sk = skin_mat((.33, .18, .11), .4); br = PR.bronze(k=.72); st = flat('steel', (.27, .26, .245), .44, Metallic=.92); lc = flat('loin', (.45, .10, .06), .85); sh = flat('scutum', (.38, .05, .035), .5)
     A1, B1, _ = figure('sec', 'male', sk, 2); A2, B2, _ = figure('ret', 'male', sk, 2); FC.face(A2, B2, 'male', 23, (.018, .011, .007), .2, 'short', .8, FC.skin('retsk', (.36, .195, .12), (.018, .011, .007), .35)); B1.data.materials.clear(); B1.data.materials.append(FC.skin('secsk', (.29, .155, .095), dust=.35))
     gear = {}
     # secutor: smooth helmet with a low crest, long shield, short sword
     # helmet and sword are museum scans (CC0): a ridged closed steel cap and a worn iron blade, set in the body's own space
     gear['helm'] = real_model('helm', A.objaverse('sallet'), Matrix.Translation((0, .012, 1.688)) @ Matrix.Scale(.0108, 4)); gear['crest'] = obj('crest', None)
-    # the long shield: painted boards bent round (scanned timber), a bronze rim, and a boss that a smith really hammered (Hunt Museum scan)
-    nx, nz = 48, 64; V = []
-    for k in range(nz + 1):
-        for i in range(nx + 1):
-            u, v = i / nx - .5, k / nz - .5; e = max(abs(u) * 2 - .80, 0) / .20; hz = .52 - .045 * (1 - math.sqrt(max(0, 1 - min(e, 1) ** 2))); V.append((.396 * math.sin(u * 1.5), .16 * (1 - math.cos(u * 2.2)), v * 2 * hz))
-    pt = pbr('scutum', A.ph_tex('green_rough_planks'), 1.1, .006, 'Object', sat=0., val=1.5, tint=(.62, .055, .035), var=.25, dirt=.35, rot=(0, math.pi / 2, 0)); s_ = mesh('shield', V, [(k * (nx + 1) + i, k * (nx + 1) + i + 1, (k + 1) * (nx + 1) + i + 1, (k + 1) * (nx + 1) + i) for k in range(nz) for i in range(nx)], pt, True); md = s_.modifiers.new('s', 'SOLIDIFY'); md.thickness = .022; gear['shield'] = s_
-    rim = [V[i] for i in range(nx)] + [V[k * (nx + 1) + nx] for k in range(nz)] + [V[nz * (nx + 1) + i] for i in range(nx, 0, -1)] + [V[k * (nx + 1)] for k in range(nz, 0, -1)]; cu = bpy.data.curves.new('rim', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .013; sp = cu.splines.new('POLY'); sp.points.add(len(rim) - 1); sp.use_cyclic_u = True; [setattr(p, 'co', (*q, 1)) for p, q in zip(sp.points, rim)]; cu.materials.append(br); ro = bpy.data.objects.new('rim', cu); bpy.context.scene.collection.objects.link(ro); ro.parent = s_
+    # the long shield: a real modelled wooden one (boards, iron rim, clamps, back braces) brought to the Roman outline, and a boss that a smith really hammered (Hunt Museum scan)
+    gear['shield'] = s_ = PR.scutum()
     bo = _lighter(real_model('boss', A.objaverse('boss')), 90000); v_ = _co(bo); v_ -= (v_.max(0) + v_.min(0)) / 2; r_ = np.hypot(v_[:, 0], v_[:, 2]); v_ /= r_.max(); r_ /= r_.max()
     if np.median(v_[r_ < .3, 1]) > np.median(v_[r_ > .9, 1]): v_[:, [0, 1]] *= -1
-    v_[:, 1] *= 1.35; v_[:, 1] -= np.median(v_[r_ > .9, 1]); v_ *= .155; v_[:, 1] += .16 * (1 - np.cos(np.arcsin(np.clip(v_[:, 0] / .396, -1, 1)) / 1.5 * 2.2)) - .016; bo.data.vertices.foreach_set('co', v_.astype(np.float32).ravel()); bo.data.update(); bo.data.materials.clear(); bo.data.materials.append(br); bo.data.polygons.foreach_set('material_index', [0] * len(bo.data.polygons)); bo.data.shade_smooth(); bo.parent = s_
+    v_[:, 1] *= 1.35; v_[:, 1] -= np.median(v_[r_ > .9, 1]); v_ *= .155; v_[:, 1] += .95 * v_[:, 0] ** 2 - .014; bo.data.vertices.foreach_set('co', v_.astype(np.float32).ravel()); bo.data.update(); bo.data.materials.clear(); bo.data.materials.append(br); bo.data.polygons.foreach_set('material_index', [0] * len(bo.data.polygons)); bo.data.shade_smooth(); bo.parent = s_
     sw = real_model('sword', A.objaverse('sword'), Matrix(((0, 1, 0, 0), (-1, 0, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)))); v_ = np.empty(len(sw.data.vertices) * 3, np.float32); sw.data.vertices.foreach_get('co', v_); v_ = v_.reshape(-1, 3); v_ -= (v_.max(0) + v_.min(0)) / 2; k_ = .70 / (v_[:, 1].max() - v_[:, 1].min()); v_ *= k_; v_[:, 0] *= 1.25; v_[:, 1] += .35 - .10; sw.data.vertices.foreach_set('co', v_.ravel()); sw.data.update(); sw.data.materials.clear(); sw.data.materials.append(st); sw.data.polygons.foreach_set('material_index', [0] * len(sw.data.polygons)); gear['sword'] = sw
     # the trident: an ash pole, a forged yoke, and three javelin heads dug out of the ground (Wirtualne Muzea Malopolski scan)
     wd = pbr('shaft', A.ph_tex('rough_wood'), .5, .004, 'Object', tint=(.95, .78, .58), val=.9, var=.2, rot=(0, 0, math.pi / 2)); V = []; m_ = 14
