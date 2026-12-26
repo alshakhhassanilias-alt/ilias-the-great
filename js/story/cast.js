@@ -46,6 +46,14 @@ export const CAST = {
   igor: { name: 'Igor', id: 'male-adult-04', col: '#a8c8f0', up: [.12, .13, .2, .85] },
   nastya: { name: 'Nastya', id: 'female-adult-08', col: '#f0b0a0', up: [.5, .1, .12, .8] },
   lev: { name: 'Lev Borisovich', id: 'male-adult-14', col: '#d8c8a8', up: [.3, .24, .16, .8] },
+  atm: { name: 'The machine', id: 'female-adult-05', col: '#ff6a5a' },
+  fyodor: { name: 'Fyodor Ivanovich', id: 'male-adult-14', col: '#d8c49a', up: [.24, .19, .14, .9], lo: [.14, .13, .12, .85] },
+  fedya: { name: 'Fedya', id: 'male-adult-07', col: '#d8c49a', up: [.115, .11, .07, 3], lo: [.14, .14, .1, .95] },
+  soldier: { name: 'A boy in the truck', id: 'male-adult-13', col: '#a8b08a', up: [.115, .11, .07, 3], lo: [.14, .14, .1, .95] },
+  sergeant: { name: 'The sergeant', id: 'male-adult-14', col: '#a8b890', up: [.17, .2, .12, .95], lo: [.16, .18, .12, .92] },
+  valya: { name: 'Valentina', id: 'female-adult-04', col: '#ffa04a', up: [.62, .19, .025, 2], lo: [.1, .11, .14, .9] },
+  ruslan: { name: 'Ruslan', id: 'male-adult-02', col: '#e8b080', up: [.1, .13, .2, .9] },
+  promoter: { name: 'A blue Grandfather', id: 'male-adult-20', col: '#7aa8f0', up: [.05, .12, .5, .96] },
   radio: { name: 'Radio', id: 'female-adult-05', col: '#c0c0c0', voice: 'af_nova:.7+af_bella:.3', sp: 1.08 },
 };
 // x, z = the doorway; nx, nz = the direction out into the street; door = the room behind it

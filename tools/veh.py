@@ -87,7 +87,7 @@ def conv(k):
     R=np.array(ROT[c['F']],float)
     texs=[];V=[];N=[];U=[];Cc=[];K=[];I=[];b=0
     if 'add' in c: # another model fixed to this one, given in the finished model's own metres
-        f2,F2,L2,at2=c['add'];g2=GLB(f'glb/{f2}.glb');Q=g2.prims();R2=np.array(ROT[F2],float);a=np.vstack([q['p']@R2.T for q in Q]);b2=np.vstack([p['p']@R.T for p in P]);s1=c['L']/(b2[:,0].max()-b2[:,0].min());s2=L2/(a[:,0].max()-a[:,0].min());c1=np.array([(b2[:,0].max()+b2[:,0].min())/2,b2[:,1].min(),(b2[:,2].max()+b2[:,2].min())/2]);ca=(a.max(0)+a.min(0))/2
+        f2,F2,L2,at2=c['add'][:4];g2=GLB(f'glb/{f2}.glb');Q=[q for q in g2.prims() if len(c['add'])<5 or re.search(c['add'][4],q['name'])];R2=np.array(ROT[F2],float);a=np.vstack([q['p']@R2.T for q in Q]);b2=np.vstack([p['p']@R.T for p in P]);s1=c['L']/(b2[:,0].max()-b2[:,0].min());s2=L2/(a[:,0].max()-a[:,0].min());c1=np.array([(b2[:,0].max()+b2[:,0].min())/2,b2[:,1].min(),(b2[:,2].max()+b2[:,2].min())/2]);ca=(a.max(0)+a.min(0))/2
         for q in Q: q['p']=(((q['p']@R2.T-ca)*s2+at2)/s1+c1)@R;q['n']=(q['n']@R2.T)@R;q['g']=g2
         P+=Q
     for p in P:

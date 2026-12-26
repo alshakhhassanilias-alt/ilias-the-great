@@ -67,6 +67,7 @@ export class Renderer {
     if (!this.exP) { this.exP = gl.createBuffer(); this.exF = new Float32Array(4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.exP); gl.bufferData(gl.PIXEL_PACK_BUFFER, 16, gl.STREAM_READ); }
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.exP); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.exS = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
   }
+  expoK() { return this.keySun ? .35 * Math.max(.1, this.sunReal[1]) : 0; }  // lightning has to win against what daylight there is
   celestial() {
     const phi = 55.75 * Math.PI / 180, dec = (this.w.snow > .5 ? -17 : 17) * Math.PI / 180, f = (H, d) => { const y = Math.sin(phi) * Math.sin(d) + Math.cos(phi) * Math.cos(d) * Math.cos(H); return [-Math.cos(d) * Math.sin(H), y, Math.sin(phi) * Math.cos(d) * Math.cos(H) - Math.cos(phi) * Math.sin(d)]; };
     const H = (this.hour - 12.55) / 24 * 2 * Math.PI; this.sunReal = f(H, dec); this.moonDir = f(H + Math.PI * .86, .25);
@@ -76,7 +77,7 @@ export class Renderer {
   }
   ubuild(U, VP, V, P, iVP, pVP, uVP, cam, w, h, near, far, dt) {
     U.set(VP, 0); U.set(V, 16); U.set(P, 32); U.set(iVP, 48); U.set(pVP, 64); U.set(uVP, 80); const W = this.w, g = this.night;
-    U.set([...cam, this.time], 96); U.set([...this.sunDir, this.keySun], 100); U.set([...this.sunCol, 0], 104); U.set([...this.moonDir, 0], 108); U.set([0, 0, 0, 0], 112); U.set([w, h, 1 / w, 1 / h], 116); U.set(this.jit || [0, 0, 0, 0], 120); U.set([W.wet, W.snow, g, W.rain], 124); U.set([this.frame, near, far, dt], 128); U.set([Math.cos(.7), Math.sin(.7), W.wind, 0], 132); U.set([W.fog, .012, clamp(W.fog * 900, .25, 1), .7], 136);
+    U.set([...cam, this.time], 96); U.set([...this.sunDir, this.keySun], 100); U.set([...this.sunCol, 0], 104); U.set([...this.moonDir, 0], 108); { const f = this.flash || 0, k = f * Math.min(14, 1.6 + 26 * this.expoK()); U.set([.72 * k, .8 * k, k, this.flashA || 0], 112); } U.set([w, h, 1 / w, 1 / h], 116); U.set(this.jit || [0, 0, 0, 0], 120); U.set([W.wet, W.snow, g, W.rain], 124); U.set([this.frame, near, far, dt], 128); U.set([Math.cos(.7), Math.sin(.7), W.wind, 0], 132); U.set([W.fog, .012, clamp(W.fog * 900, .25, 1), .7], 136);
     const day = 1 - g; U.set([.012 * g + .0, .0085 * g, .0055 * g, this.groundY || 130], 140); const hr = this.hour, wl = hr > 16 ? lerp(.25, .62, smooth(16, 20.5, hr)) - .5 * smooth(22.8, 24.5, hr) : hr < 6 ? .08 : hr < 9 ? .3 : .2; U.set([hr, this.lamps, wl, 0], 144); for (let i = 0; i < 4; i++) U.set(this.casc[i].m, 148 + 16 * i); U.set(this.casc.map(c => c.tx), 212);
   }
   putU(buf, U) { gl.bindBuffer(gl.UNIFORM_BUFFER, buf); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, U); gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buf); }

@@ -288,11 +288,16 @@ layout(location=0) in vec3 aP;out vec3 vW;void main(){vW=aP;gl_Position=VP*vec4(
 export const watFS = `
 #include <frame>
 #include <gout>
-uniform sampler2D noiseT;in vec3 vW;
+uniform sampler2D noiseT;uniform vec2 uIce;uniform vec4 uHole[24];in vec3 vW;
 vec2 w(vec2 p,float s,vec2 d){vec2 e=vec2(.004,0);vec2 q=p*s+d*TIME;float h=texture(noiseT,q).g;return vec2(texture(noiseT,q+e.xy).g-h,texture(noiseT,q+e.yx).g-h)/e.x;}
 void main(){vec2 p=vW.xz;float d=length(vW-cam.xyz);vec2 g=w(p,.021,vec2(.006,.004))*.5+w(p,.063,vec2(-.012,.009))*.35+w(p,.17,vec2(.02,-.03))*.2*exp(-d*.01);g*=.052*(.6+wind.z*.6)*mix(1.,.35,sat(d*.002));if(RAIN>0.)g+=w(p,.9,vec2(.3,.2))*.03*RAIN*exp(-d*.03);
  vec3 N=normalize(vec3(-g.x,1.,-g.y));vec3 c=vec3(.012,.022,.018);float r=.04+.12*sat(d*.0015);
- if(SNOW>.5){float ice=smoothstep(.45,.62,texture(noiseT,p*.006).r+.2*texture(noiseT,p*.05).g);c=mix(c,vec3(.6,.66,.7),ice*SNOW);r=mix(r,.5,ice*SNOW);N=normalize(mix(N,vec3(0,1,0),ice));}
+ if(uIce.x>.5){ // the whole river is frozen: trodden snow, bare black ice, long cracks, and holes with open water in them
+  float m=texture(noiseT,p*.013).r*.7+texture(noiseT,p*.071).g*.3,k1=abs(texture(noiseT,p*.0085+.3).g-.5),k2=abs(texture(noiseT,p*.021+.7).r-.5),cr=smoothstep(.012,.0,k1)+.6*smoothstep(.009,.0,k2),sn=smoothstep(.46,.6,m),f=exp(-d*.004);
+  vec3 ic=mix(vec3(.05,.085,.1),vec3(.17,.24,.27),texture(noiseT,p*.19).g);ic=mix(ic,vec3(.75,.8,.84),sat(cr*.75*f+sn*.92));float ri=mix(.09,.72,sat(sn+cr*.5));vec3 Ni=normalize(vec3(-(texture(noiseT,p*.4+.01).g-texture(noiseT,p*.4).g)*2.*sn,1.,-(texture(noiseT,p*.4+vec2(0,.01)).g-texture(noiseT,p*.4).g)*2.*sn));
+  float o=0.,e=0.;for(int i=0;i<24;i++){if(float(i)>=uIce.y)break;vec4 h=uHole[i];vec2 q=p-h.xy;float l=length(q);if(l>h.z*2.6)continue;float a=atan(q.y,q.x)+h.w,R=h.z*(.82+.1*sin(a*5.+h.w)+.08*sin(a*11.));o=max(o,smoothstep(R+.05,R-.05,l));e=max(e,smoothstep(R+.9,R,l));float sp=abs(fract(a*1.114+.13*sin(l*2.1+h.w))-.5);e=max(e,smoothstep(.035,.0,sp*l*.12)*smoothstep(h.z*2.6,h.z,l));}
+  ic=mix(ic,vec3(.82,.88,.92),e*.9);c=mix(ic,c,o);r=mix(mix(ri,.35,e),r,o);N=normalize(mix(Ni,N,o));
+ }else if(SNOW>.5){float ice=smoothstep(.45,.62,texture(noiseT,p*.006).r+.2*texture(noiseT,p*.05).g);c=mix(c,vec3(.6,.66,.7),ice*SNOW);r=mix(r,.5,ice*SNOW);N=normalize(mix(N,vec3(0,1,0),ice));}
  G(c,1.,N,r,0.,1.1,.0,0.,VSTAT);}`;
 // ---------------------------------------------------------------- instanced props / vehicles / characters
 chunks.lin = `vec3 lin(vec3 c){return c*c*(c*.305306011+.682171111)+c*.012522878;}`;
