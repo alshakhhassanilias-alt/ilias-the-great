@@ -20,7 +20,7 @@ def water_mat(name='water', tint=(1, 1, 1), rough=.02, refr=False, depth=None, c
 
 class Film:
     """a sheet of water coming down a stone face (seen from -y)"""
-    def __init__(s, objs, x0, x1, z0, z1, nx, nz, mat, seed=1, top=None, smoothpx=2.2, v0=.42):
+    def __init__(s, objs, x0, x1, z0, z1, nx, nz, mat, seed=1, top=None, smoothpx=2.2, v0=.42, ragged=False):
         from mathutils.bvhtree import BVHTree
         from scipy import ndimage as ndi
         dg = bpy.context.evaluated_depsgraph_get(); s.x = np.linspace(x0, x1, nx); s.z = np.linspace(z0, z1, nz); s.nx, s.nz = nx, nz; Y = np.full((nx, nz), np.nan, np.float64)
@@ -33,14 +33,18 @@ class Film:
         yf = np.nanpercentile(Y, 20) + .045; Y = np.where(Y > yf, np.nan, Y); s.hit = np.isfinite(Y); Y = np.where(s.hit, Y, yf);          # rays that slip over the lip or through a hole do not count
         s.Y = Y; s.S = np.minimum(Y, ndi.gaussian_filter(Y, smoothpx) + .0004); groove = np.clip((Y - ndi.gaussian_filter(Y, 12)) / .008, 0, 1)
         X, Z = np.meshgrid(s.x, s.z, indexing='ij'); s.X, s.Z = X, Z; dz = s.z[1] - s.z[0]; dx = s.x[1] - s.x[0]
-        n = np_fbm(X * 9, Z * 1.6, 81 + seed, 4, 1.); cost = np.exp(2.1 * n) * (1 - .80 * groove) / v0; T = np.zeros((nx, nz)); T[:, -1] = .5 * np.abs(np_fbm(s.x * 5, s.x * 0, 83 + seed, 4, 1.)) * 2 if top is None else top
+        n = np_fbm(X * 9, Z * 1.6, 81 + seed, 4, 1.); cost = np.exp(2.1 * n) * (1 - .80 * groove) / v0; T = np.zeros((nx, nz)); T[:, -1] = .5 * np.abs(np_fbm(s.x * 5, s.x * 0, 83 + seed, 4, 1.)) * 2 if top is None else top; turn, side, ext = 0., 1.6, 2
+        if ragged:                                           # it hangs on every knob, runs into the hollows and comes down in tongues, not in columns
+            bump = np.clip((Y - ndi.gaussian_filter(Y, 5)) / .0025, -1, 1); turn, side, ext = 1.5, 6., 3
+            cost = np.exp(np_fbm(X * 9, Z * 4.5, 81 + seed, 4, 1.) + 1.1 * np_fbm(X * 42, Z * 26, 85 + seed, 4, 1.) - .45 * bump) * (1 - .80 * groove) / v0
         for j in range(nz - 2, -1, -1):
             best = np.full(nx, 1e9)
             for k in range(-3, 4):
-                q = np.roll(T[:, j + 1], k); q[:max(k, 0)] = 1e9; q[nx + min(k, 0):] = 1e9; best = np.minimum(best, q + cost[:, j] * math.hypot(dz, k * dx))
-            for _ in range(2): best = np.minimum(best, np.minimum(np.roll(best, 1), np.roll(best, -1)) + 1.6 * cost[:, j] * dx)
+                q = np.roll(T[:, j + 1], k); q[:max(k, 0)] = 1e9; q[nx + min(k, 0):] = 1e9; best = np.minimum(best, q + cost[:, j] * math.hypot(dz, k * dx) * (1 + turn * abs(k)))
+            for _ in range(ext): best = np.minimum(best, np.minimum(np.roll(best, 1), np.roll(best, -1)) + side * cost[:, j] * dx)
             T[:, j] = best
-        s.T = T; s.groove = groove; s.o = mesh('film', [(0, 0, 0)], [], mat); s.F = gridfaces(nx, nz, True)
+        if ragged: T = np.where(T > 1.4, 1.4 + .62 * (1 - np.exp(-(T - 1.4) / .62)), T)      # the last dry islands close in time
+        gx, gz = np.gradient(Y); s.pit = ndi.maximum_filter(np.hypot(gx, gz) > .003, 3).astype(float); s.thin = ragged; s.T = T; s.groove = groove; s.o = mesh('film', [(0, 0, 0)], [], mat); s.F = gridfaces(nx, nz, True)
     def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1., roll=0.):
         s.o.hide_render = bool((s.T > t).all()); a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2)
         w = np_fbm(s.X * 14, s.Z * 5 + t * speed * 5, 91, 3, 1.) * .5 + .30 * np_fbm(s.X * 46, s.Z * 20 + t * speed * 20 * 1.2, 92, 3, 1.) * fine + .16 * np_fbm(s.X * 120 + 3 * np.sin(s.Z * 30), s.Z * 70 + t * speed * 80, 93, 2, 1.) * fine
@@ -52,7 +56,11 @@ class Film:
         h = np.maximum(a * h0 * flow * (1 + .95 * w), a * h0 * .12) + front * h0 * .9
         if touch is not None:
             for (px, pz, r) in touch: d = np.hypot(s.X - px, (s.Z - pz) * np.where(s.Z < pz, .45, 1.)) / r; h = h * np.clip((d - .8) / .5, 0, 1) + a * h0 * 1.6 * np.exp(-((d - 1.35) / .28) ** 2)
-        Y = np.where((a > .02) & s.hit, s.S - h, s.Y + .006); V = np.stack([s.X, Y, s.Z], -1).reshape(-1, 3); update_mesh(s.o, V, s.F); s.o.data.shade_smooth() if not s.o.data.polygons[0].use_smooth else None
+        if s.thin:                                           # the leading edge thins out to nothing; the sheet waits just under the skin of the stone and sinks away only well ahead of the water
+            from scipy import ndimage as ndi
+            e = np.clip((a - .02) / .4, 0, 1); e = e * e * (3 - 2 * e); d = ndi.gaussian_filter(np.clip((s.T - t) / .4, 0, 1), 2.5); lo = s.Y + .0003 + .0057 * np.maximum(d * d, s.pit); Y = np.where(s.hit, (s.S - h) * e + lo * (1 - e), s.Y + .006)
+        else: Y = np.where((a > .02) & s.hit, s.S - h, s.Y + .006)
+        V = np.stack([s.X, Y, s.Z], -1).reshape(-1, 3); update_mesh(s.o, V, s.F); s.o.data.shade_smooth() if not s.o.data.polygons[0].use_smooth else None
         if roll:                                             # and each crest gathers the light on the stone under it
             from scipy import ndimage as ndi
             g_ = ndi.gaussian_filter(h, 1.6); lp_ = -ndi.laplace(g_) / h0; sd = max(1e-6, float(lp_[a > .5].std())) if (a > .5).any() else 1.
@@ -219,7 +227,7 @@ def s18():
     import shots_const as K
     frames(int(13 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .34, .4); sn = sun(38, 0, 5.8, (1, .85, .64), .5); sn.rotation_euler = Vector((.66, .52, -.56)).to_track_quat('-Z', 'Y').to_euler()
-    b, wl, st, lion, g = _fountain((1.02, .74, .44), .18, stone_age=.06); wm = water_mat(caustic=True); wr = water_mat('jet', refr=True); jet = Jet(wr, MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); film = Film([b], -.98, .98, -.40, .392, 560, 300, wm, 1); V = verts(b); front = V[:, 1] < -.30; ins = (np.abs(V[:, 0]) < .90) & (np.abs(V[:, 1]) < .345); top = np.clip((V[:, 2] - .366 - .016 * np_fbm(V[:, 0] * 9, V[:, 1] * 9, 21, 4, 1.)) / .014, 0, 1).astype(np.float32)      # the top of the rim, with a soaked, uneven edge
+    b, wl, st, lion, g = _fountain((1.02, .74, .44), .18, stone_age=.06); wm = water_mat(caustic=True); wr = water_mat('jet', refr=True); jet = Jet(wr, MOUTH); pool = Pool(water_mat('pool', (.80, .93, .88))); film = Film([b], -.98, .98, -.40, .392, 560, 300, wm, 1, ragged=True); V = verts(b); front = V[:, 1] < -.30; ins = (np.abs(V[:, 0]) < .90) & (np.abs(V[:, 1]) < .345); top = np.clip((V[:, 2] - .366 - .016 * np_fbm(V[:, 0] * 9, V[:, 1] * 9, 21, 4, 1.)) / .014, 0, 1).astype(np.float32)      # the top of the rim, with a soaked, uneven edge
     T0, LIP = K.WATER18, K.SPILL18
     def upd(f):
         t = (f - 1) / FPS; lv = -.19 + (.392 + .19) * smoother(min(1, max(0, (t - T0 - .5) / (LIP - T0 - .5)))) ** .8; pw = 1. if t < T0 + 1 else 1.12
