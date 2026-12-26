@@ -12,7 +12,7 @@ export const DAYS = [
 misha: There's thirteen million people in this city, and some nights I think I've driven all of them.
 misha: I had a guy with a goat once. I had two judges who weren't talking to each other. I had a ballerina who slept the whole way home with her feet on the dashboard.
 misha: I'm Misha. I drive a taxi. That's pretty much it.`).then(() => said = 1, () => said = 1);
-      await m.view([-560, 150, 560], [-850, 175, 715], 9, .85, { to: [-700, 178, 420], stay: 1 }); await m.view([330, 172, -330], [150, 176, -190], 9, .85, { to: [60, 178, -40], stay: 1 }); await m.view([96, 157, -420], [250, 168, -160], 7, .85, { to: [150, 154, -250], stay: 1 }); await m.until(() => said || m.T.skip); await m.black(() => { m.g.cine = null; m.endScene(); }); m.flags.open = 1;
+      await m.view([-560, 150, 560], [-850, 175, 715], 9, .85, { to: [-700, 178, 420], stay: 1 }); await m.view([330, 172, -330], [150, 176, -190], 9, .85, { to: [60, 178, -40], stay: 1 }); await m.view([1672, 146, 1362], [1757, 133, 1270], 8, .85, { to: [1700, 139, 1322], stay: 1 }); await m.until(() => said || m.T.skip); await m.black(() => { m.g.cine = null; m.endScene(); }); m.flags.open = 1;
     }
     m.cast('tamaz', ...m.at('home', 3.4, 1.2)); m.taxi(); await m.scene(`
 tamaz: There he is! Look at you. You look like an unmade bed.
