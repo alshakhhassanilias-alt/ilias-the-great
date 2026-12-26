@@ -23,7 +23,7 @@ def quake():
     """the camera stands on the same ground: every blow the falling stone deals it, frame by frame, rings through a stiff tripod"""
     import collapse as CO; sh = CO.shake() / 5000.; r = np.random.default_rng(6); n = 240 * 10; out = np.zeros((n, 3)); p = np.zeros(3); v = np.zeros(3); w = 2 * np.pi * np.array([5.2, 7.4, 3.6]); amp = np.array([6., 9.2, .0011]) * w * 1.5
     for k in range(n):
-        t = k / 240; f = int(t * FPS); e = min(1.6, sh[f] if f < len(sh) else 0) ** 1.2 * .75 + .34 * np.interp(t, [1.45, 1.6, 2.6, 6.5, 8.8], [0, 1, .75, .55, 0])          # the blows, over the tremor itself
+        t = k / 240; f = int(t * FPS); e = min(2.5, sh[f] if f < len(sh) else 0) ** 1.2 * .75 + .34 * np.interp(t, [1.45, 1.6, 2.6, 6.5, 8.8], [0, 1, .75, .55, 0])          # the blows, over the tremor itself
         if k % 5 == 0: v += amp * e * r.normal(0, 1, 3) * .5
         v -= (w * w * p + 2 * .16 * w * v) / 240; p = p + v / 240; out[k] = p
     return out

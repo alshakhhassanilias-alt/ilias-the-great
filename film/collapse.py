@@ -3,7 +3,7 @@ The outer wall is cut along crack lines into a few huge sheets, each made of rub
 block of sharp shards.  Everything starts whole.  A piece comes apart only where something hits it hard enough, and what is left of it keeps moving as one."""
 import os, sys, time, math, numpy as np, numba as nb
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-WORK = os.environ.get('SPOLIA_WORK', '/tmp/claude-0/s/085673141659/scratchpad'); OUT = f'{WORK}/quake'
+WORK = os.environ.get('SPOLIA_WORK', '/tmp/claude-0/s/085673141659/scratchpad'); OUT = os.environ.get('QUAKE_OUT', f'{WORK}/quake'); TIP = float(os.environ.get('QUAKE_TIP', 1.8))
 BAYS = list(range(63, 74)); MID = 68; FPS = 24; HZ = 288; T_HIT, T_FOOT = 1.5, 2.55; DUR = 9.4
 os.makedirs(OUT, exist_ok=True)
 
@@ -210,7 +210,10 @@ def simulate(dur=DUR, seed=4, verbose=True):
                 if us[0] < n: X[f, us, :3] = xx; X[f, us, 3:] = q[b]
                 else: Y[f, us - n, :3] = xx; Y[f, us - n, 3:] = q[b]
             if verbose and f % 6 == 0: L = X[f, loose]; print(f'{t:.2f}s bodies {len(mem)} slabs {sum(len(u) > 60 for u in mem.values())} chunks {sum(1 < len(u) <= 60 for u in mem.values())} shards {int(np.isfinite(Y[f, :, 0]).sum())} contacts {nc_ if step else 0} blows {len(evs)} top {np.nanmax(L[:, 2]):.1f} fastest {np.sqrt((vel[act] ** 2).sum(1).max()) if act.any() else 0:.0f} m/s  {time.time() - t0:.0f}s', flush=True)
-        vel[act, 2] -= 9.81 * DT; vel[act] *= 1 - .01 * DT; rotations(q, R, I0, Iw, act); nc_ = contacts(Ub[bu], bp, br, Ub[cu], cp, pos, R, ref, WS, 1.0, back, CA, CB, CP, CN, CD, CS, MC, big); solve(nc_, CA, CB, CP, CN, CD, JN, AV, pos, vel, om, im, Iw, DT, 9, .75, .10, .22 + .45 * smooth_((t - 4.8) / 1.5), big); advance(act, pos, q, vel, om, small, DT)
+        if TIP and T_FOOT < t < T_FOOT + 1.5:                            # the upper storeys do not drop straight: their feet are gone in front, so they tip out over them, slowly at first
+            for b, us in mem.items():
+                if len(us) > 40 and ref[b, 2] > 20: g_ = TIP * min(1, (t - T_FOOT) / .5) * min(1, (ref[b, 2] - 14) / 26); om[b] += np.cross(UPZ, N0) * .26 * g_ * DT; vel[b] += N0 * 2.7 * g_ * DT
+        vel[act, 2] -= 9.81 * DT; vel[act] *= 1 - .01 * DT; rotations(q, R, I0, Iw, act); nc_ = contacts(Ub[bu], bp, br, Ub[cu], cp, pos, R, ref, WS, 1.0, back, CA, CB, CP, CN, CD, CS, MC, big); solve(nc_, CA, CB, CP, CN, CD, JN, AV, pos, vel, om, im, Iw, DT, 9, .75, .10, .22 + .45 * smooth_((t - 4.8) / 1.5), big); vel[act, 2] = np.minimum(vel[act, 2], np.clip(1.1 * im[act] ** .45, .5, 5.)); advance(act, pos, q, vel, om, small, DT)
         # how fast was each stone struck, by something heavy enough to matter
         i = CS[:nc_, 0]; j = CS[:nc_, 1]; ua = np.where(i >= 0, bu[np.maximum(i, 0)], cu[np.maximum(-2 - i, 0)]); av = AV[:nc_]; mA = 1 / im[CA[:nc_]]; cb = CB[:nc_]; mB = np.where(cb >= 0, 1 / np.maximum(im[np.maximum(cb, 0)], 1e-9), 1e9); acc[:] = 0; sel = (av > 2.5) & (mB > .35 * np.minimum(Um[ua], mA)); np.maximum.at(acc, ua[sel], av[sel]); ub = bu[np.maximum(j, 0)]; sel = (j >= 0) & (cb >= 0) & (av > 2.5) & (mA > .35 * np.minimum(Um[ub], mB)); np.maximum.at(acc, ub[sel], av[sel])
         load[:] *= .85; np.add.at(load, ua, JN[:nc_] * .15); np.add.at(load, ub[j >= 0], JN[:nc_][j >= 0] * .15)          # and how hard is it pressed
