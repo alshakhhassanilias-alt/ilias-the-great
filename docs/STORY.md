@@ -37,16 +37,35 @@ Debt as a way of owning people, and what a name is worth against a number. Each 
 | Act | Missions | Turn |
 | --- | --- | --- |
 | Prologue. Green Light | 3 | an ordinary week: lunch with Tamaz, three fares, soup at Mama's. Nothing is wrong yet, and the people whom the story is about to hurt are met while they are happy |
-| I. The Meter | 13 | good money for not asking; the numbers get faces, starting with Six and Seven; then he meets the man who pays |
-| II. Number Nine | 18 | he collects, he carries, he keeps lovers apart by order, he burns down a stranger's book stall; the trip his brother never finished; a death that is his fault as well |
-| III. The Dispatcher | 11 | the voice gets a face; the diver who found the car is found; the money comes back out; the truth about the bridge |
-| IV. The Twelve | 13 | Savin starts to erase the numbers one by one; Misha collects them instead, and one of the people at the table is talking to Savin; Misha works Vera's switchboard himself for one night |
-| V. The Garden Ring | 7 of 9 | the city hears it, the first name in the book explains how it began, Lyosha's last night is played as Lyosha, and Misha decides what happens to the book |
+| I. The Meter | 15 | good money for not asking; the numbers get faces, starting with Six and Seven; then he meets the man who pays |
+| II. Number Nine | 19 | he collects, he carries, he keeps lovers apart by order, he burns down a stranger's book stall; the trip his brother never finished; a death that is his fault as well |
+| III. The Dispatcher | 13 | the voice gets a face; the diver who found the car is found; the money comes back out; the truth about the bridge |
+| IV. The Twelve | 15 | Savin starts to erase the numbers one by one; Misha collects them instead, and one of the people at the table is talking to Savin; Misha works Vera's switchboard himself for one night |
+| V. The Garden Ring | 8 of 10 | the city hears it, the first name in the book explains how it began, Lyosha's last night is played as Lyosha, and Misha decides what happens to the book |
 | Epilogue | 1 | one night shift, different for each ending |
+| New Year | 1 | the last folders go back to the people they are about |
 
 Three endings: **Zero** (wipe every debt, and nobody will know whom to thank), **The Witness** (hand the book to the court, and wait), **The Chair** (take Savin's place). Earlier choices return in all of them: who is spared, whether Vera gets out, what Mama is told, how the card game went, whether you found the right informer.
 
 A save from an older version keeps its place. The new missions that belong to parts already played are listed in the Story menu, where they can be played at any time.
+
+## The set pieces
+
+Nine missions stand between the others and are built around one thing nobody has seen in this game before. They belong to the story, but each can be told in one sentence.
+
+| Mission | Act | In one sentence |
+| --- | --- | --- |
+| Cash Machine | I | the cash machine comes along on a chain, and it keeps paying out |
+| The Meter Runs Backwards | I | an old man asks for Red Square at three in the morning, and on the way the city goes back through his life to 1941 |
+| Eighteen Twelve | II | a concert plays Tchaikovsky with real cannons, and eight vans have to blow up exactly on the beat |
+| Thirteen | III | Kostya's dog is played as the dog: nine days at the door, then the scent of where he went |
+| Thin Ice, as Told by Tamaz | III | a story from the winter of 1987 that Tamaz improves while Misha drives it |
+| Rehearsal | IV | the night rehearsal of the parade is one tank short |
+| The Long Way Down | IV | the only parachute leaves the helicopter first |
+| Echelon | V | the snowploughs drive side by side across the Ring, and Savin does not get to the airport |
+| Forty Grandfathers | New Year | forty Santas bring people their debts to burn, and meet the blue Santas who are selling new ones |
+
+The game is set today. Two of them leave today on purpose: Thin Ice is a tall tale about 1987, and The Meter Runs Backwards is a ghost story that ends at the parade of 1941. Nobody in the story explains it.
 
 ## Around the story
 

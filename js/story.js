@@ -22,7 +22,7 @@ const R = Math.random, KEY = 'sadovoye-story', T5 = [0, 0, 0, 0, 0], T6 = [0, 0,
 class Stop extends Error { }
 // the order of the missions before the story grew; saves from then only know a number
 const OLD = 'night lost envelope cake volga quiet twelve tail interview stars collect doctor freight orbita locker books race wet heli fare minutes wake voice laststop odometer captain armored dinner mother poem truth burn onair price zero witness seat epilogue'.split(' ');
-const find = S => { if (!S.i && !S.at) return 0; const i = MISSIONS.findIndex(M => M.id === (S.at || OLD[S.i])); return i < 0 ? MISSIONS.length : i; };
+const find = S => { if (!S.i && !S.at) return 0; if (S.at === 'end' && S.done?.length && !S.done.includes('frost')) return MISSIONS.findIndex(M => M.id === 'frost'); /* finished before the New Year mission existed */ const i = MISSIONS.findIndex(M => M.id === (S.at || OLD[S.i])); return i < 0 ? MISSIONS.length : i; };
 const NEW = () => ({ v: 1, i: 0, st: 0, money: 1450, flags: {}, done: [], hp: 100, kits: 0, has: {}, ammo: { pistol: [12, 0], ak: [30, 0] }, look: null, cars: ['sedan'], time: 0, rides: 0, seen: [], hour: 20.5, stats: { fails: 0, passed: 0 }, ...KEYS() });
 const copy = A => Object.fromEntries(Object.entries(A).map(([k, v]) => [k, [...v]]));
 export const good = s => s.v === 1 && Array.isArray(s.done) && s.flags && typeof s.flags === 'object' && Number.isFinite(s.money) && s.ammo?.pistol && s.ammo?.ak; export const saved = () => load(KEY, good);
