@@ -371,15 +371,19 @@ def s22():
     go = calcite_grain(.0024); gx, gz = -.030, -.150
     def Yat(x, z): i = int(np.clip((x - film.x[0]) / (film.x[1] - film.x[0]), 0, film.nx - 1)); j = int(np.clip((z - film.z[0]) / (film.z[1] - film.z[0]), 0, film.nz - 1)); return float(film.S[i, j])
     LOOSE = 5.6
+    # its way down, fixed beforehand: carried by a skin of water it never leaves the stone, so it goes down into the cut and climbs out again, at the water's pace along the surface
+    from scipy import ndimage as nd_; dg = film.x[1] - film.x[0]; rr_ = max(1, int(round(.0017 / dg))); yy_, xx_ = np.mgrid[-rr_:rr_ + 1, -rr_:rr_ + 1]; YS = nd_.gaussian_filter(nd_.minimum_filter(film.Y, footprint=xx_ ** 2 + yy_ ** 2 <= rr_ ** 2, mode='nearest'), .0009 / dg)
+    v_ = np.linspace(0, 6, 1201); zv = gz - .0045 * v_ - .0022 * v_ ** 2; xv = gx + .004 * np.sin(v_ * 3.1) * np.minimum(1, v_) + .0018 * v_; yv = nd_.map_coordinates(YS, [(xv - film.x[0]) / dg, (np.maximum(zv, film.z[2]) - film.z[0]) / (film.z[1] - film.z[0])], order=1, mode='nearest'); yv = nd_.gaussian_filter1d(yv, 5)
+    ar_ = np.r_[0, np.cumsum(np.sqrt(np.diff(zv) ** 2 + np.diff(yv) ** 2 + np.diff(xv) ** 2))]; pace = (.0045 * v_ + .0022 * v_ ** 2); pace = pace / pace[1080] * ar_[1080]; way = lambda u: float(np.interp(np.interp(u, v_, pace), ar_, v_)); wsm = nd_.gaussian_filter1d(np.array([way(q) for q in v_]), 90, mode='nearest'); wayc = lambda u: float(np.interp(u, v_, wsm)) if u > 0 else 0.
     film.o.hide_render = True
     def upd(f):
         t = (f - 1) / FPS; caustic(im, t * .8); [setattr(m_.inputs['Location'], 'default_value', (0, (t * k_) % 1., 0)) for m_, k_ in run]
         # the stone's own texture scale differs, so the sheet is slower and finer here
-        wob = min(1, max(0, (t - 2.5) / 3)) * .00022 * math.sin(t * 19) if t < LOOSE else 0; u = max(0, t - LOOSE); z = gz - .0045 * u - .0022 * u ** 2; x = gx + .004 * math.sin(u * 3.1) * min(1, u) + .006 * u * .3
-        go.location = (x + wob, Yat(x, max(z, -.227)) - .0010 - .0005 * min(1, u * 3), z); go.rotation_euler = (-u * 7, wob * 90 + u * 2, u * 1.3); film_touch = None
+        wob = min(1, max(0, (t - 2.5) / 3)) * .00022 * math.sin(t * 19) if t < LOOSE else 0; u = max(0, t - LOOSE); k_ = way(u); x, y_, z = (float(np.interp(k_, v_, q)) for q in (xv, yv, zv))
+        go.location = (x + wob, y_ - .0007, z); go.rotation_euler = (-u * 7, wob * 90 + u * 2, u * 1.3); film_touch = None
     PL, LL, FL = [], [], []
     for k in range(23):
-        t = k / 22 * 11; u = max(0, t - LOOSE); q = smooth(min(1, t / 5.6)); zl = max(-.207, gz - .0045 * u - .0022 * u * u + .0036 * u) + .004 * (1 - q); x = -.024 - .003 * q + .0015 * u
+        t = k / 22 * 11; u = wayc(max(0, t - LOOSE)); q = smooth(min(1, t / 5.6)); zl = max(-.207, gz - .0045 * u - .0022 * u * u + .0036 * u) + .004 * (1 - q); x = -.024 - .003 * q + .0015 * u
         PL.append((x - .031 + .016 * q + .002 * u, -.600 + .030 * q, zl + .018 - .010 * q)); LL.append((x, -.45, zl)); FL.append((-.03, -.449, zl))
     camera(PL, LL, [58, 62], ease=lambda t: t, fstop=26., focus=FL, shake=.0015)
     return dict(update=upd, spp=15)
