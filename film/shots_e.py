@@ -39,7 +39,7 @@ def s19():
     frames(int(12.5 * FPS)); N = bpy.context.scene.frame_end; E = K.ERA19
     w = world_hdri('kloofendal_43d_clear_puresky', .3, .4); bg = w.node_tree.nodes['BG']; sn = sun(20, 0, 5., (1, .8, .6), .45); lan = lamp('POINT', (0, -4.2, .2), 0, (1, .52, .2), .035)
     b, wl, st, lion, g = _fountain((1., 1., 1.), 1.0, stone_age=.5); nt = NT(wl.node_tree); bs = nt.n['Principled BSDF']; src = bs.inputs['Base Color'].links[0].from_socket; tn = nt.add('ShaderNodeRGB'); nt.set(bs, 'Base Color', nt.mix(1., src, tn.outputs[0], 'MULTIPLY'))
-    pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); jet = Jet(water_mat('jet', refr=True), MOUTH); film = Film([b], -.98, .98, -.40, .392, 420, 210, water_mat(), 1); film.T[:] = np.where(np_fbm(film.X * 5, film.Z * .8, 7, 4, 1.) > .62, 99, -5); V = verts(b); setattr_(b, 'wetm', np.where(V[:, 2] > -.38, .8, 0))
+    pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); jet = Jet(water_mat('jet', refr=True), MOUTH); film = Film([b], -.98, .98, -.40, .392, 420, 210, water_mat(), 1, ragged=True); film.settle(.94); V = verts(b); setattr_(b, 'wetm', np.where(V[:, 2] > -.38, .8, 0))
     k = flat('shadow', (.2, .15, .1)); GR = {n: [] for n in range(4)}; hide = []
     def add(e, root, x0, v, ph=0., walk=1., y=-6., z=None, sc=1., face=90): GR[e].append(dict(o=root, x=x0, v=v, ph=ph, walk=walk, y=y, z=z, face=face if v > 0 else -face))
     def prop(ar, m, bone='chest'): m.parent = ar; return m

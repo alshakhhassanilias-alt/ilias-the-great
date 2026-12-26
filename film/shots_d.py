@@ -44,9 +44,16 @@ class Film:
             for _ in range(ext): best = np.minimum(best, np.minimum(np.roll(best, 1), np.roll(best, -1)) + side * cost[:, j] * dx)
             T[:, j] = best
         if ragged: T = np.where(T > 1.4, 1.4 + .62 * (1 - np.exp(-(T - 1.4) / .62)), T)      # the last dry islands close in time
-        gx, gz = np.gradient(Y); s.pit = ndi.maximum_filter(np.hypot(gx, gz) > .003, 3).astype(float); s.thin = ragged; s.T = T; s.groove = groove; s.o = mesh('film', [(0, 0, 0)], [], mat); s.F = gridfaces(nx, nz, True)
+        if ragged:                                           # at a deep pit (the letters are shallower) the water runs over the lip before it drops in
+            gx, gz = np.gradient(Y); s.pit = ndi.maximum_filter(np.hypot(gx, gz) > .003, 3).astype(float); p_ = np.clip(ndi.gaussian_filter(ndi.maximum_filter((Y - ndi.median_filter(Y, 31) > .016).astype(float), 9), 1.2), 0, 1); s.S = s.S * (1 - p_) + np.minimum(s.S, ndi.gaussian_filter(ndi.minimum_filter(Y, 5), 1.3)) * p_
+        s.thin = ragged; s.T = T; s.groove = groove; s.o = mesh('film', [(0, 0, 0)], [], mat); s.F = gridfaces(nx, nz, True)
+    def settle(s, part=.94):
+        """it has been running for centuries: only the places the water finds last stay dry"""
+        from scipy import ndimage as ndi
+        m = (np.quantile(s.T[s.hit], part) - s.T) / .16 + .5; a = np.clip(m, 0, 1); s.hold = ndi.gaussian_filter(a * a * (3 - 2 * a), .8); s.sink = ndi.gaussian_filter(np.clip(-m / 1.5, 0, 1), 2.5); return s.hold
     def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1., roll=0.):
-        s.o.hide_render = bool((s.T > t).all()); a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2)
+        s.o.hide_render = bool((s.T > t).all()); a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2); held = getattr(s, 'hold', None) is not None
+        if held: a = s.hold; front = 0.; s.o.hide_render = False
         w = np_fbm(s.X * 14, s.Z * 5 + t * speed * 5, 91, 3, 1.) * .5 + .30 * np_fbm(s.X * 46, s.Z * 20 + t * speed * 20 * 1.2, 92, 3, 1.) * fine + .16 * np_fbm(s.X * 120 + 3 * np.sin(s.Z * 30), s.Z * 70 + t * speed * 80, 93, 2, 1.) * fine
         if roll:                                             # running water on a wall comes down in trains of small steep-fronted waves
             if not hasattr(s, 'ph'): s.ph = [np_fbm(s.X * 4.5, s.Z * 1.2, 95 + k, 3, 1.) * .55 + np_fbm(s.X * 17, s.Z * 3., 195 + k, 2, 1.) * .13 for k in (0, 1, 2)]; s.rx = [np_fbm(np.linspace(0, 60, 4096), np.zeros(4096), 295 + k, 3, 1.) for k in (0, 1, 2)]
@@ -58,7 +65,7 @@ class Film:
             for (px, pz, r) in touch: d = np.hypot(s.X - px, (s.Z - pz) * np.where(s.Z < pz, .45, 1.)) / r; h = h * np.clip((d - .8) / .5, 0, 1) + a * h0 * 1.6 * np.exp(-((d - 1.35) / .28) ** 2)
         if s.thin:                                           # the leading edge thins out to nothing; the sheet waits just under the skin of the stone and sinks away only well ahead of the water
             from scipy import ndimage as ndi
-            e = np.clip((a - .02) / .4, 0, 1); e = e * e * (3 - 2 * e); d = ndi.gaussian_filter(np.clip((s.T - t) / .4, 0, 1), 2.5); lo = s.Y + .0003 + .0057 * np.maximum(d * d, s.pit); Y = np.where(s.hit, (s.S - h) * e + lo * (1 - e), s.Y + .006)
+            e = np.clip((a - .02) / .4, 0, 1); e = e * e * (3 - 2 * e); d = s.sink if held else ndi.gaussian_filter(np.clip((s.T - t) / .4, 0, 1), 2.5); lo = s.Y + .0003 + .0057 * np.maximum(d * d, s.pit); Y = np.where(s.hit, (s.S - h) * e + lo * (1 - e), s.Y + .006)
         else: Y = np.where((a > .02) & s.hit, s.S - h, s.Y + .006)
         V = np.stack([s.X, Y, s.Z], -1).reshape(-1, 3); update_mesh(s.o, V, s.F); s.o.data.shade_smooth() if not s.o.data.polygons[0].use_smooth else None
         if roll:                                             # and each crest gathers the light on the stone under it
@@ -241,9 +248,8 @@ def s18():
 def s20():
     frames(int(9 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('kloofendal_43d_clear_puresky', .36, .4); sn = sun(38, 0, 6., (1, .84, .62), .5); sn.rotation_euler = Vector((.72, .55, -.50)).to_track_quat('-Z', 'Y').to_euler()
-    b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(caustic=True); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
-    film.T = film.T * .0 + np.where(np_fbm(film.X * 5, film.Z * .8, 7, 4, 1.) > .62, 99, -5)       # it has been running for centuries; a few places stay dry
-    a0 = film.step(5.); from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(np.clip((film.T < 0).astype(float), 0, 1), 7); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
+    b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(caustic=True); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1, ragged=True); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
+    from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(film.settle(.94), 4); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
     ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=weave('shirt', (.50, .37, .17)), scale=.83); FC.face(ch, body, 'male', 61, (.035, .020, .011), 0., 'long', 1., child=True); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
     curl(ch, 'L', {'index': (-2, 12, 10), 'middle': (7, 14, 10), 'ring': (13, 19, 12), 'pinky': (16, 24, 14), 'thumb': (6, 14, 12)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
     M = [Vector((p[0] + ST.MC[0], -.452, p[1] + ST.MC[1])) for st_ in ST.MARK[:3] for p in st_]                 # its strokes: stem, left arm, right arm
