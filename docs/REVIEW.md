@@ -1,4 +1,68 @@
-# Game review, round 10: music, 1.10.0
+# Game review, round 11: scenes, guns, bugs, 1.11.0
+
+The verdict after 1.10.0: better, but the scenes are terrible. No natural flow, people cut each other off, everything cramped, not cinematic, buggy. The guns untested. The game still buggy. All of that was true.
+
+## How it was checked
+
+- **Every mission from start to finish**, all 66, several times, on the final code, with a program that watches each of the 116 staged conversations: who speaks, who is in the picture, what stands in the way, how long each shot lasts, who moves.
+- **Pictures of the scenes**, line by line, looked at one by one. Many of the worst faults were found only this way; the numbers had called some of those scenes perfect.
+- **Every gun fired** at 5 to 50 metres, standing, walking and aiming: hits, damage, rate, reload time, ammunition, sound. The same for the people who shoot back.
+- **A careless player** for several hours of game time in the whole city, at all hours and in all weathers: driving, walking, shooting, swimming, running from the police. Anything that freezes, floats, sinks, jumps or gets stuck is written down.
+- **The real game page** with an old save, the way it runs in the app.
+
+## Scenes
+
+| Problem | Cause | Now |
+| --- | --- | --- |
+| **People cut each other off** | The next line started on a timer, and a new conversation could push out the one still running | Every line is heard to the end. Pauses follow the words: short after a quick answer, longer before a hard one |
+| **Cramped** | Everybody spoke where they happened to stand, sometimes 40 cm apart, sometimes with a shelf between them | People are placed at a talking distance, in a spot with room for them and for a camera, and turn to whoever speaks |
+| **Not cinematic** | One camera angle after another, chosen without looking | A director: a wide shot first, then over the shoulder, close when it matters, a look at whoever is listening, and no cut on every line. No shot through a wall, a pillar, a shelf or somebody's head |
+| **Talking through a windscreen** | Misha stayed in the car while the other person stood outside; his face was lost behind dark glass | He gets out. The passengers get out too |
+| **Passengers climb back in** | Whoever had once been told to get in still wanted to | An order is over once it is carried out |
+| **Story people run off, film with a phone or call for help in the middle of a scene** | They reacted like passers-by to anything nearby | They stay in the scene. Cars stop for them instead of driving through |
+| **Faces black or burnt white** | Nobody lit them; headlights shone straight at them | A soft lamp follows the speaker, as strong as the picture needs, and headlights are dimmed towards people who talk |
+| **Long subtitles** | The whole speech at once | One sentence at a time, changing in a pause of the voice |
+
+Across all scenes whoever speaks is now clearly in the picture for about 98.7 percent of the time.
+
+## Guns
+
+There were two, and they were thin. Now five: pistol, submachine gun, pump shotgun, assault rifle, sniper rifle with a scope. Real models, both hands on the weapon, recorded shots, recoil, cartridge cases, separate reloads. You can shoot from the car. F fires and X aims from the keyboard, for a touchpad.
+
+| Gun | Hits to stop somebody, aimed | Shots per minute | Reload |
+| --- | --- | --- | --- |
+| Pistol | 3 | 360 | 1.8 s |
+| Submachine gun | 4 to 5 | 720 | 2.0 s |
+| Shotgun | 1 up to 15 m | 72 | 4.8 s, shell by shell |
+| Assault rifle | 3 | 514 | 2.3 s |
+| Sniper rifle | 1 | 138 | 2.9 s |
+
+## Bugs found and fixed
+
+| Problem | Cause |
+| --- | --- |
+| Falling into the river threw you eight metres up onto the street, cars up to eleven | The embankment was not solid from the water. It is now, and you can climb out anywhere over the railing |
+| You could stand on the air beside the quay | The ground reached further than the stone |
+| A car pushed half through a wall was stuck for ever | The wall pushed it from both sides. It now moves to the nearest free place |
+| Orange dots of cars that no longer exist stayed on the map | 16 chases left them behind |
+| The last chase could begin with the other car across the city | He waited where he had been put. He now comes past you |
+| Some chases never ended | The other driver never got tired |
+| Cars piled up after shoot-outs | Abandoned cars were never cleared away |
+| Volume settings stopped working after a scream | One bad sound broke the mixer |
+| Cars jumped back several metres in junctions | They joined in the middle and started again from the stop line |
+| The scope stayed on the screen when you were knocked over or fell into the water | Only the gun could switch it off |
+| People ran off the side of bridges | Nobody told them where the bridge ends |
+
+## Still weak
+
+- **I cannot hear.** Timing, length, loudness and cut-offs are measured. Whether a line sounds alive, only a listener can tell. The voices are still synthetic.
+- **The frame rate on your laptop is not measured.** The machines used here have no graphics card.
+- **Crowded scenes** can still have a second or so in which somebody stands in front of the speaker. The camera then looks for another angle.
+- **The faces and gestures** come from a library. They follow the words, but this is not motion capture with actors.
+- **The lettering on the town bus** is mirrored on one side. That is how the model was made.
+- **Zero bugs cannot be promised.** What these checks look for is fixed. What they do not look for may still be there.
+
+# Earlier: round 10: music, 1.10.0
 
 The verdict after 1.9.0: six tracks, nothing in the missions, silent and boring. It was true: the radio was four little tunes played by a synthesiser, and everything else was wind and engines.
 

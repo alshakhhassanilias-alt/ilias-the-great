@@ -88,7 +88,7 @@ Gamepads and touch screens work too.
 | `js/guns.js`, `js/gunsnd.js` | the five guns: damage, recoil, spread, how each is held; where each recorded sound sits |
 | `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
 | `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |
-| `js/audio.js` | effects, synthesised at run time: engines, tyres, weather, weapons, sirens |
+| `js/audio.js` | effects, synthesised at run time: engines, tyres, weather, sirens |
 | `js/score.js`, `js/tracks.js`, `js/story/cues.js` | music: eight radio stations, the score that follows the action, and which mood each mission has |
 | `js/ui.js`, `js/map.js`, `js/main.js` | HUD, phone, city map, input, settings |
 | `assets/` | packed city, characters, vehicles, textures, fonts |
