@@ -9,6 +9,12 @@ from chatterbox.tts_turbo import S3GEN_SIL
 from chatterbox.models.t3.modules.cond_enc import T3Cond
 from transformers import StaticCache
 os.makedirs(W+'/ru',exist_ok=True);torch.manual_seed(0)
+_l=torch.nn.Module.load_state_dict
+def _ls(self,sd,strict=True,**k):
+    r=_l(self,sd,strict=False,**k);bad_=[x for x in list(r.missing_keys)+list(r.unexpected_keys) if not x.endswith(('_mel_filters','window'))]
+    if bad_: raise RuntimeError(str(bad_[:5]))
+    return r
+torch.nn.Module.load_state_dict=_ls
 mt=MT.from_local(D+'/dl/chatterbox-mtl','cpu');t3=mt.t3;dt=torch.bfloat16;t3.to(dt)
 m=T.from_local(D+'/dl/chatterbox-turbo','cpu');T.DEC_COND_LEN=5*24000;f=m.s3gen.flow_inference;m.t3=None
 def f2(*a,**k):
@@ -34,7 +40,7 @@ V={}
 for l in J['street']:
     for s,r in voices(l): V.setdefault(r,[]).append((key(s,l[0]),l[0],EX.get(l[2],.5)))
 @torch.inference_mode()
-def tokens(cond,items,seeds,cfg=.4,temp=.8,maxlen=330):
+def tokens(cond,items,seeds,cfg=float(os.environ.get('CFG','.4')),temp=.8,maxlen=330):
     hp=t3.hp;E=[]
     for _,t,ex in items:
         i=mt.tokenizer.text_to_tokens(punc_norm(t),language_id='ru');i=F.pad(F.pad(i,(1,0),value=hp.start_text_token),(0,1),value=hp.stop_text_token).long()

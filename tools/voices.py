@@ -71,8 +71,9 @@ def pack():
         if pk not in P: P.append(pk);B[pk]=bytearray()
         d=open(f,'rb').read();L[k]=[P.index(pk),len(B[pk]),len(d)];B[pk]+=d;return True
     for l in J['story']: put(l['p'],l['k'],f"{W}/en/{l['k']}.ogg")
-    S={}
-    for t,g,*_ in J['street']: S[t]=[['s'+k for k in(key(s+i,t) for i in'01') if s in g and put('street','s'+k,f'{W}/ru/{k}.ogg')] for s in'mf']
+    S={};q=json.load(open(W+'/best_ru.json')) if os.path.exists(W+'/best_ru.json') else {}  # how well a listener understood each recording: a garbled one goes when its twin is clear
+    ok=lambda k,t,s: q.get(k,1)>=.6 or q[k]>=max(q.get(key(s+i,t),0) for i in'01') and q[k]>=.35
+    for t,g,*_ in J['street']: S[t]=[['s'+k for k in(key(s+i,t) for i in'01') if s in g and ok(k,t,s) and put('street','s'+k,f'{W}/ru/{k}.ogg')] for s in'mf']
     for p in P: open(f'{D}/{p}.bin','wb').write(B[p])
     json.dump(dict(p=P,l=L,s=S),open(D+'/index.json','w'),ensure_ascii=False,separators=(',',':'));print(len(P),'packs',sum(map(len,B.values()))//1024,'KB','missing',len(miss))
 {'lines':lines,'pack':pack}[sys.argv[1]]()
