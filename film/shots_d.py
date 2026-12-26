@@ -4,6 +4,7 @@ from lib import *
 from shots_a import update_mesh, gridfaces, np_fbm, cyl, skin_mat, caustic, _reed, verts_, calcite_grain
 from shots_b import beam, wheel, attach, put
 import plants as PL
+import props as PR
 from colosseum import set_mesh
 from people import figure, pose, curl, ik, orient_hand, fist, in_fist, stride, legik, stand, plant, weave
 import stone as ST
@@ -182,8 +183,8 @@ def s17():
     sk = flat('sk', (.2, .12, .08)); men = []
     for i, (x, y, h) in enumerate(((.95, -1.15, 180), (-1.25, -.75, 215))):
         ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=weave('c', (.2, .16, .12))); FC.face(ar, o, 'male', 51 + i, ((.03, .018, .010), (.09, .055, .028), (.012, .009, .007))[i % 3], (.5, 0., .8)[i % 3], 'long', .6, FC.skin(f'ms{i}', ((.42, .26, .17), (.46, .29, .20), (.33, .19, .12))[i % 3], dust=.25)); ar.location = (x, y, -.95); fd = (fist(ar, 'R', .013), fist(ar, 'L', .010)); men.append((ar, h, x, y))
-        ml = mesh('mal', *cyl(.055, .16, 12), wd); hh = mesh('hh', *cyl(.014, .30, 6), wd); ml.parent = hh; ml.location = (0, 0, .17); ml.rotation_euler = (math.pi / 2, 0, 0); ar['i'] = i; cz = mesh('cz', *cyl(.010, .24, 8), wd); men[-1] += (hh, cz, fd)
-        for z in [o, ml, hh, cz] + list(ar.children): z.visible_camera = False
+        hh = PR.mason_hammer(wd); ar['i'] = i; cz = PR.chisel(); men[-1] += (hh, cz, fd)
+        for z in [o, hh, cz] + list(ar.children): z.visible_camera = False
     cur = [None]
     def upd(f):
         t = f / FPS; p = smooth((t - .9) / 8.6); k = min(64, int(p * 64.999))

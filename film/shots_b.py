@@ -100,12 +100,24 @@ WORK_POSES = [{'uarm.R': (-120, 0, 10), 'farm.R': (-60, 0, 0), 'uarm.L': (-50, 0
               {'uarm.L': (0, 18, 0), 'uarm.R': (0, -18, 0), 'thigh.L': (-22, 0, 0), 'thigh.R': (18, 0, 0), 'shin.R': (18, 0, 0)},
               {'uarm.R': (-150, 0, 0), 'uarm.L': (0, 20, 0), 'head': (-12, 0, 0)}]
 
+class Loop:
+    """one body, and where each of its points is at every step: whole bodies for every step would fill the memory"""
+    def __init__(self): self.me, self.co = None, []
+    def add(self, me):
+        c = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', c); self.co.append(c)
+        if self.me is None: self.me = me; return
+        assert len(me.loops) == len(self.me.loops) and len(c) == len(self.co[0]), 'a body changed its make-up between two steps'; bpy.data.meshes.remove(me)
+    def body(self): return self.me.copy()                      # everyone who is at a step of his own needs a body of his own
+    def show(self, o, k):
+        if o.get('step') == k: return
+        o.data.vertices.foreach_set('co', self.co[k]); o.data.update(); o['step'] = k
+
 def cycle(name, cloth, posefn, n=24, prop=None, level=0, who=0, fine=.14):
-    """one body's loop (walking, heaving, picking) baked to n plain meshes, feet always on the ground. swap them with o.data"""
+    """one body's loop (walking, heaving, picking) baked step by step, feet always on the ground"""
     import heads; heads.RIBBONS = True
-    col, hc, beard = MEN[who % len(MEN)]; ar, o, _ = figure(name, 'male', None, level, tunic=cloth); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')] + FC.face(ar, o, 'male', 11 + who, hc, beard, 'short', fine, FC.skin(f'{name}sk', col, hc, .3)); heads.RIBBONS = False; T = {k: obj('tg' + k, None) for k in 'LR'}; ik_ = [ik(ar, k, T[k]) for k in 'LR']; out = []; dz = 0.; ms = [m for m in o.modifiers if m.type == 'MULTIRES']; vis = [q for q in parts[1:]]
+    col, hc, beard = MEN[who % len(MEN)]; ar, o, _ = figure(name, 'male', None, level, tunic=cloth); parts = [o] + [c for c in ar.children if c.name.startswith('tunic')] + FC.face(ar, o, 'male', 11 + who, hc, beard, 'short', fine, FC.skin(f'{name}sk', col, hc, .3)); heads.RIBBONS = False; T = {k: obj('tg' + k, None) for k in 'LR'}; ik_ = [ik(ar, k, T[k]) for k in 'LR']; out = Loop(); dz = 0.; ms = [m for m in o.modifiers if m.type == 'MULTIRES']; vis = [q for q in parts[1:]]
     for i in range(n):
-        if os.environ.get('QUICK') and i % 12: out.append(out[-1]); continue                                # tests only
+        if os.environ.get('QUICK') and i % 12: out.co.append(out.co[-1]); continue                                # tests only
         for m in ms: m.levels = 0                                                                       # find the ground on the coarse body, then bake the fine one
         for q in vis: q.hide_viewport = True
         for it in range(3 if i == 0 else 2):
@@ -123,9 +135,14 @@ def cycle(name, cloth, posefn, n=24, prop=None, level=0, who=0, fine=.14):
             mats.append(q.data.materials[0]); bpy.data.meshes.remove(m_)
         bmesh.ops.translate(bm, verts=bm.verts[:], vec=(0, 0, -dz))
         if prop and hands: 
-            for v_, f_, mt in prop(*hands): 
-                vs = [bm.verts.new(p) for p in v_]; [setattr(bm.faces.new([vs[j] for j in fc]), 'material_index', len(mats)) for fc in f_]; mats.append(mt)
-        me = bpy.data.meshes.new(f'{name}{i}'); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in mats]; out.append(me)
+            uv = bm.loops.layers.uv.active.name if bm.loops.layers.uv.active else None
+            for src, M_ in prop(*hands):
+                m_ = src.copy(); m_.transform(M_); k = len(bm.faces)
+                if uv and m_.uv_layers: m_.uv_layers[0].name = uv
+                bm.from_mesh(m_); bm.faces.ensure_lookup_table()
+                for f in bm.faces[k:]: f.material_index = len(mats); f.smooth = True
+                mats.append(src.materials[0]); bpy.data.meshes.remove(m_)
+        me = bpy.data.meshes.new(f'{name}{i}'); bm.to_mesh(me); bm.free(); [me.materials.append(m) for m in mats]; out.add(me)
     for q in parts: bpy.data.objects.remove(q)
     bpy.data.objects.remove(ar); return out
 
@@ -188,21 +205,21 @@ def s06():
     beam('stay', top, (cx - 13, cy + 5, 6), .035, rp); beam('stay2', top, (cx - 12, cy - 8, 0), .035, rp); fall = beam('fall', top, top - Vector((0, 0, 6)), .03, rp)
     sk = flat('sk', (.25, .14, .085), .6); C = [weave('c1', (.40, .33, .24)), weave('c2', (.25, .13, .08)), weave('c3', (.52, .46, .36))]; iron = flat('iron', (.05, .045, .04), .5); ws = crowd_of(4, [sk, *C], WORK_POSES[3:], None)
     zg = lambda a, b: max(.16, float(H(np.array(a), np.array(b)))); [put(ws[0], (a, b, zg(a, b)), r) for a, b, r in ((-14, 28, 2), (20, 26, 2))]
-    def pickaxe(l, r, d):
-        c = Vector(l) - d * .06; e = c + d * .82; x = Vector((1, 0, 0)); y = d.cross(x); bar = lambda p, q, u, w: ([p + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))] + [q + u * i + w * j for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (0, 3, 2, 1), (4, 5, 6, 7)])
-        return [(*bar(c, e, x * .016, y * .016), wd), (*bar(e - y * .17 - d * .04, e + y * .17 - d * .04, x * .022, d * .024), iron)]
+    PK = PR.pickaxe(iron)
+    for o_ in PK: o_.location = (0, 0, -50)
+    def pickaxe(l, r, d): x = Vector((1, 0, 0)); y = d.cross(x); M = Matrix.Translation(Vector(l) - d * .06) @ Matrix((x, y, d)).transposed().to_4x4(); return [(o_.data, M) for o_ in PK]           # the point of it goes in first
     NH = 60; cyW = [cycle(f'wk{i}', C[i], gait, 48, who=i + 1) for i in (0, 2)]; cyH = [cycle(f'hv{i}', C[1 - i], (heave, heave_near)[i], NH, level=1, who=4 * i, fine=.4) for i in (0, 1)]; cyP = [cycle(f'pk{i}', C[2 - i], picking, prop=pickaxe, who=3 + 2 * i) for i in (0, 1)]
-    walk = [(put(cyW[i % 2][0], (*p, 0), 0), Vector((*p, 0)), Vector((*d, 0)).normalized(), v, i * .37) for i, (p, d, v) in enumerate(WALK)]; pick = []; side = Vector((-hd.y, hd.x, 0)); push = [(put(cyH[i][0], (0, 0, 0), HA + math.pi / 2), side * sg * .36) for i, sg in enumerate((-1, 1))]
-    for i, (a, b, r) in enumerate(PICK): pick.append((put(cyP[i % 2][0], (a, b, zg(a, b)), r), i * .31, 1.75 + .13 * (i % 4))); q = bpy.data.objects.new('wk', srcs[i % 5].data); bpy.context.scene.collection.objects.link(q); a += math.sin(r) * 1.62; b -= math.cos(r) * 1.62; q.location = (a, b, zg(a, b) + .42); q.rotation_euler = (0, 0, r)
+    walk = [(put(cyW[i % 2].body(), (*p, 0), 0), Vector((*p, 0)), Vector((*d, 0)).normalized(), v, i * .37) for i, (p, d, v) in enumerate(WALK)]; pick = []; side = Vector((-hd.y, hd.x, 0)); push = [(put(cyH[i].body(), (0, 0, 0), HA + math.pi / 2), side * sg * .36) for i, sg in enumerate((-1, 1))]
+    for i, (a, b, r) in enumerate(PICK): pick.append((put(cyP[i % 2].body(), (a, b, zg(a, b)), r), i * .31, 1.75 + .13 * (i % 4))); q = bpy.data.objects.new('wk', srcs[i % 5].data); bpy.context.scene.collection.objects.link(q); a += math.sin(r) * 1.62; b -= math.cos(r) * 1.62; q.location = (a, b, zg(a, b) + .42); q.rotation_euler = (0, 0, r)
     def upd(f):
         s_ = f / FPS; h = 5.2 + 1.3 * smooth(s_ / 9); sw = .10 * math.sin(s_ * .8)
         hb.location = (top.x + sw, top.y, h); hb.rotation_euler = (0, .03 * math.sin(s_), .5 + s_ * .05); fall.location = (top.x + sw / 2, top.y, (top.z + h + .5) / 2); fall.scale = (1, 1, (top.z - h - .5) / 6)
         for w in (w1, w2): w.rotation_euler = (0, s_ * .35, 0)
-        for i, (o_, p, d, v, ph) in enumerate(walk): x_ = v * s_; q = p + d * x_; k_ = (x_ / STRIDE + ph) * 48; o_.data = cyW[i % 2][round(k_) % 48]; q += d * (round(k_) - k_) / 48 * STRIDE; o_.location = (q.x, q.y, zg(q.x, q.y)); o_.rotation_euler = (0, 0, math.atan2(d.y, d.x) + math.pi / 2)
-        for i, (o_, ph, T_) in enumerate(pick): o_.data = cyP[i % 2][int(((s_ / T_ + ph) % 1) * 24)]
+        for i, (o_, p, d, v, ph) in enumerate(walk): x_ = v * s_; q = p + d * x_; k_ = (x_ / STRIDE + ph) * 48; cyW[i % 2].show(o_, round(k_) % 48); q += d * (round(k_) - k_) / 48 * STRIDE; o_.location = (q.x, q.y, zg(q.x, q.y)); o_.rotation_euler = (0, 0, math.atan2(d.y, d.x) + math.pi / 2)
+        for i, (o_, ph, T_) in enumerate(pick): cyP[i % 2].show(o_, int(((s_ / T_ + ph) % 1) * 24))
         D = .16 * s_ + .022 * math.sin(s_ * 2 * math.pi / 1.7) + .05; hero.location = H0 + hd * D; ph = D / HEAVE                  # it goes in heaves, on rollers that travel half as fast
         for r_, p in rolls: c = p + hd * D / 2; r_.location = (c.x, c.y, .275); r_.rotation_quaternion = Quaternion(side, D / 2 / .115) @ Euler((math.pi / 2, 0, HA)).to_quaternion()
-        for i, (o_, off) in enumerate(push): k_ = (ph + i * .43) * NH; o_.data = cyH[i][round(k_) % NH]; c = hero.location - hd * (1.0 + GRASP[i] - (round(k_) - k_) / NH * HEAVE) + off; o_.location = (c.x, c.y, .16)
+        for i, (o_, off) in enumerate(push): k_ = (ph + i * .43) * NH; cyH[i].show(o_, round(k_) % NH); c = hero.location - hd * (1.0 + GRASP[i] - (round(k_) - k_) / NH * HEAVE) + off; o_.location = (c.x, c.y, .16)
     camera([(-1.6, -3.4, .95), (-1.2, -3.1, 1.6), (-.7, -3.3, 2.6)], [(1.7, 9, 1.8), (1.5, 9.5, 1.8), (1.0, 9.5, 1.6)], [27, 26], fstop=8, focus=(1.3, 3.4, .8), shake=.003)
     return dict(update=upd, spp=14)
 

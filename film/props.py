@@ -200,3 +200,29 @@ def poster_mesh(name, img, x, z, w, h, y, rot, seed, tear=.5):
     corner = np.minimum(np.minimum(U, 1 - U) * w, 9) + np.minimum(np.minimum(V, 1 - V) * h, 9); e = np.minimum(np.minimum(U, 1 - U) * w, np.minimum(V, 1 - V) * h); lift = lift + .010 * np.exp(-corner / .035) * (np.sin(seed * 3. + 9 * U) > -.3); X = (U - .5) * w; Z = (V - .5) * h; c, s = math.cos(rot), math.sin(rot)
     P = np.stack([x + X * c - Z * s, y - np.maximum(lift, -.0005), z + X * s + Z * c], -1).reshape(-1, 3); from shots_a import gridfaces; F = np.array(gridfaces(nx, ny)); gone = (e + corner * .35 < tear * .035 * np.clip(1 + 2.2 * np_fbm(U * 6, V * 8, seed + 2, 5, 1.), 0, 3)).ravel(); F = F[~gone[F].any(1)]
     ob = mesh(name, P.tolist(), [tuple(int(i) for i in f) for f in F], m, True); uv = ob.data.uv_layers.new(name='UVMap'); li = np.empty(len(ob.data.loops), np.int32); ob.data.loops.foreach_get('vertex_index', li); uv.data.foreach_set('uv', np.stack([U.ravel()[li], V.ravel()[li]], 1).astype(np.float32).ravel()); return ob
+
+def _trim(me, keep):
+    """throw away every face with a point where keep(co) is False"""
+    bm = bmesh.new(); bm.from_mesh(me); co = np.array([v.co for v in bm.verts]); k = keep(co); bmesh.ops.delete(bm, geom=[v for v, a in zip(bm.verts, k) if not a], context='VERTS'); bm.to_mesh(me); bm.free(); me.update()
+
+def _moved(o, f):
+    me = o.data; co = np.zeros(len(me.vertices) * 3); me.vertices.foreach_get('co', co); me.vertices.foreach_set('co', np.asarray(f(co.reshape(-1, 3))).ravel()); me.update(); me.shade_smooth(); return o
+
+def pickaxe(iron, L=.88):
+    """a real pick: the museum scan of an ancient one (as iron) on a real, worn hammer handle.  Handle along +Z from 0 to L, the point towards -Y"""
+    k = .0072; hd = real_model('pick', A.objaverse('pickaxe'), mat=iron); bm = bmesh.new(); bm.from_mesh(hd.data); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4); bm.to_mesh(hd.data); bm.free(); m = hd.modifiers.new('d', 'DECIMATE'); m.ratio = 3000 / len(hd.data.polygons); bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(hd.evaluated_get(bpy.context.evaluated_depsgraph_get())); hd.modifiers.clear(); hd.data = me
+    _moved(hd, lambda c: np.stack([-(c[:, 1] + 7.7) * k, -(c[:, 0] + 5.8) * k, -(c[:, 2] + 1.3) * k + L - .055], 1))
+    ha = real_model('handle', 'wooden_hammer_01', res='1k'); _trim(ha.data, lambda c: c[:, 2] < .098)
+    def f(c):
+        u = (c[:, 2] + .124) / .222; r = c[:, :2] - (np.median(c[:, 0]), np.median(c[:, 1])); r = r / np.abs(r).max(0) * (.017, .0215); w = np.clip((u - .84) / .12, 0, 1); w = (w * w * (3 - 2 * w))[:, None]; a = np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6)
+        return np.concatenate([r * (1 - w) + r / a * np.minimum(a * 1.7, .0305) * w, u[:, None] * L], 1)
+    return [hd, _moved(ha, f)]
+
+def mason_hammer(mat):
+    """a stone cutter's short iron hammer: the real sledgehammer, small.  Held at the origin, head up +Z"""
+    return real_model('hammer', 'sledgehammer_01', mat=mat, M=Matrix.Translation((0, 0, .06)) @ Matrix.Diagonal((.52, .52, .24, 1)))
+
+def chisel():
+    """the straight flat-tipped half of the real crowbar, short: a stone chisel.  Middle at the origin, along Z, edge towards +Z"""
+    o = real_model('chisel', 'crowbar_01'); _trim(o.data, lambda c: c[:, 2] < .16); return _moved(o, lambda c: np.stack([c[:, 0] - np.median(c[:, 0]), c[:, 1] - np.median(c[:, 1]), -(c[:, 2] + .068) * 1.0], 1) * (.6, .6, .52))
