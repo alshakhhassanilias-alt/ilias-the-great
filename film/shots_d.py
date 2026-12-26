@@ -285,7 +285,10 @@ def s20():
         q = {gn[g_.group]: g_.weight for g_ in v_.groups if g_.weight > .02}; k_ = max(q, key=q.get) if q else ''; along = (body.matrix_local @ v_.co - ub.head_local).dot(ud) / ud.length_squared
         if k_ in ('farm.L', 'hand.L') or (k_.endswith('.L') and k_[:5] in ('thumb', 'index', 'middl', 'ring0', 'ring1', 'ring2', 'pinky')) or (k_ == 'uarm.L' and along > .28): gone.append(v_.index)
     bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[q] for q in gone], context='VERTS'); bm.to_mesh(body.data); bm.free()
-    arm = CA.build(); ENV = ndi.gaussian_filter(ndi.median_filter(film.Y, 15), 1.2)
+    arm = CA.build()
+    for q in {arm.o.data.materials[0], *body.data.materials}:          # light glows through a thin hand, but only for the eye itself: mirrored in the wet stone that glow looks like blood
+        nq = NT(q.node_tree); bq = [n for n in nq.n if n.type == 'BSDF_PRINCIPLED'][0]; so = bq.inputs['Subsurface Weight']; s0 = so.links[0].from_socket if so.links else so.default_value; nq.set(bq, 'Subsurface Weight', nq.math('MULTIPLY', s0, nq.math('MULTIPLY', nq.add('ShaderNodeLightPath').outputs['Is Camera Ray'], nq.math('SUBTRACT', 1., nq.add('ShaderNodeNewGeometry').outputs['Backfacing']))))
+    ENV = ndi.gaussian_filter(ndi.median_filter(film.Y, 15), 1.2)
     def sy(x, z): return ndi.map_coordinates(ENV, [(np.atleast_1d(x) - film.x[0]) / (film.x[1] - film.x[0]), (np.atleast_1d(z) - film.z[0]) / (film.z[1] - film.z[0])], order=1, mode='nearest')
     cut_ = ndi.gaussian_filter(film.Y - ENV, 1.); ix = lambda x: int(round((x - film.x[0]) / (film.x[1] - film.x[0]))); iz = lambda z: int(round((z - film.z[0]) / (film.z[1] - film.z[0])))
     def snap(q): w_ = cut_[ix(q.x - .016):ix(q.x + .016) + 1, iz(q.z) - 2:iz(q.z) + 3].mean(1); return Vector((film.x[ix(q.x - .016) + int(w_.argmax())], 0, q.z))          # the bottom of the cut, where a chisel really left it
