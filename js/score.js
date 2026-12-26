@@ -112,7 +112,7 @@ export class Score {
   stroll() { const g = this.a.g, P = g.player; if (P.veh || this.room || this.a.phones || g.photo) return null; if (this.quiet > 0) return null; const h = g.r.hour; return h > 7 && h < 19.5 ? 'day' : 'night'; }
   update(dt) {
     const a = this.a, g = a.g, c = a.c; if (this.force && (this.force.t -= dt) < 0) this.force = null; this.hold = Math.max(0, (this.hold || 0) - dt); this.hush = Math.max(0, this.hush - dt); if ((this.t -= dt) > 0) return; this.t = .2;
-    if (!a.title) this.place(); let m = this.want(); if (this.hush > 0) { if (['chase', 'race', 'fight', 'clock'].includes(m)) { this.hush = 0; this.stg.stop(.3); } else m = null; } // trouble doesn't wait for the fanfare
+    if (!a.title) this.place(); let m = a.hush ? null : this.want(); if (this.hush > 0) { if (['chase', 'race', 'fight', 'clock'].includes(m)) { this.hush = 0; this.stg.stop(.3); } else m = null; } // trouble doesn't wait for the fanfare
     while (m && !BY[m]) m = { big: 'chase', race: 'chase', heat: 'chase', clock: 'tense', noir: 'tense', fun: 'warm', end: 'theme', epic: 'big', night: 'day' }[m] || null;
     const P = g.player, veh = P?.veh && P.veh.k !== 'heli', loud = LOUD.has(m), radio = !a.title && (veh || a.phones) && a.radio.st > 0; if (m && radio && !loud && !g.story?.scene_ && m !== 'sneak') m = null; // a drive and a talk: the radio is the music
     this.big = !!m && (loud || m === 'sneak' || !!g.story?.scene_) || this.hush > 0; const M = m && MOOD[m];
@@ -132,7 +132,7 @@ export class Score {
   // clubs, bars and shops play their own
   place() {
     const g = this.a.g, P = g.player, Q = g.rooms?.cur; let w = null, k = 1, f = 9000; if (g.rooms?.inside && Q && PLACE[Q.type]) w = Q.type; else if (!P.veh || P.veh.k !== 'heli') { const C = this.club ??= g.story?.W?.('club'); if (C) { const d = hyp(P.x - C.x, P.z - C.z); if (d < 34) { w = 'club'; k = .5 * (1 - d / 34); f = 190; } } }
-    if (g.story?.dance || this.big && !g.story?.scene_) k *= g.story?.dance ? 0 : .25; this.room = w && f > 1000 ? w : null; const a = this.a; if (w) { const [s, v] = PLACE[w], L = BY[s]; a.set(this.rl.frequency, f, .2); const q = this.Q.d, same = q.on && this.where === w; if (L && (!same || q.left < 2)) { this.where = w; const A = STATIONS.findIndex(x => x.k === s), o = !same && A > 0 ? a.radio.air(A) : null, t = o ? o.t : this.choose(s); this.Q.play(t, o ? o.at : 0, .6, v * k, .8); } else q.level(v * k, .35); } else if (this.where) { this.where = null; this.Q.stop(.8); }
+    if (this.a.hush) k = 0; if (g.story?.dance || this.big && !g.story?.scene_) k *= g.story?.dance ? 0 : .25; this.room = w && f > 1000 ? w : null; const a = this.a; if (w) { const [s, v] = PLACE[w], L = BY[s]; a.set(this.rl.frequency, f, .2); const q = this.Q.d, same = q.on && this.where === w; if (L && (!same || q.left < 2)) { this.where = w; const A = STATIONS.findIndex(x => x.k === s), o = !same && A > 0 ? a.radio.air(A) : null, t = o ? o.t : this.choose(s); this.Q.play(t, o ? o.at : 0, .6, v * k, .8); } else q.level(v * k, .35); } else if (this.where) { this.where = null; this.Q.stop(.8); }
   }
   hold_(h) { this.P.hold(h); this.Q.hold(h); this.stg.hold(h); this.a.radio.P.hold(h); }
 }
