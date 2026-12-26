@@ -305,7 +305,7 @@ misha: Who is this?
 hijacker: There's a bomb under your seat. Go over forty, and it's live. Drop back under forty, and it goes off.
 misha: You're lying.
 hijacker: Get out of the car and see.`, { phone: 1 }); } },
-  { at: 'kostya', car: 1, run: async m => { m.aboard('kostya'); let armed = 0; const stop = m.quick(11.1, { s: 8, on: () => armed = 1, why: 'The taxi blew up' }); m.g.police.off = 1; m.bg(`
+  { at: 'kostya', car: 1, run: async m => { m.aboard('kostya'); let armed = 0; const stop = m.quick(11.1, { s: 9 + 5 * Math.min(3, m.T.fails || 0), on: () => armed = 1, why: 'The taxi blew up' }); m.g.police.off = 1; m.bg(`
 kostya: Drive! Just drive!
 misha: I'm driving!
 kostya: Oh my God, there's a box! It's got a light on it!`); m.T.objective('Get above forty, and stay there'); await m.until(() => armed); let done = 0; const t = m.bg(`
