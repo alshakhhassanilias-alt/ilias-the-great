@@ -1,0 +1,8519 @@
+{
+"lines": [
+[
+"bump",
+"С дороги!",
+"Out of the way!",
+"M",
+"cv18873792"
+],
+[
+"bump",
+"Меня толкают встречные люди.",
+"People keep bumping into me.",
+"M",
+"cv28968014"
+],
+[
+"bump",
+"Куда так торопишься?",
+"What's the rush?",
+"M",
+"cv18866252"
+],
+[
+"bump",
+"Вы меня задерживаете.",
+"You're holding me up.",
+"F",
+"cv23787220"
+],
+[
+"bump",
+"Не отталкивай меня.",
+"Don't push me away.",
+"M",
+"cv29379406"
+],
+[
+"bump",
+"Ты гляди, что ты делаешь!",
+"Look what you're doing!",
+"F",
+"cv30559541"
+],
+[
+"bump",
+"Ну, что ты делаешь?",
+"What are you doing?",
+"M",
+"cv32069002"
+],
+[
+"bump",
+"Что я Вам такого сделал плохого?",
+"What did I ever do to you?",
+"M",
+"cv23738442"
+],
+[
+"bump",
+"Чего ты?",
+"What's with you?",
+"M",
+"cv30555048"
+],
+[
+"bump",
+"Вы уж простите меня.",
+"Please forgive me.",
+"M",
+"cv31163571"
+],
+[
+"bump",
+"Простите, я отойду.",
+"Sorry, I'll step aside.",
+"M",
+"cv23146448"
+],
+[
+"bump",
+"Извините, если я помешал.",
+"Sorry if I was in the way.",
+"M",
+"cv40125774"
+],
+[
+"bump",
+"Я больше мешать не буду.",
+"I won't get in the way again.",
+"M",
+"cv30638925"
+],
+[
+"bump",
+"Извините, я не кошка.",
+"Excuse me, I'm not a cat.",
+"F",
+"cv18892698"
+],
+[
+"bump",
+"А ты села на мое платье!",
+"You sat on my dress!",
+"M",
+"cv38255730"
+],
+[
+"bump",
+"Чего кипятитесь, как паровоз?",
+"What are you steaming about?",
+"M",
+"cv36687754"
+],
+[
+"bump",
+"Милый мой, но это же больно!",
+"My dear, that hurts!",
+"M",
+"cv22797116"
+],
+[
+"bump",
+"Ай! Это вообще-то больно!",
+"Ow! That actually hurts!",
+"M",
+"cv36874124"
+],
+[
+"bump",
+"Ауч, это было больно!",
+"Ouch, that hurt!",
+"M",
+"cv36500951"
+],
+[
+"bump",
+"Меня как что-то ударило!",
+"Something just hit me!",
+"M",
+"cv39605386"
+],
+[
+"bump",
+"Мы с вами пошутили.",
+"Just joking.",
+"M",
+"cv35228415"
+],
+[
+"bump",
+"Какая тебя муха укусила?",
+"What's got into you?",
+"M",
+"cv30892792"
+],
+[
+"bump",
+"Не лезь!",
+"Back off!",
+"F",
+"cv18892791"
+],
+[
+"bump",
+"Ручонки свои убрал!",
+"Get your little hands off!",
+"M",
+"cv36687580"
+],
+[
+"bump",
+"Эй, не балуй, а то дам по шее!",
+"Hey, behave, or you'll get a slap!",
+"F",
+"cv18919465"
+],
+[
+"bump",
+"Тоже ты мне начальник…",
+"Who made you the boss...",
+"M",
+"cv38546881"
+],
+[
+"bump",
+"Прошу меня не тычь!",
+"Please don't poke me!",
+"M",
+"cv31029390"
+],
+[
+"bump",
+"Я вас ничем не обидел.",
+"I did nothing to you.",
+"M",
+"cv18878157"
+],
+[
+"bump2",
+"Опять что-то произошло!",
+"Something's happened again!",
+"M",
+"cv32308927"
+],
+[
+"bump2",
+"Отстань от меня!",
+"Leave me alone!",
+"M",
+"cv35762363"
+],
+[
+"bump2",
+"Ты понял это, ты понял это?",
+"Did you get that? Did you?",
+"F",
+"cv29308481"
+],
+[
+"bump2",
+"Ты когда перестанешь хулиганить?",
+"When will you stop being a hooligan?",
+"M",
+"cv23115643"
+],
+[
+"bump2",
+"Ты смотри! Я все замечаю.",
+"Careful! I see everything.",
+"M",
+"cv18951655"
+],
+[
+"bump2",
+"Оставьте меня в покое!",
+"Leave me in peace!",
+"M",
+"cv29611216"
+],
+[
+"bump2",
+"Не приставай!",
+"Don't bother me!",
+"M",
+"cv28870862"
+],
+[
+"bump2",
+"Это не человек а берёза какая то!",
+"That's not a person, that's a birch tree!",
+"M",
+"cv30502840"
+],
+[
+"bump2",
+"Я с тобой не разговариваю.",
+"I'm not talking to you.",
+"F",
+"cv27115893"
+],
+[
+"bump2",
+"И вы мне ничего не говорили!",
+"And you never told me a thing!",
+"F",
+"cv22980411"
+],
+[
+"near",
+"О боже, что ты делаешь?",
+"Oh God, what are you doing?",
+"M",
+"cv35762305"
+],
+[
+"near",
+"Вы меня хотите убить?",
+"Do you want to kill me?",
+"M",
+"cv30560465"
+],
+[
+"near",
+"Блять, да какого хуя!",
+"What the fuck!",
+"M",
+"cv36804053"
+],
+[
+"near",
+"Боже мой!",
+"My God!",
+"F",
+"cv29408057"
+],
+[
+"near",
+"Ой, господи, за что мне это?",
+"Oh Lord, what did I do to deserve this?",
+"M",
+"cv23114792"
+],
+[
+"near",
+"С ума что ль сошел?",
+"Have you lost your mind?",
+"M",
+"cv23701019"
+],
+[
+"near",
+"Мы все умрём!",
+"We're all going to die!",
+"M",
+"cv18875749"
+],
+[
+"near",
+"Сплошное хулиганство!",
+"Pure hooliganism!",
+"F",
+"cv30601745"
+],
+[
+"near",
+"Нет у Вас ни стыда, ни совести!",
+"You've no shame and no conscience!",
+"M",
+"cv25149812"
+],
+[
+"near",
+"Скажите, какой мерзавец!",
+"What a scoundrel!",
+"M",
+"cv30635144"
+],
+[
+"near",
+"Негодяй!",
+"Scoundrel!",
+"M",
+"cv37578146"
+],
+[
+"near",
+"Ах, ты негодяй! Ах, ты сука!",
+"You scoundrel! You bitch!",
+"M",
+"cv36399245"
+],
+[
+"near",
+"Вы звери!",
+"You animals!",
+"M",
+"cv30561233"
+],
+[
+"near",
+"Ну что это за люди?",
+"What kind of people are these?",
+"F",
+"cv31719369"
+],
+[
+"near",
+"С ума сойду!",
+"I'm losing my mind!",
+"M",
+"cv30165076"
+],
+[
+"near",
+"Что за безобразие!",
+"What a disgrace!",
+"M",
+"cv30503313"
+],
+[
+"near",
+"Безобразие!",
+"Disgraceful!",
+"M",
+"cv25192821"
+],
+[
+"near",
+"Проблема не в машине, а в водителе.",
+"The problem isn't the car, it's the driver.",
+"M",
+"cv20801287"
+],
+[
+"near",
+"Ничего не скажешь!",
+"Well, what can you say!",
+"M",
+"cv27636186"
+],
+[
+"near",
+"Ну вас к чертовой матери",
+"To hell with you",
+"M",
+"cv23862931"
+],
+[
+"near",
+"Это не человек, а зверь какой-то!",
+"That's not a man, that's an animal!",
+"M",
+"cv30558312"
+],
+[
+"near",
+"Нет, это слишком ужасно!",
+"No, this is too awful!",
+"M",
+"cv30588943"
+],
+[
+"horn",
+"Я сейчас.",
+"Just a second.",
+"M",
+"cv26985458"
+],
+[
+"horn",
+"Тише, пожалуйста, тише!",
+"Quiet, please, quiet!",
+"M",
+"cv32264649"
+],
+[
+"horn",
+"Не надо, не надо торопиться!",
+"No need, no need to hurry!",
+"M",
+"cv30509288"
+],
+[
+"horn",
+"Нервы как всегда.",
+"Nerves, as always.",
+"M",
+"cv28781652"
+],
+[
+"horn",
+"Мне непонятна ваша речь.",
+"I don't understand what you're saying.",
+"F",
+"cv35121144"
+],
+[
+"horn",
+"Прекратите сейчас же!",
+"Stop that right now!",
+"M",
+"cv22797236"
+],
+[
+"horn",
+"Перестаньте, не нужно!",
+"Stop it, there's no need!",
+"M",
+"cv26408200"
+],
+[
+"horn",
+"Кхм, кхм, я вообще-то здесь.",
+"Ahem. I am actually here.",
+"M",
+"cv42000600"
+],
+[
+"flee",
+"Спасите!",
+"Save me!",
+"F",
+"cv29033569"
+],
+[
+"flee",
+"Спасайтесь, пожар!",
+"Run for it! Fire!",
+"F",
+"cv38054794"
+],
+[
+"flee",
+"Женя, бежим!",
+"Run!",
+"M",
+"cv32419229"
+],
+[
+"flee",
+"Постой, куда бежать?",
+"Wait, run where?",
+"M",
+"cv30174739"
+],
+[
+"flee",
+"Мы все умрём!",
+"We're all going to die!",
+"M",
+"cv18875749"
+],
+[
+"flee",
+"Мам, мне страшно.",
+"Mum, I'm scared.",
+"F",
+"cv32987105"
+],
+[
+"flee",
+"Что здесь вообще происходит?",
+"What on earth is going on here?",
+"M",
+"cv18858230"
+],
+[
+"flee",
+"Нет, правда. Туда нельзя.",
+"No, really. You can't go there.",
+"M",
+"cv30650086"
+],
+[
+"flee",
+"Уходите!..",
+"Get out of here!",
+"M",
+"cv30310121"
+],
+[
+"flee",
+"Мы завоеваны!",
+"We've been invaded!",
+"M",
+"cv23410972"
+],
+[
+"flee",
+"Господи Боже мой!",
+"Lord, my God!",
+"M",
+"cv30578071"
+],
+[
+"flee",
+"О, Боже мой, Боже мой!",
+"Oh my God, my God!",
+"M",
+"cv30440170"
+],
+[
+"flee",
+"Я боюсь его.",
+"I'm scared of him.",
+"F",
+"cv29983485"
+],
+[
+"flee",
+"Он угроза для всех нас.",
+"He's a threat to all of us.",
+"F",
+"cv25125072"
+],
+[
+"flee",
+"Нас обошли!",
+"They've got round us!",
+"M",
+"cv31881984"
+],
+[
+"flee",
+"Господи, помилуй и помоги!",
+"Lord have mercy and help!",
+"F",
+"cv31706668"
+],
+[
+"cower",
+"Только отпустите меня.",
+"Just let me go.",
+"M",
+"cv23788619"
+],
+[
+"cower",
+"У меня двое детей.",
+"I have two children.",
+"F",
+"cv26820716"
+],
+[
+"cower",
+"Я не виноват.",
+"It's not my fault.",
+"F",
+"cv31383066"
+],
+[
+"cower",
+"Я всего этого не видел.",
+"I didn't see any of it.",
+"M",
+"cv41045586"
+],
+[
+"cower",
+"Не надо меня кусать.",
+"Please don't bite me.",
+"F",
+"cv38055090"
+],
+[
+"cower",
+"Сжалься хоть ты и не мучай!",
+"Have pity, don't torture me!",
+"F",
+"cv32987114"
+],
+[
+"cower",
+"А меня оставьте, умоляю.",
+"Leave me out of this, I beg you.",
+"M",
+"cv23788760"
+],
+[
+"cower",
+"Ну пожалей меня!",
+"Have pity on me!",
+"F",
+"cv22926013"
+],
+[
+"cower",
+"Я не доживу.",
+"I won't live to see it.",
+"F",
+"cv26855440"
+],
+[
+"cower",
+"И я не переживу этого.",
+"I won't survive this.",
+"M",
+"cv37706954"
+],
+[
+"cower",
+"Господи, помилуй и помоги!",
+"Lord have mercy and help!",
+"F",
+"cv31706668"
+],
+[
+"cower",
+"Мне уже нет спасения!",
+"There's no saving me now!",
+"M",
+"cv36977583"
+],
+[
+"cower",
+"Никто не в силах мне помочь.",
+"Nobody can help me now.",
+"M",
+"cv31852361"
+],
+[
+"cower",
+"У меня ничего нет.",
+"I've got nothing.",
+"M",
+"cv30635091"
+],
+[
+"cower",
+"Денег нет ничего.",
+"There's no money at all.",
+"M",
+"cv29379428"
+],
+[
+"hit",
+"Ай! Это вообще-то больно!",
+"Ow! That actually hurts!",
+"M",
+"cv36874124"
+],
+[
+"hit",
+"Ауч, это было больно!",
+"Ouch, that hurt!",
+"M",
+"cv36500951"
+],
+[
+"hit",
+"Милый мой, но это же больно!",
+"My dear, that hurts!",
+"M",
+"cv22797116"
+],
+[
+"hit",
+"За что?",
+"What was that for?",
+"M",
+"cv19906653"
+],
+[
+"hit",
+"Ну за что?",
+"But what for?",
+"M",
+"cv23788489"
+],
+[
+"hit",
+"За что, спрашивается?",
+"What for, may I ask?",
+"M",
+"cv31919425"
+],
+[
+"hit",
+"Прекратите сейчас же!",
+"Stop that right now!",
+"M",
+"cv22797236"
+],
+[
+"hit",
+"Ну прекратите, я прошу Вас.",
+"Please stop, I'm asking you.",
+"M",
+"cv23739215"
+],
+[
+"hit",
+"Пленных не бить!",
+"No hitting prisoners!",
+"M",
+"cv28335501"
+],
+[
+"hit",
+"Это же больное место!",
+"That's my sore spot!",
+"M",
+"cv23768044"
+],
+[
+"hit",
+"Нет, челюсть пропала.",
+"No... my jaw's gone.",
+"M",
+"cv28968151"
+],
+[
+"hit",
+"Что я Вам такого сделал плохого?",
+"What did I ever do to you?",
+"M",
+"cv23738442"
+],
+[
+"hit",
+"Не смей!",
+"Don't you dare!",
+"M",
+"cv23768091"
+],
+[
+"hit",
+"Кажется, у меня болит шея...",
+"I think my neck hurts...",
+"M",
+"cv33739872"
+],
+[
+"hit",
+"Моя рука меня не слушается!",
+"My arm won't obey me!",
+"F",
+"cv32884016"
+],
+[
+"hit",
+"Перестань, пожалуйста.",
+"Stop it, please.",
+"M",
+"cv25792450"
+],
+[
+"fight",
+"Я в морду дам!",
+"I'll smash your face!",
+"F",
+"cv28911785"
+],
+[
+"fight",
+"Я тебя уничтожу!",
+"I'll destroy you!",
+"F",
+"cv25001732"
+],
+[
+"fight",
+"Я тебе покажу.",
+"I'll show you.",
+"M",
+"cv29377404"
+],
+[
+"fight",
+"Мы сейчас тебя удавим.",
+"We're going to strangle you.",
+"M",
+"cv33739806"
+],
+[
+"fight",
+"Хочу с тобой рассчитаться!",
+"I want to settle up with you!",
+"F",
+"cv23673007"
+],
+[
+"fight",
+"Один на один, до смерти!",
+"One on one, to the death!",
+"M",
+"cv18867296"
+],
+[
+"fight",
+"Бить буду тебя одного.",
+"You're the one I'll beat.",
+"M",
+"cv18950650"
+],
+[
+"fight",
+"А я ему дам сдачи.",
+"I'll give him one back.",
+"M",
+"cv23703610"
+],
+[
+"fight",
+"Я ничего не боюсь!",
+"I'm not afraid of anything!",
+"F",
+"cv30665740"
+],
+[
+"fight",
+"Не лезь!",
+"Back off!",
+"F",
+"cv18892791"
+],
+[
+"fight",
+"Эй, не балуй, а то дам по шее!",
+"Hey, behave, or you'll get a slap!",
+"F",
+"cv18919465"
+],
+[
+"fight",
+"Око за око!",
+"An eye for an eye!",
+"M",
+"cv34918262"
+],
+[
+"fight",
+"Когда я пьян, я буйный!",
+"I get violent when I'm drunk!",
+"M",
+"cv37233046"
+],
+[
+"fight",
+"Приду - убью обоих!",
+"I'll come and kill you both!",
+"M",
+"cv26408189"
+],
+[
+"fight",
+"Я тебя ненавижу!",
+"I hate you!",
+"F",
+"cv26820714"
+],
+[
+"fight",
+"Вот эти руки гнут пятак!",
+"These hands can bend a coin!",
+"M",
+"cv37194267"
+],
+[
+"fight",
+"Это у меня-то руки коротки?",
+"You think I can't reach you?",
+"M",
+"cv30274701"
+],
+[
+"fight",
+"Молчи, молчи, дурень!",
+"Shut up, shut up, you fool!",
+"M",
+"cv35213771"
+],
+[
+"fight",
+"Святая месть моя!",
+"My holy revenge!",
+"M",
+"cv23423433"
+],
+[
+"fight",
+"Мне не тяжело, я сильный.",
+"It's no trouble, I'm strong.",
+"F",
+"cv26849221"
+],
+[
+"fight",
+"Вы не знаете, кто я, что ли?",
+"Don't you know who I am?",
+"M",
+"cv29565600"
+],
+[
+"driver",
+"Так когда же едем?",
+"So when do we go?",
+"M",
+"cv29111308"
+],
+[
+"driver",
+"Вперед, двигаем!",
+"Forward, let's move!",
+"M",
+"cv26437201"
+],
+[
+"driver",
+"Ну, вперед!",
+"Come on, forward!",
+"F",
+"cv23676695"
+],
+[
+"driver",
+"Ну, чего же ты не уходишь?",
+"Well, why aren't you leaving?",
+"M",
+"cv30509313"
+],
+[
+"driver",
+"Кто разберёт мою машину?",
+"Who's going to fix my car?",
+"M",
+"cv33290365"
+],
+[
+"driver",
+"Проблема не в машине, а в водителе.",
+"The problem isn't the car, it's the driver.",
+"M",
+"cv20801287"
+],
+[
+"driver",
+"Ну вас к чертовой матери",
+"To hell with you",
+"M",
+"cv23862931"
+],
+[
+"driver",
+"Разве что на дороге случилось?",
+"Has something happened on the road?",
+"M",
+"cv41003830"
+],
+[
+"driver",
+"Нет, тут явно тупик.",
+"No, this is clearly a dead end.",
+"M",
+"cv30610584"
+],
+[
+"jack",
+"Это обман! Жулики!",
+"It's a scam! Crooks!",
+"F",
+"cv18908061"
+],
+[
+"jack",
+"Украли у нас.",
+"They robbed us.",
+"M",
+"cv25843295"
+],
+[
+"jack",
+"Постой, постой!",
+"Wait, wait!",
+"M",
+"cv28850254"
+],
+[
+"jack",
+"Постой, постой, как же это?",
+"Wait, wait, how can this be?",
+"M",
+"cv30145737"
+],
+[
+"jack",
+"Как же я теперь пойду?",
+"How am I supposed to get there now?",
+"M",
+"cv22932448"
+],
+[
+"jack",
+"О боже, что ты делаешь?",
+"Oh God, what are you doing?",
+"M",
+"cv35762305"
+],
+[
+"jack",
+"Ну уж нет!",
+"Oh no you don't!",
+"M",
+"cv37856247"
+],
+[
+"jack",
+"Нет, это невозможно, ей-богу!",
+"No, that's impossible, honest to God!",
+"M",
+"cv23069722"
+],
+[
+"jack",
+"Что же вы делаете?",
+"What are you doing?",
+"M",
+"cv26894853"
+],
+[
+"jack",
+"Я своего никому не уступлю.",
+"I don't give up what's mine.",
+"M",
+"cv30145736"
+],
+[
+"crash",
+"Ну вот и все.",
+"Well, that's that.",
+"M",
+"cv18999714"
+],
+[
+"crash",
+"Вот, собственно, и всё.",
+"And that, basically, is that.",
+"M",
+"cv30654758"
+],
+[
+"crash",
+"Вот так и получилось.",
+"And that's how it happened.",
+"M",
+"cv18868477"
+],
+[
+"crash",
+"Как же так?",
+"How could this happen?",
+"M",
+"cv42716942"
+],
+[
+"crash",
+"Кто разберёт мою машину?",
+"Who's going to fix my car?",
+"M",
+"cv33290365"
+],
+[
+"crash",
+"Вы оба неправы.",
+"You're both wrong.",
+"M",
+"cv30561229"
+],
+[
+"crash",
+"Проблема не в машине, а в водителе.",
+"The problem isn't the car, it's the driver.",
+"M",
+"cv20801287"
+],
+[
+"crash",
+"Я в этом деле новичок.",
+"I'm new at this.",
+"M",
+"cv38257256"
+],
+[
+"crash",
+"Но что ж делать?",
+"What can you do?",
+"F",
+"cv31021894"
+],
+[
+"crash",
+"Вот радость!",
+"What a joy!",
+"M",
+"cv30892846"
+],
+[
+"crash",
+"Молодцом поступил!",
+"Well done, you!",
+"M",
+"cv29138333"
+],
+[
+"crash",
+"Хорош, нечего сказать!",
+"Well, aren't you something!",
+"M",
+"cv30731151"
+],
+[
+"crash",
+"Ничего не произошло!",
+"Nothing happened!",
+"M",
+"cv28968177"
+],
+[
+"hello",
+"Что?",
+"What?",
+"M",
+"cv40856228"
+],
+[
+"hello",
+"Как пройти в метро?",
+"How do I get to the metro?",
+"M",
+"cv18980367"
+],
+[
+"hello",
+"Откуда ты меня знаешь?",
+"How do you know me?",
+"M",
+"cv29827892"
+],
+[
+"hello",
+"Кто вы?",
+"Who are you?",
+"F",
+"cv38602243"
+],
+[
+"hello",
+"Вы кто? Артист?",
+"Who are you? An actor?",
+"M",
+"cv18896647"
+],
+[
+"hello",
+"Чем могу помочь?",
+"How can I help you?",
+"M",
+"cv19277667"
+],
+[
+"hello",
+"Как я могу помочь?",
+"How can I help?",
+"M",
+"cv27639764"
+],
+[
+"hello",
+"Привет, ты тут?",
+"Hi, are you there?",
+"M",
+"cv18885568"
+],
+[
+"hello",
+"Очень рад вас видеть.",
+"Very glad to see you.",
+"M",
+"cv31881934"
+],
+[
+"hello",
+"Вы такой симпатичный.",
+"You're so cute.",
+"M",
+"cv26894169"
+],
+[
+"hello",
+"Вы женаты?",
+"Are you married?",
+"M",
+"cv32320857"
+],
+[
+"hello",
+"Чему же ты смеешься?",
+"What are you laughing at?",
+"F",
+"cv37280443"
+],
+[
+"hello",
+"У вас есть минута.",
+"You've got one minute.",
+"M",
+"cv26876879"
+],
+[
+"hello",
+"Простите, где здесь телефон?",
+"Sorry, where's the phone here?",
+"F",
+"cv19527945"
+],
+[
+"hello",
+"Простите, мне работать надо.",
+"Sorry, I've got work to do.",
+"F",
+"cv22951916"
+],
+[
+"hello",
+"Я волшебный единорог",
+"I'm a magical unicorn",
+"F",
+"cv27115823"
+],
+[
+"hello",
+"Не хотите ли чаю?",
+"Would you like some tea?",
+"M",
+"cv31469109"
+],
+[
+"hello",
+"Мне кофе, пожалуйста.",
+"A coffee, please.",
+"F",
+"cv38816613"
+],
+[
+"hello",
+"Как вас зовут?",
+"What's your name?",
+"F",
+"cv37759399"
+],
+[
+"hello",
+"Как тебя зовут?",
+"What's your name?",
+"F",
+"cv31383064"
+],
+[
+"hello",
+"Где находится площадь Ленина?",
+"Where's Lenin Square?",
+"M",
+"cv18944204"
+],
+[
+"hello",
+"Где в Перми можно хорошо поесть?",
+"Where's a good place to eat in Perm?",
+"M",
+"cv18918164"
+],
+[
+"hello",
+"Подбросишь до города?",
+"Could you give me a lift to town?",
+"M",
+"cv18864388"
+],
+[
+"hello",
+"Вам там удобнее.",
+"You'll be more comfortable over there.",
+"M",
+"cv22982083"
+],
+[
+"hello",
+"Мне просто некогда.",
+"I just don't have time.",
+"M",
+"cv30610589"
+],
+[
+"hello",
+"Я человек известный.",
+"I'm a well-known person.",
+"F",
+"cv22973956"
+],
+[
+"hello",
+"Я жду младшую сестренку.",
+"I'm waiting for my little sister.",
+"M",
+"cv18951726"
+],
+[
+"hello",
+"Да вам кого?",
+"Who are you looking for?",
+"M",
+"cv28788271"
+],
+[
+"hello",
+"Не узнаешь меня?",
+"Don't you recognise me?",
+"F",
+"cv26774620"
+],
+[
+"hello",
+"Я вас искал.",
+"I've been looking for you.",
+"M",
+"cv23114781"
+],
+[
+"hello",
+"Можно на пару слов?",
+"Can I have a word?",
+"M",
+"cv19348416"
+],
+[
+"hello",
+"Можно тебя на минуточку?",
+"Can I borrow you for a minute?",
+"M",
+"cv22936761"
+],
+[
+"hello",
+"Ты со мной?",
+"Are you with me?",
+"M",
+"cv26519573"
+],
+[
+"hello",
+"Ну, как самочуствие?",
+"So, how are you feeling?",
+"M",
+"cv23738460"
+],
+[
+"hello",
+"А вы не охотник?",
+"You're not a hunter, are you?",
+"F",
+"cv23940109"
+],
+[
+"hello",
+"Разве вы не рады мне?",
+"Aren't you glad to see me?",
+"M",
+"cv31691205"
+],
+[
+"hello",
+"А вы чьи будете?..",
+"And whose are you?",
+"M",
+"cv28782663"
+],
+[
+"hello",
+"Угадай, что я сейчас курю?",
+"Guess what I'm smoking?",
+"M",
+"cv22967799"
+],
+[
+"hello",
+"А у нас папа гостит.",
+"Our dad's staying with us.",
+"F",
+"cv38654771"
+],
+[
+"hello",
+"Возможно, я неправ.",
+"I might be wrong.",
+"M",
+"cv37864582"
+],
+[
+"hello",
+"Я забыл, куда я пошел!",
+"I forgot where I was going!",
+"M",
+"cv32420937"
+],
+[
+"hello",
+"Я забыл свои очки.",
+"I forgot my glasses.",
+"M",
+"cv18897391"
+],
+[
+"hello",
+"Уверяю вас, вам показалось.",
+"I assure you, you imagined it.",
+"M",
+"cv36857164"
+],
+[
+"hello",
+"Вы не устали?",
+"Aren't you tired?",
+"M",
+"cv30310170"
+],
+[
+"hello",
+"Проводите меня до вокзала.",
+"Walk me to the station.",
+"M",
+"cv27298988"
+],
+[
+"hello",
+"Рано вы вышли на улицу.",
+"You're out early.",
+"dF",
+"cv22925218"
+],
+[
+"hello",
+"Ты что-то поздно.",
+"You're out late.",
+"nM",
+"cv18878179"
+],
+[
+"hello",
+"Да, уже поздно.",
+"Yes, it's late.",
+"nM",
+"cv18989574"
+],
+[
+"hello",
+"Мне не хочется спать.",
+"I don't feel like sleeping.",
+"nF",
+"cv32987175"
+],
+[
+"hello",
+"Как ты измок однако!",
+"You're soaked!",
+"rM",
+"cv29111379"
+],
+[
+"hello",
+"Мне холодно.",
+"I'm cold.",
+"sM",
+"cv29109900"
+],
+[
+"hello",
+"Тепло тебе?",
+"Are you warm enough?",
+"sM",
+"cv30544271"
+],
+[
+"hello",
+"Тебе нехорошо?",
+"Are you unwell?",
+"bM",
+"cv18882157"
+],
+[
+"hello",
+"Что с тобой?",
+"What's wrong with you?",
+"bM",
+"cv37031784"
+],
+[
+"hello",
+"Что это с Вами?",
+"What's the matter with you?",
+"bM",
+"cv23092283"
+],
+[
+"hello",
+"Ты в полном порядке.",
+"You're perfectly fine.",
+"bF",
+"cv22970961"
+],
+[
+"known",
+"Уходите!..",
+"Go away!",
+"M",
+"cv30310121"
+],
+[
+"known",
+"Отстань от меня!",
+"Leave me alone!",
+"M",
+"cv35762363"
+],
+[
+"known",
+"Я тебя узнала сразу.",
+"I recognised you straight away.",
+"M",
+"cv18873724"
+],
+[
+"known",
+"Я с тобой не разговариваю.",
+"I'm not talking to you.",
+"F",
+"cv27115893"
+],
+[
+"known",
+"Я знаю вас.",
+"I know you.",
+"M",
+"cv32182202"
+],
+[
+"known",
+"Оставьте меня в покое.",
+"Leave me alone.",
+"M",
+"cv30661103"
+],
+[
+"known",
+"И не звоните больше!",
+"And don't call again!",
+"M",
+"cv23788592"
+],
+[
+"recog",
+"Вон он!",
+"There he is!",
+"M",
+"cv30614698"
+],
+[
+"recog",
+"Он угроза для всех нас.",
+"He's a threat to all of us.",
+"F",
+"cv25125072"
+],
+[
+"recog",
+"Я его видела.",
+"I saw him.",
+"M",
+"cv30661167"
+],
+[
+"recog",
+"Я знаю тебя.",
+"I know you.",
+"M",
+"cv28822107"
+],
+[
+"recog",
+"Мы все их знаем.",
+"We all know them.",
+"M",
+"cv18864481"
+],
+[
+"recog",
+"Я тебя узнала сразу.",
+"I recognised you straight away.",
+"M",
+"cv18873724"
+],
+[
+"recog",
+"Я боюсь его.",
+"I'm scared of him.",
+"F",
+"cv29983485"
+],
+[
+"armed",
+"Не делай этого!",
+"Don't do it!",
+"M",
+"cv22935066"
+],
+[
+"armed",
+"Брось эту палку!",
+"Drop that stick!",
+"M",
+"cv18858479"
+],
+[
+"armed",
+"Чем махать будете?",
+"What are you going to wave around?",
+"M",
+"cv29865066"
+],
+[
+"armed",
+"Мы все умрём!",
+"We're all going to die!",
+"M",
+"cv18875749"
+],
+[
+"armed",
+"Господи, помилуй и помоги!",
+"Lord have mercy and help!",
+"F",
+"cv31706668"
+],
+[
+"armed",
+"Вы меня хотите убить?",
+"Do you want to kill me?",
+"M",
+"cv30560465"
+],
+[
+"armed",
+"Не надо меня кусать.",
+"Please don't bite me.",
+"F",
+"cv38055090"
+],
+[
+"armed",
+"Ребята, осторожно!",
+"Guys, careful!",
+"M",
+"cv23415871"
+],
+[
+"heard",
+"Что это!",
+"What's that!",
+"M",
+"cv32254518"
+],
+[
+"heard",
+"Что случилось?",
+"What happened?",
+"F",
+"cv26900357"
+],
+[
+"heard",
+"Что-нибудь случилось?",
+"Has something happened?",
+"M",
+"cv29785554"
+],
+[
+"heard",
+"Слушай, что такое?",
+"Listen, what's that?",
+"F",
+"cv24886374"
+],
+[
+"heard",
+"Неспокойно мне что-то.",
+"I've got a bad feeling.",
+"M",
+"cv35242838"
+],
+[
+"heard",
+"Что здесь вообще происходит?",
+"What on earth is going on here?",
+"M",
+"cv18858230"
+],
+[
+"body",
+"Господи, что случилось?",
+"Lord, what happened?",
+"M",
+"cv22967812"
+],
+[
+"body",
+"Боже мой!",
+"My God!",
+"F",
+"cv29408057"
+],
+[
+"body",
+"О, горе мне… о, горе!",
+"Oh, woe is me!",
+"M",
+"cv18853762"
+],
+[
+"body",
+"Божечки мои, что здесь произошло?",
+"Oh my goodness, what happened here?",
+"M",
+"cv36761314"
+],
+[
+"body",
+"да как же это случилось?",
+"But how did this happen?",
+"M",
+"cv23878175"
+],
+[
+"body",
+"Но как?",
+"But how?",
+"M",
+"cv39779315"
+],
+[
+"body",
+"Ах, какой ужас!",
+"Oh, how awful!",
+"M",
+"cv38671961"
+],
+[
+"body",
+"Не правда ли, это было ужасно?",
+"Wasn't that awful?",
+"M",
+"cv30174938"
+],
+[
+"body",
+"Так кто бы это мог сделать?",
+"So who could have done it?",
+"F",
+"cv22857804"
+],
+[
+"body",
+"Это меня потрясло.",
+"That really shook me.",
+"M",
+"cv22925612"
+],
+[
+"body",
+"Скажите ради Бога!",
+"For God's sake, tell me!",
+"M",
+"cv29613845"
+],
+[
+"after",
+"Опять что-то произошло!",
+"Something's happened again!",
+"M",
+"cv32308927"
+],
+[
+"after",
+"У нас полгорода в трауре.",
+"Half the city's in mourning.",
+"M",
+"cv29568971"
+],
+[
+"after",
+"Неспокойно мне что-то.",
+"I've got a bad feeling.",
+"M",
+"cv35242838"
+],
+[
+"after",
+"Как же здесь стрёмно!",
+"It's so creepy here!",
+"M",
+"cv36455244"
+],
+[
+"after",
+"Стало как-то неуютно.",
+"It doesn't feel comfortable any more.",
+"M",
+"cv28915965"
+],
+[
+"after",
+"Что с нами делает время.",
+"What time does to us.",
+"M",
+"cv22925611"
+],
+[
+"call",
+"Он указывает на меня.",
+"He's pointing at me!",
+"M",
+"cv30672692"
+],
+[
+"help",
+"Дайте руку!",
+"Give me your hand!",
+"M",
+"cv37421164"
+],
+[
+"help",
+"Держись крепче!",
+"Hold on tight!",
+"M",
+"cv27015520"
+],
+[
+"help",
+"Взгляни на меня.",
+"Look at me.",
+"M",
+"cv22958789"
+],
+[
+"help",
+"Что с тобой?",
+"What's wrong with you?",
+"M",
+"cv37031784"
+],
+[
+"help",
+"Тебе нехорошо?",
+"Are you unwell?",
+"M",
+"cv18882157"
+],
+[
+"help",
+"Ты не беспокойся.",
+"Don't worry.",
+"M",
+"cv27707133"
+],
+[
+"help",
+"Ну вот встаньте-ка.",
+"There, up you get.",
+"M",
+"cv22849676"
+],
+[
+"help",
+"Ты со мной.",
+"You're with me.",
+"M",
+"cv36996188"
+],
+[
+"help",
+"Успокойся!",
+"Calm down!",
+"F",
+"cv29133351"
+],
+[
+"film",
+"Смотрите!",
+"Look!",
+"F",
+"cv27274367"
+],
+[
+"film",
+"Смотри, вон она!",
+"Look, there!",
+"M",
+"cv23146464"
+],
+[
+"film",
+"Вот это любопытно.",
+"Now that's interesting.",
+"M",
+"cv18881276"
+],
+[
+"film",
+"Ни за что бы не догадался!",
+"I'd never have guessed!",
+"M",
+"cv35345290"
+],
+[
+"film",
+"Как это?",
+"How's that possible?",
+"M",
+"cv28882366"
+],
+[
+"film",
+"Как это вы делаете?",
+"How do you do that?",
+"M",
+"cv37032120"
+],
+[
+"film",
+"Нет, вы только подумайте!",
+"No, just think of that!",
+"M",
+"cv38403845"
+],
+[
+"film",
+"Вы только подумайте!",
+"Just imagine!",
+"M",
+"cv27674040"
+],
+[
+"film",
+"Очень, очень интересно!",
+"Very, very interesting!",
+"M",
+"cv32308983"
+],
+[
+"film",
+"Ну и кринж!",
+"So cringe!",
+"F",
+"cv35121672"
+],
+[
+"film",
+"Господи, какой кринж!",
+"God, so cringe!",
+"F",
+"cv35215523"
+],
+[
+"film",
+"Ну надо же!",
+"Well, would you look at that!",
+"M",
+"cv22959220"
+],
+[
+"film",
+"Чего только не приснится во сне!",
+"The things you dream about!",
+"F",
+"cv28911778"
+],
+[
+"rain",
+"Как ты измок однако!",
+"You're soaked!",
+"M",
+"cv29111379"
+],
+[
+"rain",
+"Какая сейчас погода?",
+"What's the weather like now?",
+"M",
+"cv31917125"
+],
+[
+"rain",
+"Какая завтра погода?",
+"What's the weather tomorrow?",
+"M",
+"cv29501405"
+],
+[
+"rain",
+"Как тепло будет завтра?",
+"How warm will it be tomorrow?",
+"F",
+"cv18893054"
+],
+[
+"rain",
+"Мне холодно.",
+"I'm cold.",
+"M",
+"cv29109900"
+],
+[
+"rain",
+"Хотите, может быть, полотенце?",
+"Would you like a towel, perhaps?",
+"M",
+"cv30699437"
+],
+[
+"snow",
+"Мне холодно.",
+"I'm cold.",
+"M",
+"cv29109900"
+],
+[
+"snow",
+"Как на улице тепло или холодно?",
+"Is it warm or cold outside?",
+"M",
+"cv38692512"
+],
+[
+"snow",
+"Как насчет чашки травяного чая?",
+"How about a cup of herbal tea?",
+"M",
+"cv18875835"
+],
+[
+"snow",
+"Тепло тебе?",
+"Are you warm?",
+"M",
+"cv30544271"
+],
+[
+"snow",
+"Сквозняки-то какие!",
+"What a draught!",
+"M",
+"cv31642752"
+],
+[
+"snow",
+"Хочешь, я плед принесу?",
+"Shall I bring you a blanket?",
+"M",
+"cv39949388"
+],
+[
+"night",
+"Я устала и хочу домой.",
+"I'm tired and I want to go home.",
+"M",
+"cv23146370"
+],
+[
+"night",
+"Мам, а ты где?",
+"Mum, where are you?",
+"M",
+"cv35118012"
+],
+[
+"night",
+"Я пойду домой.",
+"I'm going home.",
+"M",
+"cv29882011"
+],
+[
+"night",
+"Я не хожу гулять так поздно.",
+"I don't go out this late.",
+"M",
+"cv18981611"
+],
+[
+"night",
+"Да, уже поздно.",
+"Yes, it's late.",
+"M",
+"cv18989574"
+],
+[
+"night",
+"Меня ждёт жена дома.",
+"My wife's waiting at home.",
+"M",
+"cv31912046"
+],
+[
+"night",
+"Почему я так рано проснулся?",
+"Why did I wake up so early?",
+"M",
+"cv29566323"
+],
+[
+"night",
+"Привет! Ты ещё на работе?",
+"Hi! Are you still at work?",
+"M",
+"cv18868149"
+],
+[
+"night",
+"Я сплю, до завтра!",
+"I'm asleep, see you tomorrow!",
+"F",
+"cv18923306"
+],
+[
+"night",
+"Мрачные мысли волновали меня.",
+"Dark thoughts troubled me.",
+"M",
+"cv26562658"
+],
+[
+"night",
+"Что-то муж мой не идёт.",
+"My husband's not coming, it seems.",
+"M",
+"cv29565332"
+],
+[
+"night",
+"Стало как-то неуютно.",
+"It got a bit creepy.",
+"M",
+"cv28915965"
+],
+[
+"night",
+"Это уже запой!",
+"That's a proper binge!",
+"M",
+"cv18987317"
+],
+[
+"day",
+"У меня куча дел.",
+"I've got a pile of things to do.",
+"M",
+"cv23788492"
+],
+[
+"day",
+"Я приеду где-то к часу.",
+"I'll be there around one.",
+"M",
+"cv23761599"
+],
+[
+"day",
+"Завтра я никак не могу.",
+"Tomorrow's impossible for me.",
+"M",
+"cv32419228"
+],
+[
+"day",
+"Я вернусь скоро.",
+"I'll be back soon.",
+"M",
+"cv18851611"
+],
+[
+"day",
+"Я через минуточку.",
+"I'll be a minute.",
+"M",
+"cv23784801"
+],
+[
+"day",
+"Я приду сейчас.",
+"I'm coming now.",
+"M",
+"cv31424069"
+],
+[
+"day",
+"Я уже говорил тебе.",
+"I told you already.",
+"F",
+"cv30601719"
+],
+[
+"day",
+"Сходишь за продуктами?",
+"Will you go and get some food?",
+"M",
+"cv20801193"
+],
+[
+"day",
+"Лена, принеси мне пиццу.",
+"Lena, bring me a pizza.",
+"F",
+"cv18892656"
+],
+[
+"day",
+"Ну какие у тебя планы на вечер?",
+"So what are your plans for tonight?",
+"M",
+"cv22797160"
+],
+[
+"day",
+"А что такое цемент?",
+"What is cement, anyway?",
+"M",
+"cv30610714"
+],
+[
+"day",
+"Уже половина шестого!",
+"It's half past five already!",
+"M",
+"cv31871890"
+],
+[
+"day",
+"Она отвергла мои чувства.",
+"She rejected me.",
+"M",
+"cv36391113"
+],
+[
+"day",
+"Меня отшили...",
+"I got turned down...",
+"M",
+"cv35786398"
+],
+[
+"day",
+"Три раза я разводилась.",
+"I've been divorced three times.",
+"M",
+"cv26319645"
+],
+[
+"day",
+"Мои ноги, как огурцы!",
+"My legs feel like cucumbers!",
+"F",
+"cv37079382"
+],
+[
+"day",
+"Меня вчера муха укусила.",
+"A fly bit me yesterday.",
+"M",
+"cv22797119"
+],
+[
+"day",
+"Я обожаю свой город",
+"I adore my city",
+"M",
+"cv23862950"
+],
+[
+"day",
+"Где моя предоплата?",
+"Where's my deposit?",
+"M",
+"cv35218957"
+],
+[
+"day",
+"Я так давно не плакала.",
+"I haven't cried in so long.",
+"M",
+"cv26642922"
+],
+[
+"day",
+"Я завтра на метро попробую.",
+"I'll try the metro tomorrow.",
+"F",
+"cv18892579"
+],
+[
+"day",
+"Мне надо тебе что-то сказать.",
+"I need to tell you something.",
+"M",
+"cv35093494"
+],
+[
+"day",
+"Я боюсь летать на самолёте.",
+"I'm afraid of flying.",
+"F",
+"cv18913322"
+],
+[
+"day",
+"Я не люблю овощи.",
+"I don't like vegetables.",
+"M",
+"cv18894149"
+],
+[
+"day",
+"Мне нравится звучание иврита.",
+"I like the sound of Hebrew.",
+"M",
+"cv36983447"
+],
+[
+"day",
+"Город как город.",
+"A city like any other.",
+"M",
+"cv26475432"
+],
+[
+"day",
+"Почему всё так сложно?",
+"Why is everything so complicated?",
+"M",
+"cv37239182"
+],
+[
+"day",
+"Дорогая, ты не видела мои шорты?",
+"Darling, have you seen my shorts?",
+"F",
+"cv38546988"
+],
+[
+"day",
+"Как же быть?",
+"What to do?",
+"M",
+"cv35228879"
+],
+[
+"day",
+"Я всё устрою.",
+"I'll sort everything out.",
+"M",
+"cv29691283"
+],
+[
+"day",
+"Скажи, что я перезвоню.",
+"Tell them I'll call back.",
+"M",
+"cv26126076"
+],
+[
+"day",
+"Мне только тридцать лет.",
+"I'm only thirty.",
+"F",
+"cv31352920"
+],
+[
+"day",
+"Почему, почему я лучше всех?",
+"Why, why am I better than everyone?",
+"M",
+"cv29352454"
+],
+[
+"day",
+"Ой, лимонад, пузырики в нос.",
+"Ooh, lemonade, bubbles up my nose.",
+"M",
+"cv27788660"
+],
+[
+"day",
+"Поехали на море!",
+"Let's go to the sea!",
+"M",
+"cv18955449"
+],
+[
+"day",
+"А я не могу жить без этого.",
+"I can't live without it.",
+"M",
+"cv36670022"
+],
+[
+"day",
+"Мне стало лень засыпать.",
+"I got too lazy to fall asleep.",
+"F",
+"cv34899129"
+],
+[
+"day",
+"Начальника там пока нет.",
+"The boss isn't there yet.",
+"M",
+"cv22797215"
+],
+[
+"cop",
+"Вам придется с нами проехать.",
+"You'll have to come with us.",
+"F",
+"cv32884094"
+],
+[
+"cop",
+"Открывай двери!",
+"Open the door!",
+"M",
+"cv23561086"
+],
+[
+"cop",
+"Вперед! Молнией!",
+"Go! Like lightning!",
+"M",
+"cv18882269"
+],
+[
+"cop",
+"Вы всё равно от нас не уйдёте!",
+"You won't get away from us!",
+"F",
+"cv30226890"
+],
+[
+"cop",
+"Нас обошли!",
+"They're getting round us!",
+"M",
+"cv31881984"
+],
+[
+"cop",
+"Защищайте периметр!",
+"Hold the perimeter!",
+"M",
+"cv18856189"
+],
+[
+"cop",
+"Мои ищейки взяли его след.",
+"My hounds are on his trail.",
+"M",
+"cv23167976"
+],
+[
+"cop",
+"У нас тут что-то на радаре.",
+"We've got something on the radar.",
+"M",
+"cv18951648"
+],
+[
+"cop",
+"Вы пойманы, мой милый.",
+"You're caught, my dear.",
+"M",
+"cv30614775"
+],
+[
+"cop",
+"Приехал, вот он.",
+"He's here, that's him.",
+"M",
+"cv31690950"
+],
+[
+"cop",
+"Вон он!",
+"There he is!",
+"M",
+"cv30614698"
+],
+[
+"cop",
+"Всем приготовиться!",
+"Everybody get ready!",
+"F",
+"cv27076718"
+],
+[
+"copsee",
+"Вы просите нарушить закон.",
+"You're asking me to break the law.",
+"M",
+"cv22967827"
+],
+[
+"copsee",
+"Что вы здесь делаете?",
+"What are you doing here?",
+"M",
+"cv22715099"
+],
+[
+"copsee",
+"Какая у вас фамилия?",
+"What's your surname?",
+"M",
+"cv28870935"
+],
+[
+"copsee",
+"Какой у вас адрес?",
+"What's your address?",
+"M",
+"cv31507363"
+],
+[
+"copsee",
+"Пожалуйста, подпишите здесь.",
+"Please sign here.",
+"F",
+"cv27938415"
+],
+[
+"copsee",
+"По газону не ходить!",
+"Keep off the grass!",
+"M",
+"cv18896708"
+],
+[
+"wreck",
+"Спасайтесь, пожар!",
+"Run for it! Fire!",
+"F",
+"cv38054794"
+],
+[
+"wreck",
+"Вы слышите, как пахнет гарью.",
+"Can you smell that? Something's burning.",
+"M",
+"cv30175229"
+],
+[
+"wreck",
+"Ребята, осторожно!",
+"Guys, careful!",
+"M",
+"cv23415871"
+],
+[
+"wreck",
+"Уходите!..",
+"Get away!",
+"M",
+"cv30310121"
+],
+[
+"wave",
+"Подбросишь до города?",
+"Give me a lift to town?",
+"M",
+"cv18864388"
+],
+[
+"wave",
+"Вы можете забрать меня в Юматово?",
+"Can you pick me up in Yumatovo?",
+"F",
+"cv18911082"
+],
+[
+"wave",
+"Проводите меня до вокзала.",
+"Take me to the station.",
+"M",
+"cv27298988"
+],
+[
+"wave",
+"Он уехал?",
+"Did he just leave?",
+"F",
+"cv32429204"
+],
+[
+"way",
+"Очень благодарю вас.",
+"Thank you very much.",
+"F",
+"cv24990812"
+],
+[
+"way",
+"Спасибо вам сердечное.",
+"Thank you from the heart.",
+"M",
+"cv19043439"
+],
+[
+"way",
+"Вот молодец!",
+"Well done!",
+"M",
+"cv29113785"
+],
+[
+"way",
+"Желаю вам приятного вечера.",
+"Have a pleasant evening.",
+"M",
+"cv22940386"
+],
+[
+"way",
+"Удачи тебе!",
+"Good luck to you!",
+"M",
+"cv36636743"
+],
+[
+"way",
+"Вот это мило!",
+"Now that's sweet!",
+"M",
+"cv26767246"
+],
+[
+"solo",
+"Сияй, Москва!",
+"Shine, Moscow!",
+"F",
+"cv26867595"
+],
+[
+"solo",
+"Я даже летать умею.",
+"I can even fly.",
+"M",
+"cv29349153"
+],
+[
+"solo",
+"Где-то играли на гитаре.",
+"Somebody was playing the guitar.",
+"F",
+"cv18913662"
+],
+[
+"solo",
+"М-м-м, как вкусно!",
+"Mmm, delicious!",
+"M",
+"cv37854656"
+],
+[
+"solo",
+"Мне скучно.",
+"I'm bored.",
+"F",
+"cv18910469"
+],
+[
+"bump",
+"Я извиняюсь, вы что?",
+"Sorry, what?",
+"M",
+"re07f030"
+],
+[
+"bump",
+"Оп! Всё в порядке с вами?",
+"Are you all right?!",
+"M",
+"re07f010"
+],
+[
+"bump",
+"Нет, всё хорошо, не переживайте",
+"No, it's fine, don't worry.",
+"F",
+"re07n030"
+],
+[
+"bump",
+"Ты меня не увидела?",
+"You didn't see me?",
+"M",
+"re34a130"
+],
+[
+"bump",
+"Я смущаю, каким таким образом?",
+"I'm bothering you? How exactly?",
+"M",
+"re11a110"
+],
+[
+"bump",
+"Будьте повнимательнее, пожалуйста!",
+"Pay a bit more attention, please!",
+"F",
+"re21a130"
+],
+[
+"bump",
+"Ну куда ты бежишь, идиот?",
+"Where are you running, you idiot?",
+"F",
+"re45s010"
+],
+[
+"bump",
+"Я вас тогда не увидела...",
+"I just didn't see you...",
+"F",
+"re34f080"
+],
+[
+"bump",
+"Ну, главное, не нервничай. Просто не нервничай.",
+"The main thing is, don't be nervous.",
+"F",
+"re22a090"
+],
+[
+"bump",
+"Ничего себе вы заявляете.",
+"Well, that's quite a statement.",
+"M",
+"re11a080"
+],
+[
+"bump",
+"Да ты меня и смущаешь!",
+"You're bothering me!",
+"F",
+"re11d100"
+],
+[
+"bump2",
+"Ты специально так всё по-другому делаешь!",
+"You do that on purpose!",
+"F",
+"re45s150"
+],
+[
+"bump2",
+"А у тебя зрение вообще есть? Нет? Ты меня видишь вообще? Алё?",
+"Have you got eyes at all? No? Can you even see me? Hello?",
+"M",
+"re34a120"
+],
+[
+"bump2",
+"Я не хочу тебя видеть",
+"I don't want to see you.",
+"F",
+"re11d160"
+],
+[
+"bump2",
+"Слышь ты, коза, ты чё там сидишь целый день делаешь?",
+"Hey, you old goat, what do you do there all day?",
+"F",
+"re19a100"
+],
+[
+"bump2",
+"Ты смотри смелая вообще!",
+"Look at you, so brave!",
+"M",
+"re34a200"
+],
+[
+"bump2",
+"Что вы хотите, чтобы я сделал? Что вы от меня хотите?",
+"What do you want me to do? What do you want from me?",
+"M",
+"re36d090"
+],
+[
+"bump2",
+"За языком надо следить. Ты идиот просто, Орлов. Ты идиот!",
+"You're simply an idiot!",
+"F",
+"re33d120"
+],
+[
+"near",
+"Ну куда ты бежишь, идиот?",
+"Where are you running, you idiot?",
+"F",
+"re45s010"
+],
+[
+"near",
+"А у тебя зрение вообще есть? Нет? Ты меня видишь вообще? Алё?",
+"Have you got eyes at all? Can you even see me? Hello?",
+"M",
+"re34a120"
+],
+[
+"near",
+"У тебя права есть вообще? Есть. Боже мой, где ты эту Колымагу достала?",
+"Have you got a licence at all? Where did you get that wreck?",
+"M",
+"re34a030"
+],
+[
+"near",
+"Куда ты? Вперёд! Назад! Вперёд! Назад!",
+"Which way? Forwards! Backwards! Forwards! Backwards!",
+"M",
+"re34a090"
+],
+[
+"near",
+"Куда ты ехала вперед?",
+"Forwards? Where were you going?",
+"M",
+"re34a150"
+],
+[
+"near",
+"Слушай, у меня просто слов нет от возмущения! Это просто хамство какое-то! Безобразие!",
+"I've got no words! It's pure cheek! A disgrace!",
+"F",
+"re10a070"
+],
+[
+"near",
+"Ты смотри смелая вообще!",
+"Look at you, so brave!",
+"M",
+"re34a200"
+],
+[
+"near",
+"Вот щас и вот в того официанта и выкину. Это чё вообще такое?",
+"What the hell is this?",
+"F",
+"re01a100"
+],
+[
+"horn",
+"Мужчина, давай успокоимся",
+"Let's just calm down.",
+"F",
+"re34f120"
+],
+[
+"horn",
+"Давайте успокоимся и сделаем это как-то, ну, не знаю, по...",
+"Let's calm down and do this somehow, I don't know...",
+"F",
+"re34f130"
+],
+[
+"horn",
+"Ну что вы на меня кричите? Мне сегодня одобрили ипотеку.",
+"Why are you shouting at me?",
+"F",
+"re08s020"
+],
+[
+"horn",
+"Что ты всё на меня злишься и кричишь?",
+"Why are you so cross with me, why are you shouting?",
+"F",
+"re22f080"
+],
+[
+"horn",
+"Нет, всё хорошо, не переживайте",
+"It's fine, don't worry.",
+"F",
+"re07n030"
+],
+[
+"horn",
+"Сколько можно звонить?",
+"How many times are you going to call?",
+"F",
+"re08a010"
+],
+[
+"horn",
+"Оп! Всё в порядке с вами?",
+"Everything all right with you?",
+"M",
+"re07f010"
+],
+[
+"horn",
+"Девушка, успокойтесь, пожалуйста.",
+"Calm down, please.",
+"F",
+"re44n090"
+],
+[
+"driver",
+"Куда ты ехала вперед?",
+"Forwards? Where are you going?",
+"M",
+"re34a150"
+],
+[
+"driver",
+"А у тебя зрение вообще есть? Нет? Ты меня видишь вообще? Алё?",
+"Can you even see me? Hello?",
+"M",
+"re34a120"
+],
+[
+"driver",
+"Ты смотри смелая вообще!",
+"Look at you, so brave!",
+"M",
+"re34a200"
+],
+[
+"driver",
+"Вы задерживаете очередь.",
+"You're holding up the queue.",
+"F",
+"re44n060"
+],
+[
+"driver",
+"Вы задерживаете очень сильную очередь",
+"You're holding up a very long queue.",
+"F",
+"re44n150"
+],
+[
+"driver",
+"Ну куда ты бежишь, идиот?",
+"Where are you running, you idiot?",
+"F",
+"re45s010"
+],
+[
+"driver",
+"Куда ты? Вперёд! Назад! Вперёд! Назад!",
+"Which way? Forwards! Backwards! Forwards! Backwards!",
+"M",
+"re34a090"
+],
+[
+"driver",
+"У тебя права есть вообще? Есть. Боже мой, где ты эту Колымагу достала?",
+"Have you got a licence at all? Where did you get that wreck?",
+"M",
+"re34a030"
+],
+[
+"driver",
+"Официант! Официант! Да где вы пропали?",
+"Hey! Hey! Where have you gone?!",
+"F",
+"re21a030"
+],
+[
+"driver",
+"Да, кататься. И что теперь? Это удивительно? Это удивительно?",
+"What of it? Is that surprising?",
+"M",
+"re11a130"
+],
+[
+"driver",
+"Так ведь я только права 6 месяцев назад получила, ещё из города-то далеко не выезжала.",
+"I only got my licence six months ago!",
+"F",
+"re22f020"
+],
+[
+"driver",
+"Ой, не знаю, что делать. Ну поехали, поехали. Только не кричи так на меня!",
+"Oh, I don't know what to do. Fine, let's go. Just don't shout at me!",
+"F",
+"re22f180"
+],
+[
+"driver",
+"Давай остановимся, давай остановимся!",
+"Let's stop, let's stop!",
+"F",
+"re22f040"
+],
+[
+"crash",
+"Короче, у тебя страховка есть?",
+"Right, have you got insurance?",
+"M",
+"re34a160"
+],
+[
+"crash",
+"Я так и знал, я так и знал, что вот этим всё кончится.",
+"I knew it, I knew it would end like this.",
+"M",
+"re34a010"
+],
+[
+"crash",
+"Ты знаешь, чем это для тебя закончится?",
+"Do you know how this is going to end for you?",
+"M",
+"re34a060"
+],
+[
+"crash",
+"Ты меня не увидела?",
+"You didn't see me?",
+"M",
+"re34a130"
+],
+[
+"crash",
+"У тебя права есть вообще? Есть. Боже мой, где ты эту Колымагу достала?",
+"Have you got a licence at all? Where did you get that wreck?",
+"M",
+"re34a030"
+],
+[
+"crash",
+"Я просто смотрю на такую машину, страховку не дают.",
+"Looking at that car, I don't think they'd insure it.",
+"M",
+"re34a170"
+],
+[
+"crash",
+"Ну да, вы откуда ни возьмись приехали. Как вас можно было заметить?",
+"You came out of nowhere. How was I supposed to see you?",
+"F",
+"re34f090"
+],
+[
+"crash",
+"Вы сами назад поехали, причём здесь я.",
+"You backed into me, what's it got to do with me?",
+"F",
+"re34f020"
+],
+[
+"crash",
+"Ну я же не ехала назад, я ехала вперед.",
+"I wasn't reversing, I was going forwards!",
+"F",
+"re34f030"
+],
+[
+"crash",
+"Это не я ехала назад, вы вперёд. Я вперёд ехала, а вы назад.",
+"I wasn't going back, you were going forwards. I mean, I was forwards, you were back.",
+"F",
+"re34f060"
+],
+[
+"crash",
+"Что? Я ехала!",
+"What? I was driving!",
+"F",
+"re34f050"
+],
+[
+"crash",
+"Давайте успокоимся и сделаем это как-то, ну, не знаю, по...",
+"Let's calm down and do this somehow, I don't know...",
+"F",
+"re34f130"
+],
+[
+"crash",
+"Я вас тогда не увидела...",
+"I just didn't see you...",
+"F",
+"re34f080"
+],
+[
+"crash",
+"Куда ты ехала вперед?",
+"Forwards? Where were you going?",
+"M",
+"re34a150"
+],
+[
+"crash",
+"Ты смотри смелая вообще!",
+"Look at you, so brave!",
+"M",
+"re34a200"
+],
+[
+"crash",
+"Оп! Всё в порядке с вами?",
+"Whoa! Are you all right?",
+"M",
+"re07f010"
+],
+[
+"crash",
+"Так вот задумался, вообще нехорошо вышло.",
+"I was lost in thought. This is really not good.",
+"M",
+"re07f110"
+],
+[
+"crash",
+"Знаете, первый раз такое. На людей не налетал.",
+"First time this has happened. I've never run into anybody.",
+"M",
+"re07f100"
+],
+[
+"jack",
+"Ты знаешь, чем это для тебя закончится?",
+"Do you know how this is going to end for you?",
+"M",
+"re34a060"
+],
+[
+"jack",
+"Мужчина! Мужчина!",
+"Sir! Sir!",
+"M",
+"re34a190"
+],
+[
+"jack",
+"Верните мне мои деньги немедленно!",
+"Give me it back this minute!",
+"F",
+"re19a080"
+],
+[
+"jack",
+"Слушай, у меня просто слов нет от возмущения! Это просто хамство какое-то! Безобразие!",
+"I've got no words! It's pure cheek! A disgrace!",
+"F",
+"re10a070"
+],
+[
+"jack",
+"Официант! Официант! Да где вы пропали?",
+"Hey! Where are you going?!",
+"F",
+"re21a030"
+],
+[
+"flee",
+"Куда он делся? Ты не видела его?",
+"Where did he go? Did you see him?",
+"F",
+"re05f042"
+],
+[
+"flee",
+"Давай остановимся, давай остановимся!",
+"Stop, let's stop!",
+"F",
+"re22f040"
+],
+[
+"flee",
+"Ну вот... Я не знаю, кого... Пожалуйста, ну кого...",
+"I don't know who... Please, who...",
+"F",
+"re29f130"
+],
+[
+"flee",
+"У тебя ипотека, зачем ты ставила?",
+"That's it! No more!",
+"F",
+"re45h070"
+],
+[
+"flee",
+"Ну всё, не рассказывай мне больше. Всё, не могу.",
+"That's it, I can't. I can't.",
+"F",
+"re48f110"
+],
+[
+"cower",
+"Ну я могу стать на колени перед вами.",
+"I could go down on my knees to you.",
+"M",
+"re14f070"
+],
+[
+"cower",
+"Пожалуйста, не звоните начальству.",
+"Please don't call my boss.",
+"M",
+"re14f030"
+],
+[
+"cower",
+"Ну не звоните, пожалуйста.",
+"Don't call them, please.",
+"M",
+"re14f080"
+],
+[
+"cower",
+"Мне просто нечего есть.",
+"I've simply got nothing to eat.",
+"M",
+"re14f090"
+],
+[
+"cower",
+"Моя семья тоже голодна.",
+"My family's hungry too.",
+"M",
+"re14f110"
+],
+[
+"cower",
+"Что я должен сделать?",
+"What am I supposed to do?",
+"M",
+"re14f120"
+],
+[
+"cower",
+"Я не знаю. Я постараюсь всё исправить.",
+"I don't know. I'll try to put it right.",
+"M",
+"re14f040"
+],
+[
+"cower",
+"Ну, я правда ничего больше не могу предложить.",
+"I really can't offer you anything else.",
+"F",
+"re42f090"
+],
+[
+"cower",
+"Не знаю, испугалась очень сильно",
+"I don't know, I got really scared.",
+"F",
+"re48f080"
+],
+[
+"cower",
+"Ну вот... Я не знаю, кого... Пожалуйста, ну кого...",
+"I don't know who... Please, who...",
+"F",
+"re29f130"
+],
+[
+"cower",
+"Да, да, хорошо, хорошо.",
+"Yes, yes, fine, fine.",
+"F",
+"re29f140"
+],
+[
+"cower",
+"Ну, я очень хочу, чтобы он ожил! Ну пожалуйста! Ну пожалуйста!",
+"Please!",
+"F",
+"re39s060"
+],
+[
+"hit",
+"Он пьет таблетки, подождите! Подождите какое-то время!",
+"Wait! Wait a while!",
+"F",
+"re42f070"
+],
+[
+"hit",
+"Мужчина, давай успокоимся",
+"Let's just calm down.",
+"F",
+"re34f120"
+],
+[
+"hit",
+"Ну что вы на меня кричите? Мне сегодня одобрили ипотеку.",
+"Why are you shouting at me?",
+"F",
+"re08s020"
+],
+[
+"hit",
+"Да потому что это несправедливо!",
+"Because it's unfair!",
+"F",
+"re10a050"
+],
+[
+"hit",
+"Что я должен сделать?",
+"What did I do? What should I do?",
+"M",
+"re14f120"
+],
+[
+"hit",
+"Мужчина! Мужчина!",
+"Sir! Sir!",
+"M",
+"re34a190"
+],
+[
+"hit",
+"Ты злорадствуешь мне",
+"You're enjoying this!",
+"F",
+"re45s142"
+],
+[
+"fight",
+"Ты знаешь, чем это для тебя закончится?",
+"Do you know how this is going to end for you?",
+"M",
+"re34a060"
+],
+[
+"fight",
+"Ты смотри смелая вообще!",
+"Look at you, so brave!",
+"M",
+"re34a200"
+],
+[
+"fight",
+"Давай пуляй. Три, два, один!",
+"Go on, shoot! Three, two, one!",
+"F",
+"re01a110"
+],
+[
+"fight",
+"Ух ты, зараза молодая, не знаешь, с кем связалась?",
+"You little pest, do you know who you're messing with?",
+"F",
+"re20d110"
+],
+[
+"fight",
+"За языком надо следить. Ты идиот просто, Орлов. Ты идиот!",
+"You're simply an idiot!",
+"F",
+"re33d120"
+],
+[
+"fight",
+"Да он идеален, в отличие от тебя.",
+"It's perfect, unlike you.",
+"F",
+"re11d070"
+],
+[
+"fight",
+"Я буду звонить. Хорошо, я звоню! Девушка...",
+"I'm going to call. Right, I'm calling.",
+"F",
+"re44a140"
+],
+[
+"fight",
+"Да потому что сил нет уже это терпеть!",
+"Because I can't stand it any more!",
+"F",
+"re10a090"
+],
+[
+"hello",
+"Может быть вам помочь?",
+"Can I help you?",
+"M",
+"re07f050"
+],
+[
+"hello",
+"Привет. Слушай, ты не знаешь, почему так долго автобуса нет?",
+"Hi. Listen, do you know why the bus is taking so long?",
+"F",
+"re05f010"
+],
+[
+"hello",
+"Какой торг? Ты о чём?",
+"Haggle? What are you talking about?",
+"F",
+"re11d050"
+],
+[
+"hello",
+"Ты чего такой кислый?",
+"Why so sour?",
+"F",
+"re18h020"
+],
+[
+"hello",
+"Привет! Как дела?",
+"Hi! How are you?",
+"F",
+"re32e010"
+],
+[
+"hello",
+"Привет! Я так рада тебя сегодня видеть!",
+"Hi! I'm so happy to see you today!",
+"F",
+"re32h010"
+],
+[
+"hello",
+"Привет! Ты здесь? Я тебя не заметила...",
+"Hi! Are you here? I didn't see you...",
+"F",
+"re05n010"
+],
+[
+"hello",
+"Добрый, можно мне меню?",
+"Evening. Can I have a menu?",
+"F",
+"re21a010"
+],
+[
+"hello",
+"А вы программист, да?",
+"So you're a programmer?",
+"F",
+"re36h010"
+],
+[
+"hello",
+"Этот ваш друг, он вообще не друг вам, я так понял.",
+"That friend of yours is not your friend, as I understand it.",
+"M",
+"re36d110"
+],
+[
+"hello",
+"Скучно живёшь, друг мой?",
+"You live a dull life, my friend.",
+"M",
+"re24e140"
+],
+[
+"hello",
+"Я знал, что ты придешь.",
+"I knew you'd come.",
+"M",
+"re33s030"
+],
+[
+"hello",
+"Внешность обманчива.",
+"Looks are deceiving.",
+"M",
+"re33s110"
+],
+[
+"hello",
+"Что вы хотите, чтобы я сделал? Что вы от меня хотите?",
+"What do you want me to do? What do you want from me?",
+"M",
+"re36d090"
+],
+[
+"hello",
+"А вы не подскажете, как туда вставляются батарейки?",
+"Do you know how the batteries go in?",
+"F",
+"re04e130"
+],
+[
+"hello",
+"Мужчина! Мужчина!",
+"Sir! Sir!",
+"M",
+"re34a190"
+],
+[
+"hello",
+"Давай, я тебе могу ещё и занять, в принципе.",
+"Come on, I can lend you some too, in principle.",
+"F",
+"re45h110"
+],
+[
+"hello",
+"Татьяна, что случилось?",
+"What happened?",
+"M",
+"re50e010"
+],
+[
+"hello",
+"А ты знаешь, кто на нём катался?",
+"Do you know who used to ride it?",
+"F",
+"re11d190"
+],
+[
+"hello",
+"Я гениальный?",
+"So I'm a genius?",
+"M",
+"re30f090"
+],
+[
+"hello",
+"Дай мне ведро, пожалуйста.",
+"Give me the bucket, please.",
+"F",
+"re49s010"
+],
+[
+"hello",
+"Адрес больницы?",
+"The hospital's address?",
+"F",
+"re07n070"
+],
+[
+"hello",
+"Алло!",
+"Hello?",
+"F",
+"re17d010"
+],
+[
+"hello",
+"Позвоните, но только отойдите, пожалуйста.",
+"Call them, but step aside, please.",
+"F",
+"re44n080"
+],
+[
+"known",
+"Я не хочу тебя видеть",
+"I don't want to see you.",
+"F",
+"re11d160"
+],
+[
+"known",
+"Всё, я буду звонить в органы опеки.",
+"That's it, I'm calling child services.",
+"F",
+"re42a200"
+],
+[
+"known",
+"За языком надо следить. Ты идиот просто, Орлов. Ты идиот!",
+"You're simply an idiot!",
+"F",
+"re33d120"
+],
+[
+"known",
+"Я вас тогда не увидела...",
+"I just didn't see you...",
+"F",
+"re34f080"
+],
+[
+"known",
+"Знаю я таких честных!",
+"I know honest people like you!",
+"F",
+"re11d170"
+],
+[
+"known",
+"Ну наконец-то я тебя здесь нашла!",
+"Finally, I've found you!",
+"F",
+"re42a010"
+],
+[
+"recog",
+"Куда он делся? Ты не видела его?",
+"Where did he go? Did you see him?",
+"F",
+"re05f042"
+],
+[
+"recog",
+"Ну вот... Я не знаю, кого... Пожалуйста, ну кого...",
+"I don't know who... Please, who...",
+"F",
+"re29f130"
+],
+[
+"armed",
+"Давайте успокоимся и сделаем это как-то, ну, не знаю, по...",
+"Let's calm down and do this somehow, I don't know...",
+"F",
+"re34f130"
+],
+[
+"armed",
+"Мужчина, давай успокоимся",
+"Let's just calm down.",
+"F",
+"re34f120"
+],
+[
+"armed",
+"Что я должен сделать?",
+"What should I do?",
+"M",
+"re14f120"
+],
+[
+"armed",
+"Да, да, хорошо, хорошо.",
+"Yes, yes, fine, fine.",
+"F",
+"re29f140"
+],
+[
+"armed",
+"Девушка, успокойтесь, пожалуйста.",
+"Calm down, please.",
+"F",
+"re44n090"
+],
+[
+"heard",
+"Куда он делся? Ты не видела его?",
+"Where did he go? Did you see him?",
+"F",
+"re05f042"
+],
+[
+"heard",
+"Татьяна, что случилось?",
+"What happened?",
+"M",
+"re50e010"
+],
+[
+"heard",
+"И чё-то так темно и холодно, и прям совсем мне как-то некомфортно.",
+"It's so dark and cold, and I really don't feel comfortable.",
+"F",
+"re05f052"
+],
+[
+"heard",
+"В чём же несправедливость?",
+"What's unfair about it?",
+"M",
+"re10h060"
+],
+[
+"body",
+"Ну, он уже не дышит! Всё, что мне делать?",
+"He's not breathing any more. What do I do?",
+"F",
+"re39s020"
+],
+[
+"body",
+"Оп! Всё в порядке с вами?",
+"Whoa! Are you all right?",
+"M",
+"re07f010"
+],
+[
+"body",
+"Я страшнее ничего не смотрела",
+"I've never seen anything scarier.",
+"F",
+"re48f090"
+],
+[
+"body",
+"Не знаю, испугалась очень сильно",
+"I don't know, I got really scared.",
+"F",
+"re48f080"
+],
+[
+"after",
+"И чё-то так темно и холодно, и прям совсем мне как-то некомфортно.",
+"It's so dark and cold, and I really don't feel comfortable.",
+"F",
+"re05f052"
+],
+[
+"after",
+"Слушай, уже так темно, я потом как мне идти домой одной, я вообще не знаю.",
+"It's so dark. How am I supposed to walk home alone? I've no idea.",
+"F",
+"re05f020"
+],
+[
+"after",
+"Я страшнее ничего не смотрела",
+"I've never seen anything scarier.",
+"F",
+"re48f090"
+],
+[
+"after",
+"Не знаю, испугалась очень сильно",
+"I don't know, I got really scared.",
+"F",
+"re48f080"
+],
+[
+"call",
+"Ну, он уже не дышит! Всё, что мне делать?",
+"He's not breathing any more. What do I do?",
+"F",
+"re39s020"
+],
+[
+"call",
+"Я буду звонить. Хорошо, я звоню! Девушка...",
+"I'm going to call. Right, I'm calling.",
+"F",
+"re44a140"
+],
+[
+"call",
+"Всё, я буду звонить в органы опеки.",
+"That's it, I'm calling the authorities.",
+"F",
+"re42a200"
+],
+[
+"call",
+"Нет, я буду звонить начальству.",
+"Yes, I'm going to call them.",
+"F",
+"re14a100"
+],
+[
+"call",
+"Алло, алло, алло!",
+"Hello, hello, hello!",
+"F",
+"re29f010"
+],
+[
+"call",
+"Алло!",
+"Hello!",
+"F",
+"re19a010"
+],
+[
+"call",
+"Ну, я очень хочу, чтобы он ожил! Ну пожалуйста! Ну пожалуйста!",
+"Please!",
+"F",
+"re39s060"
+],
+[
+"call",
+"Я ничего не знаю! Давай мне... Кто у вас есть? Менеджера давай сюда!",
+"I don't care! Who have you got there? Get me the manager!",
+"F",
+"re19a110"
+],
+[
+"call",
+"Алло!",
+"Hello!",
+"F",
+"re17d010"
+],
+[
+"call",
+"Здесь какой адрес? Я подождите, сейчас соображу. Ага.",
+"What's the address here? Wait, let me think. Right.",
+"M",
+"re07f081"
+],
+[
+"help",
+"Оп! Всё в порядке с вами?",
+"Whoa! Are you all right?",
+"M",
+"re07f010"
+],
+[
+"help",
+"Точно так, сейчас. Точно вы там присядьте хотя бы.",
+"Sit down there, at least.",
+"M",
+"re07f082"
+],
+[
+"help",
+"Может быть вам помочь?",
+"Can I help you?",
+"M",
+"re07f050"
+],
+[
+"help",
+"Сейчас машина едет, точно не болит.",
+"There, that's it. The car's coming. Are you sure it doesn't hurt?",
+"M",
+"re07f090"
+],
+[
+"help",
+"Мужчина! Мужчина!",
+"Sir! Sir!",
+"M",
+"re34a190"
+],
+[
+"help",
+"Ну, он уже не дышит! Всё, что мне делать?",
+"He's not breathing any more. What do I do?",
+"F",
+"re39s020"
+],
+[
+"help",
+"Да, успокойся, сейчас сходишь как рукой с ними.",
+"Calm down, you'll be right as rain.",
+"M",
+"re50e120"
+],
+[
+"help",
+"Девушка, успокойтесь, пожалуйста.",
+"Calm down, please.",
+"F",
+"re44n090"
+],
+[
+"film",
+"Ого! А много?",
+"Wow! A lot?",
+"F",
+"re32e030"
+],
+[
+"film",
+"Куда он делся? Ты не видела его?",
+"Where did he go? Did you see him?",
+"F",
+"re05f042"
+],
+[
+"film",
+"Представляешь, как это интересно!",
+"Can you imagine how interesting this is!",
+"F",
+"re40e150"
+],
+[
+"film",
+"Чё, правда, что ли? А ты видела, что у нас новый преподаватель?",
+"No way! Have you seen this?",
+"F",
+"re40e020"
+],
+[
+"film",
+"Ура! Гол! Да! Они выиграли!",
+"Hooray! Goal! Yes! They won!",
+"F",
+"re45h010"
+],
+[
+"film",
+"Ничего себе! 86! Я так и представить не могу! Он 30 жара как шпарит, а тут 86!",
+"Wow! I can't even imagine it!",
+"M",
+"re24e040"
+],
+[
+"rain",
+"Привет. Слушай, ты не знаешь, почему так долго автобуса нет?",
+"Listen, do you know why the bus is taking so long?",
+"F",
+"re05f010"
+],
+[
+"rain",
+"И чё-то так темно и холодно, и прям совсем мне как-то некомфортно.",
+"It's so dark and cold, and I really don't feel comfortable.",
+"F",
+"re05f052"
+],
+[
+"rain",
+"Да, они всегда вечером плохо ходят.",
+"They're always bad in the evening.",
+"F",
+"re05n020"
+],
+[
+"snow",
+"Привет. Слушай, ты не знаешь, почему так долго автобуса нет?",
+"Listen, do you know why the bus is taking so long?",
+"F",
+"re05f010"
+],
+[
+"snow",
+"И чё-то так темно и холодно, и прям совсем мне как-то некомфортно.",
+"It's so dark and cold, and I really don't feel comfortable.",
+"F",
+"re05f052"
+],
+[
+"snow",
+"А как ты хотела? Зимой всегда темно Работа поздно заканчивается. Я каждый вечер так езжу.",
+"What did you expect? It's always dark in winter. I travel like this every night.",
+"F",
+"re05n030"
+],
+[
+"night",
+"Слушай, уже так темно, я потом как мне идти домой одной, я вообще не знаю.",
+"It's so dark. How am I supposed to walk home alone? I've no idea.",
+"F",
+"re05f020"
+],
+[
+"night",
+"Привет. Слушай, ты не знаешь, почему так долго автобуса нет?",
+"Listen, do you know why the bus is taking so long?",
+"F",
+"re05f010"
+],
+[
+"night",
+"И чё-то так темно и холодно, и прям совсем мне как-то некомфортно.",
+"It's so dark and cold, and I really don't feel comfortable.",
+"F",
+"re05f052"
+],
+[
+"night",
+"Да не знаю, пойдём в какой-нибудь кабак, выпьем что-нибудь.",
+"I don't know, let's go to some bar and have a drink.",
+"M",
+"re24e110"
+],
+[
+"night",
+"Мам, час ночи. Мне 17 лет.",
+"Mum, it's one in the morning. I'm seventeen.",
+"F",
+"re31e020"
+],
+[
+"night",
+"Мам, всё нормально, всё в порядке, ты же знаешь, с кем я была!",
+"Mum, everything's fine, you know who I was with!",
+"F",
+"re31e030"
+],
+[
+"night",
+"Мама, всё в порядке, я под контролем.",
+"Mum, it's all good, it's under control.",
+"F",
+"re31e090"
+],
+[
+"night",
+"Да он орёт в 2 часа ночи!",
+"He screams at two in the morning!",
+"F",
+"re42a150"
+],
+[
+"night",
+"Ну что это такое? Мне в пять утра вставать на работу!",
+"What is this? I have to be up at five for work!",
+"F",
+"re42a040"
+],
+[
+"day",
+"Здравствуйте! Мне привезли не тот товар!",
+"Hello! You sent me the wrong thing!",
+"F",
+"re19a020"
+],
+[
+"day",
+"Верните мне мои деньги немедленно!",
+"Give me my money back this minute!",
+"F",
+"re19a080"
+],
+[
+"day",
+"Алло!",
+"Hello!",
+"F",
+"re19a010"
+],
+[
+"day",
+"Мам, ты сильно преувеличиваешь.",
+"Mum, you're exaggerating.",
+"F",
+"re31e050"
+],
+[
+"day",
+"Мам, всё нормально, всё в порядке, ты же знаешь, с кем я была!",
+"Mum, everything's fine, you know who I was with!",
+"F",
+"re31e030"
+],
+[
+"day",
+"Я больше с тобой матчи смотреть не буду. Всё, спасибо!",
+"I'm never watching football with you again. That's it, thank you!",
+"F",
+"re45s160"
+],
+[
+"day",
+"У меня теперь денег достаточно.",
+"I've probably got enough money now.",
+"F",
+"re45h120"
+],
+[
+"day",
+"Пойду куплю себе что-нибудь",
+"I'll go and buy myself something.",
+"F",
+"re45h130"
+],
+[
+"day",
+"Вы мне это говорили полгода назад!",
+"You told me that half a year ago!",
+"F",
+"re08a030"
+],
+[
+"day",
+"Сколько можно звонить?",
+"How many times are you going to call?",
+"F",
+"re08a010"
+],
+[
+"day",
+"Добрый день, мне нужна квартира.",
+"Good afternoon, I need a flat.",
+"F",
+"re08s010"
+],
+[
+"day",
+"Здравствуйте, вы собирали мой заказ номер 92?",
+"Hello, was it you who packed my order, number 92?",
+"F",
+"re14a010"
+],
+[
+"day",
+"Здравствуйте, я звоню по объявлению, вы же велосипед продаете, это актуально еще?",
+"Hello, I'm calling about the ad. You're selling a bike, is it still available?",
+"M",
+"re11a010"
+],
+[
+"day",
+"Буду на этом компьютере деньги зарабатывать",
+"I'm going to make money on this computer.",
+"F",
+"re36h150"
+],
+[
+"day",
+"Ты намекаешь про Египет?",
+"Are you hinting at Egypt?",
+"F",
+"re26e090"
+],
+[
+"day",
+"Да! Я сейчас всем только позвоню, хорошо? Ты подождёшь меня?",
+"Yes! I'll just ring everybody, all right? Will you wait?",
+"F",
+"re32h110"
+],
+[
+"day",
+"Я поступила! Наконец-то!",
+"I got in! Finally!",
+"F",
+"re18h030"
+],
+[
+"day",
+"Я пришёл сюда не ради концерта, а ради тебя.",
+"I didn't come here for the concert, I came for you.",
+"M",
+"re33s070"
+],
+[
+"day",
+"Эх, я бы ещё чего-нибудь интересного попробовал.",
+"Eh, I'd like to try something else interesting.",
+"M",
+"re24e130"
+],
+[
+"day",
+"Ну всё, не рассказывай мне больше. Всё, не могу.",
+"That's it, don't tell me any more. I can't.",
+"F",
+"re48f110"
+],
+[
+"day",
+"300 тысяч рублей.",
+"Three hundred thousand roubles.",
+"F",
+"re47e060"
+],
+[
+"day",
+"Хорошо, ну, я подумаю.",
+"All right, I'll think about it.",
+"F",
+"re43e150"
+],
+[
+"day",
+"Вы знаете, мне нужно подумать.",
+"You know, I need to think about it.",
+"F",
+"re13e070"
+],
+[
+"day",
+"Нужно иметь просто суперсильные руки.",
+"You just need super strong arms.",
+"F",
+"re40f120"
+],
+[
+"day",
+"Оооо, нет в комплекте батареек, а как же я буду проверять?",
+"Oooh, no batteries... So how am I supposed to test it?",
+"F",
+"re04e150"
+],
+[
+"cop",
+"Мужчина! Мужчина!",
+"Sir! Sir!",
+"M",
+"re34a190"
+],
+[
+"cop",
+"Ты знаешь, чем это для тебя закончится?",
+"Do you know how this is going to end for you?",
+"M",
+"re34a060"
+],
+[
+"cop",
+"Ты меня не увидела?",
+"Didn't you see me?",
+"M",
+"re34a130"
+],
+[
+"cop",
+"Давай пуляй. Три, два, один!",
+"Go on, shoot! Three, two, one!",
+"F",
+"re01a110"
+],
+[
+"cop",
+"Знаю я таких честных!",
+"I know honest people like you!",
+"F",
+"re11d170"
+],
+[
+"copsee",
+"Короче, у тебя страховка есть?",
+"Have you got insurance?",
+"M",
+"re34a160"
+],
+[
+"copsee",
+"Да, мне удобно говорить, кто мне звонит. Пожалуйста, представьтесь.",
+"Please introduce yourself.",
+"F",
+"re17d030"
+],
+[
+"copsee",
+"Ваша фамилия, имя и отчество.",
+"Surname, first name and patronymic.",
+"F",
+"re38n020"
+],
+[
+"copsee",
+"Позвоните, но только отойдите, пожалуйста.",
+"Step aside, please.",
+"F",
+"re44n080"
+],
+[
+"copsee",
+"на каком это основании.",
+"On what grounds?",
+"F",
+"re44a010"
+],
+[
+"copsee",
+"Знаю я таких честных!",
+"I know honest people like you!",
+"F",
+"re11d170"
+],
+[
+"wreck",
+"Куда он делся? Ты не видела его?",
+"Where did he go? Did you see him?",
+"F",
+"re05f042"
+],
+[
+"wreck",
+"Я страшнее ничего не смотрела",
+"I've never seen anything scarier.",
+"F",
+"re48f090"
+],
+[
+"wreck",
+"Давай остановимся, давай остановимся!",
+"Stop, let's stop!",
+"F",
+"re22f040"
+],
+[
+"wave",
+"Мужчина! Мужчина!",
+"Sir! Sir!",
+"M",
+"re34a190"
+],
+[
+"wave",
+"Официант! Официант! Да где вы пропали?",
+"Hey! Hey! Where have you gone?!",
+"F",
+"re21a030"
+],
+[
+"wave",
+"Да, конечно, можете отвезти меня в больницу.",
+"Yes, you can take me to the hospital.",
+"F",
+"re07n050"
+],
+[
+"way",
+"Спасибо большое. Диктуйте.",
+"Thank you so much. Go ahead.",
+"F",
+"re07n150"
+],
+[
+"way",
+"Вы уверены?",
+"Are you sure?",
+"M",
+"re30f030"
+],
+[
+"way",
+"Спасибо. Хорошо, жду.",
+"Thank you. All right, I'll wait.",
+"F",
+"re21a150"
+],
+[
+"way",
+"Спасибо большое. Вы, кстати, не переживайте, я думаю, что всё будет хорошо.",
+"Thank you so much. Don't worry, I think everything will be fine.",
+"F",
+"re07n190"
+],
+[
+"solo",
+"Бодрит, наверное.",
+"Must wake you up.",
+"M",
+"re24e080"
+],
+[
+"crash",
+"Блять!",
+"Fuck!",
+"M",
+"swблять!0"
+],
+[
+"hit",
+"Блять!",
+"Fuck!",
+"M",
+"swблять!1"
+],
+[
+"film",
+"Охуеть!",
+"No fucking way!",
+"M",
+"swохуеть!0"
+],
+[
+"driver",
+"Сука!",
+"Son of a bitch!",
+"M",
+"swсука!0"
+],
+[
+"crash",
+"Сука!",
+"Son of a bitch!",
+"M",
+"swсука!1"
+],
+[
+"fight",
+"Сука!",
+"Son of a bitch!",
+"M",
+"swсука!2"
+],
+[
+"bump",
+"Бля!",
+"Shit!",
+"M",
+"swбля!0"
+],
+[
+"heard",
+"Бля!",
+"Shit!",
+"M",
+"swбля!1"
+],
+[
+"horn",
+"Хуй!",
+"Bollocks!",
+"M",
+"swхуй!0"
+],
+[
+"wreck",
+"Пиздец!",
+"We're fucked!",
+"M",
+"swпиздец!0"
+],
+[
+"crash",
+"Пиздец!",
+"Fucking hell!",
+"M",
+"swпиздец!1"
+],
+[
+"body",
+"Пиздец!",
+"That's it, we're fucked!",
+"M",
+"swпиздец!2"
+],
+[
+"crash",
+"Ебать!",
+"Holy shit!",
+"M",
+"swебать!0"
+],
+[
+"jack",
+"Ебать!",
+"Holy shit!",
+"M",
+"swебать!1"
+],
+[
+"driver",
+"Жопа!",
+"Crap!",
+"M",
+"swжопа!0"
+],
+[
+"bump2",
+"Жопа!",
+"Arsehole!",
+"M",
+"swжопа!1"
+],
+[
+"cop",
+"Пиздёж!",
+"Bullshit!",
+"M",
+"swпиздёж!0"
+]
+],
+"conv": [
+[
+[
+"Дорогая, посмотри, как здесь красиво! Только ты и я проведем этот вечер в ресторане.",
+"Darling, look how beautiful it is here! Just you and me, an evening at a restaurant.",
+"re01h010",
+"M",
+0
+],
+[
+"Слушай, а такой ужасный ресторан... Как ты мог вообще привезти меня сюда?",
+"Listen, this place is awful... How could you even bring me here?",
+"re01a010",
+"F",
+1
+],
+[
+"Никогда не пробовали, а я в первый раз попробую.",
+"We've never tried it. First time for everything!",
+"re01h040",
+"M",
+0
+]
+],
+[
+[
+"Эти туфли на размер меньше, чем мне нужно. Ты чем думал, когда ты их покупал?",
+"These shoes are a size too small. What were you thinking when you bought them?",
+"re01a090",
+"F",
+0
+],
+[
+"Ну тогда новые купим, а эти выкинем прямо в того официанта.",
+"Then we'll buy new ones, and throw these at that waiter.",
+"re01h100",
+"M",
+1
+],
+[
+"Вот щас и вот в того официанта и выкину. Это чё вообще такое?",
+"I'm about to throw them at that waiter right now.",
+"re01a100",
+"F",
+0
+],
+[
+"Давай пуляй. Три, два, один!",
+"Go on, fire! Three, two, one!",
+"re01a110",
+"F",
+0
+]
+],
+[
+[
+"Чем ты занимался, что тебя отвлекло от работы?",
+"What were you doing that kept you from working?",
+"re02a032",
+"M",
+0
+],
+[
+"Ну, дайте ещё два дня и всё будет в порядке. Два дня.",
+"Just give me two more days and it'll be fine. Two days.",
+"re02s020",
+"M",
+1
+],
+[
+"Я у айтишника спрошу, чем ты реально занимался. Где ты сидел? Что ты смотрел?",
+"I'll ask the IT guy what you were really doing. Where you were browsing. What you were watching.",
+"re02a052",
+"M",
+0
+]
+],
+[
+[
+"Здравствуйте, я курьер, принес вашу посылку. Откройте, пожалуйста, дверь.",
+"Hello, I'm the courier with your parcel. Open the door, please.",
+"re04f010",
+"M",
+0
+],
+[
+"Добрый день! Ой, как здорово! Я так долго её ждала! Заходите, пожалуйста.",
+"Hi! Oh, wonderful! I've waited so long for it! Come in, please.",
+"re04e010",
+"F",
+1
+],
+[
+"Да, конечно, я сейчас распишусь. Ой, а там что-то хрустит внутри.",
+"Of course, I'll sign for it. Oh, something's crunching in there.",
+"re04e020",
+"F",
+1
+],
+[
+"Как хрустить? Там не должно ничего хрустеть. Там всё должно быть нормально.",
+"Crunching? Nothing should be crunching. It should all be fine.",
+"re04f030",
+"M",
+0
+]
+],
+[
+[
+"Так, я заказывала большой телевизор. Открываем. А тут какой-то маленький.",
+"I ordered a big TV. We open it... and this one's tiny.",
+"re04e040",
+"F",
+0
+],
+[
+"— Как маленький. Ну вот вы какой заказали, ну такой я вам и принёс.",
+"What do you mean, tiny? That's what you ordered, that's what I brought.",
+"re04f050",
+"M",
+1
+]
+],
+[
+[
+"Скажите, а если я вам не хочу отдавать деньги?",
+"And what if I don't want to give you the money?",
+"re04e070",
+"F",
+0
+],
+[
+"В спальне? Зачем в спальню? Давайте здесь в коридоре... К чему это всё?",
+"In the bedroom? Why the bedroom? Let's do it here, in the hall... What's going on?",
+"re04f100",
+"M",
+1
+],
+[
+"Да зачем мне эти телевизоры? Мне просто нужно отдать вам заказ и поехать дальше. Зачем?",
+"What do I want with TVs? I just need to hand you the order and drive on.",
+"re04f110",
+"M",
+1
+]
+],
+[
+[
+"А вы не подскажете, как туда вставляются батарейки?",
+"Do you know how the batteries go in?",
+"re04e130",
+"F",
+0
+],
+[
+"Да, конечно, я отдам вам деньги, не сомневайтесь в этом. А скажите, а батарейки в комплекте идут?",
+"And are the batteries included?",
+"re04e140",
+"F",
+0
+],
+[
+"Извините, но батареи в комплекте нет, они не предусмотрены.",
+"Sorry, no batteries included.",
+"re04f150",
+"M",
+1
+],
+[
+"Оооо, нет в комплекте батареек, а как же я буду проверять?",
+"Oooh, no batteries... So how am I supposed to test it?",
+"re04e150",
+"F",
+0
+]
+],
+[
+[
+"Привет. Слушай, ты не знаешь, почему так долго автобуса нет?",
+"Hi. Listen, do you know why the bus is taking so long?",
+"re05f010",
+"F",
+0
+],
+[
+"Да, они всегда вечером плохо ходят.",
+"They're always bad in the evening.",
+"re05n020",
+"F",
+1
+],
+[
+"Слушай, уже так темно, я потом как мне идти домой одной, я вообще не знаю.",
+"It's so dark already. How am I supposed to walk home alone?",
+"re05f020",
+"F",
+0
+],
+[
+"А как ты хотела? Зимой всегда темно Работа поздно заканчивается. Я каждый вечер так езжу.",
+"What did you expect? It's always dark in winter. I travel like this every night.",
+"re05n030",
+"F",
+1
+]
+],
+[
+[
+"Куда он делся? Ты не видела его?",
+"Where did he go? Did you see him?",
+"re05f042",
+"F",
+0
+],
+[
+"И чё-то так темно и холодно, и прям совсем мне как-то некомфортно.",
+"It's so dark and cold, and I really don't feel comfortable.",
+"re05f052",
+"F",
+0
+],
+[
+"А куда муж делся?",
+"So where's my husband?",
+"re05n070",
+"F",
+1
+],
+[
+"Муж объелся груш. Уехал он на работу, вахта работать.",
+"Husband? Gone. Off working shifts up north.",
+"re05f070",
+"F",
+0
+]
+],
+[
+[
+"Привет, Саш!",
+"Hi, Sasha!",
+"re06h010",
+"F",
+0
+],
+[
+"Привет!",
+"Hi!",
+"re06e010",
+"M",
+1
+],
+[
+"Это здорово! Давай прогуляемся в парке, и ты мне об этом подробнее расскажешь.",
+"That's great! Let's walk in the park and you can tell me all about it.",
+"re06e020",
+"M",
+1
+]
+],
+[
+[
+"Может быть вам помочь?",
+"Can I help you?",
+"re07f050",
+"M",
+0
+],
+[
+"Да, конечно, можете отвезти меня в больницу.",
+"Yes, you can take me to the hospital.",
+"re07n050",
+"F",
+1
+],
+[
+"Так, отвезти вас, Бонницын, но я правда на велосипеде, это, наверное, надо вам вызвать машину.",
+"Take you... but I'm on a bicycle. Maybe I should call you a car.",
+"re07f060",
+"M",
+0
+],
+[
+"Ну давайте вызовем такси.",
+"Let's call a taxi, then.",
+"re07n060",
+"F",
+1
+]
+],
+[
+[
+"Знаете, первый раз такое. На людей не налетал.",
+"First time this has happened. I've never run into anybody.",
+"re07f100",
+"M",
+0
+],
+[
+"Ничего, с кем-то всегда бывает всё первый раз.",
+"It's all right. There's a first time for everything.",
+"re07n100",
+"F",
+1
+],
+[
+"Так вот задумался, вообще нехорошо вышло.",
+"I was lost in thought. This is really not good.",
+"re07f110",
+"M",
+0
+],
+[
+"Нужно, когда едешь на велосипеде, смотреть на дорогу. Только и всё.",
+"When you're riding a bike, look at the road. That's all.",
+"re07n110",
+"F",
+1
+]
+],
+[
+[
+"Так смотрел, не на ту, видимо.",
+"I was looking. At the wrong thing, it seems.",
+"re07f120",
+"M",
+0
+],
+[
+"Может вы посмотрели в другую сторону, но ничего страшного бывает с кем не бывает.",
+"Maybe you looked the other way. It's all right, it happens.",
+"re07n120",
+"F",
+1
+],
+[
+"Ну, с кем не бывает, со мной не бывает, вот сейчас вот не было.",
+"It happens to other people. It didn't happen to me. Until just now.",
+"re07f130",
+"M",
+0
+]
+],
+[
+[
+"Спасибо большое. Вы, кстати, не переживайте, я думаю, что всё будет хорошо.",
+"Thank you so much. Don't worry, I think everything will be fine.",
+"re07n190",
+"F",
+0
+],
+[
+"Очень хочется в это верить Очень не хочется вредить людям Знаете ли?",
+"I'd love to believe that. I really don't like hurting people, you know?",
+"re07f200",
+"M",
+1
+],
+[
+"Да нет, вы особо мне не навредили, но сломали ногу только всего.",
+"No, you didn't hurt me much. Only broke my leg, that's all.",
+"re07n200",
+"F",
+0
+]
+],
+[
+[
+"Добрый день, мне нужна квартира.",
+"Good afternoon, I need a flat.",
+"re08s010",
+"F",
+0
+],
+[
+"Сколько можно звонить?",
+"How many times are you going to call?",
+"re08a010",
+"F",
+1
+],
+[
+"Ну что вы на меня кричите? Мне сегодня одобрили ипотеку.",
+"Why are you shouting at me? My mortgage was approved today.",
+"re08s020",
+"F",
+0
+],
+[
+"Вы мне это говорили полгода назад!",
+"You told me that half a year ago!",
+"re08a030",
+"F",
+1
+]
+],
+[
+[
+"Замечательно! И именно поэтому я вам должна снова показывать по 40 объектов в день!",
+"Wonderful! So that's why I have to show you forty flats a day again!",
+"re08a040",
+"F",
+0
+],
+[
+"И, кстати, последняя квартира мне понравилась, которую вы показали. Давайте посмотрим её ещё раз.",
+"By the way, I liked the last one you showed me. Let's see it again.",
+"re08s070",
+"F",
+1
+],
+[
+"Да вы что, 15 миллионов?",
+"What? Fifteen million?",
+"re08s080",
+"F",
+1
+]
+],
+[
+[
+"Конечно пентхаус с Адам на крыше",
+"Of course. A penthouse with a garden on the roof.",
+"re08a100",
+"F",
+0
+],
+[
+"Вы откуда прибыли? Расскажите мне, пожалуйста!",
+"Where are you even from? Do tell me!",
+"re08a110",
+"F",
+0
+],
+[
+"Мы из Санкт-Петербурга.",
+"We're from St Petersburg.",
+"re08s120",
+"F",
+1
+],
+[
+"И в Санкт-Петербурге у вас такие цены на пентхаусы?",
+"And in St Petersburg, is that what a penthouse costs?",
+"re08a120",
+"F",
+0
+]
+],
+[
+[
+"Ну, хорошо, давайте посмотрим не центр, придётся нам переселиться не в центре.",
+"Fine, let's look outside the centre. We'll have to move out there.",
+"re08s170",
+"F",
+0
+],
+[
+"Хутор Тимирницкий... Подходит?",
+"Temernitsky farmstead. Will that do?",
+"re08a170",
+"F",
+1
+],
+[
+"Хутор Тимирницкий... Да это же очень далеко...",
+"Temernitsky... But that's miles away...",
+"re08s180",
+"F",
+0
+],
+[
+"Далеко, зато по деньгам!",
+"It's far, but it's in your budget!",
+"re08a180",
+"F",
+1
+]
+],
+[
+[
+"Интересно, какую мне бы хотелось знать? Кулер починил?",
+"I'd love to know which work. Did you fix the water cooler?",
+"re10a020",
+"F",
+0
+],
+[
+"Между прочим, да, из нашего кулера весь офис пьет.",
+"As a matter of fact, yes. The whole office drinks from it.",
+"re10h030",
+"M",
+1
+],
+[
+"Но это же не показатель, ты же у нас, извиняюсь, не водовозом организован тут.",
+"That proves nothing. We didn't hire you to be the water boy.",
+"re10a030",
+"F",
+0
+]
+],
+[
+[
+"Да потому что это несправедливо!",
+"Because it's unfair!",
+"re10a050",
+"F",
+0
+],
+[
+"В чём же несправедливость?",
+"What's unfair about it?",
+"re10h060",
+"M",
+1
+],
+[
+"Слушай, у меня просто слов нет от возмущения! Это просто хамство какое-то! Безобразие!",
+"I've got no words! This is pure cheek! It's a disgrace!",
+"re10a070",
+"F",
+0
+],
+[
+"Я уверен, что ты зря возмущаешься. Следующая повышена будешь ты, я уверен.",
+"I'm sure you're upset for nothing. The next promotion is yours, I'm sure.",
+"re10h080",
+"M",
+1
+]
+],
+[
+[
+"Да потому что сил нет уже это терпеть!",
+"Because I can't stand it any more!",
+"re10a090",
+"F",
+0
+],
+[
+"Я бы за тебя был бы рад.",
+"If it was you, I'd be happy for you.",
+"re10h110",
+"M",
+1
+],
+[
+"А я, представь себе, нет!",
+"Well, imagine that, I'm not!",
+"re10a110",
+"F",
+0
+]
+],
+[
+[
+"А чему мне надо радоваться? Ну чему мне надо здесь радоваться? Скажи, пожалуйста!",
+"What have I got to be happy about? What? Tell me, please!",
+"re10a100",
+"F",
+0
+],
+[
+"Ну, я считаю, что очень даже справедливо. Я тоже, между прочим.",
+"I think it's very fair, actually. So do I, by the way.",
+"re10h130",
+"M",
+1
+],
+[
+"Пересчитай.",
+"Then think it!",
+"re10a130",
+"F",
+0
+],
+[
+"Пересчитать что?",
+"Recount what?",
+"re10h150",
+"M",
+1
+],
+[
+"Мнение свое пересчитай!",
+"Recount your opinion!",
+"re10a150",
+"F",
+0
+]
+],
+[
+[
+"Здравствуйте, я звоню по объявлению, вы же велосипед продаете, это актуально еще?",
+"Hello, I'm calling about the ad. You're selling a bike, is it still available?",
+"re11a010",
+"M",
+0
+],
+[
+"Ну, продаю.",
+"Well, yes, I'm selling.",
+"re11d010",
+"F",
+1
+],
+[
+"Хорошо, скажите, пожалуйста, когда я могу приехать и куда?",
+"Good. Tell me, when can I come, and where?",
+"re11a020",
+"M",
+0
+],
+[
+"Куда ты собрался ехать?",
+"You're going to come?",
+"re11d020",
+"F",
+1
+],
+[
+"Ну, не знаю, куда вам удобнее, где вы находитесь. Я приеду, посмотрю велосипед, возможно куплю.",
+"I don't know, wherever suits you. I'll come, look at the bike, maybe buy it.",
+"re11a030",
+"M",
+0
+],
+[
+"Ты купишь?",
+"You? Buy it?",
+"re11d030",
+"F",
+1
+]
+],
+[
+[
+"Да ладно! Ты цену-то видел?",
+"Come off it! Did you see the price?",
+"re11d040",
+"F",
+0
+],
+[
+"Да, видел. И хотелось бы небольшой торг.",
+"Yes, I saw it. I'd like to haggle a little.",
+"re11a050",
+"M",
+1
+],
+[
+"Какой торг? Ты о чём?",
+"Haggle? What are you talking about?",
+"re11d050",
+"F",
+0
+],
+[
+"Как не было? Ну вы сами видите по своим же фотографиям, что у вас сидушка...",
+"What do you mean, not used? I can see in your own photos that the seat...",
+"re11a070",
+"M",
+1
+],
+[
+"Да он идеален, в отличие от тебя.",
+"It's perfect, unlike you.",
+"re11d070",
+"F",
+0
+],
+[
+"Ничего себе вы заявляете.",
+"Well, that's quite a statement.",
+"re11a080",
+"M",
+1
+]
+],
+[
+[
+"А что вас смущает?",
+"What's bothering you?",
+"re11a100",
+"M",
+0
+],
+[
+"Да ты меня и смущаешь!",
+"You're bothering me!",
+"re11d100",
+"F",
+1
+],
+[
+"Я смущаю, каким таким образом?",
+"I'm bothering you? How exactly?",
+"re11a110",
+"M",
+0
+]
+],
+[
+[
+"Мне нужен, я люблю велосипеды, я хочу на нем кататься, какая проблема, это вас не должно волновать вообще-то.",
+"I need it. I love bikes. I want to ride it, what's the problem?",
+"re11a120",
+"M",
+0
+],
+[
+"Ты кататься?",
+"Ride it?",
+"re11d120",
+"F",
+1
+],
+[
+"Да, кататься. И что теперь? Это удивительно? Это удивительно?",
+"Yes, ride it! What of it? Is that surprising?",
+"re11a130",
+"M",
+0
+],
+[
+"Конечно!",
+"Of course!",
+"re11d130",
+"F",
+1
+],
+[
+"А что, по-вашему, летают люди или как?",
+"What do you think people do with them, fly?",
+"re11a140",
+"M",
+0
+]
+],
+[
+[
+"Я не хочу тебя видеть",
+"I don't want to see you.",
+"re11d160",
+"F",
+0
+],
+[
+"Ну хорошо, не ведите меня, ставьте велосипед на улице, я вам деньги в конверте поставлю под березы и всё, заберу.",
+"Fine, don't see me. Leave the bike outside and I'll put the money under the birch tree.",
+"re11a170",
+"M",
+1
+],
+[
+"Знаю я таких честных!",
+"I know honest people like you!",
+"re11d170",
+"F",
+0
+]
+],
+[
+[
+"А ты знаешь, кто на нём катался?",
+"Do you know who used to ride it?",
+"re11d190",
+"F",
+0
+],
+[
+"Так какая мне разница кто, какая там попа на нём сидела, мне важно чтобы на нём сидела моя!",
+"What do I care whose bum sat on it? What matters is that mine will!",
+"re11a200",
+"M",
+1
+],
+[
+"Да после этой попы, извини, твоя просто там не котирует.",
+"After that bum, sorry, yours just doesn't compare.",
+"re11d200",
+"F",
+0
+],
+[
+"Да ничего страшного, я сидушку эту выкину, сожгу и новую куплю.",
+"No problem. I'll throw the seat out, burn it, and buy a new one.",
+"re11a210",
+"M",
+1
+]
+],
+[
+[
+"Здравствуйте, вы собирали мой заказ номер 92?",
+"Hello, was it you who packed my order, number 92?",
+"re14a010",
+"F",
+0
+],
+[
+"Да, это я.",
+"Yes, that was me.",
+"re14f010",
+"M",
+1
+],
+[
+"Девушка, простите, я ошибся.",
+"I'm sorry, I made a mistake.",
+"re14f020",
+"M",
+1
+],
+[
+"Пожалуйста, не звоните начальству.",
+"Please don't call my boss.",
+"re14f030",
+"M",
+1
+]
+],
+[
+[
+"Поймите, у меня просто больше нет работы.",
+"It's just that I haven't got any other job.",
+"re14f050",
+"M",
+0
+],
+[
+"Вы не умеете работать с заказами, как можно было перепутать? Это вообще недопустимо!",
+"You can't handle an order! How could you mix it up? It's outrageous!",
+"re14a063",
+"F",
+1
+],
+[
+"Ну я могу стать на колени перед вами.",
+"I could go down on my knees to you.",
+"re14f070",
+"M",
+0
+],
+[
+"Нет, я буду звонить начальству.",
+"No, I'm going to call your boss.",
+"re14a100",
+"F",
+1
+]
+],
+[
+[
+"Мне просто нечего есть.",
+"I've simply got nothing to eat.",
+"re14f090",
+"M",
+0
+],
+[
+"В смысле, вы же работаете! В-в-всё, у вас должна быть еда! Вас должны кормить!",
+"What do you mean? You work here! You must have food! They must feed you!",
+"re14a120",
+"F",
+1
+],
+[
+"Что я должен сделать?",
+"What am I supposed to do?",
+"re14f120",
+"M",
+0
+]
+],
+[
+[
+"Ты чего такой кислый?",
+"Why so sour?",
+"re18h020",
+"F",
+0
+],
+[
+"Да я не кислый, я нормальный. А что ты такая весёлая?",
+"I'm not sour, I'm normal. It's everything else that's cheerful.",
+"re18n020",
+"M",
+1
+],
+[
+"Я поступила! Наконец-то!",
+"I got in! Finally!",
+"re18h030",
+"F",
+0
+],
+[
+"В ДГТУ, как и хотела! Все экзамены позади! Ура! Все это закончилось!",
+"To the university I wanted! The exams are over! Hooray!",
+"re18h040",
+"F",
+0
+],
+[
+"Поздравляю, теперь у тебя есть пару месяцев, чтобы отдохнуть.",
+"Congratulations. Now you've got a couple of months to rest.",
+"re18n040",
+"M",
+1
+]
+],
+[
+[
+"Но это действительно классно. Пожалуй, жалко, что домашнее животное нельзя завести.",
+"But that really is great. Shame you can't keep a pet there.",
+"re18n060",
+"M",
+0
+],
+[
+"Соседка тоже неплохо, может подметать пыль.",
+"A room-mate is good too. She can sweep up the dust.",
+"re18n070",
+"M",
+0
+],
+[
+"А может быть мы с ней подружимся и будем лучшими друзьями?",
+"Maybe we'll make friends and be best mates?",
+"re18h080",
+"F",
+1
+],
+[
+"Да, ходить в кино, списывать домашку.",
+"Yes, go to the cinema, copy each other's homework.",
+"re18n080",
+"M",
+0
+]
+],
+[
+[
+"Очень на это надеюсь. Но все-таки впереди еще 4 курса.",
+"I really hope so. But there are still four years ahead.",
+"re18h150",
+"F",
+0
+],
+[
+"Но они быстро пролетят, ты даже не заметишь.",
+"They'll fly by, you won't even notice.",
+"re18n150",
+"M",
+1
+],
+[
+"Согласен, а ты хочешь петь или играть?",
+"Agreed. Do you want to sing or play?",
+"re18n170",
+"M",
+1
+],
+[
+"Я хочу петь. Очень сильно хочу. Хочу дарить людям радость. Хочу, чтобы они улыбались.",
+"I want to sing. So much. I want people to smile.",
+"re18h180",
+"F",
+0
+]
+],
+[
+[
+"Здравствуйте! Мне привезли не тот товар!",
+"Hello! You sent me the wrong thing!",
+"re19a020",
+"F",
+0
+],
+[
+"Подскажите, пожалуйста, номер вашего заказа.",
+"Your order number, please.",
+"re19d020",
+"F",
+1
+],
+[
+"Подождите, сейчас посмотрю. 008",
+"Wait, let me look. Zero zero eight.",
+"re19a030",
+"F",
+0
+],
+[
+"Так, подождите, посмотрю... Так... Вам привезли фартук, верно?",
+"Just a moment... They sent you an apron, correct?",
+"re19d030",
+"F",
+1
+],
+[
+"Да, но это не тот фартук, который я заказывала.",
+"Yes, but it's not the apron I ordered.",
+"re19a040",
+"F",
+0
+],
+[
+"Вам привезли фартук, значит, всё верно!",
+"They sent you an apron, so everything's correct!",
+"re19d040",
+"F",
+1
+]
+],
+[
+[
+"Верните мне мои деньги немедленно!",
+"Give me my money back this minute!",
+"re19a080",
+"F",
+0
+],
+[
+"К сожалению, это невозможно. В договоре все прописано.",
+"Unfortunately that's impossible. It's all in the contract.",
+"re19d080",
+"F",
+1
+],
+[
+"Так, давайте сюда директора вашей компании.",
+"Right, get me the director of your company.",
+"re19a090",
+"F",
+0
+]
+],
+[
+[
+"Слышь ты, коза, ты чё там сидишь целый день делаешь?",
+"Hey, you old goat, what do you do there all day?",
+"re19a100",
+"F",
+0
+],
+[
+"Извините, мы не можем вам помочь в этой ситуации",
+"I'm sorry, we can't help you in this situation.",
+"re19d100",
+"F",
+1
+],
+[
+"Я ничего не знаю! Давай мне... Кто у вас есть? Менеджера давай сюда!",
+"I don't care! Who have you got? Get me the manager!",
+"re19a110",
+"F",
+0
+],
+[
+"Мы техническая поддержка, которая решает вопросы.",
+"We're technical support. We solve problems.",
+"re19d110",
+"F",
+1
+]
+],
+[
+[
+"Да пойми же, что мне привезли вообще не то, что нужно!",
+"Can't you understand that they sent me the wrong thing!",
+"re19a130",
+"F",
+0
+],
+[
+"Вам привезли то, что вы заказали.",
+"They sent you what you ordered.",
+"re19d130",
+"F",
+1
+],
+[
+"Как это я заказала? Фартук с голой бабой? Ты чё вообще там?",
+"I ordered this? An apron with a naked woman on it? What's wrong with you people?",
+"re19a140",
+"F",
+0
+],
+[
+"Вы заказали товар, где расцветка может быть абсолютно любая.",
+"You ordered a product whose pattern can be absolutely anything.",
+"re19d140",
+"F",
+1
+],
+[
+"Всё, понятно, вы мошенники! Суд подам! Всё!",
+"Got it. You're crooks! I'll sue! That's it!",
+"re19a150",
+"F",
+0
+],
+[
+"До свидания! Всего вам доброго!",
+"Goodbye! Have a lovely day!",
+"re19d150",
+"F",
+1
+]
+],
+[
+[
+"Ну, здравствуй, разлучница-коза драная!",
+"Well, hello, you home-wrecking old goat!",
+"re20d010",
+"F",
+0
+],
+[
+"Здравствуйте! А кто вы такая? На каком основании вы меня обзываете?",
+"Hello! And on what grounds are you calling me names?",
+"re20e010",
+"F",
+1
+],
+[
+"Жена Валерия твоего любовника.",
+"I'm the wife of Valery. Your lover.",
+"re20d030",
+"F",
+0
+]
+],
+[
+[
+"Давай рассказывай, давно ли это у вас связь?",
+"Come on, tell me, how long has this been going on?",
+"re20d050",
+"F",
+0
+],
+[
+"Какая связь?",
+"What has?",
+"re20e050",
+"F",
+1
+],
+[
+"Какая связь? Тебе ещё объяснить всё? На пальцах показать?",
+"What has? Do I have to spell it out for you? Draw you a picture?",
+"re20d060",
+"F",
+0
+],
+[
+"Ну да, интересно было бы узнать, что за связь и кто вам вообще такое рассказал.",
+"Well, yes, I'd like to know what's going on and who told you.",
+"re20e060",
+"F",
+1
+],
+[
+"Валера рассказал!",
+"Valera told me!",
+"re20d070",
+"F",
+0
+]
+],
+[
+[
+"Да, что ты беременна от него.",
+"Yes. That you're pregnant by him.",
+"re20d080",
+"F",
+0
+],
+[
+"Валерий не мог. Неужели Валерий?",
+"Valery couldn't have. Did he really?",
+"re20e080",
+"F",
+1
+],
+[
+"А что? Муж не может своей жене рассказать, что ли?",
+"So what? Can't a man tell his own wife things?",
+"re20d090",
+"F",
+0
+],
+[
+"Да, я беременна от него. Вот.",
+"Yes, I'm pregnant by him.",
+"re20e090",
+"F",
+1
+]
+],
+[
+[
+"Ух ты, зараза молодая, не знаешь, с кем связалась?",
+"You little pest, do you know who you're messing with?",
+"re20d110",
+"F",
+0
+],
+[
+"О чем мы будем с вами договариваться? И это очень интересно!",
+"What exactly are we going to agree on? This is very interesting!",
+"re20e120",
+"F",
+1
+],
+[
+"Чтобы ты отстала от Валеры!",
+"That you leave Valera alone!",
+"re20d130",
+"F",
+0
+],
+[
+"И что мне за это будет?",
+"And what do I get for it?",
+"re20e130",
+"F",
+1
+],
+[
+"Да ты что, такие деньжища? Да где же я тебе их возьму?",
+"Are you mad? That kind of money? I'll... I'll get it for you!",
+"re20d150",
+"F",
+0
+]
+],
+[
+[
+"Значит, ты хочешь 5 миллионов долларов?",
+"So you want five million dollars?",
+"re20d160",
+"F",
+0
+],
+[
+"Ну да, я хочу 5 миллионов.",
+"Well, yes, I want five million.",
+"re20e160",
+"F",
+1
+]
+],
+[
+[
+"Вечер добрый! Добро пожаловать!",
+"Good evening! Welcome!",
+"re21h010",
+"F",
+0
+],
+[
+"Добрый, можно мне меню?",
+"Evening. Can I have a menu?",
+"re21a010",
+"F",
+1
+],
+[
+"Да, пожалуйста, вам меню. Я подойду через несколько минут.",
+"Of course, here's the menu. I'll be back in a few minutes.",
+"re21h020",
+"F",
+0
+],
+[
+"Официант! Официант! Да где вы пропали?",
+"Waiter! Waiter! Where did you go?",
+"re21a030",
+"F",
+1
+],
+[
+"Да, я уже здесь! Вы уже готовы сделать заказ?",
+"Yes, I'm here! Are you ready to order?",
+"re21h030",
+"F",
+0
+]
+],
+[
+[
+"А что у вас есть из десертов?",
+"What have you got for dessert?",
+"re21a080",
+"F",
+0
+],
+[
+"Давайте я вам тирамису принесу.",
+"Let me bring you a tiramisu.",
+"re21h090",
+"F",
+1
+],
+[
+"А может, вам еще чего-нибудь?",
+"Anything else for you?",
+"re21h100",
+"F",
+1
+],
+[
+"Нет! Принимайте заказ и идите готовьте! Я есть хочу!",
+"No! Take the order and go and cook! I'm hungry!",
+"re21a110",
+"F",
+0
+]
+],
+[
+[
+"Какао с молоком я не заказывала!",
+"I didn't order cocoa!",
+"re21a120",
+"F",
+0
+],
+[
+"Ой, извините, извините, я ошиблась. Вам кофе без сахара.",
+"Oh, sorry, sorry, my mistake. Coffee without sugar for you.",
+"re21h120",
+"F",
+1
+],
+[
+"Будьте повнимательнее, пожалуйста!",
+"Pay a bit more attention, please!",
+"re21a130",
+"F",
+0
+],
+[
+"Ваш заказ будет готов через 15-20 минут. А кофе я принесу вам прямо сейчас!",
+"Your order will be ready in fifteen, twenty minutes. And I'll bring your coffee right now!",
+"re21h140",
+"F",
+1
+]
+],
+[
+[
+"Ой, зачем я согласилась ехать с тобой на море? Да ещё и за рулём!",
+"Oh, why did I agree to go to the sea with you? And to drive, too!",
+"re22f010",
+"F",
+0
+],
+[
+"Ну ничего, наберёшься практики",
+"Never mind, you'll get some practice.",
+"re22a010",
+"F",
+1
+],
+[
+"Так ведь я только права 6 месяцев назад получила, ещё из города-то далеко не выезжала.",
+"I only got my licence six months ago, I've never even left the city.",
+"re22f020",
+"F",
+0
+],
+[
+"Вот и замечательно! Чем больше будешь рулить, тем быстрее и лучше научишься водить!",
+"Wonderful! The more you drive, the faster you'll learn!",
+"re22a020",
+"F",
+1
+]
+],
+[
+[
+"Ой, слушай, надо посмотреть багажник. Что-то у меня такое сомнение, что-то я забыла.",
+"Listen, I need to check the boot. I've got this feeling I forgot something.",
+"re22f030",
+"F",
+0
+],
+[
+"Да ничего ты не забыла, всё нормально, ты просто в дерьме",
+"You didn't forget anything. Everything's fine.",
+"re22a030",
+"F",
+1
+],
+[
+"Давай остановимся, давай остановимся!",
+"Let's stop, let's stop!",
+"re22f040",
+"F",
+0
+],
+[
+"Всё нормально, всё хорошо. Ничего мы не забыли, мы всё взяли.",
+"It's fine, it's all fine. We didn't forget a thing.",
+"re22a040",
+"F",
+1
+]
+],
+[
+[
+"Что ты всё на меня злишься и кричишь?",
+"Why are you so cross with me, why are you shouting?",
+"re22f080",
+"F",
+0
+],
+[
+"Ну, главное, не нервничай. Просто не нервничай.",
+"The main thing is, don't be nervous.",
+"re22a090",
+"F",
+1
+],
+[
+"Тише едешь... Тише едешь, дальше будешь.",
+"More haste, less speed.",
+"re22f110",
+"F",
+0
+],
+[
+"Хорошо, давай отдохнём. Давай, тогда на обочину. Ну давай, на обочину отдохнём.",
+"Fine, let's have a rest. Pull over, then. Come on, pull over.",
+"re22a110",
+"F",
+1
+]
+],
+[
+[
+"Слушай, а у тебя есть какие-то навыки хоть за рулём ездить?",
+"Listen, have you got any driving skills at all?",
+"re22f150",
+"F",
+0
+],
+[
+"Нет, ну со всеми вещами! У нас четыре чемодана!",
+"No. With everything, we've got four suitcases.",
+"re22a150",
+"F",
+1
+],
+[
+"Ой, не знаю, что делать. Ну поехали, поехали. Только не кричи так на меня!",
+"Oh, I don't know what to do. Fine, let's go, let's go. Just don't shout at me like that!",
+"re22f180",
+"F",
+0
+]
+],
+[
+[
+"Мариночка, дорогая, я хочу поздравить тебя с твоим днём рождения!",
+"Marina, darling, I want to wish you a happy birthday!",
+"re23h010",
+"F",
+0
+],
+[
+"Проснулась. Сколько можно меня поздравлять раньше времени с днём рождения?",
+"You woke me up. How many times can you congratulate me before my birthday?",
+"re23n010",
+"F",
+1
+],
+[
+"Но это тебе точно понравится!",
+"But you're definitely going to love this!",
+"re23h030",
+"F",
+0
+],
+[
+"Чего ты взяла?",
+"What makes you think so?",
+"re23n030",
+"F",
+1
+],
+[
+"Потому что это опера.",
+"Because it's an opera.",
+"re23h040",
+"F",
+0
+],
+[
+"Что это такое?",
+"What's that?",
+"re23n040",
+"F",
+1
+]
+],
+[
+[
+"С чего ты взяла, что я люблю музыку?",
+"What makes you think I like music?",
+"re23n050",
+"F",
+0
+],
+[
+"хочу на сцену, но в другом качестве",
+"I do want to be on stage, just in another way.",
+"re23n060",
+"F",
+0
+],
+[
+"А ты хочешь выступить?",
+"So you want to perform?",
+"re23h080",
+"F",
+1
+],
+[
+"естественно хочу",
+"Naturally.",
+"re23n080",
+"F",
+0
+],
+[
+"Слушай, тогда мы с тобой подготовим арию. Вставную!",
+"Then you and I will prepare an aria!",
+"re23h090",
+"F",
+1
+],
+[
+"Это как?",
+"How's that?",
+"re23n090",
+"F",
+0
+]
+],
+[
+[
+"Глупости. Ты просто должна в себя поверить.",
+"Nonsense. You just have to believe in yourself.",
+"re23h120",
+"F",
+0
+],
+[
+"Это, наверное, самое сложное.",
+"That's probably the hardest part.",
+"re23n120",
+"F",
+1
+],
+[
+"Но возможно! Так вот в носу опере поют. Сложно, но возможно!",
+"But it's possible! They sing through the nose at the opera too. Hard, but possible!",
+"re23h130",
+"F",
+0
+],
+[
+"Даже не знаю, насколько это возможно.",
+"I don't know how possible that is.",
+"re23n130",
+"F",
+1
+]
+],
+[
+[
+"Первый раз в баню сегодня попал. Интересно, рад, что ты меня пригласил.",
+"First time in a banya today. I'm glad you invited me.",
+"re24e010",
+"M",
+0
+],
+[
+"Да что интересного может быть в бане?",
+"What could possibly be interesting in a banya?",
+"re24s010",
+"M",
+1
+],
+[
+"Ну как? Всё? Когда первый раз куда-то попадаешь, мне кажется, это здорово.",
+"What do you mean? When you go somewhere for the first time, I think it's great.",
+"re24e020",
+"M",
+0
+]
+],
+[
+[
+"И что, ими реально так друг друга хлистают?",
+"So they really hit each other with those?",
+"re24e060",
+"M",
+0
+],
+[
+"Ну, можно по спине, конечно.",
+"Well, you can do the back, of course.",
+"re24s070",
+"M",
+1
+],
+[
+"По жопе... Не, по жопе чё-то не хочется, но всё равно не хочу.",
+"On the bum... No, I don't fancy it on the bum. I don't want it anyway.",
+"re24e070",
+"M",
+0
+],
+[
+"Бодрит, наверное.",
+"Must wake you up.",
+"re24e080",
+"M",
+0
+]
+],
+[
+[
+"Да не знаю, пойдём в какой-нибудь кабак, выпьем что-нибудь.",
+"I don't know, let's go to some bar and have a drink.",
+"re24e110",
+"M",
+0
+],
+[
+"Да что тут может уже быть в этой жизни интересного?",
+"What could possibly be interesting in this life any more?",
+"re24s130",
+"M",
+1
+],
+[
+"Эх, я бы ещё чего-нибудь интересного попробовал.",
+"Eh, I'd like to try something else interesting.",
+"re24e130",
+"M",
+0
+],
+[
+"Ну да...",
+"Yeah...",
+"re24s140",
+"M",
+1
+],
+[
+"Скучно живёшь, друг мой?",
+"You live a dull life, my friend.",
+"re24e140",
+"M",
+0
+]
+],
+[
+[
+"Дорогая, куда бы ты хотела поехать отдохнуть?",
+"Darling, where would you like to go on holiday?",
+"re26h010",
+"M",
+0
+],
+[
+"Да с тобой всё равно куда!",
+"With you, anywhere!",
+"re26e010",
+"F",
+1
+],
+[
+"Нет, ну, у тебя же, может быть, есть какие-то желания, предпочтения.",
+"But maybe you've got some wishes, some preferences.",
+"re26h020",
+"M",
+0
+],
+[
+"Да с тобой и рай в шалаше, лишь бы подальше от этого места.",
+"With you it's paradise in a hut, as long as it's far away from this place.",
+"re26e020",
+"F",
+1
+]
+],
+[
+[
+"А экзотические страны тебе бы заинтересовали?",
+"Would you be interested in exotic countries?",
+"re26h040",
+"M",
+0
+],
+[
+"И фламинго, может быть, да? Фламинго, фламинго.",
+"Flamingos, maybe? Something like that.",
+"re26e050",
+"F",
+1
+],
+[
+"Это в Африке, наверное. Да ты хочешь в Африку?",
+"That's in Africa, I think. So you want to go to Africa?",
+"re26h060",
+"M",
+0
+],
+[
+"Там где тепло и можно купаться. Я с тобой везде поеду, любимый!",
+"Somewhere warm where you can swim. I'll go anywhere with you, my love!",
+"re26e070",
+"F",
+1
+],
+[
+"Где там тепло?",
+"Where's it warm there?",
+"re26h080",
+"M",
+0
+]
+],
+[
+[
+"Ты намекаешь про Египет?",
+"Are you hinting at Egypt?",
+"re26e090",
+"F",
+0
+],
+[
+"А как тебе насчёт пирамид? Сфинксов?",
+"How about pyramids? Sphinxes?",
+"re26h090",
+"M",
+1
+],
+[
+"Ну, я не знаю. Ну, возможно, возможно, конечно же, это может быть и Египет. Хорошо.",
+"I don't know. It could be Egypt, of course. All right.",
+"re26e100",
+"F",
+0
+],
+[
+"Ну конечно, всё равно Африка.",
+"It's still Africa.",
+"re26h100",
+"M",
+1
+],
+[
+"Любимый, ну и поехали уже! Когда мы едем с тобой?",
+"So let's go already, my love! When are we leaving?",
+"re26e110",
+"F",
+0
+]
+],
+[
+[
+"Анна Сергеевна, я вас вызвал, вы, наверное, догадываетесь, почему.",
+"I called you in, you probably guess why.",
+"re27n010",
+"M",
+0
+],
+[
+"Нет, я не знаю",
+"No, I don't know.",
+"re27f020",
+"F",
+1
+],
+[
+"Я хочу лучше, я хочу, чтобы вы отдохнули наконец, вы же наверное устали очень сильно работать у нас.",
+"I want what's best. I want you to finally get some rest, you must be so tired of working here.",
+"re27n050",
+"M",
+0
+],
+[
+"А вы хотите отправить меня в отпуск? За свой счёт.",
+"You want to send me on leave? Unpaid?",
+"re27f050",
+"F",
+1
+]
+],
+[
+[
+"Вы хотите мне зарплату повысить?",
+"You want to give me a raise?",
+"re27f040",
+"F",
+0
+],
+[
+"Найдёте себе какое-то хобби.",
+"You'll find yourself something... Have you got a hobby?",
+"re27n072",
+"M",
+1
+],
+[
+"Да, моё хобби — это моя работа.",
+"This is my hobby and my job.",
+"re27f070",
+"F",
+0
+],
+[
+"Вы сможете вышивать крестиком, вы сможете уделять вашим внукам все больше и больше внимания.",
+"You'll be able to do cross-stitch, you'll have more and more time for your grandchildren.",
+"re27n090",
+"M",
+1
+],
+[
+"Да, но я же не смогу жить без этого.",
+"But I can't live without it.",
+"re27f110",
+"F",
+0
+]
+],
+[
+[
+"Алло, алло, алло!",
+"Hello, hello, hello!",
+"re29f010",
+"F",
+0
+],
+[
+"Да, это быстрая доставка еды на дом, и мы рады вас слышать.",
+"Yes, this is fast food delivery, and we're glad to hear from you.",
+"re29h020",
+"F",
+1
+],
+[
+"Правда? Вы правда доставляете любое?",
+"Really? You really deliver anything?",
+"re29f040",
+"F",
+0
+],
+[
+"Конечно, любую, абсолютно любую.",
+"Of course, anything, absolutely anything.",
+"re29h040",
+"F",
+1
+]
+],
+[
+[
+"Давайте рыжую пришлю.",
+"Let me send you a redhead.",
+"re29h120",
+"F",
+0
+],
+[
+"А может мне девушка привезти? Вот мне нужно, чтобы привезла девушка, потому что...",
+"Could a girl bring it to me? I need a girl to bring it, because...",
+"re29f120",
+"F",
+1
+],
+[
+"Не бойтесь, к вам приедут с самой лучшей едой, специально приготовленной для вас.",
+"Don't be afraid, they'll come with the very best food, made specially for you.",
+"re29h140",
+"F",
+0
+],
+[
+"Борщ, солянка, а третье что? Что такое? Компот, сок?",
+"Borscht, solyanka... And what else? Compote? Juice?",
+"re29f170",
+"F",
+1
+]
+],
+[
+[
+"Мы выиграли тендер в Щёлково!",
+"We won the tender in Shchyolkovo!",
+"re30h050",
+"F",
+0
+],
+[
+"Не представляю...",
+"I can't imagine...",
+"re30f060",
+"M",
+1
+],
+[
+"Это коттедж и посёлок! Понимаете, что это очень круто, это очень здорово!",
+"It's a whole village of cottages! It's so cool, it's so great!",
+"re30h070",
+"F",
+0
+],
+[
+"Так его же надо будет строить.",
+"But it'll have to be built.",
+"re30f070",
+"M",
+1
+]
+],
+[
+[
+"Я гениальный?",
+"So I'm a genius?",
+"re30f090",
+"M",
+0
+],
+[
+"Вы же у меня гениальный начальник!",
+"You're my genius of a boss!",
+"re30h090",
+"F",
+1
+],
+[
+"Ну, хорошо.",
+"Well, all right.",
+"re30f100",
+"M",
+0
+],
+[
+"Вы же не первый год на рынке! Вы знаете, что я права!",
+"You've been in this market for years! You know I'm right!",
+"re30h110",
+"F",
+1
+],
+[
+"Я не первый год на рынке, я знаю.",
+"I've been in this market for years, I know.",
+"re30f110",
+"M",
+0
+]
+],
+[
+[
+"Ну чего вы боитесь? Ну чего вы переживаете? Ну все будет у нас просто!",
+"What are you afraid of? What are you worried about? It'll be simple!",
+"re30h120",
+"F",
+0
+],
+[
+"Просчитывайте.",
+"Do the maths.",
+"re30f140",
+"M",
+1
+],
+[
+"Вы мне даете добро?",
+"So you're giving me the go-ahead?",
+"re30h150",
+"F",
+0
+],
+[
+"Сперва вы просчитаете, и тогда может быть.",
+"First you do the maths, and then maybe.",
+"re30f160",
+"M",
+1
+]
+],
+[
+[
+"Вернулась.",
+"You're back.",
+"re31f010",
+"F",
+0
+],
+[
+"Да, мама вернулась.",
+"Yes, Mum, I'm back.",
+"re31e010",
+"F",
+1
+],
+[
+"Ты видела, который час?",
+"Have you seen the time?",
+"re31f020",
+"F",
+0
+],
+[
+"Мам, час ночи. Мне 17 лет.",
+"Mum, it's one in the morning. I'm seventeen.",
+"re31e020",
+"F",
+1
+],
+[
+"Ты видела, что по телевизору показывают? Нет, ну ты видела или нет?",
+"Have you seen what they show on television? Have you, or haven't you?",
+"re31f040",
+"F",
+0
+]
+],
+[
+[
+"Мам, всё нормально, всё в порядке, ты же знаешь, с кем я была!",
+"Mum, everything's fine, you know who I was with!",
+"re31e030",
+"F",
+0
+],
+[
+"Мам, он выпал, когда мы ездили на мотоцикле.",
+"Mum, it fell out when we were riding a motorbike.",
+"re31e040",
+"F",
+0
+],
+[
+"А среди них были совершеннолетние.",
+"And was there a single adult among them?",
+"re31f130",
+"F",
+1
+],
+[
+"Мама, слушай, я уже взрослая девочка, всё нормально. Лучше бы ты спросила, чем я занималась и так далее.",
+"Mum, listen, I'm a big girl now, it's all fine.",
+"re31e060",
+"F",
+0
+]
+],
+[
+[
+"Привет! Я так рада тебя сегодня видеть!",
+"Hi! I'm so happy to see you today!",
+"re32h010",
+"F",
+0
+],
+[
+"Привет! Как дела?",
+"Hi! How are you?",
+"re32e010",
+"F",
+1
+],
+[
+"Я тоже очень рада тебя видеть. Ты такая счастливая, что-то случилось?",
+"I'm really happy to see you too. You look so happy, did something happen?",
+"re32e020",
+"F",
+1
+],
+[
+"Да, я выиграла! Знаешь, во что? В лотерею!",
+"Yes, I won, and guess what! The lottery!",
+"re32h020",
+"F",
+0
+],
+[
+"Ого! А много?",
+"Wow! A lot?",
+"re32e030",
+"F",
+1
+]
+],
+[
+[
+"Так, ну и что ж ты купишь? Платье или сумочку? Может быть, кошелек для этого?",
+"So what will you buy? A dress or a handbag? Or maybe a purse to put it in?",
+"re32e050",
+"F",
+0
+],
+[
+"Ну, может повезет, а может нет. А я хочу, чтобы запомнилось.",
+"Maybe I'll be lucky, maybe not. I want something to remember.",
+"re32h060",
+"F",
+1
+],
+[
+"А ты точно всё стёрла? Может там нолика не хватает? И там не пять тысяч, а пятьдесят?",
+"Are you sure you scratched it all off? Maybe there's a zero missing? Maybe it's not five thousand but fifty?",
+"re32e090",
+"F",
+0
+],
+[
+"Да! Я сейчас всем только позвоню, хорошо? Ты подождёшь меня?",
+"Yes! I'll just ring everybody, all right? Will you wait?",
+"re32h110",
+"F",
+1
+]
+],
+[
+[
+"Машенька, привет!",
+"Mashenka, hi!",
+"re33s010",
+"M",
+0
+],
+[
+"Какая тебе Машенька, Орлов? Кто вообще тебя со мной посадил? Кто тебя со мной посадил?",
+"Don't you Mashenka me, Orlov! Who sat you next to me?",
+"re33d010",
+"F",
+1
+],
+[
+"Я сам захотел.",
+"I asked to.",
+"re33s020",
+"M",
+0
+],
+[
+"Мало ли что ты захотел",
+"So what if you asked.",
+"re33d020",
+"F",
+1
+],
+[
+"Я знал, что ты придешь.",
+"I knew you'd come.",
+"re33s030",
+"M",
+0
+]
+],
+[
+[
+"Я помню наши чудесные вечера, Маша.",
+"I remember our wonderful evenings, Masha.",
+"re33s050",
+"M",
+0
+],
+[
+"Неужели ты не помнишь?",
+"Don't you remember?",
+"re33s060",
+"M",
+0
+],
+[
+"У нас с тобой не было никаких чудесных вечеров. Давай не сочиняй, что тогда был триплом, что сейчас.",
+"We never had any wonderful evenings. Don't make things up.",
+"re33d060",
+"F",
+1
+],
+[
+"Я пришёл сюда не ради концерта, а ради тебя.",
+"I didn't come here for the concert, I came for you.",
+"re33s070",
+"M",
+0
+]
+],
+[
+[
+"Уже одно то, что ты пришла — это уже праздник.",
+"You coming here is a celebration already.",
+"re33s080",
+"M",
+0
+],
+[
+"Ой, не смеши меня, ладно? Совсем, что ли? Вы уже поддали здесь? Ну вот, я вижу, что не без того.",
+"Don't make me laugh, all right? Have you been drinking?",
+"re33d080",
+"F",
+1
+],
+[
+"Что с тобой случилось?",
+"What happened to you?",
+"re33s090",
+"M",
+0
+],
+[
+"Стало ещё краше, Маш.",
+"You're even more beautiful, Masha.",
+"re33s100",
+"M",
+0
+],
+[
+"За языком надо следить. Ты идиот просто, Орлов. Ты идиот!",
+"You should watch your tongue. You're simply an idiot, Orlov!",
+"re33d120",
+"F",
+1
+]
+],
+[
+[
+"Я так и знал, я так и знал, что вот этим всё кончится.",
+"I knew it, I knew it would end like this.",
+"re34a010",
+"M",
+0
+],
+[
+"Вы сами назад поехали, причём здесь я.",
+"You backed into me, what's it got to do with me?",
+"re34f020",
+"F",
+1
+],
+[
+"Ну я же не ехала назад, я ехала вперед.",
+"I wasn't going backwards, I was going forwards.",
+"re34f030",
+"F",
+1
+],
+[
+"Ты знаешь, чем это для тебя закончится?",
+"Do you know how this is going to end for you?",
+"re34a060",
+"M",
+0
+]
+],
+[
+[
+"А у тебя зрение вообще есть? Нет? Ты меня видишь вообще? Алё?",
+"Have you got eyes at all? No? Can you even see me? Hello?",
+"re34a120",
+"M",
+0
+],
+[
+"Я вас тогда не увидела...",
+"I just didn't see you then...",
+"re34f080",
+"F",
+1
+],
+[
+"Ты меня не увидела?",
+"You didn't see me?",
+"re34a130",
+"M",
+0
+],
+[
+"Давайте успокоимся и сделаем это как-то, ну, не знаю, по...",
+"Let's calm down and do this somehow, I don't know...",
+"re34f130",
+"F",
+1
+]
+],
+[
+[
+"Короче, у тебя страховка есть?",
+"Right, have you got insurance?",
+"re34a160",
+"M",
+0
+],
+[
+"Я просто смотрю на такую машину, страховку не дают.",
+"Looking at that car, I don't think they'd insure it.",
+"re34a170",
+"M",
+0
+],
+[
+"Мужчина, давай успокоимся",
+"Let's just calm down.",
+"re34f120",
+"F",
+1
+],
+[
+"Ты смотри смелая вообще!",
+"Look at you, so brave!",
+"re34a200",
+"M",
+0
+]
+],
+[
+[
+"Это не я ехала назад, вы вперёд. Я вперёд ехала, а вы назад.",
+"I wasn't reversing, you were going forwards. I mean I was forwards and you were backwards.",
+"re34f060",
+"F",
+0
+],
+[
+"Куда ты? Вперёд! Назад! Вперёд! Назад!",
+"Which way? Forwards! Backwards! Forwards! Backwards!",
+"re34a090",
+"M",
+1
+],
+[
+"Ну да, вы откуда ни возьмись приехали. Как вас можно было заметить?",
+"You came out of nowhere. How was I supposed to see you?",
+"re34f090",
+"F",
+0
+]
+],
+[
+[
+"Добрый день, проходите присаживайтесь пожалуйста.",
+"Good afternoon, come in, have a seat, please.",
+"re35n010",
+"M",
+0
+],
+[
+"Здравствуйте. Вот сюда можно? Хорошо, спасибо.",
+"Hello. Can I sit here? Good, thank you.",
+"re35f010",
+"F",
+1
+],
+[
+"Очень приятно. Скажите, что привело вас? Рассказывайте вообще всё, что считаете нужным.",
+"Nice to meet you. Tell me, what brings you here?",
+"re35n030",
+"M",
+0
+],
+[
+"Ну, я не знаю, с чего начать... Вообще...",
+"I don't know where to start... Generally...",
+"re35f030",
+"F",
+1
+],
+[
+"А давно это у вас началось?",
+"And how long ago did it start?",
+"re35n060",
+"M",
+0
+]
+],
+[
+[
+"А вы программист, да?",
+"So you're a programmer?",
+"re36h010",
+"F",
+0
+],
+[
+"Да, я программист.",
+"Yes, I'm a programmer.",
+"re36d030",
+"M",
+1
+],
+[
+"Ну так вот, я купила компьютер себе, был у него там пятый...",
+"So, I've bought myself a computer, it had that fifth...",
+"re36h020",
+"F",
+0
+],
+[
+"Какая удача, купили компьютер. Что вы там купили? Показывайте.",
+"What luck, you bought a computer. What did you buy? Show me.",
+"re36d040",
+"M",
+1
+],
+[
+"четырёхъядерная. Это нормально?",
+"Four cores. Is that good?",
+"re36h040",
+"F",
+0
+],
+[
+"Ай, вы слова-то такие знаете.",
+"Good Lord, the words you people know.",
+"re36d050",
+"M",
+1
+]
+],
+[
+[
+"и я собираюсь на нём заниматься 3D графикой.",
+"And I'm going to do 3D graphics on it.",
+"re36h050",
+"F",
+0
+],
+[
+"Вот на этом вы собираетесь 3D графикой заниматься.",
+"You're going to do 3D graphics on this.",
+"re36d070",
+"M",
+1
+],
+[
+"Но смотрите, у него корпус ещё с подсветкой, он светит.",
+"But look, the case lights up too.",
+"re36h060",
+"F",
+0
+],
+[
+"Да на нём только в тетрис можно играть",
+"All you can do on this is play Tetris.",
+"re36d080",
+"M",
+1
+],
+[
+"В тетрис? Да я обожаю в тетрис играть. А вы играли же в тетрис?",
+"Tetris? I adore Tetris. Do you play Tetris?",
+"re36h070",
+"F",
+0
+]
+],
+[
+[
+"Да на этом паровозе ничего уже не тянет, ни карты, ни процессоры.",
+"This steam engine can't run anything any more, no card, no processor.",
+"re36d100",
+"M",
+0
+],
+[
+"А мне друг мой сказал, что вообще кайфово.",
+"But my friend said it's awesome.",
+"re36h100",
+"F",
+1
+],
+[
+"Этот ваш друг, он вообще не друг вам, я так понял.",
+"That friend of yours is not your friend, as I understand it.",
+"re36d110",
+"M",
+0
+],
+[
+"А у вас деньги вообще есть? У вас есть чем заплатить? У меня дорогая вообще работа.",
+"Have you got any money? Money to pay for this?",
+"re36d120",
+"M",
+0
+]
+],
+[
+[
+"Олесь, скажи пожалуйста, а какому сегодня предмет сдаем?",
+"Tell me, please, what exam have we got today?",
+"re40e010",
+"F",
+0
+],
+[
+"Чё, правда, что ли? А ты видела, что у нас новый преподаватель?",
+"No way! Have you seen we've got a new lecturer?",
+"re40e020",
+"F",
+0
+],
+[
+"Да, я его видела. Он такой... непонятный.",
+"Yes, I've seen him. He's so... hard to read.",
+"re40f020",
+"F",
+1
+],
+[
+"Он такой неразговорчивый.",
+"He hardly speaks.",
+"re40f030",
+"F",
+1
+]
+],
+[
+[
+"И мне кажется, что я перед ним просто рабею.",
+"And I think I just go shy in front of him.",
+"re40f040",
+"F",
+0
+],
+[
+"Ну это же прикольно!",
+"But that's cool!",
+"re40e050",
+"F",
+1
+],
+[
+"Когда он смотрит, мне кажется, что он думает о чем-то другом, а не о физкультуре.",
+"When he looks at me, I think he's thinking of something else, not PE.",
+"re40f050",
+"F",
+0
+]
+],
+[
+[
+"Да ты что! Тебе очень засчитают, да!",
+"No way! They'll pass you for sure!",
+"re40e070",
+"F",
+0
+],
+[
+"После бега будут отжимания? Отжимания это самое сложное.",
+"Are there press-ups after the run? Press-ups are the hardest.",
+"re40f100",
+"F",
+1
+],
+[
+"Отжимания?",
+"Press-ups?",
+"re40e120",
+"F",
+0
+],
+[
+"Нужно иметь просто суперсильные руки.",
+"You just need super strong arms.",
+"re40f120",
+"F",
+1
+],
+[
+"Да нужно иметь просто хорошее воображение.",
+"You just need a good imagination.",
+"re40e140",
+"F",
+0
+]
+],
+[
+[
+"Саша, скажи, пожалуйста, ты сдавал уже этот экзамен?",
+"Sasha, tell me, have you taken this exam already?",
+"re41f010",
+"F",
+0
+],
+[
+"Да, сдавал, там такого ничего нет, это всё обычные предметы.",
+"Yes, I have, there's nothing to it, it's an ordinary subject.",
+"re41d010",
+"M",
+1
+],
+[
+"Там говорят, такой преподаватель, он зверствует вообще!",
+"They say that lecturer is an absolute beast!",
+"re41f020",
+"F",
+0
+],
+[
+"Потому что я не знаю ни одного предмета, ни одного билета, вообще ничего не знаю.",
+"I don't know a single subject, not one question, I don't know anything.",
+"re41f030",
+"F",
+0
+],
+[
+"Ну, ничего страшного, вообще надо было учить раньше, кто мешал.",
+"It's all right. You should have studied, who stopped you?",
+"re41d030",
+"M",
+1
+]
+],
+[
+[
+"Ну наконец-то я тебя здесь нашла!",
+"Finally, I've found you!",
+"re42a010",
+"F",
+0
+],
+[
+"Аж зачем ты меня искала?",
+"Why were you looking for me?",
+"re42f010",
+"F",
+1
+],
+[
+"Каждый день меня будит по ночам!",
+"Every day he wakes me up at night!",
+"re42a030",
+"F",
+0
+],
+[
+"Послушайте, у вас есть дети?",
+"Listen, have you got children?",
+"re42f030",
+"F",
+1
+],
+[
+"Ну что это такое? Мне в пять утра вставать на работу!",
+"What is this? I have to be up at five for work!",
+"re42a040",
+"F",
+0
+]
+],
+[
+[
+"Я ничего вам не могу предложить, кроме того, как надеть беруши в уши.",
+"I can't offer you anything, except to put earplugs in your ears.",
+"re42f080",
+"F",
+0
+],
+[
+"Сами надевайте свои беруши!",
+"Wear your earplugs yourself!",
+"re42a100",
+"F",
+1
+],
+[
+"Я его укладываю, он просыпается.",
+"I put him to bed, he wakes up.",
+"re42f100",
+"F",
+0
+],
+[
+"Укладывайте своего ребёнка!",
+"Then put your child to bed!",
+"re42a110",
+"F",
+1
+]
+],
+[
+[
+"Мне кажется, вы просто придумываете.",
+"I think you're just making it up.",
+"re42f120",
+"F",
+0
+],
+[
+"Да он орёт в 2 часа ночи!",
+"He screams at two in the morning!",
+"re42a150",
+"F",
+1
+],
+[
+"Если он пару раз крикнул, это не значит, что он постоянно кричит ночью.",
+"If he cried out a couple of times, it doesn't mean that he cries all night.",
+"re42f150",
+"F",
+0
+],
+[
+"Зато я слышу и весь подъезд слышит то, как ваш ребёнок орёт.",
+"But I hear it, and the whole building hears your child scream.",
+"re42a160",
+"F",
+1
+],
+[
+"Я извиняюсь за причиненные неудобства, но я правда ничего не могу с этим сделать.",
+"I'm sorry for the trouble, but there's really nothing I can do.",
+"re42f180",
+"F",
+0
+]
+],
+[
+[
+"Мне кажется, вы просто ко мне как-то плохо относитесь, поэтому решили докопаться до моего ребёнка.",
+"I think you just don't like me, so you decided to pick on my child.",
+"re42f130",
+"F",
+0
+],
+[
+"Вот пойдемте еще, пройдемте по другим квартирам спросим, мешает вам спать ваш ребенок ваш?",
+"Let's go round the other flats and ask if he keeps them awake!",
+"re42a140",
+"F",
+1
+],
+[
+"Всё, я буду звонить в органы опеки.",
+"That's it, I'm calling child services.",
+"re42a200",
+"F",
+1
+]
+],
+[
+[
+"Я не могу принять у вас такую купюру",
+"I can't accept a banknote like this.",
+"re44n010",
+"F",
+0
+],
+[
+"на каком это основании.",
+"On what grounds?",
+"re44a010",
+"F",
+1
+],
+[
+"У нас не принимают такие деньги.",
+"We don't accept money like this.",
+"re44n040",
+"F",
+0
+],
+[
+"Я не знаю, кто вам говорит, извините, вы должны принять, это нормальные деньги, я вам что, фальшивку даю, что ли?",
+"I don't know who told you that. You have to take it, it's real money, do you think it's fake?",
+"re44a030",
+"F",
+1
+],
+[
+"Вы задерживаете очередь.",
+"You're holding up the queue.",
+"re44n060",
+"F",
+0
+]
+],
+[
+[
+"Она у вас не чуть-чуть, а наполовину надорванная, мы не можем принять такие купюры",
+"It's not torn a little, it's torn in half. We can't take notes like that.",
+"re44n070",
+"F",
+0
+],
+[
+"Она не надорвана, заклейте дома",
+"It's not torn. Tape it up at home.",
+"re44a100",
+"F",
+1
+],
+[
+"Я не могу принять эту купюру",
+"I can't accept this banknote.",
+"re44n110",
+"F",
+0
+],
+[
+"Я буду звонить. Хорошо, я звоню! Девушка...",
+"I'm going to call. Right, I'm calling.",
+"re44a140",
+"F",
+1
+],
+[
+"Женщина, успокойтесь.",
+"Calm down, please.",
+"re44n170",
+"F",
+0
+]
+],
+[
+[
+"Ура! Гол! Да! Они выиграли!",
+"Hooray! Goal! Yes! They won!",
+"re45h010",
+"F",
+0
+],
+[
+"Ну куда ты бежишь, идиот?",
+"Damn, where are you running, you idiot?",
+"re45s010",
+"F",
+1
+],
+[
+"Да это твои проиграли, а мы выиграли, я даже на них поставила",
+"Your lot lost, and we won. I even bet on them.",
+"re45h020",
+"F",
+0
+],
+[
+"Это последние были деньги!",
+"That was my last money!",
+"re45s040",
+"F",
+1
+]
+],
+[
+[
+"Я заняла у подруги сто тысяч и у матери попросила там...",
+"I borrowed a hundred thousand from a friend and asked my mum...",
+"re45s030",
+"F",
+0
+],
+[
+"Зачем ты поставила на них? Зачем ты на Россию поставила? Зачем?",
+"Why did you bet on them? Why did you bet on Russia? Why?",
+"re45h090",
+"F",
+1
+],
+[
+"А за что? Я патриотка своей страны, а что я должна? Ну вот ты посмотрел...",
+"What do you mean? I'm a patriot. What was I supposed to do?",
+"re45s110",
+"F",
+0
+],
+[
+"Поэтому надо было ставить на бразильский.",
+"Should have bet on Brazil.",
+"re45h080",
+"F",
+1
+]
+],
+[
+[
+"Давай, я тебе могу ещё и занять, в принципе.",
+"Come on, I can lend you some too, in principle.",
+"re45h110",
+"F",
+0
+],
+[
+"Под какой ты процент?",
+"At what interest?",
+"re45s060",
+"F",
+1
+],
+[
+"проценты дороже, чем ипотека моя, конечно!",
+"That's more interest than my mortgage, of course!",
+"re45s070",
+"F",
+1
+]
+],
+[
+[
+"Да нет, я просто радуюсь, что у меня всё получилось.",
+"No, I'm just happy that it all worked out for me.",
+"re45h140",
+"F",
+0
+],
+[
+"Ты злорадствуешь мне",
+"You're gloating.",
+"re45s142",
+"F",
+1
+],
+[
+"Да ничего я не подстраивала, ну да, позвонила им и подстроила, чтобы они проиграли, да?",
+"Of course I didn't fix it. Oh yes, I rang them up and arranged for them to lose!",
+"re45h150",
+"F",
+0
+],
+[
+"Я больше с тобой матчи смотреть не буду. Всё, спасибо!",
+"I'm never watching football with you again. That's it, thank you!",
+"re45s160",
+"F",
+1
+]
+],
+[
+[
+"Уже на следующий какой-нибудь, давай ещё другой какой-нибудь. Давай конный спорт, на баскетбол поставим.",
+"Let's do the next one. Let's do horse racing, let's bet on basketball.",
+"re45h170",
+"F",
+0
+],
+[
+"Нет, нет, больше не ставь!",
+"No, no more betting.",
+"re45s170",
+"F",
+1
+],
+[
+"Да ладно тебе, давай ещё посмотрим",
+"Oh come on, let's watch some more.",
+"re45h160",
+"F",
+0
+]
+],
+[
+[
+"Ну, бегают, разбрасывают мусор.",
+"They run around, they drop litter.",
+"re46s020",
+"F",
+0
+],
+[
+"Ну а кто за ними должен смотреть? Ну что это такое? У нас же есть государство в конце концов!",
+"And who's supposed to watch them? What is this? We've got a government, after all!",
+"re46d020",
+"F",
+1
+],
+[
+"Ну вот родители должны своих детей воспитывать, чтобы было...",
+"Parents have to raise their own children, so that...",
+"re46s060",
+"F",
+0
+],
+[
+"Это просто не поддаётся ни объяснению. Я не могу.",
+"There's just no explaining it. I can't.",
+"re46d063",
+"F",
+1
+]
+],
+[
+[
+"Ну вот этот, помнишь, который там... Поднимите мне вееки, вот этот вот, помнишь?",
+"That one, remember, where... \"Lift up my eyelids\", that one, remember?",
+"re48f020",
+"F",
+0
+],
+[
+"Фууу, Таня, советская вот эта...",
+"Ugh, Tanya, that Soviet one...",
+"re48d020",
+"M",
+1
+],
+[
+"Не знаю, испугалась очень сильно",
+"I don't know, I got really scared.",
+"re48f080",
+"F",
+0
+],
+[
+"Только дети могут такого бояться.",
+"Only children could be afraid of that.",
+"re48d080",
+"M",
+1
+],
+[
+"Так Гоголь напридумывал, а ты вот это вот в сказки веришь. Ты ж уже взрослая, ну...",
+"Gogol made it all up, and you believe in fairy tales. You're a grown woman...",
+"re48d070",
+"M",
+1
+],
+[
+"Ну всё, не рассказывай мне больше. Всё, не могу.",
+"That's it, don't tell me any more. I can't.",
+"re48f110",
+"F",
+0
+]
+],
+[
+[
+"Дай мне ведро, пожалуйста.",
+"Give me the bucket, please.",
+"re49s010",
+"F",
+0
+],
+[
+"Мне тоже ведро нужно.",
+"I need the bucket too.",
+"re49h010",
+"F",
+1
+],
+[
+"Слушай, ну если ты будешь так ныть, конечно, к тебе будут приезжать...",
+"If you're going to whine like that, of course they'll come to you...",
+"re49h030",
+"F",
+1
+],
+[
+"Я не могу себе купить ведро.",
+"I can't afford a bucket.",
+"re49s040",
+"F",
+0
+],
+[
+"Почему?",
+"Why?",
+"re49h040",
+"F",
+1
+]
+],
+[
+[
+"Я стараюсь больше всех. Если у меня будет ведро, я быстро помою и получу Чиуи.",
+"I try harder than anyone. If I get the bucket, I'll wash fast and get tips.",
+"re49s060",
+"F",
+0
+],
+[
+"Слушай, наша заработная плата зависит от чаевых. Как ты стараешься, так тебе и платят. Вот и делай выводы.",
+"Listen, our pay depends on the tips. As you work, so you're paid.",
+"re49h050",
+"F",
+1
+],
+[
+"Ну дай мне ведро, пожалуйста!",
+"Please give me the bucket!",
+"re49s070",
+"F",
+0
+],
+[
+"Я сейчас помою и отдам тебе, если тебя что-то не устраивает, не мои проблемы.",
+"I'll finish and then you get it. If you don't like it, not my problem.",
+"re49h080",
+"F",
+1
+]
+],
+[
+[
+"Татьяна, что случилось?",
+"What happened?",
+"re50e010",
+"M",
+0
+],
+[
+"Да он, наверное, шутит. Сегодня же пятница. Он любит пошутить в пятницу.",
+"He's probably joking. It's Friday. He likes to joke on Fridays.",
+"re50e020",
+"M",
+0
+],
+[
+"А что он еще говорил?",
+"What else did he say?",
+"re50e040",
+"M",
+0
+],
+[
+"Он не знает, что у тебя есть дети",
+"He doesn't know that you've got children.",
+"re50s050",
+"F",
+1
+]
+],
+[
+[
+"Подсматривал! А записывал что-нибудь?",
+"He was peeking, yes, peeking. Did he write anything down?",
+"re50e080",
+"M",
+0
+],
+[
+"Да, он всегда записывает, боится забыть что-нибудь.",
+"Yes, he always writes it down, he's afraid he'll forget something.",
+"re50s080",
+"F",
+1
+],
+[
+"Да всё хорошо. Ну вот сработай, что делать мне?",
+"It's all good. So what am I supposed to do?",
+"re50s090",
+"F",
+1
+],
+[
+"Да найдешь ты работу. Сейчас много работы. Уже интересовалась работой какой-нибудь.",
+"You'll find a job. There's plenty of work now.",
+"re50e100",
+"M",
+0
+],
+[
+"Да ничего себе увольнение! Чем я детей кормить буду?",
+"Some dismissal! What will I feed my children?",
+"re50s120",
+"F",
+1
+]
+],
+[
+[
+"О, интересно, скажи, пожалуйста, а газобетон или шлакоблоки, он этим тоже занимается?",
+"Oh, interesting. Tell me, does he do aerated concrete as well, or breeze blocks?",
+"re06e050",
+"M",
+0
+],
+[
+"Поэтому я помогаю продвигать его продукт и помогаю продавать его дома.",
+"That's why I help promote his product and sell his houses.",
+"re06h052",
+"F",
+1
+]
+],
+[
+[
+"Но вы нашли, куда звонить. Мы скорая помощь, вообще-то.",
+"You do know who you're calling? This is the ambulance.",
+"re39a010",
+"F",
+0
+],
+[
+"Ну, он уже не дышит! Всё, что мне делать?",
+"He's not breathing any more. What do I do?",
+"re39s020",
+"F",
+1
+],
+[
+"Ну, я очень хочу, чтобы он ожил! Ну пожалуйста! Ну пожалуйста!",
+"I really want him to come back. Please!",
+"re39s060",
+"F",
+1
+]
+],
+[
+[
+"Правда? Ужас какой, не люблю такие сюрпризы.",
+"Really? How awful, I don't like surprises like that.",
+"dl1154",
+"F",
+0
+],
+[
+"Кто бы любил? А ещё и деньги на это уходят.",
+"Who does? And it costs money, too.",
+"dl1155",
+"F",
+1
+],
+[
+"Вот именно, я уже устала от этих постоянных трат.",
+"Exactly, I'm so tired of paying for things all the time.",
+"dl1156",
+"F",
+0
+]
+],
+[
+[
+"Завершила, но заказчик капризничал.",
+"I finished it, but the client was being difficult.",
+"dl1170",
+"F",
+0
+],
+[
+"Как я тебя понимаю, у нас тоже вечно что-то не устраивает.",
+"I know the feeling. Ours are never happy either.",
+"dl1171",
+"F",
+1
+],
+[
+"Это так выматывает, хочется всё бросить иногда.",
+"It's so draining. Sometimes you want to drop it all.",
+"dl1172",
+"F",
+0
+]
+],
+[
+[
+"Точно. Как твой день прошёл?",
+"How was your day?",
+"dl1194",
+"F",
+0
+],
+[
+"На работе был кошмар, просто ужас.",
+"Work was a nightmare. Just awful.",
+"dl1195",
+"F",
+1
+],
+[
+"Что случилось?",
+"What happened?",
+"dl1196",
+"F",
+0
+],
+[
+"Начальник уволил нескольких сотрудников, страх просто.",
+"The boss fired several people. It's scary.",
+"dl1197",
+"F",
+1
+]
+],
+[
+[
+"Ужас какой, неужели кризис?",
+"How awful. Is it a crisis?",
+"dl1198",
+"F",
+0
+],
+[
+"Похоже на то, надеюсь, нас это не коснётся.",
+"Looks like it. I hope it doesn't get us.",
+"dl1199",
+"F",
+1
+]
+],
+[
+[
+"Ой, опять задерживается, строители такие ненадёжные.",
+"Oh, it's late again. Builders are so unreliable.",
+"dl1208",
+"F",
+0
+],
+[
+"Это точно, у нас тоже ремонт затянулся на месяцы.",
+"True, our renovation dragged on for months too.",
+"dl1209",
+"F",
+1
+],
+[
+"Как же я устала от этого. Хочется уже в новый дом.",
+"I'm so tired of it. I just want to be in the new house.",
+"dl1210",
+"F",
+0
+]
+],
+[
+[
+"Света, ты не представляешь, у нас опять горячую воду отключили!",
+"Sveta, you won't believe it, they've cut our hot water off again!",
+"dl1218",
+"F",
+0
+],
+[
+"Да что ж такое, у нас тоже постоянно проблемы с водой.",
+"What is it with them? We've always got water problems too.",
+"dl1219",
+"F",
+1
+],
+[
+"Так бесит, невозможно нормально помыться.",
+"It's infuriating, I can't even have a proper wash.",
+"dl1220",
+"F",
+0
+],
+[
+"Не говори, холодная вода - это пытка.",
+"Tell me about it. Cold water is torture.",
+"dl1221",
+"F",
+1
+]
+],
+[
+[
+"Причем без предупреждения, как всегда.",
+"And no warning, as always.",
+"dl1222",
+"F",
+0
+],
+[
+"Точно, у них как будто план такой.",
+"Right. It's as if they planned it that way.",
+"dl1223",
+"F",
+1
+]
+],
+[
+[
+"Как назло, ещё и машину пришлось в сервис везти.",
+"And on top of that the car had to go to the garage.",
+"dl1224",
+"F",
+0
+],
+[
+"Опять проблемы с машиной? Что на этот раз?",
+"The car again? What is it this time?",
+"dl1225",
+"F",
+1
+],
+[
+"Да, что-то с двигателем, не понимаю ничего.",
+"Something with the engine, I don't understand any of it.",
+"dl1226",
+"F",
+0
+],
+[
+"Мужчины, блин, всегда с машинами что-то не так.",
+"Men, damn it, there's always something wrong with their cars.",
+"dl1227",
+"F",
+1
+]
+],
+[
+[
+"А дети как, съели хоть?",
+"And did the kids at least eat it?",
+"dl1240",
+"F",
+0
+],
+[
+"Поковыряли и ушли, вообще аппетита нет.",
+"Poked at it and left. No appetite at all.",
+"dl1241",
+"F",
+1
+],
+[
+"Бесит, когда готовишь, а никто не ест.",
+"It drives me mad when you cook and nobody eats.",
+"dl1242",
+"F",
+0
+]
+],
+[
+[
+"А твой муж что делает, когда ты готовишь?",
+"And what does your husband do while you're cooking?",
+"dl1246",
+"F",
+0
+],
+[
+"Сидит за телевизором, как всегда.",
+"Sits in front of the TV, as always.",
+"dl1247",
+"F",
+1
+],
+[
+"Мой тоже, как будто им трудно помочь.",
+"Mine too. As if it's so hard to help.",
+"dl1248",
+"F",
+0
+]
+],
+[
+[
+"Они опять скандалили ночью, спать невозможно.",
+"They were rowing again all night, I couldn't sleep.",
+"dl1261",
+"F",
+0
+],
+[
+"Опять эти крики, надоели уже.",
+"That shouting again. I'm so sick of it.",
+"dl1262",
+"F",
+1
+],
+[
+"Точно, полиция приезжала, но без толку.",
+"Yes, the police came, but it was no use.",
+"dl1263",
+"F",
+0
+]
+],
+[
+[
+"Да уж, а я-то думала, у нас самые шумные соседи.",
+"And I thought we had the noisiest neighbours.",
+"dl1264",
+"F",
+0
+],
+[
+"Не, наши всех переплюнут.",
+"No, ours beat everybody.",
+"dl1265",
+"F",
+1
+],
+[
+"Хоть переезжай из-за них.",
+"It makes you want to move.",
+"dl1266",
+"F",
+0
+],
+[
+"Да, но куда? Везде свои проблемы.",
+"Yes, but where? Everywhere's got its own problems.",
+"dl1267",
+"F",
+1
+]
+],
+[
+[
+"Ой, мама опять вмешивается во всё.",
+"Oh, Mum's interfering in everything again.",
+"dl1296",
+"F",
+0
+],
+[
+"Понимаю, моя тоже. Невозможно уже.",
+"I get it, mine too. It's impossible.",
+"dl1297",
+"F",
+1
+],
+[
+"Вечно советы, когда не спросишь.",
+"Always advice when nobody asked.",
+"dl1298",
+"F",
+0
+],
+[
+"Точно, как будто мы сами не знаем, что делать.",
+"Exactly, as if we don't know what to do ourselves.",
+"dl1299",
+"F",
+1
+]
+],
+[
+[
+"Не очень, спина болит.",
+"Not great, my back hurts.",
+"dl1306",
+"F",
+0
+],
+[
+"У меня тоже что-то с суставами.",
+"And something's wrong with my joints.",
+"dl1307",
+"F",
+1
+],
+[
+"Надо бы к врачу сходить, но времени нет.",
+"I should see a doctor, but there's no time.",
+"dl1308",
+"F",
+0
+]
+],
+[
+[
+"Света, ты не поверишь, на нас опять накричали в офисе.",
+"Sveta, you won't believe it, they shouted at us in the office again.",
+"dl1318",
+"F",
+0
+],
+[
+"Что на этот раз?",
+"What was it this time?",
+"dl1319",
+"F",
+1
+],
+[
+"Как всегда, отчет не понравился.",
+"As always, they didn't like the report.",
+"dl1320",
+"F",
+0
+],
+[
+"Ох, да сколько можно!",
+"Oh, how much more of this!",
+"dl1321",
+"F",
+1
+]
+],
+[
+[
+"Опять проблемы с начальством?",
+"Trouble with the bosses again?",
+"dl1326",
+"F",
+0
+],
+[
+"Да, и коллеги ещё подставляют.",
+"Yes, and the colleagues stab you in the back.",
+"dl1327",
+"F",
+1
+],
+[
+"Вот же гады. Трудно с такими работать.",
+"What swine. It's hard to work with people like that.",
+"dl1328",
+"F",
+0
+]
+],
+[
+[
+"Сын опять простыл, в школу не ходит.",
+"My son's got a cold again, he's not going to school.",
+"dl1330",
+"F",
+0
+],
+[
+"Опять простуда? Как часто это бывает!",
+"A cold again? That's so often!",
+"dl1331",
+"F",
+1
+],
+[
+"Уже устала лечить его.",
+"I'm so tired of nursing him.",
+"dl1332",
+"F",
+0
+]
+],
+[
+[
+"У меня тоже самое. Никто не пишет, не звонит.",
+"It's the same for me. Nobody writes, nobody calls.",
+"dl1344",
+"F",
+0
+],
+[
+"Да уж, так и остаёмся одни.",
+"Yeah. So we're left on our own.",
+"dl1345",
+"F",
+1
+],
+[
+"Точно. Иногда хочется просто уехать куда-нибудь.",
+"Right. Sometimes I just want to go away somewhere.",
+"dl1346",
+"F",
+0
+],
+[
+"Согласна, и забыть обо всём.",
+"Me too. And forget everything.",
+"dl1347",
+"F",
+1
+]
+],
+[
+[
+"Света, ты знаешь, опять соседская собака залила наш ковёр!",
+"Sveta, you know what, the neighbour's dog ruined our carpet again!",
+"dl1352",
+"F",
+0
+],
+[
+"Ну вот, снова проблемы с соседями!",
+"Here we go, trouble with the neighbours again!",
+"dl1353",
+"F",
+1
+],
+[
+"Точно, у них вечно что-то происходит.",
+"Right, there's always something going on with them.",
+"dl1354",
+"F",
+0
+],
+[
+"Надоела эта безалаберность.",
+"I'm sick of how careless they are.",
+"dl1355",
+"F",
+1
+]
+],
+[
+[
+"Пока ничего, начальник не отпускает.",
+"Nothing yet, the boss won't let me go.",
+"dl1366",
+"F",
+0
+],
+[
+"Да уж, у меня тоже отпуск под угрозой.",
+"Yes, my holiday's in danger too.",
+"dl1367",
+"F",
+1
+],
+[
+"Ужасно, ведь так хочется отдохнуть.",
+"It's awful. I so want a rest.",
+"dl1368",
+"F",
+0
+]
+],
+[
+[
+"Света, представляешь, у нас опять стиральная машина сломалась!",
+"Sveta, can you believe it, our washing machine broke again!",
+"dl1372",
+"F",
+0
+],
+[
+"О нет, и как ты теперь?",
+"Oh no, what are you going to do now?",
+"dl1373",
+"F",
+1
+]
+],
+[
+[
+"И мастера опять придётся ждать неделю.",
+"And we'll have to wait a week for the repairman again.",
+"dl1378",
+"F",
+0
+],
+[
+"Эти мастера всегда заняты, как назло.",
+"Those repairmen are always busy, as luck would have it.",
+"dl1379",
+"F",
+1
+]
+],
+[
+[
+"Пылесос сломался, теперь весь дом в пыли.",
+"The vacuum cleaner broke. Now the whole house is covered in dust.",
+"dl1381",
+"F",
+0
+],
+[
+"Как же это раздражает, когда что-то ломается.",
+"It's so annoying when something breaks.",
+"dl1382",
+"F",
+1
+],
+[
+"Полностью согласна, и ремонт дорого обходится.",
+"I agree. And repairs cost a fortune.",
+"dl1383",
+"F",
+0
+],
+[
+"Ещё бы, просто кошмар какой-то.",
+"I'll say. It's a nightmare.",
+"dl1384",
+"F",
+1
+]
+],
+[
+[
+"Кошка опять всё поцарапала.",
+"The cat scratched everything again.",
+"dl1394",
+"F",
+0
+],
+[
+"У меня собака грызёт обувь, просто беда.",
+"My dog chews the shoes, it's a disaster.",
+"dl1395",
+"F",
+1
+],
+[
+"Хочется их любить, но такие вредные!",
+"You want to love them, but they're such pests!",
+"dl1396",
+"F",
+0
+]
+],
+[
+[
+"Света, ты представляешь, дети опять понаразбросали игрушки!",
+"Sveta, can you believe it, the kids threw their toys everywhere again!",
+"dl1400",
+"F",
+0
+],
+[
+"Ох, как же это знакомо!",
+"Oh, how well I know it!",
+"dl1401",
+"F",
+1
+],
+[
+"Невозможно уже, весь дом как свалка.",
+"It's impossible, the whole house is like a dump.",
+"dl1402",
+"F",
+0
+],
+[
+"Точно, а убирать опять нам.",
+"Yes, and we're the ones who clean it up.",
+"dl1403",
+"F",
+1
+]
+],
+[
+[
+"Света, у нас снова пропала интернет-связь!",
+"Sveta, our internet's gone again!",
+"dl1415",
+"F",
+0
+],
+[
+"Опять? Как это бесит!",
+"Again? That's infuriating!",
+"dl1416",
+"F",
+1
+],
+[
+"Не говори, без интернета как без рук.",
+"Tell me about it, without the internet I've got no hands.",
+"dl1417",
+"F",
+0
+]
+],
+[
+[
+"И не дозвониться до них.",
+"And you can't get through to them.",
+"dl1421",
+"F",
+0
+],
+[
+"Да, вечно музыка играет на линии.",
+"Yes, it's always music on the line.",
+"dl1422",
+"F",
+1
+]
+],
+[
+[
+"Света, представляешь, на работе опять задержка зарплаты!",
+"Sveta, can you believe it, they're late with our wages again!",
+"dl1428",
+"F",
+0
+],
+[
+"Что? Опять? Это же издевательство!",
+"What? Again? That's outrageous!",
+"dl1429",
+"F",
+1
+],
+[
+"Точно, как жить-то без денег?",
+"Right, how are we supposed to live with no money?",
+"dl1430",
+"F",
+0
+],
+[
+"Ужасно, у нас тоже такое было недавно.",
+"Awful. It was the same with us not long ago.",
+"dl1431",
+"F",
+1
+]
+],
+[
+[
+"Надоело уже, работать как раб.",
+"I'm sick of it, working like a slave.",
+"dl1432",
+"F",
+0
+],
+[
+"Полностью согласна, и никакой стабильности.",
+"Totally agree. And no stability at all.",
+"dl1433",
+"F",
+1
+]
+],
+[
+[
+"Света, ты представляешь, опять потеряла ключи!",
+"Sveta, can you believe it, I've lost my keys again!",
+"dl1434",
+"F",
+0
+],
+[
+"Ну вот, как же это знакомо.",
+"Well, how well I know that.",
+"dl1435",
+"F",
+1
+],
+[
+"Всё время теряю что-то.",
+"I'm always losing something.",
+"dl1436",
+"F",
+0
+],
+[
+"Точно, я тоже вечно что-то не могу найти.",
+"Right, I can never find anything either.",
+"dl1437",
+"F",
+1
+]
+],
+[
+[
+"Света, ты представляешь, ребёнок опять разлил сок на ковёр!",
+"Sveta, can you believe it, the child spilled juice on the carpet again!",
+"dl1442",
+"F",
+0
+],
+[
+"Ужас, как же это бесит!",
+"God, that is so annoying!",
+"dl1443",
+"F",
+1
+]
+],
+[
+[
+"Мой сосед выиграл в лотерею.",
+"My neighbour won the lottery.",
+"dl573",
+"F",
+0
+],
+[
+"Ух ты! Это же невероятно!",
+"Wow! That's incredible!",
+"dl574",
+"F",
+1
+]
+],
+[
+[
+"Ох, она вчера меня удивила, принеся домой мышь.",
+"Oh, she surprised me yesterday, she brought a mouse home.",
+"dl594",
+"F",
+0
+],
+[
+"Фу, как отвратительно! Моя собака, к счастью, ничего такого не приносит.",
+"Ugh, disgusting! My dog doesn't bring anything like that, luckily.",
+"dl595",
+"F",
+1
+]
+]
+]
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sadovoye</title>
+<meta name="claude:search" content="Sadovoye is an open-world 3D browser game set in central Moscow, inside the Garden Ring. The streets, buildings, trees, traffic lights and landmarks come from real map data. It has a voiced crime story about a night taxi driver with branching choices and three endings, thousands of buildings you can enter, taxi shifts, shops, and a free roam mode with driving, a helicopter, police chases, weather and time of day.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Game view"></canvas>
+<div id="hud" class="hide" aria-hidden="true">
+  <canvas id="mm"></canvas>
+  <div id="nav"><svg viewBox="0 0 24 24"><path d="M12 2l7 8h-4.5v12h-5V10H5z"/></svg><b></b><span></span></div>
+  <div id="toast"></div>
+  <div id="tr"><div id="clk"></div><div id="cash"></div><div id="stars"></div><div id="ammo"></div></div>
+  <div id="arms"></div><div id="blind"></div>
+  <div id="br"><div id="veh"></div><div id="spb"><div id="spd"></div><div id="rpm"><i></i></div></div><div id="where"></div></div>
+  <div id="radio"><b></b><span></span></div>
+  <div id="lm"><b></b><span></span></div>
+  <div id="hint" class="hide"></div>
+  <div id="clickme">Click to take control of the camera</div>
+  <div id="scope"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M0-6l5 6M0-6l-5 6M0 10l4 5M0 10l-4 5M0 24l3.4 4.4M0 24l-3.4 4.4M0 38l3 4M0 38l-3 4M-98 0h72M26 0h72M-14 0h8M6 0h8M-20-3v6M20-3v6M-26-3v6M26-3v6M0 50v48"/></svg></div><div id="xh"><i></i><i></i><i></i><i></i><b></b></div><svg id="hm" viewBox="0 0 22 22" stroke="#fff" stroke-width="2"><path d="M2 2l6 6M20 2l-6 6M2 20l6-6M20 20l-6-6"/></svg>
+  <div id="bubs"></div><div id="dmg"></div><div id="flash"></div><div id="big"><b></b><span></span></div>
+</div>
+<div id="touch"></div>
+<div id="photo" class="hide"></div>
+<aside id="ph" aria-label="Phone"><header><button id="pback" class="hide">Back</button><span id="pt"></span><span id="pc"></span></header><div id="pb"></div></aside>
+<div id="shop" class="hide" role="dialog" aria-label="Shop"></div>
+<div id="pause" class="hide" role="dialog" aria-label="Pause menu"><nav id="pn" role="tablist"></nav><div id="pg"></div></div>
+<main id="boot">
+  <svg id="ring" viewBox="0 0 400 400" fill="none" aria-hidden="true"></svg>
+  <div class="brand"><h1>Садовое</h1><p>You drive a taxi at night, and your brother is dead. One passenger leaves a phone in your car. It keeps ringing.</p></div>
+  <div class="start"><div id="qual"><div class="lbl">Graphics</div><div class="opts" id="qopts"></div></div><button class="go" id="go" disabled>Loading…</button><div class="alts"><button id="free" class="hide">Free roam</button><button id="fresh" class="hide">New game</button></div><div class="bar"><i id="bari"></i></div><div id="stage">Starting</div></div>
+  <div class="keys"><b>W A S D</b><span>move and drive</span><b>Mouse</b><span>look, aim, shoot</span><b>E</b><span>get in or out of any vehicle</span><b>Tab</b><span>phone: taxi, cars, weather</span><b>M</b><span>map</span><b>Esc</b><span>pause and settings</span></div>
+</main>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
