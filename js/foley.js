@@ -43,7 +43,7 @@ export function foley(Audio) {
   });
   put('bell', function (v) { const now = this.c.currentTime; if (v.hornT > now) return; v.hornT = now + 1.6; const o = this.at(v, 18); if (o) this.world('tbell', o, 1.1); });
   put('alarm', function (v) { const o = this.at(v, 16); if (!o || R() > .5) return; this.world('alarm', o, .6); });
-  put('step', function (k, s) { const w = this.g.r.w, P = this.g.player; if (w.snow > .4 && !this.g.rooms?.cur) this.world('snow', this.fx, .34 * k, .92 + R() * .2); else { this.world('step', this.fx, .2 * k, .88 + R() * .26); if (w.wet > .5 && !this.g.rooms?.cur) this.noise(this.fx, .08, 2600, 900, .035 * k, 'bandpass', .8); } });
+  put('step', function (k, s) { const w = this.g.r.w, P = this.g.player; if (s === 5) this.world('icestep', this.fx, .4 * k, .92 + R() * .2); else if (w.snow > .4 && !this.g.rooms?.cur) this.world('snow', this.fx, .34 * k, .92 + R() * .2); else { this.world('step', this.fx, .2 * k, .88 + R() * .26); if (w.wet > .5 && !this.g.rooms?.cur) this.noise(this.fx, .08, 2600, 900, .035 * k, 'bandpass', .8); } });
   put('splash', function () { this.world('splash', this.fx, .7, .92 + R() * .16); });
   put('flap', function (o, n = 6) { const out = this.at(o, 7, 90); if (!out) return; this.world('flap', out, .5 + Math.min(.5, n * .05), .92 + R() * .2); if (n > 6) this.world('flap', out, .5, .9 + R() * .2, .12); });
   put('coo', function (o) { return !!this.near('coo', o, .55, 4, 40, .95 + R() * .1); }); put('caw', function (o) { this.near('caw', o, .8, 12, 200, .94 + R() * .12); });
@@ -60,7 +60,7 @@ export function foley(Audio) {
   // ---- the engine: three recordings of one car (idling, at 2,000 and at 2,500 a minute), mixed and pitched by the revs
   A.engineOn = function (v) {
     if (!this.on) return; if (!this.wb) return old.engineOn.call(this, v); this.engineOff(); const c = this.c, G = c.createGain(), F = c.createBiquadFilter(), heli = v.k === 'heli', big = v.spec.mass > 3000, hot = v.spec.pw > 6; G.gain.value = 0; F.type = 'lowpass'; F.frequency.value = 900; F.connect(G); G.connect(this.fx);
-    const L = (heli ? [['heli', 1]] : big ? [['diesel', 0], ['mid', 67], ['high', 85]] : [[hot ? 'v8' : 'idle', hot ? 62.4 : 27.9], ['mid', 67], ['high', 85]]).map(([n, f]) => { const w = this.wloop(n, 1, F); return [w.s, f, w.G]; }); L[0][2].gain.value = heli ? 1 : 0; this.eng = { G, F, O: L, v, heli, big, hot, t: 0, up: heli ? null : 1, p: .2 };
+    const L = (heli ? [['heli', 1]] : big ? [[v.k === 'tank' ? 'tankeng' : 'diesel', 0], ['mid', 67], ['high', 85]] : [[hot ? 'v8' : 'idle', hot ? 62.4 : 27.9], ['mid', 67], ['high', 85]]).map(([n, f]) => { const w = this.wloop(n, 1, F); return [w.s, f, w.G]; }); L[0][2].gain.value = heli ? 1 : 0; this.eng = { G, F, O: L, v, heli, big, hot, t: 0, up: heli ? null : 1, p: .2 };
     if (!heli) { const cold = (v.lit || 0) + 60 < this.g.time || !v.lit; if (cold) { this.world(big ? 'startd' : 'start', this.fx, .55, big ? .92 : .96 + R() * .1); this.eng.t = -1.1; } v.lit = this.g.time || 1; } else this.eng.lfo = { frequency: {}, stop() { } };
   };
   A.engineUp = function (dt) {
