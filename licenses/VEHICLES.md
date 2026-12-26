@@ -28,6 +28,10 @@ All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: co
 | `yacht` | [Yacht](https://sketchfab.com/3d-models/yacht-0dd451f295d049cea20c17d3ffa87ee3) | Sergei |
 | `ak` | [[Free] Russian AKM](https://sketchfab.com/3d-models/free-russian-akm-5c5c30e697e9466ab7f996b2b0dd2c9c) | Igor Med |
 | `pistol` | [Pistol](https://sketchfab.com/3d-models/pistol-5f6ec54257de449cacc8c872660b40d3) | DJMaesen |
+| `kedr` | [PP-91 KEDR](https://sketchfab.com/3d-models/974f6d83001044d68e5806775fe362fb) | luddepubde |
+| `pump` | [Classic Shotgun - Remington M31](https://sketchfab.com/3d-models/9f64764395c54cc7a67fd8a29b9dbabf) | minghau |
+| `svd` | [SVD (Dragunov) *Updated*](https://sketchfab.com/3d-models/d4a9412275aa4974b146ad8ce9dc5fc2) | WillyG99 |
+| `svd` scope | [pso-1](https://sketchfab.com/3d-models/6826bb7852934647a4ab9e3e9706854b) | pokudinev |
 | `busstop` | [Bus stop](https://sketchfab.com/3d-models/bus-stop-f0e7ff79b95d461bb69f5e927b5db062) | Mentalist |
 | `lamp0` | [Street lamp (low poly)](https://sketchfab.com/3d-models/street-lamp-low-poly-17e2bc2ec7de42d08d98e3a6c886a8b2) | pinokio21 |
 | `lamp2` | [Street Lamp](https://sketchfab.com/3d-models/street-lamp-6881aa1e84b047d79860fa9297e05e22) | bez_glaza |
