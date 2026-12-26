@@ -133,6 +133,6 @@ export class Renderer {
     bind(null); const F = this.fx, G = this.grade, n = this.night; p.fin.use().tex('cT', out).tex('bT', O.bl[0].t).tex('eT', this.ex[this.exI].t).set('uG', G[0], G[1], G[2] * (1 - .6 * n) * (1 - this.w.snow * .8), G[3]).set('uFx', F.bloom / O.bl.length * lerp(1, 1.9, n), w < this.c.width ? .165 : .13, F.vig, F.grain * lerp(.7, 1.5, n)).set('uOut', this.c.width, this.c.height); fullscreen();
     this.frame++; if (this.reset) this.reset--;
   }
-  particles(R) { bind(R.hdrF); const s = this.sprites, p = this.p.par.use(); p.tex('dT', R.d).tex('noiseT', this.noise); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); s.draw(); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); }
+  particles(R) { bind(R.hdrF); const s = this.sprites, p = this.p.par.use(); p.tex('dT', R.d).tex('noiseT', this.noise).tex('fxT', s.film); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); s.draw(); gl.enable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); }
   draw(n, off = 0, type = gl.UNSIGNED_INT, inst = 0) { this.stats.draws++; this.stats.tris += n / 3 * (inst || 1); inst ? gl.drawElementsInstanced(gl.TRIANGLES, n, type, off, inst) : gl.drawElements(gl.TRIANGLES, n, type, off); }
 }

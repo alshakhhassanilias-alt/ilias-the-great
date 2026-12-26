@@ -52,12 +52,13 @@ It needs WebGL 2 with floating-point render targets (current Chrome, Edge, Firef
 | Space | jump, climb | handbrake (helicopter: up) |
 | C | | helicopter: down |
 | E | get in | get out |
-| Left / right mouse button (or F / X on a touchpad) | punch combo or shoot / block or aim (block + click kicks) | |
-| 1–6, wheel | fists, pistol, submachine gun, shotgun, rifle, sniper rifle with scope | pistol or submachine gun out of the window |
-| R | reload | |
+| Left / right mouse button (or F / X on a touchpad) | hit, shoot or throw (hold to see where it lands) / block or aim (block + click kicks) | |
+| Q | hold: weapon wheel, tap: last weapon | next radio station |
+| 1–8, mouse wheel | hands, handguns, submachine guns, shotguns, rifles, long range, heavy, thrown; again for the next in the class | one-handed gun out of the window |
+| R | reload; with the remote charge in hand: set it off (as does aiming) | |
 | B | | put a stuck car back on the road |
 | G | dance | |
-| L, Q, F | | lights, next radio station, siren |
+| L, F | | lights, siren |
 | V | camera | camera |
 | Tab | phone: taxi, garage, radio, weather, camera | same |
 | M, Esc, P, H | map, pause, photo mode, hide the HUD | same |
@@ -85,7 +86,8 @@ Gamepads and touch screens work too.
 | `js/cloud.js` | A private copy of the progress in the player's Claude account, when the game runs as a page on Claude |
 | `js/store.js` | saves with a spare copy, and progress as text to move between browser and app |
 | `js/director.js` | cutscenes: who stands where, which camera, when to cut |
-| `js/guns.js`, `js/gunsnd.js` | the five guns: damage, recoil, spread, how each is held; where each recorded sound sits |
+| `js/armory.js`, `js/guns.js`, `js/gunsnd.js` | the 53 weapons: damage, recoil, spread, ammunition; how each is held, reloaded and swung; where each recorded sound sits |
+| `js/arms.js`, `js/wheel.js` | blows, throws, rockets, fire, smoke, flash, charges; the weapon wheel |
 | `js/voice.js` | recorded dialogue: loading, positional sound, phone filter |
 | `js/rooms.js`, `js/interiors.js` | rooms behind the doors: layouts, furniture, lighting, people inside |
 | `js/audio.js` | effects, synthesised at run time: engines, tyres, weather, sirens |
@@ -103,6 +105,7 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Terrain heights**: Terrain Tiles on AWS (Mapzen, with SRTM and other public elevation data).
 - **Characters and animation**: Microsoft Rocketbox Avatar Library, MIT, see `licenses/Microsoft-Rocketbox-MIT.txt`.
 - **Vehicles, weapons, street furniture, animals, hats, broadleaf trees, St Basil's, Spasskaya and Beklemishevskaya towers**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
+- **Explosions, fire and smoke**: image sequences by Unity Labs Paris, CC0.
 - **Gun sounds**: real recordings, all CC0, from OpenGameArt: The Free Firearm Sound Library, Shotgun reload sound effects, gun reload sounds, and 75 CC0 breaking, falling and hit sounds.
 - **Voices**: made with Chatterbox by Resemble AI (MIT) from voice samples that real people gave for this purpose: Kyutai's voice donation project, CC0, and the VCTK corpus by Yamagishi, Veaux and MacDonald, University of Edinburgh, CC BY 4.0. No real person said these lines.
 - **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

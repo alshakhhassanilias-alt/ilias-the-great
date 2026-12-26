@@ -218,12 +218,22 @@ void main(){vec2 px=1./vec2(textureSize(cT,0)),q=uv-.5;vec3 c=g(uv);float ex=tex
 export const parVS = `
 #include <frame>
 layout(location=4) in vec4 iP;layout(location=5) in vec4 iC;layout(location=6) in vec4 iV; // pos size | colour alpha | stretch vec, type
-out vec2 q;out vec4 vC;flat out int vT;out float vZ;
-void main(){vec2 c=vec2(float(gl_VertexID&1),float((gl_VertexID>>1)&1))*2.-1.;q=c;vC=iC;vT=int(iV.w);vec3 R=vec3(V[0][0],V[1][0],V[2][0]),U=vec3(V[0][1],V[1][1],V[2][1]);vec3 p=iP.xyz;float l=dot(iV.xyz,iV.xyz);if(l>1e-6){vec3 d=normalize(iV.xyz),vv=normalize(p-cam.xyz),s=normalize(cross(d,vv));p+=s*c.x*iP.w+iV.xyz*c.y*.5;}else p+=(R*c.x+U*c.y)*iP.w;vec4 h=VP*vec4(p,1);vZ=h.w;gl_Position=h;}`;
+out vec2 q;out vec4 vC;flat out int vT;out float vZ;out vec4 vA;flat out float vF;
+// filmed sequences (type 10 up): iV.x which frame, iV.y turn. Where each lies on the sheet: corner, columns, rows
+const vec4 SH[5]=vec4[5](vec4(0,0,5,5),vec4(.5,0,5,5),vec4(0,.5,16,2),vec4(0,.75,8,4),vec4(.5,.75,8,4));
+void main(){vec2 c=vec2(float(gl_VertexID&1),float((gl_VertexID>>1)&1))*2.-1.;q=c;vC=iC;vT=int(iV.w);vA=vec4(0);vF=0.;
+if(vT>=10){int k=vT-10;vec4 s=SH[k];vec2 z=k<2?vec2(.1):k==2?vec2(.0625,.125):vec2(.0625),u=vec2(c.x,-c.y)*.485+.5;float n=s.z*s.w,a=floor(iV.x),b=k<2?min(a+1.,n-1.):mod(a+1.,n);a=mod(a,n);vF=fract(iV.x);vA=vec4(s.xy+(vec2(mod(a,s.z),floor(a/s.z))+u)*z,s.xy+(vec2(mod(b,s.z),floor(b/s.z))+u)*z);
+vec3 R=vec3(V[0][0],V[1][0],V[2][0]),U=vec3(V[0][1],V[1][1],V[2][1]),p=iP.xyz;if(k==2)p+=(normalize(vec3(R.x,0,R.z))*c.x+vec3(0,c.y+.9,0)*2.)*iP.w;else{float w=cos(iV.y),i=sin(iV.y);c=vec2(c.x*w-c.y*i,c.x*i+c.y*w);p+=(R*c.x+U*c.y)*iP.w;}vec4 h=VP*vec4(p,1);vZ=h.w;gl_Position=h;return;}
+vec3 R=vec3(V[0][0],V[1][0],V[2][0]),U=vec3(V[0][1],V[1][1],V[2][1]);vec3 p=iP.xyz;float l=dot(iV.xyz,iV.xyz);if(l>1e-6){vec3 d=normalize(iV.xyz),vv=normalize(p-cam.xyz),s=normalize(cross(d,vv));p+=s*c.x*iP.w+iV.xyz*c.y*.5;}else p+=(R*c.x+U*c.y)*iP.w;vec4 h=VP*vec4(p,1);vZ=h.w;gl_Position=h;}`;
 export const parFS = `
 #include <frame>
-uniform sampler2D dT,noiseT;in vec2 q;in vec4 vC;flat in int vT;in float vZ;out vec4 o;float linz(float d){return 2.*misc.y*misc.z/(misc.z+misc.y-(d*2.-1.)*(misc.z-misc.y));}
-void main(){float z=linz(texelFetch(dT,ivec2(gl_FragCoord.xy),0).r);float r=length(q);if(vT==0){if(z<vZ-.35)discard;float g=exp(-r*r*5.)-.0067;g=max(g,0.);o=vec4(vC.rgb*g,0.);} // glow
+uniform sampler2D dT,noiseT;uniform sampler2D fxT;in vec2 q;in vec4 vC;flat in int vT;in float vZ;in vec4 vA;flat in float vF;out vec4 o;float linz(float d){return 2.*misc.y*misc.z/(misc.z+misc.y-(d*2.-1.)*(misc.z-misc.y));}
+void main(){float z=linz(texelFetch(dT,ivec2(gl_FragCoord.xy),0).r);float r=length(q);
+ if(vT>=10){float soft=sat((z-vZ)*(vT==12?6.:1.1)+(vT==12?.9:0.))*sat(vZ*.8-.3);if(soft<=0.)discard;vec4 m=mix(texture(fxT,vA.xy),texture(fxT,vA.zw),vF);vec3 c=m.rgb*m.rgb;
+  if(vT==12){o=vec4(c*vC.rgb*vC.a*soft,m.a*.12*soft*vC.a);return;}
+  float a=m.a*vC.a*soft;if(vT<12){float e=max(smoothstep(.12,.55,m.r-m.b),smoothstep(.6,.9,m.b));o=vec4((c*vC.rgb*2.2*(1.-e)+c*vec3(15.,9.5,6.)*e)*a,a);return;}
+  o=vec4(m.rgb*2.9*vC.rgb*a,a);return;}
+ if(vT==0){if(z<vZ-.35)discard;float g=exp(-r*r*5.)-.0067;g=max(g,0.);o=vec4(vC.rgb*g,0.);} // glow
  else if(vT==1){if(r>1.||z<vZ)discard;float n=texture(noiseT,q*.12+vC.rg*3.+vec2(TIME*.01,vC.a)).r;float a=vC.a*smoothstep(1.,.2,r+n*.5-.2)*sat((z-vZ)*1.5)*sat(vZ*.7-.35);vec3 amb=vC.rgb;o=vec4(amb*a,a);}            // smoke
  else if(vT==2){if(z<vZ)discard;float a=(1.-abs(q.x))*(1.-q.y*q.y)*sat(vZ*.5);o=vec4(vC.rgb*a*vC.a,0.);}                         // spark / tracer
  else if(vT==3){if(z<vZ)discard;float a=(1.-abs(q.x))*(1.-abs(q.y))*vC.a;o=vec4(vC.rgb*a,a*.3);}                      // rain

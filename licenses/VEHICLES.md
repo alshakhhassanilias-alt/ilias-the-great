@@ -1,4 +1,4 @@
-# Vehicle, tree, landmark, prop, animal and clothing models
+# Vehicle, tree, landmark, prop, weapon, animal and clothing models
 
 All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: converted, decimated into levels of detail, re-materialised.
 
@@ -28,10 +28,9 @@ All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: co
 | `yacht` | [Yacht](https://sketchfab.com/3d-models/yacht-0dd451f295d049cea20c17d3ffa87ee3) | Sergei |
 | `ak` | [[Free] Russian AKM](https://sketchfab.com/3d-models/free-russian-akm-5c5c30e697e9466ab7f996b2b0dd2c9c) | Igor Med |
 | `pistol` | [Pistol](https://sketchfab.com/3d-models/pistol-5f6ec54257de449cacc8c872660b40d3) | DJMaesen |
-| `kedr` | [PP-91 KEDR](https://sketchfab.com/3d-models/974f6d83001044d68e5806775fe362fb) | luddepubde |
-| `pump` | [Classic Shotgun - Remington M31](https://sketchfab.com/3d-models/9f64764395c54cc7a67fd8a29b9dbabf) | minghau |
-| `svd` | [SVD (Dragunov) *Updated*](https://sketchfab.com/3d-models/d4a9412275aa4974b146ad8ce9dc5fc2) | WillyG99 |
-| `svd` scope | [pso-1](https://sketchfab.com/3d-models/6826bb7852934647a4ab9e3e9706854b) | pokudinev |
+| `kedr` | [PP-91 KEDR](https://sketchfab.com/3d-models/pp-91-kedr-974f6d83001044d68e5806775fe362fb) | LuddePudde |
+| `pump` | [Classic Shotgun - Remington M31](https://sketchfab.com/3d-models/classic-shotgun-remington-m31-9f64764395c54cc7a67fd8a29b9dbabf) | minghauLoh |
+| `svd` | [SVD (Dragunov) *Updated*](https://sketchfab.com/3d-models/svd-dragunov-updated-d4a9412275aa4974b146ad8ce9dc5fc2) | WillyG99 |
 | `busstop` | [Bus stop](https://sketchfab.com/3d-models/bus-stop-f0e7ff79b95d461bb69f5e927b5db062) | Mentalist |
 | `lamp0` | [Street lamp (low poly)](https://sketchfab.com/3d-models/street-lamp-low-poly-17e2bc2ec7de42d08d98e3a6c886a8b2) | pinokio21 |
 | `lamp2` | [Street Lamp](https://sketchfab.com/3d-models/street-lamp-6881aa1e84b047d79860fa9297e05e22) | bez_glaza |
@@ -69,3 +68,52 @@ All under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: co
 | `cat` | [Cat Sitting](https://sketchfab.com/3d-models/cat-sitting-f668e55f12d8460f898545855b0f244d) | Chaitanya Krishnan |
 | `snowman` | [Snowman - Low Poly](https://sketchfab.com/3d-models/snowman-low-poly-1390c6cae6b34933a06a88502e284236) | Bharad |
 | `newyear` | [Christmas Tree](https://sketchfab.com/3d-models/christmas-tree-f1c1e890de674fccabcad59e16e8e4d5) | Julia Lemke |
+| `knife` | [Fighting Ka-Bar knifes](https://sketchfab.com/3d-models/fighting-ka-bar-knifes-b3c3a8c7c28349268f6631567cf01d8a) | vitvitskyi |
+| `machete` | [Machete](https://sketchfab.com/3d-models/machete-340a3bed238f48b0aa169c38e1e75066) | Belonosoff |
+| `bat` | [Baseball bat](https://sketchfab.com/3d-models/baseball-bat-2669cf86386747449611396c0409db47) | Koyshem |
+| `crowbar` | [Crowbar](https://sketchfab.com/3d-models/crowbar-4cf60a8ae0ac40a4a985b0f00f9537be) | George Hager |
+| `axe` | [Fire Axe](https://sketchfab.com/3d-models/fire-axe-735fe0bd1966452380e1808b173a65a7) | Thunder |
+| `sledge` | [Sledgehammer Gameready](https://sketchfab.com/3d-models/sledgehammer-gameready-20a24cefba8a447995231dda1327b080) | BradyJDesign |
+| `shovel` | [Old Military Shovel](https://sketchfab.com/3d-models/old-military-shovel-b76e467a891f4833bc1e5c730bd78ac3) | lokeig |
+| `katana` | [Katana (*FREE*)](https://sketchfab.com/3d-models/katana-free-5d51e5d1ce734d75aa7522dad6351935) | Kimbly |
+| `baton` | [Police Baton](https://sketchfab.com/3d-models/police-baton-fcb66e56da374ddaadfd4ab57b2f944e) | milacetious |
+| `tt` | [TT33 Tokarev Pistol](https://sketchfab.com/3d-models/tt33-tokarev-pistol-e96197a0a9ed46b6aa74757b6ff4c2da) | White-Horse |
+| `deagle` | [Desert Eagle](https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95) | ELIZION |
+| `nagant` | [Nagant M1895 Revolver](https://sketchfab.com/3d-models/nagant-m1895-revolver-d8ce5431c53c4f32af9c82fbd2ffeac6) | Mateusz Woliński |
+| `aps` | [Stechkin Automatic pistol](https://sketchfab.com/3d-models/stechkin-automatic-pistol-cf1a6e7cbec74b86b5e6afb0c75a6e6f) | Tuuttipingu |
+| `apb` | [Stechkin APB](https://sketchfab.com/3d-models/stechkin-apb-036a8c9906c04f5f82f1632701030eff) | Tuuttipingu |
+| `flare` | [Flare Gun](https://sketchfab.com/3d-models/flare-gun-ca3695b7ecaf4e35a8b3f2e1ffb84c2c) | soidev |
+| `taser` | [Taser](https://sketchfab.com/3d-models/taser-5c233a5e79034dce8b500d1caadfdd93) | Paris |
+| `uzi` | [Uzi](https://sketchfab.com/3d-models/uzi-a6bdc3eced8c4fb990545d5b9b53abab) | Kelisei Ventura |
+| `mp5` | [HK MP5 (9mm submachine gun)](https://sketchfab.com/3d-models/hk-mp5-9mm-submachine-gun-c503d96157614fb78b5953d49e643b78) | quick_loop |
+| `ppsh` | [PPSh-41](https://sketchfab.com/3d-models/ppsh-41-089bdfb09ada407da3e75cfcbe2180fe) | Artem Goyko |
+| `bizon` | [Bizon Smg](https://sketchfab.com/3d-models/bizon-smg-bb157e507b7444ccabd75490366fb618) | TORI106 |
+| `p90` | [FN PS90](https://sketchfab.com/3d-models/fn-ps90-8ce430b8f6494b709d535186370f1f5f) | viktor_colpaert |
+| `vector` | [Kriss Vector](https://sketchfab.com/3d-models/kriss-vector-47e55aeceb8d441493f77330a33d28b8) | Robin Vandenberghe |
+| `sawn` | [Double-barreled shotgun](https://sketchfab.com/3d-models/double-barreled-shotgun-99734ee367dc4872b6183412c9d76a4c) | shedmon |
+| `saiga` | [Saiga 12](https://sketchfab.com/3d-models/saiga-12-15b495fd2f9344ff9bd35a77628844d7) | German Huskey |
+| `spas` | [SPAS 12 shotgun](https://sketchfab.com/3d-models/spas-12-shotgun-a0f118ec8a984f09b602fb3a54f56a9e) | quick_loop |
+| `aa12` | [AA 12](https://sketchfab.com/3d-models/aa-12-fd2da447b2d04a2bbbae750855d1a524) | Arjun Perayil |
+| `aksu` | [AKS-74U](https://sketchfab.com/3d-models/aks-74u-14648d9cf9804cb387f4f88e13850056) | Mateusz Woliński |
+| `ak12` | [AK-12](https://sketchfab.com/3d-models/ak-12-f78ad7ae10ad4335b3ad81be3ec15bb0) | rwroclav |
+| `m4` | [AR-15 style rifle](https://sketchfab.com/3d-models/ar-15-style-rifle-50d33435445e439c95e3b36e9d4bd798) | Mateusz Woliński |
+| `scar` | [FN Scar 17](https://sketchfab.com/3d-models/fn-scar-17-2de2a57a36c74b448bea0c5c2302d2e9) | TristanGybels |
+| `famas` | [Famas](https://sketchfab.com/3d-models/famas-7713cba4e4b64d779ef0e2a535b2442c) | teenjust500 |
+| `val` | [AS Val](https://sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a) | Adrian Kozioł |
+| `sks` | [SKS](https://sketchfab.com/3d-models/sks-ea48b79acd354e4d8aa5ac901218ae5e) | Mateusz Woliński |
+| `pkm` | [PKM Machine Gun](https://sketchfab.com/3d-models/pkm-machine-gun-79bc67a78b434e65950f0257fe5f09a5) | Li Zheng |
+| `rpk` | [Rpk74M](https://sketchfab.com/3d-models/rpk74m-e2a9707c19954e9882ed6448e28553d9) | petresco |
+| `dp` | [DP-28 LMG](https://sketchfab.com/3d-models/dp-28-lmg-525c4c360f8c4d71a5a8d7a8593d7cb6) | Lolik123654 |
+| `minigun` | [M134 handheld (Minigun)](https://sketchfab.com/3d-models/m134-handheld-minigun-8f008c3e18934707a834cde8c72364f5) | Alexander_Borisevich |
+| `mosin` | [Mosin Nagant-ish Rifle](https://sketchfab.com/3d-models/mosin-nagant-ish-rifle-70b0851b7b3e4920b2cb6242edd0e3f8) | B Domeier |
+| `awp` | [AWP](https://sketchfab.com/3d-models/awp-b7101f0325aa4b0dad8512d0ec67bfa1) | forestie |
+| `barrett` | [Barrett M95 (old model)](https://sketchfab.com/3d-models/barrett-m95-old-model-451c6472c5794d9f95c7847a6b02a3c3) | Ole Gunnar Isager |
+| `vss` | [VSS Vintorez](https://sketchfab.com/3d-models/vss-vintorez-18e1f60286d346728f650984f4ae70aa) | Artem Goyko |
+| `rpg` | [RPG 7 ( Free Model )](https://sketchfab.com/3d-models/rpg-7-free-model-99c0af8a1803490a86edc48cd3bfc700) | javadbayat |
+| `m79` | [M79 Grenade launcher](https://sketchfab.com/3d-models/m79-grenade-launcher-7f060586c1f040c5b202eb67ffe0e8e7) | Digital museum of vietnam war ground equipment |
+| `f1` | [Grenade F-1 /Ф-1 Лимонка](https://sketchfab.com/3d-models/grenade-f-1-1-020f6d6322e44b84a360299a1ee712ec) | chyzhykov.roman |
+| `molotov` | [Molotov Cocktail](https://sketchfab.com/3d-models/molotov-cocktail-ed00b521c7cb48ec930e42d9adf5ff17) | cjsavage56 |
+| `smoke` | [M18 Smoke Grenade](https://sketchfab.com/3d-models/m18-smoke-grenade-6dbb48151a9147b4830aa7bf55fc8282) | RedRogueXIII |
+| `flash` | [Flashbang grenade](https://sketchfab.com/3d-models/flashbang-grenade-2799b0b859c74db6ae8752fdc6bb4c04) | Nikolay Kudrin |
+| `c4` | [C4, Explosive, Device](https://sketchfab.com/3d-models/c4-explosive-device-1136e57481274df78877d323cf7e730a) | Charlie Tinley |
+| `svd` scope | [pso-1](https://sketchfab.com/3d-models/6826bb7852934647a4ab9e3e9706854b) | pokudinev |

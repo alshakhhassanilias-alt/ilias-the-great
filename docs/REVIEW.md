@@ -1,4 +1,65 @@
-# Game review, round 11: scenes, guns, bugs, 1.11.0
+# Game review, round 12: 53 weapons, 1.12.0
+
+The verdict after 1.11.0: a GTA-style game with five guns. True. Now there are 53 weapons, and each one is its own thing.
+
+## What there is
+
+| Class | Weapons |
+| --- | --- |
+| By hand (9, and fists) | knife, police baton, crowbar, baseball bat, machete, katana, fire axe, shovel, sledgehammer |
+| Handguns (8) | pistol, Tokarev, Nagant revolver, Stechkin, silenced Stechkin, Desert Eagle, taser, flare gun |
+| Submachine guns (7) | Kedr, Uzi, MP5, Bizon, PPSh, P90, Vector |
+| Shotguns (5) | pump, sawn-off, SPAS-12, Saiga-12, AA-12 |
+| Rifles (8) | AKM, AKS-74U, SKS, silenced AS Val, AK-12, M4A1, SCAR, FAMAS |
+| Long range (5) | Mosin, SVD, silenced VSS, AWP, Barrett |
+| Heavy (6) | RPK, DP-27, PKM, minigun, M79 grenade launcher, RPG-7 |
+| Thrown (5) | grenade, Molotov, smoke, flashbang, remote charge |
+
+- **Real models**: 48 new ones (CC BY 4.0) on top of the five from before, every author credited in the game. No boxes. Every weapon was photographed in the hand: carried, aimed, reloaded, swung.
+- **Each behaves differently**: damage, rate, recoil, spread, range, reload, sound. The minigun has to spin up, the Mosin is worked by hand, the pump is racked, shells go in one by one.
+- **Weapon wheel**: hold Q, time slows down, point, let go. Tap Q for the last weapon. 1 to 8 pick a class. The mouse wheel works, and so do a gamepad and a touch screen.
+- **Quiet and loud**: silenced shots are heard 9 to 12 metres away and nobody calls the police; an AK is heard at 70.
+- **Fire, smoke, flash**: petrol burns where it lands and sets people and cars alight, smoke hides you from everybody, a flashbang blinds (you as well), a taser drops people without killing them.
+- **Cars**: a sledgehammer or a bat dents them, big guns stop them, a rocket or a charge ends them.
+- **Explosions, flames and smoke** are filmed sequences from a real fluid simulation (Unity Labs, CC0) instead of coloured discs. Burning engines and the fires in the missions use them too.
+- **Where to get them**: Nina sells tools, the hunting counter sells hunting weapons, the black market has the rest. Guards, gangsters and police carry different guns and drop them. Old saves keep everything.
+
+## No lag: measured
+
+| | |
+| --- | --- |
+| Download | 3 MB for all new models, icons, sounds and effects |
+| At the start of the game | 15 to 20 ms to unpack, no weapon is built until somebody holds it |
+| First time a weapon is drawn | 0.2 ms on average, 1 ms at most |
+| Processor time per picture | 1.4 ms with fists, 1.9 ms with a minigun firing, 1.7 ms with six fires burning |
+| An explosion | 19 pieces of smoke and flame, before 56 |
+
+## Found and fixed on the way
+
+- An armed enemy who died would have stopped the game: a name was missing in one file. Found by the code check before it reached anybody.
+- The delay of the last gun carried over to the next one.
+- Grenades fell short of the crosshair; now they land on it, and a dotted line shows the way.
+- A blow went where the body faced, not where you look.
+- The rocket was missing from the launcher.
+- The throwing line and the flame of the rocket were calculated but never drawn.
+- Explosions left a flat black disc in the air.
+- Beside the river the camera could sink into the embankment when looking up.
+
+## How it was checked
+
+- All 66 missions played to the end by the test player on the new weapons code: 66 of 66, no failure.
+- About 80 minutes of careless random play with all 53 weapons, in every weather: no crash, no broken ammunition.
+- The real game page with an old save: keys, wheel, shops, no errors.
+- Every gun fired at people and cars at its own range, with reloads; every thrown weapon used.
+
+## Not checked
+
+- A real graphics card. The numbers above are for the processor; no test machine here has a graphics card.
+- Nobody has listened to the new sounds.
+
+---
+
+# Round 11: scenes, guns, bugs, 1.11.0
 
 The verdict after 1.10.0: better, but the scenes are terrible. No natural flow, people cut each other off, everything cramped, not cinematic, buggy. The guns untested. The game still buggy. All of that was true.
 

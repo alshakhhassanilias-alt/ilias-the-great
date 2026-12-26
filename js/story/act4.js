@@ -304,7 +304,7 @@ misha: How did you get in here?
 thug: He's really upset with you, you know. He gave you tea.
 misha: Tell him I didn't drink it.
 thug: Tell him yourself. Goodnight, Nine.`); m.audio.impact?.(m.P, 'body', 1); m.g.shake = 1; await m.black(() => { m.free(); Q.dim = 1; }); } },
-  { at: 'cellar', hour: 4.2, weather: 'clear', run: async m => { let Q; await m.black(async () => { Q = await m.room('cellar', { in: [0, 9, 0] }); Q.dim = .12; Q.locked = 1; m.P.gun = null; }); m.flags.kit = { ...m.P.has }; m.P.has.pistol = 0; m.P.has.ak = 0; await m.say(`
+  { at: 'cellar', hour: 4.2, weather: 'clear', run: async m => { let Q; await m.black(async () => { Q = await m.room('cellar', { in: [0, 9, 0] }); Q.dim = .12; Q.locked = 1; m.P.gun = null; }); m.flags.kit = { ...m.P.has }; m.P.has = {}; await m.say(`
 misha: [groan] Ow. My head. Where am I?
 misha: No phone. No jacket. I went back for a jacket. I'm such an idiot.`); m.audio.ui(1.2); await m.wait(1); await m.say(`
 vera: Attention. This is a test of the fire alarm. This is only a test.
