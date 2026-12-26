@@ -3,13 +3,13 @@ a great efficient repository ,down to do all your tasks like a bro to bro
 
 ## Download the game for Windows
 
-### [⬇ Sadovoye-Setup-1.9.0.exe](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51908718819/artifacts/17897062737) (217 MB)
+### [⬇ Sadovoye-Setup-1.10.0.exe](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51937876138/artifacts/17908268685) (392 MB)
 
 1. Sign in to GitHub (a free account is enough), then click the link above.
 2. Open the file. If Windows shows "Windows protected your PC", choose *More info*, then *Run anyway*: the app has no paid signature.
 3. Start Sadovoye from the desktop.
 
-Without installing: [Sadovoye-Portable-1.9.0.zip](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51908718819/artifacts/17897655257) (246 MB). For 64-bit Windows. These links work until 26 March 2027.
+Without installing: [Sadovoye-Portable-1.10.0.zip](https://github.com/alshakhhassanilias-alt/ilias-the-great/actions/runs/51937876138/artifacts/17908282825) (421 MB). For 64-bit Windows. These links work until 26 March 2027.
 
 ## Садовое (Sadovoye)
 
@@ -17,7 +17,7 @@ An open-world game set in central Moscow. It runs in a web browser, and as a Win
 
 ### Play it on Windows
 
-The app is a normal installer: `Sadovoye-Setup-1.9.0.exe` (or `Sadovoye-Portable-1.9.0.zip`, which needs no installation: unpack it and start `Sadovoye.exe`). It works without the internet and keeps your progress in files, with older copies in case one breaks. The app is not signed, so Windows shows a blue "Windows protected your PC" window the first time: choose *More info*, then *Run anyway*.
+The app is a normal installer: `Sadovoye-Setup-1.10.0.exe` (or `Sadovoye-Portable-1.10.0.zip`, which needs no installation: unpack it and start `Sadovoye.exe`). It works without the internet and keeps your progress in files, with older copies in case one breaks. The app is not signed, so Windows shows a blue "Windows protected your PC" window the first time: choose *More info*, then *Run anyway*.
 
 Every push builds the app on a real Windows machine, plays the start of it, installs it, plays it again and removes it (`.github/workflows/windows-app.yml`). The newest files are under *Actions*, *Windows app*, *Artifacts*. To build it yourself, with Node.js 22 or newer:
 
