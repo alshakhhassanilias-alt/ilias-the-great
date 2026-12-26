@@ -56,7 +56,8 @@ float seas(vec2 p){float v=0.,k=.5;for(int o=0;o<4;o++){vec2 i=floor(p),f=p-i;f=
 vec3 stars(vec3 d){if(NIGHT<.05||d.y<0.)return vec3(0);vec3 a=abs(d);vec2 q=a.y>a.x&&a.y>a.z?d.xz/a.y:a.x>a.z?d.yz/a.x+5.:d.xy/a.z+9.;q*=90.;vec2 c=floor(q);vec2 h=hash22(c);float m=hash12(c+7.);float s=smoothstep(.09,.0,length(fract(q)-.15-.7*h))*pow(m,22.)*7.;return mix(vec3(.7,.8,1.),vec3(1.,.85,.7),h.x)*s*NIGHT*smoothstep(0.,.35,d.y)*(.7+.3*sin(TIME*3.+m*60.));}
 vec3 skyBase(vec3 d){vec3 c=textureLod(skyT,skyUV(d),0.).rgb;float k=(1.-NIGHT)*smoothstep(.05,.7,d.y);return mix(c,vec3(lum(c))*vec3(.9,1.,1.12),k*.2)*(1.+.55*k);}
 vec3 skyFull(vec3 d,bool disc){vec3 c=skyBase(d);if(disc){float s=dot(d,sunD.xyz);c+=sunD.w*sunC.rgb*(smoothstep(.99994,.99997,s)*380.+pow(max(s,0.),1800.)*3.);float m=dot(d,uMoonDir);if(m>.9996){vec3 X=normalize(cross(uMoonDir,vec3(0,1,0))),Y=cross(X,uMoonDir);vec2 q=vec2(dot(d,X),dot(d,Y))/.0262;float r=dot(q,q);if(r<1.){vec3 n=vec3(q,sqrt(1.-r));float p=smoothstep(-.12,.35,dot(n,normalize(vec3(.55,.2,.7))));c+=vec3(1.,.96,.88)*p*(.55+.5*seas(q*3.+4.))*mix(.6,1.6,NIGHT);}}c+=vec3(.5,.6,.8)*pow(max(m,0.),900.)*.06*NIGHT;c+=stars(d)*.12;}
- if(d.y>-.02){vec4 k=cloudAt(d);float f=smoothstep(-.02,.045,d.y);c=mix(c,c*k.a+k.rgb,f);}return c;}
+ if(d.y>-.02){vec4 k=cloudAt(d);float f=smoothstep(-.02,.045,d.y);c=mix(c,c*k.a+k.rgb,f);}
+ if(moonC.b>.001&&d.y>-.05){float a=atan(d.z,d.x)-moonC.w;a=mod(a+3.1416,6.2832)-3.1416;float y=d.y,p=(seas(vec2(y*9.,moonC.w*7.))-.5)*.5+(seas(vec2(y*70.,moonC.w*3.))-.5)*.06,q=abs(a-p);c+=moonC.rgb*(.1+.7*exp(-abs(a)*1.6)*exp(-max(y,0.)*2.)+smoothstep(0.,.01,y)*smoothstep(.62,.4,y)*(9.*exp(-q*700.)+.5*exp(-q*50.)));}return c;}
 `;
 chunks.gbuf = `uniform sampler2D g0,g1,g2,dT;
 vec3 octD(vec2 e){e=e*2.-1.;vec3 n=vec3(e.x,1.-abs(e.x)-abs(e.y),e.y);if(n.y<0.)n.xz=(1.-abs(n.zx))*vec2(n.x>=0.?1.:-1.,n.z>=0.?1.:-1.);return normalize(n);}
@@ -139,7 +140,7 @@ void main(){ivec2 P=ivec2(gl_FragCoord.xy),E=ivec2(res.xy)-1;float d=texelFetch(
   if(sunD.w>0.)sh*=1.-.86*cloudCov((wp.xz+sunD.xz/max(sunD.y,.1)*(1700.-wp.y))*.001,noiseT)*min(1.,uCover*1.3);}
  vec3 sc=sunC.rgb*sh;float wr=t>0.&&t<.99?t:0.;c+=sc*(dif/PI*(nls*(1.-.3*wr)+wr*.4*mix(vec3(1),vec3(1.05,1.,.45),sat(wr*2.))*(sat(-nl)*.8+pow(sat(dot(-Vv,sunD.xyz)),6.)*.7*sat(-nl*3.+.4)+.1)));if(nl>0.)c+=sc*spec(N,Vv,sunD.xyz,max(r,.05),f0,nv,nls);
  // ambient from the live reflection probe
- vec3 irr=textureLod(env,N,5.).rgb*.55+textureLod(env,normalize(N+vec3(0,.6,0)),6.).rgb*.45;vec3 mb=max(vec3(ao),((ao*2.0404*alb-.3324)*ao+(-4.7951*alb+.6417))*ao*ao+(2.7552*alb+.6903)*ao);irr=mix(vec3(lum(irr)),irr,mix(.42,.22,sat(N.y)))*vec3(1.56,1.47,1.35)*mix(1.,1.22,sat(N.y));{float bn=sat(.62-N.y*.62);irr+=sunC.rgb*max(sunD.y,0.)*(1.-.86*min(1.,uCover*uCover*1.1))*bn*vec3(.034,.0305,.0255);}irr=mix(irr,irr*2.2+vec3(.032,.031,.036),NIGHT);
+ vec3 irr=textureLod(env,N,5.).rgb*.55+textureLod(env,normalize(N+vec3(0,.6,0)),6.).rgb*.45;vec3 mb=max(vec3(ao),((ao*2.0404*alb-.3324)*ao+(-4.7951*alb+.6417))*ao*ao+(2.7552*alb+.6903)*ao);irr=mix(vec3(lum(irr)),irr,mix(.42,.22,sat(N.y)))*vec3(1.56,1.47,1.35)*mix(1.,1.22,sat(N.y));{float bn=sat(.62-N.y*.62);irr+=sunC.rgb*max(sunD.y,0.)*(1.-.86*min(1.,uCover*uCover*1.1))*bn*vec3(.034,.0305,.0255);}irr=mix(irr,irr*2.2+vec3(.032,.031,.036),NIGHT)+moonC.rgb*(.3+.7*sat(N.y));
  vec3 inn=vec3(0);if(rm){vec3 od=vec3(-rmA.w,0.,rmA.z);inn=rmL.rgb*(N.y<-.5?1.25:.9+.2*N.y);irr=inn+irr*rmC.z*.5*exp(-max(rv-.3,0.)*.3)*(.25+.75*sat(dot(N,od)*.6+.4));}
  c+=dif*irr*mb;
  vec3 R=reflect(rd,N);vec3 eb=envB(f0,r,nv);float so=sat(pow(nv+ao,exp2(-16.*r-1.))-1.+ao);vec3 rf=textureLod(env,R,sqrt(r)*6.2-.4).rgb;if(rm)rf=inn*(.75+.35*R.y)+rf*rmC.z*.22*sat(dot(R,vec3(-rmA.w,0.,rmA.z)));
