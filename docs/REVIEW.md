@@ -10,7 +10,7 @@ Version 1.8.0 was played by a person for the first time, and the verdict was har
 - **A careless driver** at five places in the city: full gas, random steering, late braking.
 - **A parked car** in the middle of four kinds of road, for a minute each, with and without a driver.
 - **Wide nets.** Every car and every person within sight is followed for more than a minute at five or six places, and anything that freezes, jumps, floats, slides or overlaps is written down with the reason.
-- **Every spoken line** is compared with its recording by speech recognition.
+- **Every spoken line** is compared with its recording by speech recognition, and recorded again up to five times if the words are not clear. The browser then decodes all 5,008 recordings and looks for silence, damage and length.
 - On real Windows, as before: install, play the opening, restart, check the save.
 
 ## What was wrong, and what was done
@@ -26,7 +26,7 @@ Version 1.8.0 was played by a person for the first time, and the verdict was har
 | **Scenes are cut off, and story characters are hurt by strangers** | A scene was an ordinary part of the street | Nobody can hurt anybody during a scene, passers-by turn round, and a mission ends when its last line has been said |
 | **Everybody says the same** | One list of lines, drawn at random | Lines are remembered and not repeated. They depend on the weather, the hour, the story and what you have done |
 | **No emotion** | Faces were never told what was being said, and their shapes were too weak to see | Smile, anger and sadness follow the words, and so do the hands; the listener reacts too |
-| **The voices** | One synthetic set, several characters shared a voice | Every character has a different real person's voice as its model; 21 more in the street |
+| **The voices** | One synthetic set, several characters shared a voice | All 3,311 story lines and 456 street lines are recorded again. 87 characters, each with a different real person's voice as its model, and 21 more people in the street |
 | **The story starts too fast** | Mission one was a threat | Three ordinary days first, and four quiet evenings later |
 | **No idea where to go** | The next place was shown only when a mission asked for driving | The next place is always on the map, on the small map and as a line on the road, also between missions |
 | **Dead ends** | A wrecked or abandoned car or helicopter left some missions without a way on | Another taxi turns up, the passengers move over, and the marker leads back to the car, the helicopter or whoever is waiting |
@@ -38,8 +38,9 @@ Version 1.8.0 was played by a person for the first time, and the verdict was har
 ## Still weak
 
 - **The frame rate on your laptop is not measured.** The machines used here have no graphics card. The picture costs 2 to 4 percent more draw calls than in 1.8.0.
-- **I cannot hear.** The recordings are checked by a program that compares words. Whether a line is *played* well, only a listener can tell.
+- **I cannot hear.** The recordings are checked by a program that compares words. Whether a line is *played* well, only a listener can tell. After the retakes about 17 English and 14 Russian recordings still score low; most are names and numbers that the program spells differently, a few are slurred.
 - **The voices are still synthetic**, although each is modelled on a real person. Actors would do the big scenes better.
+- **The armoured car** (`armored`) was finished by a driver bot only in its two driving parts; the simple bot is not good enough for it.
 - **Zero bugs cannot be promised.** What the nets above can catch is caught. What they do not look for may still be there.
 - **The app is not signed**, so Windows warns about an unknown publisher the first time.
 
