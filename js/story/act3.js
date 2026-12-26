@@ -259,14 +259,14 @@ misha: I don't know. Get in the car. I'll drive you.`); m.leave('rustam'); } } }
 
 { id: 'truth', name: 'Say It Yourself', ru: 'Скажи сам', ch: 'Act III · The Dispatcher', at: 'garage', pay: 0, call: `
 tamaz: I dried out your brother's tape. There's another side. I didn't listen to it. I'm going to go stand outside for a bit.`, stages: [
-  { at: 'garage', hour: 4.6, weather: 'clear', run: async m => { const Q = await m.enter('garage', 'Listen to the last cassette', () => { }); const p = m.inR(Q, -1.4, 3.8); await m.use(p[0], p[1], 'Sit down with the cassette player', 'Press play', { r: 2 }); await m.say(`
+  { at: 'garage', hour: 4.6, weather: 'clear', run: async m => { const Q = await m.enter('garage', 'Listen to the last cassette', () => { }); const p = m.inR(Q, -1.4, 3.8); await m.use(p[0], p[1], 'Sit down with the cassette player', 'Press play', { r: 2 }); await m.scene(`
 lyosha: Side B! If you got this far, you found the number. It's the mileage! [laugh] I drove round the Garden Ring nine times to make it stop on that date!
 lyosha: So. You've got it now, and you've got to choose. You could sell it back to him. You could give it to the cops. Or you could press Belsky's button, and it's gone.
 lyosha: I'd press it. But I'm the guy who bought a Volga.
 lyosha: They just called me. A delivery, on the bridge. It's one in the morning. That's weird, right? [sigh] It's probably nothing.
 lyosha: Hey, you were right about the car, by the way. The heater's broken, the seat's broken. I love it so much.
 lyosha: I wanted to say... no. I'll tell you myself. I'll call you in the morning.
-misha: I didn't pick up, did I? I never even saw it ring.`); await m.wait(2); await m.say(`
+misha: I didn't pick up, did I? I never even saw it ring.`, { sit: 1, hold: 2.4 }); await m.wait(2); await m.say(`
 misha: Good morning, Lyosha.`); m.free(); } },
   { at: 'garage', run: async m => { m.cast('tamaz', ...m.at('garage', 3, 1)); await m.go('garage', 'Go outside to Tamaz', { r: 4.5, stop: () => !m.g.rooms.inside && Math.hypot(m.P.x - m.T.cast.tamaz.x, m.P.z - m.T.cast.tamaz.z) < 3 }); await m.scene(`
 tamaz: You okay?
