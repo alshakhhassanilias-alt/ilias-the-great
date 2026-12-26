@@ -1,49 +1,50 @@
-# Game review, round 8: the final version, 1.8.0
+# Game review, round 9: fix the base, 1.9.0
 
-The third full review of Sadovoye. The aim this time was depth: more to find, more people to talk to, and a last look for bugs. "Checked" means that it was run. The findings of earlier rounds are at the end.
+Version 1.8.0 was played by a person for the first time, and the verdict was hard: cars that jump, cars like bricks, traffic that queues behind a parked car and hoots, the same lines from everybody, scenes that are cut off, a story that starts at full volume, no idea where to go. Round 8 had proved that every mission can be finished. It had not asked how the game feels. This round adds almost nothing. It repairs what was there, and it was tested the way that person plays.
+
+"Checked" means that it was run, not that it was read.
 
 ## How it was checked
 
-- **All 59 missions** were played from start to end by a bot, three times, with different choices. "Cash in Transit" cannot be done by jumping between points, so a simulated driver with ordinary controls played it, together with the hardest parts of six other missions.
-- **All eleven side stories, all 24 passengers**, every keypad code, the contacts and the last tape's reward were run as well.
-- **All 3,182 spoken lines** were compared with the recordings, and none is missing. The new recordings were transcribed by speech recognition, and everything it doubted was read by eye: only Russian names and numbers.
-- **On real Windows.** Every push builds the app on a Windows machine, installs it, plays the opening, restarts it and checks that progress survives.
-- Old save files with and without the new missions, a save kept in a Claude account (newer, older, missing, no answer), arrest, sleep, shops, phone, pause menu, random play in snow and clear weather.
-- **Speed**, against the version before, at four places: the picture costs 2 to 4 percent more, and the game's own work under half a millisecond more.
+- **A bad player.** A bot plays every mission and, in every stage, wrecks its car, walks away, or dies. Another one plays without skipping anything while strangers attack during the scenes, and listens for lines that are cut short.
+- **A careless driver** at five places in the city: full gas, random steering, late braking.
+- **A parked car** in the middle of four kinds of road, for a minute each, with and without a driver.
+- **Wide nets.** Every car and every person within sight is followed for more than a minute at five or six places, and anything that freezes, jumps, floats, slides or overlaps is written down with the reason.
+- **Every spoken line** is compared with its recording by speech recognition.
+- On real Windows, as before: install, play the opening, restart, check the save.
 
-## Found and fixed
+## What was wrong, and what was done
 
-| Problem | What was done |
-| --- | --- |
-| **The finale could fail for nothing.** The rule "do not leave the phone" stayed on after the phone was finished, so driving off to chase Savin failed you once. The same mistake was possible after the armoured van and after towing the van | What can go wrong in one part of a mission ends with that part |
-| "You left the phone behind" came without a warning | "Go back to the phone" and a marker appear well before |
-| **When a save was loaded, the camera stood inside the house** and looked out through the door | It looks along the street |
-| The Kremlin glowed flat red at night, and its spruces were round balls | Soft pools of light on the wall, and proper cone-shaped spruces |
-| Snow lay in hard patches, and people wore T-shirts in it | Even snow, winter coats and hats, breath in the cold |
-| Windows were flat pictures of light | Lit rooms with depth behind the glass |
-| One character in a new mission had no voice | Recorded; a check now compares every line with the recordings |
-
-## New in round 8
-
-- **Two story missions**: "Subjunctive" in Act IV and "First Customer" in Act V. The second changes the epilogue.
-- **Eleven side stories** with strangers, three chance meetings, and twelve new passengers with their own conversations.
-- **Fifteen lost cassettes** recorded by Lyosha, with a reward for the whole set, and twelve cats.
-- **A phone worth opening**: contacts you can ring, news that follows the story, a keypad with secret codes, and payphones in the street.
-- **A progress page and awards**, and parts for your taxi.
-- **Easter eggs.** Some hints: be on a tram line at the right minute of the night, be on Red Square at midnight, listen to the birds, and try the numbers that people mention.
-- Pigeons and crows, New Year trees, snowmen, new street conversations.
-- **Progress in your Claude account.** The browser version on Claude keeps a private copy there, so it follows you to another computer.
+| Problem | Cause | Now |
+| --- | --- | --- |
+| **The car jumps while driving** | It was lifted over seams between road pieces and by the bodies of other cars | The careless driver covers 1.8 km with crashes and never leaves the ground |
+| **Cars are bricks** | A moving car in traffic could not be pushed, and stopped the player dead | A hit car is shoved 20 to 60 metres, may spin, and crumples where it was hit; you lose speed and drive on. A lorry or a bus still stops you |
+| **Traffic queues behind a parked car and hoots** | Cars only knew their own lane | They look for a way round, over the middle line if nobody is coming. One or two short horns instead of a concert |
+| **Traffic freezes for no reason** | At junctions without lights, car A waited for B, and B for A. At the worst place 15 cars in a hundred stood still | Whoever joins behind you is no longer waited for, and a circle is broken by letting one car go. 2 in a hundred at that place, less than 1 elsewhere |
+| **Cars drive through each other** | The same junctions. 30 overlaps per hundred cars at the worst place | 0.5 |
+| **People walk on the spot** | They pushed against lamp posts | They step round them |
+| **Scenes are cut off, and story characters are hurt by strangers** | A scene was an ordinary part of the street | Nobody can hurt anybody during a scene, passers-by turn round, and a mission ends when its last line has been said |
+| **Everybody says the same** | One list of lines, drawn at random | Lines are remembered and not repeated. They depend on the weather, the hour, the story and what you have done |
+| **No emotion** | Faces were never told what was being said, and their shapes were too weak to see | Smile, anger and sadness follow the words, and so do the hands; the listener reacts too |
+| **The voices** | One synthetic set, several characters shared a voice | Every character has a different real person's voice as its model; 21 more in the street |
+| **The story starts too fast** | Mission one was a threat | Three ordinary days first, and four quiet evenings later |
+| **No idea where to go** | The next place was shown only when a mission asked for driving | The next place is always on the map, on the small map and as a line on the road, also between missions |
+| **Dead ends** | A wrecked or abandoned car left some missions without a way on | Another taxi turns up, the passengers move over, and the marker leads back to whoever is waiting |
+| **"Out of sight" was trivial** | A few metres were enough | They look for you, and the first chase has a second jeep |
+| **Some houses were blocks** | Side walls and low houses had no windows | They have |
+| **The city did not notice you** | Story, news, street and passengers were separate | Crashes, chases, arrests and good rides come back: in the paper, on the phone, in what people say to each other |
 
 ## Still weak
 
-- **The frame rate on your laptop is not measured.** The machines used here have no graphics card. The game measures itself and lowers its settings when it has to, but only playing it can tell.
-- **The app is not signed.** A certificate costs money every year, so Windows warns about an unknown publisher the first time.
-- **Voices are synthetic.** They are clear and each person has their own, but an actor would do the big scenes better.
-- **Nobody has played it from start to end.** Bots prove that every mission can be finished, not that it is fun or fair.
-- **The Windows app does not share progress with the browser by itself.** Use *Settings, Copy my progress* in one and *Paste progress* in the other.
+- **The frame rate on your laptop is not measured.** The machines used here have no graphics card. The picture costs 2 to 4 percent more draw calls than in 1.8.0.
+- **I cannot hear.** The recordings are checked by a program that compares words. Whether a line is *played* well, only a listener can tell.
+- **The voices are still synthetic**, although each is modelled on a real person. Actors would do the big scenes better.
+- **Zero bugs cannot be promised.** What the nets above can catch is caught. What they do not look for may still be there.
+- **The app is not signed**, so Windows warns about an unknown publisher the first time.
 
 ## Earlier rounds
 
+- Round 8: two story missions, eleven side stories, tapes, cats, contacts, news, awards, New Year trees, a copy of the progress in the Claude account.
 - Round 7: the Windows app, police that you can escape, spare copies of every save, recovery after a graphics reset, "Skip this part", bridge lane lines, the city from the air, real grass.
 - Round 6: 19 more missions and a fifth act, cars that survive knocks, 31 blocked roads cleared, 159 bridge joints smoothed, fairer chases, less lag.
 - Round 5: the voiced story, interiors without loading screens, taxi shifts, garage, saving, ten missing bridge decks.
