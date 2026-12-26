@@ -51,7 +51,7 @@ class Film:
         """it has been running for centuries: only the places the water finds last stay dry"""
         from scipy import ndimage as ndi
         m = (np.quantile(s.T[s.hit], part) - s.T) / .16 + .5; a = np.clip(m, 0, 1); s.hold = ndi.gaussian_filter(a * a * (3 - 2 * a), .8); s.sink = ndi.gaussian_filter(np.clip(-m / 1.5, 0, 1), 2.5); return s.hold
-    def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1., roll=0.):
+    def step(s, t, flow=1., h0=.0016, touch=None, speed=.55, fine=1., roll=0., press=None):
         s.o.hide_render = bool((s.T > t).all()); a = np.clip((t - s.T) / .22, 0, 1); a = a * a * (3 - 2 * a); front = np.exp(-((t - s.T - .10) / .09) ** 2); held = getattr(s, 'hold', None) is not None
         if held: a = s.hold; front = 0.; s.o.hide_render = False
         w = np_fbm(s.X * 14, s.Z * 5 + t * speed * 5, 91, 3, 1.) * .5 + .30 * np_fbm(s.X * 46, s.Z * 20 + t * speed * 20 * 1.2, 92, 3, 1.) * fine + .16 * np_fbm(s.X * 120 + 3 * np.sin(s.Z * 30), s.Z * 70 + t * speed * 80, 93, 2, 1.) * fine
@@ -63,6 +63,12 @@ class Film:
         h = np.maximum(a * h0 * flow * (1 + .95 * w), a * h0 * .12) + front * h0 * .9
         if touch is not None:
             for (px, pz, r) in touch: d = np.hypot(s.X - px, (s.Z - pz) * np.where(s.Z < pz, .45, 1.)) / r; h = h * np.clip((d - .8) / .5, 0, 1) + a * h0 * 1.6 * np.exp(-((d - 1.35) / .28) ** 2)
+        if press is not None:                                # a whole hand laid on the stone: the water stops at it, piles up on the upper side, goes round, and leaves a thin shadow below
+            from scipy.spatial import cKDTree; from scipy import ndimage as ndi
+            pts, k = press; d = cKDTree(pts).query(np.stack([s.X.ravel(), s.Z.ravel()], 1))[0].reshape(s.X.shape); on_ = np.clip((d - .0045) / .004, 0, 1); m = 1 - on_; wk = m.copy(); dk = math.exp(-(s.z[1] - s.z[0]) / .10)
+            for j in range(s.nz - 2, -1, -1): wk[:, j] = np.maximum(m[:, j], wk[:, j + 1] * dk)
+            wk = ndi.gaussian_filter(wk, (2.2, 1.)); up = np.clip((np.roll(on_, 0) - ndi.shift(on_, (0, 5), order=0, mode='nearest')) + .35, 0, 1); rim = np.exp(-((d - .0105) / .0036) ** 2); h = h * (1 - k + k * on_ * (1 - .7 * wk * on_)) + k * a * h0 * rim * (.5 + .9 * ndi.gaussian_filter(up, 2) + .5 * w)
+            h = np.maximum(h, a * h0 * .08 * (1 - k * m))
         if s.thin:                                           # the leading edge thins out to nothing; the sheet waits just under the skin of the stone and sinks away only well ahead of the water
             from scipy import ndimage as ndi
             e = np.clip((a - .02) / .4, 0, 1); e = e * e * (3 - 2 * e); d = s.sink if held else ndi.gaussian_filter(np.clip((s.T - t) / .4, 0, 1), 2.5); lo = s.Y + .0003 + .0057 * np.maximum(d * d, s.pit); Y = np.where(s.hit, (s.S - h) * e + lo * (1 - e), s.Y + .006)
@@ -250,29 +256,46 @@ def s20():
     world_hdri('kloofendal_43d_clear_puresky', .36, .4); sn = sun(38, 0, 6., (1, .84, .62), .5); sn.rotation_euler = Vector((.72, .55, -.50)).to_track_quat('-Z', 'Y').to_euler()
     b, wl, st, lion, g = _fountain((1.0, .60, .36), .7, stone_age=.45); wm = water_mat(caustic=True); pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); film = Film([b], -.80, .80, -.40, .392, 620, 330, wm, 1, ragged=True); V = verts(b); front = V[:, 1] < -.30; w = np.ones(len(V), np.float32) * (V[:, 2] > -.38); jet = Jet(water_mat('jet', refr=True), MOUTH)
     from scipy import ndimage as ndi; a0 = ndi.gaussian_filter(film.settle(.94), 4); w[front] = np.clip(film.wet(a0, V[front]) * 1.3, .25, 1); setattr_(b, 'wetm', w); b.data.update()
-    ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=weave('shirt', (.50, .37, .17)), scale=.83); FC.face(ch, body, 'male', 61, (.035, .020, .011), 0., 'long', 1., child=True); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ik(ch, 'L', tg)
-    curl(ch, 'L', {'index': (-2, 12, 10), 'middle': (7, 14, 10), 'ring': (13, 19, 12), 'pinky': (16, 24, 14), 'thumb': (6, 14, 12)}); pose(ch, {'spine': (8, 0, 0), 'head': (4, 0, 0)})
-    M = [Vector((p[0] + ST.MC[0], -.452, p[1] + ST.MC[1])) for st_ in ST.MARK[:3] for p in st_]                 # its strokes: stem, left arm, right arm
-    for q in M: q.y = -.4465                                 # the fingertip goes just into the cut
-    def path(t):
-        out = Vector((.42, -.78, -.18)); K_ = [(0., out), (1.7, out), (2.8, M[1] + Vector((0, -.03, .0))), (3.1, M[1]), (5.0, M[1].lerp(M[0], .55)), (5.35, M[1].lerp(M[0], .5) + Vector((.02, -.03, .03))), (5.8, M[4]), (6.9, M[5]), (7.3, M[5] + Vector((.02, -.05, 0))), (8.6, out), (12, out)]
-        for (a, p), (b_, q) in zip(K_, K_[1:]):
-            if t < b_: return p.lerp(q, smooth((t - a) / (b_ - a)))
-        return out
-    bpy.context.view_layer.update(); PADS = {}
-    def pad(n_):                                             # skin round the last joint of a finger, as posed
-        ev = body.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.data; v = np.zeros(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', v); v = v.reshape(-1, 3); pb = ch.pose.bones[n_ + '2.L']; M_ = np.array(body.matrix_world)
-        if n_ not in PADS or len(v) != PADS['n']: tl_ = np.array(ch.matrix_world @ pb.tail); w_ = v @ M_[:3, :3].T + M_[:3, 3]; PADS[n_] = np.argsort(np.linalg.norm(w_ - tl_, axis=1))[:60]; PADS['n'] = len(v)
-        return v[PADS[n_]] @ M_[:3, :3].T + M_[:3, 3]
-    mb = b.matrix_world.inverted()
-    def face_y(x, z): h, loc, *_ = b.ray_cast(mb @ Vector((x, -1.2, z)), mb.to_3x3() @ Vector((0, 1, 0))); return (b.matrix_world @ loc).y if h else -.45
+    ch, body, J = figure('child', 'male', skin_mat((.44, .25, .165), .04), 2, tunic=weave('shirt', (.40, .325, .215)), scale=.83); FC.face(ch, body, 'male', 61, (.035, .020, .011), 0., 'long', 1., child=True); ch.location = (.47, -.74, GZ - .06); ch.rotation_euler = (0, 0, math.radians(180 + 14)); tg = obj('t', None); ub_ = ch.pose.bones['uarm.L'].constraints.new('IK'); ub_.target = tg; ub_.chain_count = 1
+    # the arm we see is a real child's (childarm.py); the figure keeps the shoulder, the sleeve and the shadow
+    import childarm as CA; from scipy.interpolate import PchipInterpolator as PI
+    gn = {g_.index: g_.name for g_ in body.vertex_groups}; ub = ch.data.bones['uarm.L']; ud = (ub.tail_local - ub.head_local); gone = []
+    for v_ in body.data.vertices:
+        q = {gn[g_.group]: g_.weight for g_ in v_.groups if g_.weight > .02}; k_ = max(q, key=q.get) if q else ''; along = (body.matrix_local @ v_.co - ub.head_local).dot(ud) / ud.length_squared
+        if k_ in ('farm.L', 'hand.L') or (k_.endswith('.L') and k_[:5] in ('thumb', 'index', 'middl', 'ring0', 'ring1', 'ring2', 'pinky')) or (k_ == 'uarm.L' and along > .28): gone.append(v_.index)
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[q] for q in gone], context='VERTS'); bm.to_mesh(body.data); bm.free()
+    arm = CA.build(); ENV = ndi.gaussian_filter(ndi.median_filter(film.Y, 15), 1.2)
+    def sy(x, z): return ndi.map_coordinates(ENV, [(np.atleast_1d(x) - film.x[0]) / (film.x[1] - film.x[0]), (np.atleast_1d(z) - film.z[0]) / (film.z[1] - film.z[0])], order=1, mode='nearest')
+    cut_ = ndi.gaussian_filter(film.Y - ENV, 1.); ix = lambda x: int(round((x - film.x[0]) / (film.x[1] - film.x[0]))); iz = lambda z: int(round((z - film.z[0]) / (film.z[1] - film.z[0])))
+    def snap(q): w_ = cut_[ix(q.x - .016):ix(q.x + .016) + 1, iz(q.z) - 2:iz(q.z) + 3].mean(1); return Vector((film.x[ix(q.x - .016) + int(w_.argmax())], 0, q.z))          # the bottom of the cut, where a chisel really left it
+    M = [Vector((p[0] + ST.MC[0], 0, p[1] + ST.MC[1])) for st_ in ST.MARK[:3] for p in st_]; A_, B_, C_, D_ = M[0].lerp(M[1], .87), M[2], M[4], M[4].lerp(M[5], .95); A_, B_, C_, D_ = [snap(q) for q in (A_, B_, C_.lerp(D_, .06), D_)]; S0 = snap(Vector((0, 0, A_.z * .5 + C_.z * .5))); print('HAND cut', [tuple(round(a, 4) for a in q) for q in (A_, S0, C_, D_)])      # its strokes: stem, left arm, right arm
+    F_ = dict(rest=((14, 16, 12, 0), (14, 20, 12, 2), (26, 32, 18, 0), (34, 38, 22, 0), (38, 38, 22, -3)), point=((24, 24, 18, 0), (3, 8, 5, 0), (40, 50, 28, 0), (52, 58, 32, -1), (50, 56, 32, -4)), jump=((-20, 4, 2, 6), (4, 26, 18, 4), (12, 26, 16, 0), (14, 26, 16, -5), (10, 22, 14, -12)),
+              down=((20, 22, 16, 0), (12, 16, 9, 0), (31, 42, 25, 0), (43, 50, 29, -1), (43, 48, 28, -5)), low=((18, 20, 14, 0), (22, 20, 9, 0), (36, 44, 26, 0), (46, 50, 30, -1), (45, 48, 28, -5)), up=((16, 18, 14, 0), (2, 7, 5, 0), (22, 30, 18, 0), (30, 36, 21, -2), (30, 34, 20, -7)),
+              open=((-22, 4, 2, 6), (2, 10, 6, 5), (3, 11, 7, 0), (5, 12, 8, -5), (6, 13, 8, -12)), palm=((-32, 2, 2, 4), (3, 4, 3, 4), (3, 4, 3, 0), (3, 4, 3, -4), (4, 5, 4, -10)), palm2=((-34, 0, 0, 10), (3, 4, 3, 7), (3, 4, 3, 0), (3, 4, 3, -6), (4, 5, 4, -15)), palm3=((-26, 8, 6, -8), (3, 5, 4, 6), (3, 5, 4, 0), (3, 5, 4, -6), (4, 6, 5, -14)))
+    # time, fingertip x and z, how far off the stone, the hand, where the fingers point, what the palm faces
+    K_ = [(0., .52, .02, .30, 'rest', (-.80, .30, .30), (.25, .80, -.45)), (1.15, .50, .04, .26, 'rest', (-.80, .30, .30), (.25, .80, -.45)), (1.95, .085, A_.z + .02, .062, 'rest', (-.74, .34, .42), (.30, .80, -.42)), (2.40, .045, A_.z + .010, .040, 'point', (-.70, .42, .42), (.32, .80, -.42)),
+          (2.80, A_.x, A_.z - .004, 0, 'point', (-.66, .50, .40), (.34, .78, -.44)), (2.90, A_.x, A_.z - .004, 0, 'point', (-.66, .50, .40), (.34, .78, -.44)), (3.05, .034, A_.z + .004, .040, 'jump', (-.70, .30, .52), (.30, .86, -.30)), (3.38, .036, A_.z + .002, .036, 'jump', (-.70, .33, .50), (.30, .85, -.32)),
+          (3.80, A_.x, A_.z, 0, 'up', (-.66, .50, .42), (.34, .78, -.44)), (3.95, A_.x, A_.z - .002, 0, 'down', (-.66, .50, .42), (.34, .78, -.44)), (4.55, S0.x, S0.z, 0, 'down', (-.70, .50, .28), (.34, .78, -.36)), (5.10, lerp(S0.x, C_.x, .8) - .002, C_.z + .002, 0, 'low', (-.74, .50, .12), (.36, .78, -.26)), (5.22, lerp(S0.x, C_.x, .8) - .002, C_.z, 0, 'low', (-.74, .50, .12), (.36, .78, -.26)),
+          (5.36, C_.x, C_.z + .004, .009, 'low', (-.72, .48, .18), (.36, .78, -.28)), (5.52, *C_.lerp(D_, .10).xz, 0, 'down', (-.70, .50, .24), (.34, .78, -.32)), (6.00, *C_.lerp(D_, .66).xz, 0, 'down', (-.62, .50, .46), (.34, .80, -.40)), (6.32, *D_.xz, 0, 'up', (-.56, .50, .58), (.32, .82, -.42)), (6.42, D_.x, D_.z, .001, 'up', (-.56, .48, .60), (.32, .82, -.42)),
+          (6.75, .085, .135, .050, 'open', (-.70, .16, .68), (.10, .98, -.12)), (7.12, .05, .125, .012, 'open', (-.80, .03, .59), (.03, 1., -.02)), (7.32, .05, .125, 0, 'palm', (-.83, .0, .56), (0., 1., 0.)), (7.75, .05, .125, 0, 'palm', (-.83, .0, .56), (0., 1., 0.)), (8.25, .05, .125, 0, 'palm2', (-.83, .0, .56), (0., 1., 0.)), (8.85, .05, .125, 0, 'palm3', (-.83, .0, .56), (0., 1., 0.)), (9.6, .05, .125, 0, 'palm2', (-.83, .0, .56), (0., 1., 0.))]
+    KT = [k[0] for k in K_]; ch_ = PI(KT, np.array([[*k[1:4], *np.ravel(F_[k[4]]), *k[5], *k[6]] for k in K_], float)); PC = np.array((.000, 0, .010))                  # PC: where the knuckles come to lie, over the crossing of the strokes
+    palmv = np.nonzero(arm.dom == 'hand')[0]; fv = {n: np.nonzero(np.isin(arm.dom, (n + '1', n + '2')))[0] for n in CA.FING}; hv = np.nonzero(arm.hand)[0]; side = (arm.v - arm.W) @ arm.p; tipd = np.linalg.norm(arm.v - arm.J['index3'], axis=1); wn = np_fbm(arm.v[:, 0] * 60, arm.v[:, 2] * 60 + arm.v[:, 1] * 40, 77, 3, 1.)
     def upd(f):
-        t = (f - 1) / FPS; p = path(t); lean = smooth((t - 1.4) / 1.4) * (1 - smooth((t - 7.3) / 1.2)); ch.location = (.58 - .05 * lean, -.76 + .04 * lean, GZ - .13); pose(ch, {'spine': (8 + 6 * lean, 4 * lean, 0), 'chest': (4 * lean, 0, -10 * lean)})
-        tg.location = p + Vector((.05, -.09, .01)); aim = p.copy(); on = 3.0 <= t <= 5.05 or 5.75 <= t <= 6.95
-        for k_ in range(6):                                                                    # walk the wrist until the skin of the fingertip, not just its bone, is where it should be
-            bpy.context.view_layer.update(); orient_hand(ch, 'L', (-.74, .52, .02 if t < 5.4 else .30), (.42, .82, -.24)); bpy.context.view_layer.update(); q_ = pad('index'); tip = Vector(q_[q_[:, 1].argmax()]); tg.location = tg.location + (aim - tip) * .9
-        near = on or tip.y > -.462; print('reach', f, round((aim - tip).length, 4), 'gap', round(face_y(tip.x, tip.z) - tip.y, 4)) if f % 20 == 1 or f < 0 else None
-        jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9, touch=[(tip.x, tip.z, .011)] if near else None, roll=.8)
+        t = (f - 1) / FPS; q = ch_(t); lean = smooth((t - .9) / 1.3) + .35 * smooth((t - 6.5) / .8); ch.location = (.665 - .05 * lean, -.79 + .04 * lean, GZ - .13 + .003 * math.sin(t * 2.1)); pose(ch, {'spine': (8 + 6 * lean, 4 * lean, 0), 'chest': (4 * lean, 0, -10 * lean)}); bpy.context.view_layer.update()
+        nz = lambda k, s_: s_ * float(np_fbm(np.array([t * 1.9]), np.array([k * 7.3]), 41, 3, 1.)[0]); P = {n: np.array(q[3 + 4 * i:7 + 4 * i]) + [nz(i, 2.4), nz(i + 9, 2.), 0, nz(i + 20, .8)] for i, n in enumerate(CA.FING)}; Dv, Nv = q[23:26], q[26:29]; Sh = np.array(ch.matrix_world @ ch.pose.bones['uarm.L'].head); pole = (.25, -.55, -1.)
+        up_ = max(0, float(q[2])); x_, z_ = q[0] + nz(31, .0012) * min(1, up_ / .01), q[1] + nz(32, .0016) * min(1, up_ / .01); at = ('index', (x_, float(sy(x_, z_)[0]) + .0016 - up_, z_)); arm.pose(P, Dv, Nv, at=at, shoulder=Sh, pole=pole); w1 = arm.wrist; k = smooth((t - 6.42) / .62); land = smooth((t - 6.75) / .5)
+        if k > 0:                                                                              # from a fingertip to the whole hand: the knuckles go to their place, the palm to the stone, and each finger feels for the surface by itself
+            Rh = CA.frame(Dv, Nv) @ CA.frame(arm.d, arm.p).T; w2 = PC - Rh @ (arm.J['middle0'] - arm.W); w2[1] = -.5; v = arm.pose(P, Dv, Nv, wrist=w2, shoulder=Sh, pole=pole)[palmv]; w2[1] += np.min(sy(v[:, 0], v[:, 2]) - v[:, 1]) + .0030 - .055 * (1 - land) ** 1.5; wr = w1 + (w2 - w1) * k
+            for _ in range(5):
+                v = arm.pose(P, Dv, Nv, wrist=wr, shoulder=Sh, pole=pole)
+                for n in CA.FING: i = fv[n]; g_ = float(np.min(sy(v[i, 0], v[i, 2]) - v[i, 1])) + .0016; j0 = arm.J[n + '0']; P[n][0] += np.clip(math.degrees(g_ / np.linalg.norm(arm.J[n + '2'] - j0)), -8, 8) * land * (.9 if n != 'thumb' else .5)
+            v = arm.pose(P, Dv, Nv, wrist=wr, shoulder=Sh, pole=pole)
+        else: v = arm.pose(P, Dv, Nv, wrist=w1, shoulder=Sh, pole=pole)
+        s0 = sy(v[:, 0], v[:, 2]); deep = float((v[:, 1] - s0)[hv].max()); lim = s0 + .0012; v[:, 1] = np.where(arm.hand & (v[:, 1] > lim), lim, v[:, 1])                      # soft flesh flattens where it meets the stone
+        tg.location = arm.elbow; bpy.context.view_layer.update(); update_mesh(arm.o, v); near = v[hv][v[hv, 1] > s0[hv] - .0028]; tip = near.mean(0) if len(near) else None
+        wet_ = smooth((t - 2.8) / .1) * np.clip((.026 - tipd) / .012, 0, 1); wet_ = np.maximum(wet_, smooth((t - 7.2) / .7) * arm.hand * np.clip((side - side[hv].min()) / np.ptp(side[hv]) * 1.6 + .25 + .8 * wn, 0, 1)); at_ = arm.o.data.attributes['wet']; at_.data.foreach_set('value', wet_.astype(np.float32))
+        if f % 12 == 1 or f < 0: print('HAND', f, 'deep %.4f' % deep, 'touching', len(near), 'twist %.0f' % arm.twist, 'reach %.3f' % np.linalg.norm(arm.wrist - Sh), 'elbow gap %.3f' % np.linalg.norm(arm.elbow - np.array(ch.matrix_world @ ch.pose.bones['farm.L'].head)), 'wrist', arm.wrist.round(3), 'S', Sh.round(3))
+        jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); big = smooth((t - 6.95) / .35); film.step(t + 5, .9, touch=[(tip[0], tip[2], .011)] if tip is not None and big == 0 else None, roll=.8, press=(near[:, [0, 2]], 1.) if big > 0 and len(near) > 3 else None)
     camera([(-.46, -1.62, .14), (-.34, -1.46, .09)], [(-.06, -.45, .04), (-.07, -.45, .035)], [44, 46], fstop=3.2, focus=(0, -.46, 0), shake=.004)
     return dict(update=upd, spp=15)
 
