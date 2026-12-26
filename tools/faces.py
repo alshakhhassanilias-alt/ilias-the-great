@@ -7,7 +7,7 @@ from glb import GLB
 from scipy.spatial import cKDTree
 from multiprocessing import Pool
 OUT='/home/user/ilias-the-great/assets/';S=14000.;Q=2000.   # offsets in half millimetres, one signed byte
-SH=[{'AA_VI_10_aa':.75,'AK_25_JawOpen':.25},{'AA_VI_13_O':.5,'AA_VI_14_U':.5},{'AK_09_EyeBlinkLeft':1,'AK_10_EyeBlinkRight':1},{'AK_44_MouthSmileLeft':.8,'AK_45_MouthSmileRight':.8},{'AK_01_BrowDownLeft':1,'AK_02_BrowDownRight':1,'AK_30_MouthFrownLeft':.5,'AK_31_MouthFrownRight':.5}]
+SH=[{'AA_VI_10_aa':.75,'AK_25_JawOpen':.25},{'AA_VI_13_O':.5,'AA_VI_14_U':.5},{'AK_09_EyeBlinkLeft':1,'AK_10_EyeBlinkRight':1},{'AK_44_MouthSmileLeft':1.25,'AK_45_MouthSmileRight':1.25,'AK_07_CheekSquintLeft':1,'AK_08_CheekSquintRight':1,'AK_19_EyeSquintLeft':.55,'AK_20_EyeSquintRight':.55,'AK_04_BrowOuterUpLeft':.45,'AK_05_BrowOuterUpRight':.45,'AK_03_BrowInnerUp':.3},{'AK_01_BrowDownLeft':1.7,'AK_02_BrowDownRight':1.7,'AK_30_MouthFrownLeft':1.15,'AK_31_MouthFrownRight':1.15,'AK_19_EyeSquintLeft':.6,'AK_20_EyeSquintRight':.6,'AK_50_NoseSneerLeft':.45,'AK_51_NoseSneerRight':.45}]
 raw=gzip.open(OUT+'chars.bin').read();n=struct.unpack('<I',raw[4:8])[0];H=json.loads(raw[8:8+n]);o0=8+n
 def M(n):
     T=np.eye(4);x,y,z,w=n.get('rotation',[0,0,0,1]);R=np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])

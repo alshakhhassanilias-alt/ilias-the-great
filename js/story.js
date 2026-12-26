@@ -7,6 +7,7 @@ import { $, el } from './ui.js';
 import { CAST, WHERE } from './story/cast.js';
 import { MISSIONS } from './story/missions.js';
 import { REACT, DEEDS } from './story/react.js';
+import { tone } from './talk.js';
 import { load, store } from './store.js';
 import { send } from './cloud.js';
 import { FINALE } from './story/act5.js';
@@ -141,8 +142,14 @@ export class Story {
   hush() { const g = this.g, P = g.player, C = g.crowd; for (const a of C.list) { if (a.scr || a.killed || a.cop) continue; const d = hyp(a.x - P.x, a.z - P.z); if (a.st === 'fight' && a.target === P) { a.target = null; C.toGraph(a); } else if (d < 3.2 && a.st === 'walk') a.s += a.d * 7; } g.traffic.angry.length = 0; for (const v of g.traffic.loose) if (v.ai?.k === 'rage' && hyp(v.x - P.x, v.z - P.z) < 60) { v.ai.k = 'flee'; v.ai.path = null; v.ai.t = 0; v.ai.fx = P.x; v.ai.fz = P.z; } }
   get talking() { return (this.convs || []).some(c => c.run === this.run); }
   async line(who, text, o = {}) {
-    const g = this.g, c = CAST[who]; if (!c) throw new Error('no voice ' + who); if (/^[\s.]+$/.test(text)) { await this.wait(1.1); return; } const a = this.who(who), P = g.player, far = !a || a !== P.a && hyp(a.x - P.x, a.z - P.z) > 40, clip = g.voice ? await g.voice.get(who, text) : null; const shown = text.replace(/\s*\[[a-z ]+\]\s*/g, ' ').trim(), T = clip ? clip.d + (o.gap ?? (/\?$/.test(text) ? .16 : /(\.\.\.|…)$/.test(text) ? .7 : .26 + (text.length * 37 % 10) * .03)) : .9 + shown.length * .055; if (o.soft && this.cur && !o.phone) return; const h = clip && g.voice.play(clip, far ? null : a, { phone: far && !c.here }); if (a) { a.say = h || { t: 0, d: T }; if (a.scr && !a.seat && a.cmd?.k !== 'sit') a.talk = null; } this.speaker = a; this.skip = 0; this.sub(c.name, shown, who); if (this.scene_) this.scene_.cut(a, who); let t = T; const id = this.lineN = (this.lineN || 0) + 1;
+    const g = this.g, c = CAST[who]; if (!c) throw new Error('no voice ' + who); if (/^[\s.]+$/.test(text)) { await this.wait(1.1); return; } const a = this.who(who), P = g.player, far = !a || a !== P.a && hyp(a.x - P.x, a.z - P.z) > 40, clip = g.voice ? await g.voice.get(who, text) : null; const shown = text.replace(/\s*\[[a-z ]+\]\s*/g, ' ').trim(), T = clip ? clip.d + (o.gap ?? (/\?$/.test(text) ? .16 : /(\.\.\.|…)$/.test(text) ? .7 : .26 + (text.length * 37 % 10) * .03)) : .9 + shown.length * .055; if (o.soft && this.cur && !o.phone) return; const h = clip && g.voice.play(clip, far ? null : a, { phone: far && !c.here }); if (a) { a.say = h || { t: 0, d: T }; if (a.scr && !a.seat && a.cmd?.k !== 'sit') a.talk = null; this.feel(a, text); } this.speaker = a; this.skip = 0; this.sub(c.name, shown, who); if (this.scene_) this.scene_.cut(a, who); let t = T; const id = this.lineN = (this.lineN || 0) + 1;
     try { await this.until(dt => (t -= dt) <= 0 || this.skip); } finally { if (a) { a.say = null; } if (this.skip) { this.skip = 0; h?.stop(); } if (this.lineN === id) this.sub(null); }
+  }
+  // how a line is meant: the face and the hands follow the words, and the others in the scene react to them
+  feel(a, t) {
+    const { m, n, joy, sad, bad, low } = tone(t); a.mood = m; a.low = sad && !bad && m < 0; // heavy eyelids
+    const C = this.g.chars.clips, has = (...L) => L.filter(c => c in C), pickOf = L => L[Math.random() * L.length | 0]; if (a.scr && !a.seat && a.cmd?.k !== 'sit') a.talk = pickOf(joy && t.length < 60 ? has(a.f ? 'f_laugh_low' : 'm_laugh_loud') : m <= -.6 && bad ? has(a.f ? 'f_talk_angry' : 'm_talk_excited') : sad ? has(a.f ? 'f_talk_neutral' : 'm_talk_neutral') : n ? has(a.f ? 'f_talk_excited' : 'm_talk_excited') : /^(i don't know|who knows|maybe|what do i know)/.test(low) && !a.f && t.length < 45 ? has('m_shrug') : has(...(a.f ? ['f_talk_neutral', 'f_talk_neutral', 'f_talk_excited'] : ['m_talk_neutral', 'm_talk_cool']))) || null;
+    if (this.scene_) for (const q of [...Object.values(this.cast), this.g.player.a]) if (q && q !== a && !q.killed && !q.removed && hyp(q.x - a.x, q.z - a.z) < 12) q.mood = joy ? .7 : m < -.5 ? -.45 : m * .5;
   }
   skipLine() { if (this.speaker !== undefined && $('sub').classList.contains('on')) { this.skip = 1; return true; } return false; }
   // ---------- pictures: subtitles, objective, meters ----------

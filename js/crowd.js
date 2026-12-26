@@ -3,7 +3,7 @@ import { clamp, sphIn } from './gl.js';
 import { Actor, RARM, UPPER, qmul, qaxis, B } from './chars.js';
 import { hyp } from './nav.js';
 import { wrap } from './phys.js';
-import { say, NOW, chatter } from './talk.js';
+import { say, NOW, chatter, tone } from './talk.js';
 import * as Life from './life.js';
 import * as Nerve from './nerve.js';
 import { strike, rise, drift, slide, touchUp } from './moves.js';
@@ -57,7 +57,7 @@ export class Crowd2 {
   // corners where the player hurt somebody; the neighbourhood talks about it for two days
   marks() { const S = this.g.story?.S, L = S ? S.marks ??= [] : this.mk ??= [], now = (S?.time || this.time); while (L.length && now - L[0][2] > 5400) L.shift(); return L; }
   mark(x, z) { const L = this.marks(), S = this.g.story?.S, now = S?.time || this.time, m = L.find(m => hyp(m[0] - x, m[1] - z) < 60); if (m) { m[2] = now; m[3]++; return; } L.push([Math.round(x), Math.round(z), now, 1]); if (L.length > 12) L.shift(); }
-  bubble(a, s, t = 2.8) { if (hyp(a.x - this.g.cam.pos[0], a.z - this.g.cam.pos[2]) > 24) return; const o = this.bub.find(b => b.a === a); if (o) { o.s = s; o.t = t; return; } if (this.bub.length > 5) return; this.bub.push({ a, s, t }); const V = this.g.voice; if (V?.ix) V.bark(a, s[0]).then(ok => { if (!ok) this.g.audio?.mumble(a, s[0].length); }); else this.g.audio?.mumble(a, s[0].length); }
+  bubble(a, s, t = 2.8) { if (hyp(a.x - this.g.cam.pos[0], a.z - this.g.cam.pos[2]) > 24) return; a.mood = tone(s[1] || '').m; const o = this.bub.find(b => b.a === a); if (o) { o.s = s; o.t = t; return; } if (this.bub.length > 5) return; this.bub.push({ a, s, t }); const V = this.g.voice; if (V?.ix) V.bark(a, s[0]).then(ok => { if (!ok) this.g.audio?.mumble(a, s[0].length); }); else this.g.audio?.mumble(a, s[0].length); }
   kill(a, from) { if (a.killed) return; const g = this.g; a.killed = 1; a.deadT = 0; a.st = 'dead'; a.hp = 0; a.layer(null); a.held = null; this.unseat(a); Nerve.witness(this, a.x, a.z, a, 1.15); if (from === g.player && a.team !== 'foe') { g.crime(a.cop ? 55 : 28, a.x, a.z); if (!a.scr) { this.mark(a.x, a.z); g.story?.deed?.('dead'); } } if (a.scr) g.actors.died(a, from); else if (a.cop) g.police.down(a); else if (R() < .8) g.pickups.push({ x: a.x, y: a.y + .1, z: a.z, k: 'cash', n: 50 + R() * 900 | 0, t: 0 }); }
   unseat(a) { if (a.bench) { a.bench.u[a.bi] = 0; a.bench = null; } if (a.grp) { a.grp.m = a.grp.m.filter(q => q !== a); a.grp = null; } a.mate = a.mate2 = null; }
   // cars, blasts, falls
