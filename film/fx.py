@@ -225,7 +225,11 @@ def s18(img, Z, cam, f, t, N):
     return img, dict(exp=.80, contrast=1.12, bloom=dict(thr=1.2, amt=.14, hal=.08))
 
 def s20(img, Z, cam, f, t, N): return dust(img, Z, cam, t, 60, (-.7, -1.2, -.5), (.7, -.5, .5), (.02, 0, -.01), .0007, (1.5, 1.2, .8), .5, 3), dict(exp=.95, contrast=1.06, bloom=dict(thr=1.2, amt=.12, hal=.08))
-def s22(img, Z, cam, f, t, N): return img, dict(exp=.95, contrast=1.08, vig=.35, bloom=dict(thr=1.1, amt=.16, hal=.03, hue=1.), fade=0)          # hue: glow in the colour of the light itself; without it only the red passes the threshold and fills the small holes with what looks like blood
+def s22(img, Z, cam, f, t, N):
+    # sun glints ride down with the water, some 13 px a frame: over an open shutter each one is a short soft streak, not a hard dot
+    k = img.shape[0] / 804; img = np.ascontiguousarray(img, np.float32); calm = np.dstack([cv2.medianBlur(cv2.medianBlur(img[..., c].copy(), 5), 5) for c in range(3)]); L = img.max(-1); hot = cv2.dilate(((L > 2.0) | (L > 3 * calm.max(-1) + .25)).astype(np.float32), np.ones((3, 3))); hot = cv2.GaussianBlur(hot, (0, 0), .6)[..., None]; base = img + (calm - img) * np.clip(hot * 1.3, 0, 1)
+    n = max(3, int(round(13 * k)) | 1); w = np.hanning(n + 2)[1:-1].astype(np.float32); w /= w.sum(); ex = cv2.GaussianBlur(cv2.filter2D(np.minimum(np.maximum(img - base, 0), 5.), -1, w[:, None]), (0, 0), .8 * k); img = base + .30 * np.tanh(ex / .60)
+    return img, dict(exp=.95, contrast=1.08, vig=.35, bloom=dict(thr=1.1, amt=.16, hal=.03, hue=1.), fade=0)          # hue: glow in the colour of the light itself; without it only the red passes the threshold and fills the small holes with what looks like blood
 
 def s05(img, Z, cam, f, t, N):
     img = dust(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6, 1.2, .8), .6, 3)
