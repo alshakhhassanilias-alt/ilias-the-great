@@ -9,7 +9,7 @@ const R = Math.random, pick = a => a[R() * a.length | 0], NB = 22, HEAD = 5;
 const T5 = [0, 0, 0];
 const HATS = [['ush', .15, 1.24, .04, [[1, 1, 1], [.55, .5, .5], [.3, .28, .28], [1.2, 1.1, 1]]], ['bean', .15, 1.16, .025, [[1, 1, 1], [2.6, .5, .45], [.6, .9, 2], [1.6, 1.6, 1.7], [.7, 1.5, .9]]], ['knit', .15, 1.18, .035, [[1, 1, 1], [.4, .4, .45], [1.5, .8, .5], [.6, 1.2, 1]]]];
 const COAT = [[.03, .032, .04], [.05, .055, .075], [.02, .05, .13], [.2, .02, .025], [.09, .1, .07], [.16, .11, .07], [.34, .31, .27], [.05, .11, .1], [.28, .1, .03], [.12, .06, .12], [.42, .4, .4], [.03, .03, .035]];
-const SLEEVES = new Set([...'02 03 04 05 07 12 13 17'.split(' ').map(n => 'male-adult-' + n), ...'02 04 05 07 09 14 15'.split(' ').map(n => 'female-adult-' + n), 'business-male-01', 'business-male-02', 'business-female-02', 'business-female-04']);
+export const SLEEVES = new Set([...'02 03 04 05 07 12 13 17'.split(' ').map(n => 'male-adult-' + n), ...'02 04 05 07 09 14 15'.split(' ').map(n => 'female-adult-' + n), 'business-male-01', 'business-male-02', 'business-female-02', 'business-female-04']);
 const DOVE = [[.27, .3, .37], [.27, .3, .37], [.33, .36, .43], [.2, .22, .28], [.4, .42, .48], [.3, .25, .22], [.9, .9, .9]];
 // squares where the city puts up a tree in winter: x, z, height factor
 const ELKA = [[80, -352, 1.5], [-62, -842, 1.1], [-868, -1490, 1.1], [388, -905, 1], [-1585, -1290, .7], [-1505, -232, .9]];

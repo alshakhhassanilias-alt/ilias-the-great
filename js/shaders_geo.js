@@ -333,7 +333,7 @@ export const propFS = `
 #include <gout>
 #include <lin>
 uniform sampler2DArray pC,pN;uniform float uFl;in vec3 vW,vN;in vec4 vC;in vec2 vU;flat in vec4 vM;flat in float vL;flat in vec4 vI;
-void main(){vec3 a=lin(vC.rgb);if(vC.a>.5)a*=vI.rgb;float r=vM.x,m=vM.y,e=0.;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int k=int(vM.z+.5);bool tx=vL<255.;vec3 T=vec3(1);
+void main(){vec3 a=lin(vC.rgb);if(vC.a>.5)a*=abs(vI.rgb);float r=vM.x,m=vM.y,e=0.;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;int k=int(vM.z+.5);bool tx=vL<255.;vec3 T=vec3(1);
  if(tx){vec3 u=vec3(vU,floor(vL));T=texture(pC,u).rgb;vec4 q=texture(pN,u);
  #ifdef ROOM
  if(vC.a>.1&&vC.a<.4)T=clamp(T/max(textureLod(pC,u,12.).rgb,vec3(.004)),0.,2.4);
@@ -356,6 +356,7 @@ void main(){vec3 a=lin(vC.rgb);if(vC.a>.5)a*=vI.rgb;float r=vM.x,m=vM.y,e=0.;vec
  #ifndef ROOM
  if(e==0.&&vI.a>.25)weather(vW,N,a,r,m,.4);
  #endif
+ if(vI.r<0.)a=a.bgr;
  if(uFl>0.&&e==0.){e=LAMPS*NIGHT*uFl*(.55+.45*sat(.4-N.y));a*=mix(vec3(1),vec3(1.05,.9,.7),NIGHT);}G(a,1.,N,r,m,1.,0.,e,VSTAT);}`;
 export const treeVS = `
 #include <frame>

@@ -6,6 +6,7 @@ import { SPEC, Veh } from './vehicles.js';
 import { initBody, wrap } from './phys.js';
 import { picture } from './net.js';
 import { hyp } from './nav.js';
+import { SLEEVES } from './wild.js';
 const R = Math.random, T5 = [0, 0, 0, 0, 0], cl = (x, a, b) => Math.max(a, Math.min(b, x)), ease = (a, b, k) => a + (b - a) * k, NB = 22, HEAD = 5;
 Object.assign(SPEC, {
   tank: { n: 'T-34-85', mass: 26000, pw: 3, top: 14, grip: 1.05, w: 0 }, tankt: { n: 'T-34-85', mass: 26000, pw: 3, top: 14, grip: 1, w: 0 }, plow: { n: 'KamAZ snowplough', mass: 15500, pw: 3.6, top: 27, grip: 1.05, w: 0 },
@@ -51,7 +52,8 @@ export class Legend {
     if (p && !sh) p.tex('pC', this.w.tex.pC).tex('pN', this.w.tex.pN);
   }
   // a hat that sits on this very head
-  hat(a, n = 'hat', t = [1, 1, 1]) { const [w, dn, fw] = (this.HAT ??= { hat: [2.45, .128, .004], fur: [2.72, .235, -.005] })[n], c = a.c, cr = this.g.wild.crown(c), f = new Float32Array(this.raw[n][0].v); let b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < f.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], f[i + j]); b[j + 3] = Math.max(b[j + 3], f[i + j]); } const dp = Math.min(cr[4], cr[3] * 1.2), cz = cr[2] + cr[4] - dp /* hair tied up behind does not count */, k = Math.max(cr[3], dp) * w / Math.max(b[3] - b[0], b[5] - b[2]); a.hat = null; a.santa = [k, k, k, cr[0] - (b[0] + b[3]) / 2 * k, cr[1] - dn - b[1] * k, cz - (b[2] + b[5]) / 2 * k + fw]; a.santa.n = n; a.santa.t = t; this.santa = 1; }
+  coat(a, c) { a.up = SLEEVES.has(a.c.id) ? [c[0], c[1], c[2], 3] : [...c]; } // only people with long sleeves can wear one
+  hat(a, n = 'hat', t = [1, 1, 1]) { const [w, dn, fw] = (this.HAT ??= { hat: [2.82, .138, -.002], fur: [2.72, .235, -.005] })[n], c = a.c, cr = this.g.wild.crown(c), f = new Float32Array(this.raw[n][0].v); let b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < f.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], f[i + j]); b[j + 3] = Math.max(b[j + 3], f[i + j]); } const dp = Math.min(cr[4], cr[3] * 1.2), cz = cr[2] + cr[4] - dp /* hair tied up behind does not count */, k = Math.max(cr[3], dp) * w / Math.max(b[3] - b[0], b[5] - b[2]); a.hat = null; a.santa = [k, k, k, cr[0] - (b[0] + b[3]) / 2 * k, cr[1] - dn - b[1] * k, cz - (b[2] + b[5]) / 2 * k + fw]; a.santa.n = n; a.santa.t = t; this.santa = 1; }
   update(dt) { if (!dt) return; this.t += dt; if (this.t > (this.pt || 0)) { this.pt = this.t + 1; if (this.g.story?.S?.flags.dog && !(this.pal && this.items.includes(this.pal))) { if (this.ok) this.friend(); else this.load().catch(() => this.pt = this.t + 30); } } this.tow?.step(dt); this.tune(); if (this.tanks.length) this.tanks = this.tanks.filter(v => { if (this.g.fleet.list.includes(v)) return true; const i = this.g.fleet.list.indexOf(v.tur); if (i >= 0) this.g.fleet.list.splice(i, 1); return false; }); if (this.beat) this.beat.update(dt); if (this.w.ice) this.iceUp(dt); for (const e of this.items) e.tick?.(dt, e); const P = this.g.player; for (let i = this.items.length - 1; i >= 0; i--) { const e = this.items[i]; if (e.stay && hyp(e.x - P.x, e.z - P.z) > 160) this.items.splice(i, 1); } }
   // ---------- the friend on the passenger seat ----------
   friend() { // Thirteen rides in the taxi; he gets in the back for customers
