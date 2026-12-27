@@ -21,7 +21,7 @@ export function foley(Audio) {
   // a person: everybody keeps one pitch
   A.human = function (n, o, gain = 1, ref = 7, far = 80, delay = 0) { if (!this.on || !this.hb) return null; const f = o.f && PEOPLE[n + 'F'] ? 'F' : '', out = this.at(o, ref, far); if (!out) return null; return one.call(this, this.hb, PEOPLE, n + f, out, gain, (o.vr ??= .92 + R() * .16) * (.97 + R() * .06), delay); };
   // a loop from the world file with the same handles as Audio.loop, plus its own level K
-  A.wloop = function (n, k = 1, out = this.fx) { const c = this.c, [t, d] = WORLD[n][0], s = c.createBufferSource(), F = c.createBiquadFilter(), G = c.createGain(), K = c.createGain(); s.buffer = this.wb; s.loop = true; s.loopStart = t; s.loopEnd = t + d; F.type = 'lowpass'; F.frequency.value = 20000; G.gain.value = 0; K.gain.value = k; s.connect(F); F.connect(G); G.connect(K); K.connect(out); s.start(0, t + R() * d * .9); return { s, F, G, K }; };
+  A.wloop = function (n, k = 1, out = this.bed) { const c = this.c, [t, d] = WORLD[n][0], s = c.createBufferSource(), F = c.createBiquadFilter(), G = c.createGain(), K = c.createGain(); s.buffer = this.wb; s.loop = true; s.loopStart = t; s.loopEnd = t + d; F.type = 'lowpass'; F.frequency.value = 20000; G.gain.value = 0; K.gain.value = k; s.connect(F); F.connect(G); G.connect(K); K.connect(out); s.start(0, t + R() * d * .9); return { s, F, G, K }; };
   A.beds = function () {  // the standing sounds: city, rain, wind, tyres, siren
     const swap = (k, n, m) => { const o = this[k], w = this.wloop(n, m); if (o) { w.G.gain.value = o.G.gain.value; o.G.disconnect(); try { o.s.stop(); } catch { } } this[k] = Object.assign(w, { F: { frequency: this.c.createGain().gain }, rec: 1 }); return this[k]; };
     swap('city', 'city', 1.35); swap('rain', 'rain', 2.6); swap('wind', 'wind', 1.3); swap('skid', 'skid', .62);
@@ -62,9 +62,9 @@ export function foley(Audio) {
   A.effort = function (o) { if (!this.on || !this.hb || (o.et || 0) > this.c.currentTime) return; o.et = this.c.currentTime + .9; this.human('hit', o, .45); };
   // ---- the engine: three recordings of one car (idling, at 2,000 and at 2,500 a minute), mixed and pitched by the revs
   A.engineOn = function (v) {
-    if (!this.on) return; if (!this.wb) return old.engineOn.call(this, v); this.engineOff(); const c = this.c, G = c.createGain(), F = c.createBiquadFilter(), heli = v.k === 'heli', big = v.spec.mass > 3000, hot = v.spec.pw > 6; G.gain.value = 0; F.type = 'lowpass'; F.frequency.value = 900; F.connect(G); G.connect(this.fx);
+    if (!this.on) return; if (!this.wb) return old.engineOn.call(this, v); this.engineOff(); const c = this.c, G = c.createGain(), F = c.createBiquadFilter(), heli = v.k === 'heli', big = v.spec.mass > 3000, hot = v.spec.pw > 6; G.gain.value = 0; F.type = 'lowpass'; F.frequency.value = 900; F.connect(G); G.connect(this.en);
     const L = (heli ? [['heli', 1]] : big ? [[v.k === 'tank' ? 'tankeng' : 'diesel', 0], ['mid', 67], ['high', 85]] : [[hot ? 'v8' : 'idle', hot ? 62.4 : 27.9], ['mid', 67], ['high', 85]]).map(([n, f]) => { const w = this.wloop(n, 1, F); return [w.s, f, w.G]; }); L[0][2].gain.value = heli ? 1 : 0; this.eng = { G, F, O: L, v, heli, big, hot, t: 0, up: heli ? null : 1, p: .2 };
-    if (!heli) { const cold = (v.lit || 0) + 60 < this.g.time || !v.lit; if (cold) { this.world(big ? 'startd' : 'start', this.fx, .55, big ? .92 : .96 + R() * .1); this.eng.t = -1.1; } v.lit = this.g.time || 1; } else this.eng.lfo = { frequency: {}, stop() { } };
+    if (!heli) { const cold = (v.lit || 0) + 60 < this.g.time || !v.lit; if (cold) { this.world(big ? 'startd' : 'start', this.fx, .3, big ? .92 : .96 + R() * .1); this.eng.t = -1.1; } v.lit = this.g.time || 1; } else this.eng.lfo = { frequency: {}, stop() { } };
   };
   A.engineUp = function (dt) {
     const e = this.eng, V = e.v, rp = cl(V.rpm || .2, .16, 1), g = this.g, inp = g.player.g.input, load = inp?.y > 0 ? 1 : .45; e.t += dt; e.l = (e.l ?? .5) + (load - (e.l ?? .5)) * Math.min(1, dt * 7); V.lit = g.time;

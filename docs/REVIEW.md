@@ -1,3 +1,12 @@
+# 1.13.1: the engine drowned the voices, and lines ran into each other
+
+Reported after the first minute with 1.13.0. Both were real, and none of the tests listened for them.
+
+- **The engine was louder than the people.** Measured at the loudspeaker: voices at -24 dB, the player's engine at -18 dB in normal driving and -15 dB at full revs. The recorded engine of 1.13.0 is much louder than the made one it replaced. It now has its own fader and sits at -28 and -25 dB. While somebody speaks, the engine, the road, the traffic and the weather go down further, also between two sentences. In traffic at 50 km/h the voices are now 11 dB above everything else together. Speech also has its own way out to the loudspeaker, so a loud bang no longer pushes it down.
+- **Lines started before the last one was over.** The game's clock ran ahead of the real one whenever frames came unevenly, by 19 to 39 % in the patterns tested, and it decided when a line was finished. The recording was still talking. The same conversation, played in real time on a stuttering picture: in 1.13.0 nine of thirteen lines began up to 0.96 s too early; now the silence between them is 0.5 to 1.3 s. The recording itself now says when it is over, and the clock can't run ahead any more.
+- **Pauses** between two people are longer, about a third, and depend on what was said, as before.
+- A side effect: everything else ran too fast in the same moments, cars and mission timers too. That is gone, and the steps between frames are about twice as even.
+
 # Game review, round 13: set pieces, acting, real voices in the street, 1.13.0
 
 The wish after 1.12: unforgettable missions between the old ones, real human voices, better scenes, better feel, more polish.

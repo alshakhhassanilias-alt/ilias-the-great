@@ -12,10 +12,10 @@ export const guess = t => { const n = BARE(t).length; return /^[\s.]+$/.test(t) 
 // How long people leave each other before the next sentence. `p` is the line before, or nothing.
 export function pace(p, who, t, scene) {
   if (!p) return 0; const a = BARE(p.text), b = BARE(t), r = R(), same = p.who === who, W = b.split(/\s+/).length; let g;
-  if (/[-–—]$/.test(a)) return .06; // cut off on purpose, by the script
-  if (same) g = .34 + r * .3; else if (/\?["”]?$/.test(a)) g = W <= 3 ? .34 + r * .2 : .46 + r * .3; else g = W <= 3 ? .42 + r * .2 : .5 + r * .35;
+  if (/[-–—]$/.test(a)) return .16; // cut off on purpose, by the script
+  if (same) g = .5 + r * .35; else if (/\?["”]?$/.test(a)) g = W <= 3 ? .4 + r * .25 : .58 + r * .37; else g = W <= 3 ? .52 + r * .28 : .68 + r * .42;
   if (/(\.\.\.|…)["”]?$/.test(a)) g += .55; if (/^(\.\.\.|…)/.test(b) || /^\s*\[(sigh|breath)/.test(t)) g += .3;
-  const k = tone(a), l = tone(b); if (k.sad || k.bad && k.m < -.5) g += .4; if (l.sad && !k.sad) g += .2; if (/!["”]?$/.test(a) && /!["”]?$/.test(b)) g *= .75; return scene ? g * 1.12 : g * .9;
+  const k = tone(a), l = tone(b); if (k.sad || k.bad && k.m < -.5) g += .4; if (l.sad && !k.sad) g += .2; if (/!["”]?$/.test(a) && /!["”]?$/.test(b)) g *= .75; return scene ? g * 1.12 : g;
 }
 export class Director {
   constructor(T, L, o) { // L: the lines, [{ who, text }]
