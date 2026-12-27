@@ -1,3 +1,13 @@
+# 1.13.2: the cat nobody could reach
+
+Reported with a photo: "A Cat Called Tram", second search, a room with a black doorway that leads nowhere.
+
+- **The mission could not be finished.** The second hiding place was a yard with walls on every side, 39 m from the nearest spot a person can stand on. The place was picked by how open it is, and nobody asked whether there is a way in. The test player never noticed, because it is put next to its target instead of walking there. `js/walk.js` now searches for a way on foot, and a place without one is not used. The same function chose places in three more missions.
+- Played again with the player's own legs from Mama's door: the three hiding places are 11, 7 and 18 seconds of running apart, and the mission ends.
+- **Every other place that has to be reached on foot was checked for the same mistake**, in all missions and side stories.
+- **It says when the cat is outside** while you are in a building, and after the third shake the sound is marked on the map.
+- **Doors that don't open look shut.** They were nearly black, which in a dim room looks like a way through.
+
 # 1.13.1: the engine drowned the voices, and lines ran into each other
 
 Reported after the first minute with 1.13.0. Both were real, and none of the tests listened for them.

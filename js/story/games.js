@@ -3,6 +3,7 @@
 import { $, el } from '../ui.js';
 import { hyp } from '../nav.js';
 import { clamp } from '../gl.js';
+import { reach } from '../walk.js';
 const R = Math.random;
 // an object from the small-life library that belongs to the running mission; clean() takes it away
 export const thing = (g, n, x, z, o = {}) => { const e = { n, x, z, y: o.y ?? g.world.ground(x, z, 1e9), a: R() * 6.28, s: 1, far: 70, near: 14, tmp: 1, ...o }; g.wild.extra.push(e); return e; };
@@ -11,9 +12,9 @@ export const lose = (g, e) => { const i = g.wild.extra.indexOf(e); if (i >= 0) g
 export const where = (g, x, z) => { const c = g.cam, dx = x - c.pos[0], dz = z - c.pos[2], L = hyp(dx, dz) || 1, f = (dx * c.dir[0] + dz * c.dir[2]) / L, s = (c.dir[0] * dz - c.dir[2] * dx) / L; return f > .8 ? 'ahead of you' : f < -.7 ? 'behind you' : s > 0 ? 'to your right' : 'to your left'; };
 // find a cat: it answers when the box is shaken, and it's always sitting when you see it
 export async function listen(m, [x, z], text, o = {}) {
-  const { T, P, g } = m, e = thing(g, 'cat', x, z, o); let t = 2, hit = 0; T.hunt = e; T.objective(text);
-  const near = { ok: () => !P.veh && hyp(P.x - x, P.z - z) < 2.6, t: o.hint || 'Pick up Tram', f: () => hit = 1 }, box = { ok: () => !P.veh && t < 3 && !near.ok(), t: 'Shake the box of food', f: () => { t = 4.4; g.audio?.noise?.(g.audio.fx, .3, 3800, 2600, .3, 'bandpass', 2); setTimeout(() => g.audio?.meow(e), 700); const d = hyp(P.x - x, P.z - z); T.big('', `Meow. ${d > 45 ? 'Far off' : d > 18 ? 'Not far' : 'Very close'}, ${where(g, x, z)}`); } };
-  T.hints.push(near, box); try { await T.until(dt => { t -= dt; if (t < -6) { t = 1; g.audio?.meow(e); } const d = hyp(P.x - x, P.z - z); T.meter(d < 12 ? 'You can hear it breathing' : 'Listen', clamp(1 - d / 90, 0, 1)); return hit; }); } finally { T.hints = T.hints.filter(h => h !== near && h !== box); T.meter(null); T.objective(null); T.hunt = null; } return e;
+  const { T, P, g } = m; { const f = m.at('mama', 2, 0), W = g.world; if (reach(W, x, z, f[0], f[1]) === false) [x, z] = m.at('mama', 9, 6); } /* never behind walls */ const e = thing(g, 'cat', x, z, o); let t = 2, hit = 0, n = 0, b = null; const inn = () => !!g.rooms.inside; T.hunt = e; T.objective(text);
+  const near = { ok: () => !P.veh && !inn() && hyp(P.x - x, P.z - z) < 2.6, t: o.hint || 'Pick up Tram', f: () => hit = 1 }, box = { ok: () => !P.veh && t < 3 && !near.ok(), t: 'Shake the box of food', f: () => { t = 4.4; g.audio?.noise?.(g.audio.fx, .3, 3800, 2600, .3, 'bandpass', 2); setTimeout(() => g.audio?.meow(e), 700); const d = hyp(P.x - x, P.z - z); if (++n === 3) { b = m.blip(e); g.ui.toast('That\'s him', 'The sound is marked on your map now'); } T.big('', `Meow. ${inn() ? 'Outside, not in here. ' : ''}${d > 45 ? 'Far off' : d > 18 ? 'Not far' : 'Very close'}, ${where(g, x, z)}`); } };
+  T.hints.push(near, box); try { await T.until(dt => { t -= dt; if (t < -6) { t = 1; g.audio?.meow(e); } const d = hyp(P.x - x, P.z - z); T.meter(inn() ? 'He\'s outside, not in here' : d < 12 ? 'You can hear it breathing' : 'Listen', clamp(1 - d / 90, 0, 1)); return hit; }); } finally { T.hints = T.hints.filter(h => h !== near && h !== box); if (b) m.unblip(b); T.meter(null); T.objective(null); T.hunt = null; } return e;
 }
 // dance: arrows fall to a line, W A S D or the arrow keys answer on the beat
 export async function dance(m, o = {}) {
