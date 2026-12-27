@@ -13,6 +13,8 @@ Object.assign(SPEC, {
   volga21: { n: 'Reka 21', mass: 1450, pw: 3.1, top: 34, grip: .8, w: 0 }, gazaa: { n: 'GAZ-AA lorry', mass: 1900, pw: 2.2, top: 20, grip: .74, w: 0 }, metrocar: { n: 'Metro train', mass: 34000, pw: 1, top: 24, grip: 1, w: 0 }
 });
 const OWN = ['tank', 'tankt', 'plow', 'metrocar', 'volga21', 'gazaa'], SEATS = { plow: [2.25, 1.62, -.62], volga21: [.05, .66, -.38], gazaa: [.35, 1.02, -.36], tank: [.6, .9, 0], metrocar: [8, 1.5, 0] };
+/* the Santa hat as people wear it: a trim that lies against the head, and a top that leans to one side */
+function flop(m) { const f = new Float32Array(m.v), Y = .1, T = .27; for (let i = 0; i < f.length; i += 8) { const x = f[i], y = f[i + 1], z = f[i + 2], r = Math.hypot(x, z); if (y < Y && r > .118) { const k = (.118 + (r - .118) * .5) / r; f[i] = x * k; f[i + 2] = z * k; } if (y > Y) { const s = (y - Y) / (T - Y), t = s * s; f[i + 1] = Y + (y - Y) * .8; f[i] = x + t * .06; } } }
 export class Legend {
   constructor(g) { this.g = g; this.w = g.world; this.items = []; this.by = {}; this.t = 0; this.santa = 0; this.songs = []; this.tanks = []; g.world.extra.push(this); }
   load() { return this.ready ??= this.fetch().catch(e => { this.ready = null; throw e; }); }
@@ -20,7 +22,7 @@ export class Legend {
     const g = this.g, base = g.vlib.base, get = async n => { const f = await picture(base + 'tex/' + n + '.webp', { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), N = f.height / 512 * 8; return [f, N]; };
     const [M, c, n] = await Promise.all([loadProps(base + 'legp.bin'), get('leg_c'), get('leg_n'), g.vlib.more('legv.bin')]);
     const sheet = async ([f, N], fmt, size) => { const t = texture({ w: size, h: size, d: N, fmt, mips: 1, wrap: 'repeat', aniso: 4 }); for (let i = 0; i < N; i++) { const b = await createImageBitmap(f, i % 8 * 512, (i / 8 | 0) * 512, 512, 512, { resizeWidth: size, resizeHeight: size, premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); upload(t, b, 0, 0, size, size, i); b.close(); } f.close(); mips(t); return t; };
-    this.C = await sheet(c, 'srgb8', 512); this.N = await sheet(n, undefined, 256); this.raw = M; this.M = {};
+    this.C = await sheet(c, 'srgb8', 512); this.N = await sheet(n, undefined, 256); this.raw = M; this.M = {}; flop(M.hat[0]);
     for (const k of OWN) { const m = g.vlib.m[k]; if (!m) continue; m.nodrive = 1; m.seat = SEATS[k] || m.seat; m.closed = k === 'tank' || k === 'metrocar'; if (!m.wheels.length) m.door = null; await g.vlib.texs(m); }
     this.ok = 1; return this;
   }
@@ -53,7 +55,7 @@ export class Legend {
   }
   // a hat that sits on this very head
   coat(a, c) { a.up = SLEEVES.has(a.c.id) ? [c[0], c[1], c[2], 3] : [...c]; } // only people with long sleeves can wear one
-  hat(a, n = 'hat', t = [1, 1, 1]) { const [w, dn, fw] = (this.HAT ??= { hat: [2.82, .112, .002], fur: [2.72, .235, -.005] })[n], c = a.c, cr = this.g.wild.crown(c), f = new Float32Array(this.raw[n][0].v); let b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < f.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], f[i + j]); b[j + 3] = Math.max(b[j + 3], f[i + j]); } const dp = Math.min(cr[4], cr[3] * 1.2), cz = cr[2] + cr[4] - dp /* hair tied up behind does not count */, k = Math.max(cr[3], dp) * w / Math.max(b[3] - b[0], b[5] - b[2]); a.hat = null; a.santa = [k, k, k, cr[0] - (b[0] + b[3]) / 2 * k, cr[1] - dn - b[1] * k, cz - (b[2] + b[5]) / 2 * k + fw]; a.santa.n = n; a.santa.t = t; this.santa = 1; }
+  hat(a, n = 'hat', t = [1, 1, 1]) { const [w, dn, fw] = (this.HAT ??= { hat: [2.5, .1, .002], fur: [2.72, .235, -.005] })[n], c = a.c, cr = this.g.wild.crown(c), f = new Float32Array(this.raw[n][0].v); let b = [9, 9, 9, -9, -9, -9]; for (let i = 0; i < f.length; i += 8) for (let j = 0; j < 3; j++) { b[j] = Math.min(b[j], f[i + j]); b[j + 3] = Math.max(b[j + 3], f[i + j]); } const dp = Math.min(cr[4], cr[3] * 1.2), cz = cr[2] + cr[4] - dp /* hair tied up behind does not count */, k = Math.max(cr[3], dp) * w / Math.max(b[3] - b[0], b[5] - b[2]); a.hat = null; a.santa = [k, k, k, cr[0] - (b[0] + b[3]) / 2 * k, cr[1] - dn - b[1] * k, cz - (b[2] + b[5]) / 2 * k + fw]; a.santa.n = n; a.santa.t = t; this.santa = 1; }
   update(dt) { if (!dt) return; this.t += dt; if (this.t > (this.pt || 0)) { this.pt = this.t + 1; if (this.g.story?.S?.flags.dog && !(this.pal && this.items.includes(this.pal))) { if (this.ok) this.friend(); else this.load().catch(() => this.pt = this.t + 30); } } this.tow?.step(dt); this.tune(); if (this.tanks.length) this.tanks = this.tanks.filter(v => { if (this.g.fleet.list.includes(v)) return true; const i = this.g.fleet.list.indexOf(v.tur); if (i >= 0) this.g.fleet.list.splice(i, 1); return false; }); if (this.beat) this.beat.update(dt); if (this.w.ice) this.iceUp(dt); for (const e of this.items) e.tick?.(dt, e); const P = this.g.player; for (let i = this.items.length - 1; i >= 0; i--) { const e = this.items[i]; if (e.stay && hyp(e.x - P.x, e.z - P.z) > 160) this.items.splice(i, 1); } }
   // ---------- the friend on the passenger seat ----------
   friend() { // Thirteen rides in the taxi; he gets in the back for customers

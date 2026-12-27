@@ -26,7 +26,13 @@ Before that, 1.12.1 had repaired choices that were not shown or ended a mission 
 
 ## How it was checked
 
-@@CHECK@@
+- **All 75 missions** played to the end by the test player with the final voices: 75 of 75, no failure, no missing voice line. The 66 old ones with each of three sets of answers, the nine new ones as well. All ten side stories, with two sets of answers.
+- **Played badly on purpose:** in each new mission the test player died, wrecked the car, and walked away. 27 of 27 runs recovered and finished.
+- **Old saves:** each of the 67 places where a 1.12.1 save can stand continues with the right mission. A finished save gets the New Year mission.
+- **Scenes:** 117 scenes, 53 minutes. The face of the person speaking is in the picture 98% of the time.
+- **Voices:** every one of the 3,595 story lines was written down again by a listening program. 96% come back close to word for word; the rest are mostly one-word answers and numbers.
+- **Speed:** the same amount of drawing and processor time as 1.12.1 in three places of the city.
+- **Random play:** more than an hour and a half of game time, no crash. Seen and left: people who flee can float knee-high for a moment at the river wall near -394, -1224, and a car can get stuck at a few corners until it is cleared away.
 
 ## Not checked
 
