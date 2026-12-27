@@ -86,7 +86,7 @@ def s08a(img, Z, cam, f, t, N):
         r = np.random.default_rng(2); n = 60; p = np.stack([r.uniform(-1., 1., n), np.full(n, -.47), np.full(n, -.40)], 1); v = np.stack([r.normal(0, .12, n), r.uniform(-.5, -.1, n), r.uniform(-.12, .10, n)], 1)
         img = splat(img, Z, cam, p + v * (1 - np.exp(-a * 3)) * .8 + np.array([0, 0, -.06]) * a, r.uniform(.05, .13, n) * (1 + a), (1.0, .88, .70), .30 * np.exp(-a * 1.5), np.arange(n))
     P = wrap(field(120, (-1.6, -2, -1), (1.6, -.5, 1.4), 3) + np.array([.05, .02, -.03]) * t, (-1.6, -2, -1), (1.6, -.5, 1.4)); img = splat(img, Z, cam, P, .0012, (1.3, 1.1, .85), .6, sprite='dot', soft=4)
-    return img, dict(exp=.95, contrast=1.05)
+    return img, dict(exp=.95, contrast=1.05, bloom=dict(hal=.03, hue=1.))          # no red in the dark gap
 
 def s08(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.70, .66, .60), .0022, h0=0, hfall=22., noise=.4, t=t * 4)
@@ -240,7 +240,7 @@ def s22(img, Z, cam, f, t, N):
 
 def s05(img, Z, cam, f, t, N):
     img = dust(img, Z, cam, t, 160, (-1.4, -1.6, -.6), (1.4, -.05, .6), (.03, 0, -.012), .0010, (1.6, 1.2, .8), .6, 3)
-    return img, dict(exp=.86, contrast=1.10, vig=.55, fade=max(0, (t - (N / 24 - .6)) / .6))
+    return img, dict(exp=.86, contrast=1.10, vig=.55, fade=max(0, (t - (N / 24 - .6)) / .6), bloom=dict(hal=.03, hue=1.))
 def s19(img, Z, cam, f, t, N): return dust(img, Z, cam, t, 90, (-3, -3, -.7), (3, .3, 2.2), (.05, 0, -.02), .0022, (1.4, 1.1, .7), .5, 3), dict(exp=1.0, contrast=1.08, vig=.35)
 
 _flock = {}
