@@ -1,4 +1,42 @@
-# Game review, round 12: 53 weapons, 1.12.0
+# Game review, round 13: set pieces, acting, real voices in the street, 1.13.0
+
+The wish after 1.12: unforgettable missions between the old ones, real human voices, better scenes, better feel, more polish.
+
+## What is new
+
+- **Nine new missions**, 75 in all. Nothing was removed. A cash machine on a chain behind the taxi, a ghost story that drives backwards through Moscow's past, vans that have to explode exactly on Tchaikovsky's cannons, a mission played as a dog, a frozen river that Tamaz makes worse while he tells it, a T-34 in the night rehearsal, a parachute that leaves the helicopter first, a wall of snowploughs across the Ring, forty Santas. `STORY.md` has the list.
+- **Real people in the street.** 942 recordings, each of a person who said exactly those words, instead of made voices. They react to being pushed, shot at, driven at, the weather, the hour, and talk to each other.
+- **Acting.** 52 more motion-captured performances. Whoever speaks moves like somebody who is angry, sad, nervous, sure of themselves or joking. **Whoever listens now does something too:** nods, shakes their head before the "no", turns away from bad news. Before, listeners stood still. People in the street and on benches use the same performances.
+- **The camera** comes down from above at the start of a scene outside, moves with the shoulder it looks over, shifts focus from one face to the other, gets closer on the lines that hurt, looks up at people who threaten, and is held by hand when it is tense.
+- **Real sound**: city, rain and thunderstorms, footsteps by surface, bullets that pass by and ricochet, three old records that play in the missions.
+- **Fighting**: a block at the right moment opens the other one up, Space steps aside, the last blow is slowed down.
+- **Driving**: the camera has weight, tyres leave marks, shoes and wheels leave tracks in snow.
+- **Winter**: a frozen river that can be driven on and breaks, hats, coats.
+
+## Faults that players of 1.12 could meet, found this time
+
+| Fault | Cause | Now |
+| --- | --- | --- |
+| **Misha was invisible in some indoor scenes** and the camera filmed a shelf | The normal camera hides him when a wall pushes it into his back, and a scene kept him hidden | A scene always shows him |
+| **Misha's mouth moved while somebody else spoke** | A line that was cut off by leaving a mission never switched his mouth off | It is switched off with the line |
+| **Lyosha's last tape played over a picture of a bare wall** | It was not staged as a scene | Misha sits down next to the player, and we watch him listen |
+| **In a new mission, missing the parachute after landing left you waiting forever** | The mission only noticed it in the air | It starts again from the checkpoint |
+
+Before that, 1.12.1 had repaired choices that were not shown or ended a mission with "Failed", unfair timers and a safe that could not be opened.
+
+## How it was checked
+
+@@CHECK@@
+
+## Not checked
+
+- Nobody has listened to it, and nobody has watched it at full speed. Recordings were chosen and compared by a program that writes down what it hears; the scenes were looked at as pictures.
+- A real graphics card. The measurements are for the processor.
+- The voices of the story are still computer-made. Real actors are the one thing that would lift the scenes most, and they have to be hired.
+
+---
+
+# Round 12: 53 weapons, 1.12.0
 
 The verdict after 1.11.0: a GTA-style game with five guns. True. Now there are 53 weapons, and each one is its own thing.
 

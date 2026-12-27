@@ -13,11 +13,11 @@ Without installing: [Sadovoye-Portable-1.12.1.zip](https://github.com/alshakhhas
 
 ## Садовое (Sadovoye)
 
-An open-world game set in central Moscow. It runs in a web browser, and as a Windows app. The map is everything inside the Garden Ring, built from OpenStreetMap: real streets, real building outlines and heights, metro entrances, bridges, the river. It has a voiced story of 66 missions, eleven side stories and a free-roam mode. You walk, drive, fly a helicopter, and the city reacts.
+An open-world game set in central Moscow. It runs in a web browser, and as a Windows app. The map is everything inside the Garden Ring, built from OpenStreetMap: real streets, real building outlines and heights, metro entrances, bridges, the river. It has a voiced story of 75 missions, eleven side stories and a free-roam mode. You walk, drive, fly a helicopter, and the city reacts.
 
 ### Play it on Windows
 
-The app is a normal installer: `Sadovoye-Setup-1.12.1.exe` (or `Sadovoye-Portable-1.12.1.zip`, which needs no installation: unpack it and start `Sadovoye.exe`). It works without the internet and keeps your progress in files, with older copies in case one breaks. The app is not signed, so Windows shows a blue "Windows protected your PC" window the first time: choose *More info*, then *Run anyway*.
+The app is a normal installer: `Sadovoye-Setup-1.13.0.exe` (or `Sadovoye-Portable-1.13.0.zip`, which needs no installation: unpack it and start `Sadovoye.exe`). It works without the internet and keeps your progress in files, with older copies in case one breaks. The app is not signed, so Windows shows a blue "Windows protected your PC" window the first time: choose *More info*, then *Run anyway*.
 
 Every push builds the app on a real Windows machine, plays the start of it, installs it, plays it again and removes it (`.github/workflows/windows-app.yml`). The newest files are under *Actions*, *Windows app*, *Artifacts*. To build it yourself, with Node.js 22 or newer:
 
@@ -81,7 +81,7 @@ Gamepads and touch screens work too.
 | `js/moves.js` | punches, kicks, blocks, hit reactions, getting up, dragging drivers out, getting in and out |
 | `js/pace.js` | steady frame timing and automatic picture quality |
 | `js/player.js`, `js/police.js`, `js/game.js` | player, weapons, wanted level, explosions, day cycle, weather |
-| `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 66 missions themselves (see `docs/STORY.md`, spoilers; plans for sequels are in `docs/FRANCHISE.md`) |
+| `js/story.js`, `js/story/` | the campaign: mission engine, checkpoints, saves, and the 75 missions themselves (see `docs/STORY.md`, spoilers; plans for sequels are in `docs/FRANCHISE.md`) |
 | `js/side.js`, `js/wild.js` | the city around the story: strangers, calls, tapes, secrets, awards; birds, New Year trees, snowmen, winter clothes |
 | `js/cloud.js` | A private copy of the progress in the player's Claude account, when the game runs as a page on Claude |
 | `js/store.js` | saves with a spare copy, and progress as text to move between browser and app |
@@ -107,7 +107,9 @@ The licence in `LICENSE` covers the code. The assets keep their own terms:
 - **Vehicles, weapons, street furniture, animals, hats, broadleaf trees, St Basil's, Spasskaya and Beklemishevskaya towers**: CC BY 4.0, authors and links in `licenses/VEHICLES.md`.
 - **Explosions, fire and smoke**: image sequences by Unity Labs Paris, CC0.
 - **Gun sounds**: real recordings, all CC0, from OpenGameArt: The Free Firearm Sound Library, Shotgun reload sound effects, gun reload sounds, and 75 CC0 breaking, falling and hit sounds.
-- **Voices**: made with Chatterbox by Resemble AI (MIT) from voice samples that real people gave for this purpose: Kyutai's voice donation project, CC0, and the VCTK corpus by Yamagishi, Veaux and MacDonald, University of Edinburgh, CC BY 4.0. No real person said these lines.
+- **Voices in the street**: 942 recordings of real people who say exactly those words: Mozilla Common Voice (CC0), Russian Emotional Speech Dialogs by Aniemore (MIT), Dialogs by Shigabeev and Latyshev (OpenRAIL, see `licenses/Dialogs-OpenRAIL.md`) and Russian Swears Voice Pack by Reactorcore (CC0).
+- **Voices of the story**: computer-made with Chatterbox by Resemble AI (MIT) from voice samples that real people gave for this purpose: Kyutai's voice donation project, CC0, and the VCTK corpus by Yamagishi, Veaux and MacDonald, University of Edinburgh, CC BY 4.0. No real person said these lines.
+- **Sounds of the city, rain, thunder, footsteps, bullets, old records**: real recordings, sources in `licenses/SOUNDS.md`.
 - **Fighting, falling and vehicle moves**: Quaternius Universal Animation Library, CC0; CMU Graphics Lab Motion Capture Database. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
 - **Grass blades, firs, benches, bins, café tables, planters, some lamps, air conditioners, chalkboards, crates, boxes, bags, picnic tables, covered cars**: Poly Haven, CC0.
 - **Surface textures**: Poly Haven and ambientCG, CC0.
