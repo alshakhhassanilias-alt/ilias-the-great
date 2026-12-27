@@ -282,12 +282,14 @@ def s08():
     frames(int(11 * FPS)); N = bpy.context.scene.frame_end
     w = world_hdri('kloofendal_43d_clear_puresky', .40, .6); sn = sun(20, 0, 5.5, (1, .84, .64), .7)
     bays = [i % 80 for i in range(51, 90)]
-    V, F, I, C, T = ring(bays); nB = len(C); rng = np.random.default_rng(2)
+    V, F, I, C, T = ring(bays); nB = len(C); rng = np.random.default_rng(2); Vi, Fi, Ii, Ci, Ti = inner_ring(bays)
     ang = np.arctan2(C[:, 1], C[:, 0]); birth = C[:, 2] / 48.5 + .10 * np_fbm(ang * 6, C[:, 2] * 0, 3, 3, 1.) * np.clip(1.2 - C[:, 2] / 48.5, 0, 1) + rng.uniform(0, .018, nB)
-    birth = (birth - birth.min()) / (birth.max() - birth.min()) * 7.6 + .15
+    lo, hi = birth.min(), birth.max(); birth = (birth - lo) / (hi - lo) * 7.6 + .15
+    r2 = np.random.default_rng(12); a2 = np.arctan2(Ci[:, 1], Ci[:, 0]); b2 = Ci[:, 2] / 48.5 + .10 * np_fbm(a2 * 6, Ci[:, 2] * 0, 3, 3, 1.) * np.clip(1.2 - Ci[:, 2] / 48.5, 0, 1) + r2.uniform(0, .018, len(Ci)); b2 = np.maximum(.15, (b2 - lo) / (hi - lo) * 7.6 + .15 - .12)          # the inside goes up with the outside
+    F = np.concatenate([F, Fi + len(V)]); I = np.concatenate([I, Ii + nB]); V = np.concatenate([V, Vi]); T = np.concatenate([T, Ti]); birth = np.concatenate([birth, b2])
     tr = travertine('tr', 1.8, .5, 0., blocks='tone', bump=.015, kind='World'); o = mesh('ring', [(0, 0, 0)], [], tr)
     VI = birth[I]; FB = birth[I[F[:, 0]]]
-    mass = inner_mass(0.1, mat=flat('mass', (.42, .33, .23), .95), n=200); mv = np.zeros(len(mass.data.vertices) * 3); mass.data.vertices.foreach_get('co', mv); mv = mv.reshape(-1, 3); prof = np.array([0, 1, 1, .2, .2, 0]); PH = np.tile([0, 30, 31.5, 4, 4, 0], len(mv) // 6)
+    mass = inner_mass(0.1, mat=flat('mass', (.10, .082, .062), .95), n=200, back=14.2); mv = np.zeros(len(mass.data.vertices) * 3); mass.data.vertices.foreach_get('co', mv); mv = mv.reshape(-1, 3); prof = np.array([0, 1, 1, .2, .2, 0]); PH = np.tile([0, 37, 37.5, 4, 4, 0], len(mv) // 6)
     grid('g', 700, 700, 2, 2, None, pbr('gr', A.ph_tex('dry_ground_rocks'), 7, .05, 'World', sat=.6, val=1.2, tint=(1.05, .97, .85)))
     P0, T0, N0 = bay_frame(70); P0, T0, N0 = Vector(P0), Vector(T0), Vector(N0)
     wd = pbr('wood', A.ph_tex('rough_wood'), 1.2, .02, tint=(.8, .7, .6)); trb = travertine('tb', 1.5, .7, .1, jitter=True)

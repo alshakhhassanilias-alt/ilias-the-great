@@ -131,9 +131,32 @@ def ring(bays, tiers=(0, 1, 2, 3), seed=1, keep=None):
             VV.append(P); FF.append(F + n); II.append(I2 + k); CC.append(Cw); n += len(P); k += len(Cw)
     V, F, I, C = np.concatenate(VV), np.concatenate(FF), np.concatenate(II), np.concatenate(CC); return V, F, I, C, rng.random(len(C))[I]
 
-def inner_mass(h=30., depth=(3.2, 46.), mat=None, n=160, top=None, arc=None):
+def inner_ring(bays, tiers=(0, 1, 2), d=7.4, deep=5.6, seed=7):
+    """what stands behind the outer ring: a corridor under a barrel vault, a second row of arches, and walls that run back into the dark. same output as ring()"""
+    rng = np.random.default_rng(seed); VV = []; FF = []; II = []; CC = []; n = k = 0; D = 1.35; w = BW / 2; cache = {}
+    for t in tiers:
+        V, F, I, C = bay(t); m = C[:, 1] < 1.; vm = m[I]; re = np.cumsum(vm) - 1; ar = [(V[vm] - [0, d, 0], re[F[vm[F].all(1)]], (np.cumsum(m) - 1)[I[vm]], C[m] - [0, d, 0])]          # plain arches, no half-columns
+        b = Blocks(); H = TIERS[t][1]; y0, y1 = -D, -(d - D); R = (y0 - y1) / 2; yc = (y0 + y1) / 2; zs = H - .55 - R * .86; nv = 11
+        for j in range(3):                                                    # the vault, in staggered rings of stones
+            x0, x1 = -w + j * 2 * w / 3, -w + (j + 1) * 2 * w / 3
+            for q_ in range(nv):
+                a0, a1 = [math.pi * (q_ + e) / nv for e in (0, 1)]; p = lambda x, a, r: (x, yc + (R + r) * math.cos(a), zs + (R * .86 + r) * math.sin(a))
+                b.hexa([p(x0, a0, 0), p(x1, a0, 0), p(x1, a1, 0), p(x0, a1, 0), p(x0, a0, .5), p(x1, a0, .5), p(x1, a1, .5), p(x0, a1, .5)])
+        nc = int(round((H - .3) / 1.15)); h = (H - .3) / nc
+        for c in range(nc):                                                   # radial walls behind the piers
+            L = deep / 3; o = L * .5 * (c % 2)
+            for q_ in range(3): b.box((-w, -(d + D) - (q_ + .5) * L - o, (c + .5) * h), (.62, L / 2, h / 2))
+        ar.append(b.arrays()); cache[t] = ar
+    for i in bays:
+        P, T, N = bay_frame(i); th = TH[i % NB]; kap = A_ * B_ / ((A_ * math.sin(th)) ** 2 + (B_ * math.cos(th)) ** 2) ** 1.5
+        f = lambda q, z: P + q[:, :1] * (1 + q[:, 1:2] * kap) * T + q[:, 1:2] * N + np.array([0, 0, 1.]) * (q[:, 2:3] + z)          # the ring is shorter further in
+        for t in tiers:
+            for V, F, I, C in cache[t]: VV.append(f(V, TIERS[t][0])); FF.append(F + n); II.append(I + k); CC.append(f(C, TIERS[t][0])); n += len(V); k += len(C)
+    V, F, I, C = np.concatenate(VV), np.concatenate(FF), np.concatenate(II), np.concatenate(CC); return V, F, I, C, rng.random(len(C))[I]
+
+def inner_mass(h=30., depth=(3.2, 46.), mat=None, n=160, top=None, arc=None, back=3.6):
     """everything behind the outer ring: the corridor back wall with its openings, as a dark, believable mass"""
-    vs = []; fs = []; prof = [(3.6, 0), (3.6, h), (8, h + 1.5), (44, 4), (47, 4), (47, 0)]
+    vs = []; fs = []; prof = [(back, 0), (back, h), (back + 4.4, h + 1.5), (44, 4), (47, 4), (47, 0)]
     s0, s1 = arc or (0, 2 * np.pi)
     for i in range(n + 1):
         t = s0 + (s1 - s0) * i / n; N = np.array([math.cos(t) / A_, math.sin(t) / B_]); N /= np.linalg.norm(N)

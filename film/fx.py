@@ -93,7 +93,7 @@ def s08(img, Z, cam, f, t, N):
     r = np.random.default_rng(3); n = 40; import colosseum_lite as CL
     P0, T0, N0 = CL.P0, CL.T0, CL.N0; u = r.uniform(-45, 45, n); d = r.uniform(4, 40, n); P = P0 + T0 * (np.mod(u + t * 9 + 45, 90) - 45)[:, None] + N0 * d[:, None] + np.array([0, 0, 1.]) * r.uniform(.5, 4, n)[:, None]
     img = splat(img, Z, cam, P, r.uniform(3, 8, n), (.95, .80, .60), r.uniform(.05, .16, n) * np.clip(1.25 - t / 9, .15, 1), np.arange(n), rot=r.uniform(0, 6, n) + t * .4)
-    return img, dict(exp=.92, contrast=1.05, sat=1.02)
+    return img, dict(exp=.92, contrast=1.05, sat=1.02, bloom=dict(hal=.03, hue=1.))
 
 def s09(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.55, .44, .30), .0013)
