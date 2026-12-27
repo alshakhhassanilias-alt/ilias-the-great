@@ -1,9 +1,12 @@
 // Starts the packaged game like a player would and checks what matters: node test.cjs <path to the program> [output folder] [extra switches]
-const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http');
+const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), http = require('http'), net = require('net');
 const [exe, out = 'test-out', ...more] = process.argv.slice(2), PORT = 9455, DATA = path.resolve(out, 'data'), T0 = Date.now(); fs.mkdirSync(DATA, { recursive: true });
 const say = (...a) => console.log(((Date.now() - T0) / 1000).toFixed(1) + 's', ...a), nap = ms => new Promise(f => setTimeout(f, ms)); let bad = 0; const check = (n, ok, x = '') => { say(ok ? 'ok  ' : 'FAIL', n, x); if (!ok) bad++; };
 const get = u => new Promise((f, r) => http.get(u, s => { let b = ''; s.on('data', d => b += d).on('end', () => { try { f(JSON.parse(b)); } catch (e) { r(e); } }); }).on('error', r));
+// after a forced stop the helper processes of the last run can keep the port for a while; the next run would open its window unseen
+const free = () => new Promise(f => { const s = net.createServer(); s.once('error', () => f(false)); s.listen(PORT, '127.0.0.1', () => s.close(() => f(true))); });
 async function start() {
+  for (let i = 0; !await free(); i++) { if (i === 0) say('waiting for the last run to let go of the port'); if (i > 120) throw new Error('the last run still holds the port after a minute'); await nap(500); }
   const p = spawn(path.resolve(exe), ['--data=' + DATA, '--verbose', '--remote-debugging-port=' + PORT, ...more], { stdio: ['ignore', 'pipe', 'pipe'] }); let gone = false; p.on('exit', c => { gone = true; p.code = c; }); p.stdout.on('data', d => fs.appendFileSync(path.join(out, 'program.log'), d)); p.stderr.on('data', d => fs.appendFileSync(path.join(out, 'program.log'), d));
   let t; for (let i = 0; i < 80 && !t && !gone; i++) { await nap(500); try { t = (await get(`http://127.0.0.1:${PORT}/json`)).find(q => q.type === 'page' && q.url.startsWith('game:')); } catch { } } if (!t) throw new Error('the window never opened, exit code ' + p.code);
   const ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise((f, r) => { ws.onopen = f; ws.onerror = () => r(new Error('no connection to the page')); }); let id = 0; const wait = new Map(), errs = []; ws.onmessage = m => { const j = JSON.parse(m.data); if (j.id) { wait.get(j.id)?.(j); wait.delete(j.id); } else if (j.method === 'Runtime.exceptionThrown') errs.push(j.params.exceptionDetails.exception?.description || j.params.exceptionDetails.text); };
