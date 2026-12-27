@@ -111,6 +111,13 @@ def s10(img, Z, cam, f, t, N):
     img = _sanddust(img, Z, cam, t, [(1.45, .72, .2, .55), (3.0, -.35, .25, .6), (3.12, -1.3, -.2, .35), (3.5, 1.45, .15, .45), (5.25, .85, .1, .6), (5.4, -1.6, -.2, .35), (6.4, .42, .15, .7), (6.6, 1.5, 0, .45), (7.35, 1.6, 0, 1.3), (7.36, 1.9, .75, .35), (8.1, 1.6, 0, .9)])
     return img, dict(exp=.98, contrast=1.10, vig=.38)
 
+def s10b_pre(img, Z, cam):
+    # the sun in the wet wound and on the thigh is far brighter than the skin and clips to plain white: keep it a wet red shine
+    W = cam.world(Z)[0]; mx = img.max(-1); st = lambda v, lo, hi: (lambda u: u * u * (3 - 2 * u))(np.clip((v - lo) / (hi - lo), 0, 1))
+    k = sum(1 - st(np.linalg.norm(W - np.array(c, np.float32), axis=-1), r * .7, r) for c, r in (((2.835, -.326, .238), .11), ((2.31, -.325, .325), .11))) * st(mx, .95, 1.45) * st(img[..., 1] / np.maximum(img[..., 0], 1e-4), .49, .58)
+    k = cv2.GaussianBlur(cv2.dilate(k.astype(np.float32), np.ones((5, 5))), (0, 0), 1.)              # its soft rim too
+    wet = np.array([.27, .030, .018]) + (cv2.GaussianBlur(np.clip((mx - 2.2) / 1.6, 0, 1), (0, 0), .7) * .34)[..., None] * np.array([1., .50, .34]); return (img + (wet - img) * k[..., None]).astype(np.float32)
+
 def s10b(img, Z, cam, f, t, N):
     img = _sanddust(img, Z, cam, t + 1.2, [(0, 1.2, 0, 2.), (.4, 1.6, .3, 1.4)])
     r = np.random.default_rng(8); n = 24; P = np.stack([np.mod(r.uniform(-9, 9, n) + t * .55 + 9, 18) - 9, r.uniform(-2, 9, n), r.uniform(.1, .5, n)], 1); img = splat(img, Z, cam, P, r.uniform(.7, 1.8, n), (1.1, .76, .44), r.uniform(.03, .08, n), np.arange(n))

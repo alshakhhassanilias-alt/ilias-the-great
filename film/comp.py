@@ -131,7 +131,8 @@ def finish(img, Z, cam, shot, f, N, fx=True, m=None, D=60, post=None, gf=None):
     """linear plate -> display image. f counts 24 fps frames from 1."""
     import fx as FX
     fn = getattr(FX, shot, None); g = {}; ZA[0] = soft_depth(Z, m, D)
-    img = np.nan_to_num(img, nan=0, posinf=50, neginf=0)
+    img = np.nan_to_num(img, nan=0, posinf=50, neginf=0); pre = getattr(FX, shot + '_pre', None)
+    if pre and fx: img = pre(img, Z, cam)                # touches the picture itself, before anything is laid over it
     if fn and fx: 
         go = lambda im: (lambda r: r if isinstance(r, tuple) else (r, {}))(fn(im, Z, cam, f, (f - 1) / 24., N))
         if shot in CLEAN:              # all it does is veil the picture: find the veil and its colour, tidy both, lay them on
