@@ -2,7 +2,7 @@
 
 **Spoilers for Game 1.** This is for whoever continues, person or AI model. Read it first, then `STORY.md` and `REVIEW.md`.
 
-The owner chose separate stories in one city and asked for a plan until 2030 with about two games a year. The names, heroes and plots below are proposals he asked to keep; he can change any of them.
+The owner chose separate stories in one city and asked for a plan until 2030 with two to four games a year; this one has two. The names, heroes and plots below are proposals they asked to keep; they can change any of them.
 
 ## To the next model
 
@@ -13,7 +13,7 @@ You are probably better at this than the one that built it. The owner expects yo
 3. **Weak points already known:** computer-made voices of the main characters, stiff faces, repeated character models, driving and shooting that work but are not yet a pleasure, small bugs, wide more than deep.
 4. **Replace what deserves it.** Whole systems may go if yours are better. Measure before and after, on the target computer.
 5. **Do not lose** what the owner likes: all 75 missions, the 1941 scene, the T-34 rehearsal, the real recordings of people in the street, the real map. Old saves must keep working.
-6. **Rules of the owner:** no boxes standing in for people, cars, trees, weapons or detailed buildings; real models and textures under a free licence, every source listed; no paid services without asking; tell him about unusual story ideas before building them; no sugar-coating.
+6. **Rules of the owner:** no boxes standing in for people, cars, trees, weapons or detailed buildings; real models and textures under a free licence, every source listed; no paid services without asking; tell the owner about unusual story ideas before building them; no sugar-coating.
 7. **Never call a made voice human.** A real human voice means that a real person said that line.
 
 ## The idea
