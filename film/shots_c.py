@@ -171,8 +171,11 @@ def s13():
     V, F, I, T = w['V'], w['F'], w['I'], w['T']; L = V - O[I]; o = mesh('fall', [(0, 0, 0)], [], tr); set_mesh(o, V, F, {'tone': T}); _vec(o.data, 'rest', V)
     rng = np.random.default_rng(9); rest = [i % 80 for i in list(range(46, Q.BAYS[0])) + list(range(Q.BAYS[-1] + 1, 88))]
     def kp(i, t, c, cw): return ~((t == 3) & (np_fbm(cw[:, 0] * .13, cw[:, 1] * .13 + cw[:, 2] * .05, 9, 3, 1.) > .25) & (abs(i - Q.MID) > 9)) & (rng.random(len(c)) > .008)
-    V2, F2, I2, C2, T2 = ring(rest, keep=kp); o2 = mesh('stand', [(0, 0, 0)], [], still); set_mesh(o2, V2, F2, {'tone': T2}); inner_mass(27, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.6, sat=.8))
-    V3, F3, I3, C3, T3 = ring(range(56, 82), (0, 1), keep=lambda i, t, c, cw: rng.random(len(c)) > .03); cc = V3[:, :2]; dn = np.stack([cc[:, 0] / A_ ** 2, cc[:, 1] / B_ ** 2], 1); dn /= np.linalg.norm(dn, axis=1, keepdims=True); V3[:, :2] -= dn * 6.5; o3 = mesh('second', [(0, 0, 0)], [], still); set_mesh(o3, V3, F3, {'tone': T3})
+    V2, F2, I2, C2, T2 = ring(rest, keep=kp); o2 = mesh('stand', [(0, 0, 0)], [], still); set_mesh(o2, V2, F2, {'tone': T2}); inner_mass(22, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.35, sat=.8), back=13.2)
+    # behind it the corridor and the second row of arches, its face where the falling stones met it (collapse.contacts: 5 m in). that row still stands today
+    FB_ = set(Q.BAYS) | {Q.BAYS[0] - 1, Q.BAYS[-1] + 1}; q3 = np.random.default_rng(31); D3 = 5. + 1.35
+    V3, F3, I3, C3, T3 = inner_ring([i % 80 for i in range(46, 88)], (0, 1), d=D3, keep=lambda i, t, cw, pt: np.where(pt == 1, i not in FB_, q3.random(len(pt)) > .012)); o3 = mesh('second', [(0, 0, 0)], [], still); set_mesh(o3, V3, F3, {'tone': T3})
+    VV, VF, VI_, VC, VT = inner_ring(sorted(FB_), (0, 1), d=D3, keep=lambda i, t, cw, pt: pt == 1); o7 = mesh('vault', [(0, 0, 0)], [], tr); set_mesh(o7, VV, VF, {'tone': VT}); _vec(o7.data, 'rest', VV); VL = VV - VC[VI_]          # the vault over the part that goes, stone by stone
     # the broken pieces
     vs, own, fre, res = [], [], [], []; bt = np.zeros(len(O)); bt[I] = T; q_ = 0
     for k in range(len(O)):
@@ -211,6 +214,9 @@ def s13():
     for s_, y_, h_, a_ in ((-31, 7, 6.5, .4), (-38, 13, 5.2, 2.1), (33, 9, 5.6, 4.), (24, 25, 3.8, 1.2), (-24, 22, 3.4, 5.)): instancer('tr', tree, [(tuple(at(np.array([s_ * 1.]), np.array([y_ * 1.]))[0]), (0, 0, a_), h_ / th)])
     # the wall opens along its cracks before it goes
     cen = {s_: O[loose & (sheet == s_)].mean(0) for s_ in np.unique(sheet[loose])}; shd = np.array([cen.get(s_, O[k]) for k, s_ in enumerate(sheet)]); dv = O - shd; dv = dv @ B3.T; lean = r.normal(0, 1, (len(O), 3)); open_ = (np.stack([.020 * np.tanh(-(shd - np.asarray(P0)) @ B3[0] / 10) * -1, .10 + .0035 * O[:, 2], -.035 + 0 * dv[:, 2]], 1) + lean * np.array([.018, .035, .012])) @ B3 * loose[:, None]; moved = np.linalg.norm(np.nan_to_num(X[:, :, :3], nan=1e3) - X[0, :, :3], axis=2) > .02; start = np.where(moved.any(0), moved.argmax(0), 999)
+    from scipy.spatial import cKDTree; go_ = np.nonzero(loose & (start < 999))[0]; _, nb_ = cKDTree(O[go_] * [1, 1, .6]).query(VC * [1, 1, .6], k=6); t7 = np.sort(start[go_][nb_], 1)[:, 2] / FPS + .08 + r.uniform(0, .35, len(VC))          # a vault stone goes when the wall that carried it has gone
+    ax7 = r.normal(0, 1, (len(VC), 3)); ax7 /= np.linalg.norm(ax7, axis=1, keepdims=True); w7 = r.uniform(.4, 2.6, len(VC)); v7 = r.normal(0, .35, (len(VC), 3)) * [1, 1, 0]; f7 = r.uniform(.25, 1.5, len(VC)); tf7 = np.sqrt(2 * np.maximum(VC[:, 2] - f7, .1) / 9.81)
+    def vaultp(t): u = np.clip(t - t7, 0, tf7); return VC + v7 * u[:, None] - np.array([0, 0, .5 * 9.81]) * (u ** 2)[:, None], np.concatenate([np.cos(w7 * u / 2)[:, None], ax7 * np.sin(w7 * u / 2)[:, None]], 1)
     sm = lambda v: np.clip(v, 0, 1) ** 2 * (3 - 2 * np.clip(v, 0, 1)); D0 = np.linalg.norm((O - np.asarray(P0) - np.array([0, 0, 4.])) * np.array([1, 1, .55]), axis=1)
     def between(A, t):
         """where everything is at any moment, with nothing vanishing before its time"""
@@ -228,6 +234,8 @@ def s13():
         put(o, *tr3, ~there(X, t)[I]); tr3 = []
         for t_ in (t, max(0, t - dt), t + dt): p, q = shardp(t_); tr3.append(quat_rot(np.nan_to_num(q)[SI_], SV) + p[SI_])
         put(o4, *tr3, ~there(Y, t)[SI_]); tr3 = []
+        for t_ in (t, max(0, t - dt), t + dt): p, q = vaultp(t_); tr3.append(quat_rot(q[VI_], VL) + p[VI_])
+        put(o7, *tr3, np.zeros(len(VV), bool)); tr3 = []
         for t_ in (t, max(0, t - dt), t + dt): a_, b_, u = between(G, t_); g = a_ * (1 - u) + b_ * u; q = np.concatenate([np.cos(g[:, 3:] / 2), ax * np.sin(g[:, 3:] / 2)], 1); tr3.append(quat_rot(np.nan_to_num(q)[GI], GV) + g[GI, :3])
         put(o5, *tr3, ~there(G, t)[GI]); tr3 = []
         for t_ in (t, max(0, t - dt), t + dt): s_ = np.clip(t_ * FPS, 0, 228.9); i = int(s_); u = s_ - i; z = jump[i] * (1 - u) + jump[i + 1] * u; tr3.append(LV + lp_[LI] + np.stack([0 * z, 0 * z, z], 1)[LI])
@@ -259,7 +267,9 @@ def s14():
     V2, F2, I2, C2, T2 = ring(range(10, 36), keep=kp); th = math.pi; o2 = mesh('ruin', [(0, 0, 0)], [], travertine('tr', 1.8, .7, .8, blocks='tone', bump=.02, kind='World'))
     # bring bay 20 to stand behind the hill, facing us
     ang = math.atan2(-1, 0) - math.atan2(N0.y, N0.x); c, s_ = math.cos(ang), math.sin(ang); Rz = np.array([[c, -s_, 0], [s_, c, 0], [0, 0, 1]]); W = (V2 - np.array(P0)) @ Rz.T + np.array([12, 74, -1.]); set_mesh(o2, W, F2, {'tone': T2})
-    ms = inner_mass(24, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.55)); ms.matrix_world = Matrix.Translation((12, 74, -1)) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation(-P0)
+    # where the outer ring has fallen the second row of arches stands open, as it does today; the corridor keeps its vault only where the outer ring still carries it
+    q3 = np.random.default_rng(31); V3, F3, I3, C3, T3 = inner_ring(range(2, 36), (0, 1), d=6.35, keep=lambda i, t, cw, pt: np.where(pt == 1, (i > 20) | ((t == 0) & (i > 18)), (q3.random(len(pt)) > .02) & (cw[:, 2] < 20.5 + 2.2 * np_fbm(cw[:, 0] * .25, cw[:, 1] * .25, 14, 3, 1.) + 3 * (i > 19)))); o3 = mesh('second', [(0, 0, 0)], [], o2.data.materials[0]); set_mesh(o3, (V3 - np.array(P0)) @ Rz.T + np.array([12, 74, -1.]), F3, {'tone': T3})
+    ms = inner_mass(18, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.45, sat=.7), back=13.2); ms.matrix_world = Matrix.Translation((12, 74, -1)) @ Matrix.Rotation(ang, 4, 'Z') @ Matrix.Translation(-P0)
     def upd(f):
         t = f / FPS
         for g, V, U, R, ph in G: k = .10 * np.sin(t * 1.9 + V[:, 0] * .8 + V[:, 1] * .5) + .05 * np.sin(t * 4.3 + ph * 9); W = V.copy(); W[:, 0] += k * U ** 1.6 * (V[:, 2] - R[:, 2]).clip(0) * 1.6; g.data.vertices.foreach_set('co', W.astype(np.float32).ravel()); g.data.update()

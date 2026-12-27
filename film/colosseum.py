@@ -131,8 +131,8 @@ def ring(bays, tiers=(0, 1, 2, 3), seed=1, keep=None):
             VV.append(P); FF.append(F + n); II.append(I2 + k); CC.append(Cw); n += len(P); k += len(Cw)
     V, F, I, C = np.concatenate(VV), np.concatenate(FF), np.concatenate(II), np.concatenate(CC); return V, F, I, C, rng.random(len(C))[I]
 
-def inner_ring(bays, tiers=(0, 1, 2), d=7.4, deep=5.6, seed=7):
-    """what stands behind the outer ring: a corridor under a barrel vault, a second row of arches, and walls that run back into the dark. same output as ring()"""
+def inner_ring(bays, tiers=(0, 1, 2), d=7.4, deep=5.6, seed=7, keep=None):
+    """what stands behind the outer ring: a corridor under a barrel vault, a second row of arches, and walls that run back into the dark. same output as ring(). keep(i, t, centres, part)->bool mask; part 0 arches, 1 vault, 2 walls"""
     rng = np.random.default_rng(seed); VV = []; FF = []; II = []; CC = []; n = k = 0; D = 1.35; w = BW / 2; cache = {}
     for t in tiers:
         V, F, I, C = bay(t); m = C[:, 1] < 1.; vm = m[I]; re = np.cumsum(vm) - 1; ar = [(V[vm] - [0, d, 0], re[F[vm[F].all(1)]], (np.cumsum(m) - 1)[I[vm]], C[m] - [0, d, 0])]          # plain arches, no half-columns
@@ -151,7 +151,15 @@ def inner_ring(bays, tiers=(0, 1, 2), d=7.4, deep=5.6, seed=7):
         P, T, N = bay_frame(i); th = TH[i % NB]; kap = A_ * B_ / ((A_ * math.sin(th)) ** 2 + (B_ * math.cos(th)) ** 2) ** 1.5
         f = lambda q, z: P + q[:, :1] * (1 + q[:, 1:2] * kap) * T + q[:, 1:2] * N + np.array([0, 0, 1.]) * (q[:, 2:3] + z)          # the ring is shorter further in
         for t in tiers:
-            for V, F, I, C in cache[t]: VV.append(f(V, TIERS[t][0])); FF.append(F + n); II.append(I + k); CC.append(f(C, TIERS[t][0])); n += len(V); k += len(C)
+            for part, (V, F, I, C) in enumerate(cache[t]):
+                P_, Cw = f(V, TIERS[t][0]), f(C, TIERS[t][0])
+                if part: pt = np.where(np.arange(len(C)) < 3 * nv, 1, 2)
+                else: pt = np.zeros(len(C), int)
+                if keep is not None:
+                    m = keep(i, t, Cw, pt); vm = m[I]
+                    if not vm.any(): continue
+                    re = np.cumsum(vm) - 1; F = re[F[vm[F].all(1)]]; P_ = P_[vm]; I = (np.cumsum(m) - 1)[I[vm]]; Cw = Cw[m]
+                VV.append(P_); FF.append(F + n); II.append(I + k); CC.append(Cw); n += len(P_); k += len(Cw)
     V, F, I, C = np.concatenate(VV), np.concatenate(FF), np.concatenate(II), np.concatenate(CC); return V, F, I, C, rng.random(len(C))[I]
 
 def inner_mass(h=30., depth=(3.2, 46.), mat=None, n=160, top=None, arc=None, back=3.6):

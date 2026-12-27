@@ -201,7 +201,7 @@ def s14(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.62, .44, .38), .0050, h0=0, hfall=16, sun=(-.80, -.50, .16), suncol=(1.4, .62, .30), sunp=4, sunamt=.35)
     r = np.random.default_rng(3); n = 28; P = np.stack([r.uniform(-30, 34, n), r.uniform(26, 62, n), r.uniform(-1, 3.0, n)], 1) + np.array([.3, 0, 0]) * t; img = splat(img, Z, cam, P, r.uniform(4, 9, n), (.95, .62, .48), r.uniform(.05, .16, n), np.arange(n))
     img = dots(img, Z, cam, t, 90, (-3, -1.6, 2.2), (4, 5, 4.6), (.12, .02, .015), .0055, (2.6, 1.5, .7), .75, 9, .12)      # insects in the last light
-    return img, dict(exp=1.05, contrast=1.06, bloom=dict(thr=1., amt=.14, hal=.14))
+    return img, dict(exp=1.05, contrast=1.06, bloom=dict(thr=1., amt=.14, hal=.03, hue=1.))
 
 def s15(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.13, .055, .022), .055); img = _sparks(img, Z, cam, t, (0, 2.62, .55), (1.1, .5, .9), 1900, N / 24, 1.7, r=.0042, col=(34, 11., 1.9))
