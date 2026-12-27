@@ -5,6 +5,7 @@ Reported with a photo: "A Cat Called Tram", second search, a room with a black d
 - **The mission could not be finished.** The second hiding place was a yard with walls on every side, 39 m from the nearest spot a person can stand on. The place was picked by how open it is, and nobody asked whether there is a way in. The test player never noticed, because it is put next to its target instead of walking there. `js/walk.js` now searches for a way on foot, and a place without one is not used. The same function chose places in three more missions.
 - Played again with the player's own legs from Mama's door: the three hiding places are 11, 7 and 18 seconds of running apart, and the mission ends.
 - **Every other place that has to be reached on foot was checked for the same mistake**, in all missions and side stories.
+- **Free roam had the same mistake.** Of 94 fixed places (tapes, street cats, payphones, doors, meeting points), 19 stood in closed yards or inside buildings: seven of Lyosha's tapes, six of the twelve cats, six payphones, among them things a player needs for "all tapes" and "all cats". They have moved to the nearest open place, the phones onto a real wall. "Never Talk to Strangers" now starts on the path at Patriarch's Ponds, and "The Sober Driver" ends beside the road, where Lena can come to the car.
 - **It says when the cat is outside** while you are in a building, and after the third shake the sound is marked on the map.
 - **Doors that don't open look shut.** They were nearly black, which in a dim room looks like a way through.
 

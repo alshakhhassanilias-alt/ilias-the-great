@@ -9,7 +9,7 @@ export function reach(w, x, z, X, Z, cap = 60000, near = 1.2) {
   const seen = new Set(), H = [], key = (i, j) => (i + 4096) * 8192 + j + 4096, put = (i, j) => { const d = Math.hypot(x + i * ST - X, z + j * ST - Z), n = [d, i, j]; let k = H.length; H.push(n); while (k) { const p = (k - 1) >> 1; if (H[p][0] <= d) break; H[k] = H[p]; k = p; } H[k] = n; }; if (!free(w, x, z)) return false; seen.add(key(0, 0)); put(0, 0);
   for (let c = 0; H.length; c++) {
     if (c > cap) return null; const [d, i, j] = H[0], l = H.pop(); if (H.length) { let k = 0; for (; ;) { let q = 2 * k + 1; if (q >= H.length) break; if (q + 1 < H.length && H[q + 1][0] < H[q][0]) q++; if (H[q][0] >= l[0]) break; H[k] = H[q]; k = q; } H[k] = l; }
-    if (d < near) return true; for (const [a, b] of DIR) { const p = i + a, q = j + b, n = key(p, q); if (seen.has(n) || Math.abs(p) > 4000 || Math.abs(q) > 4000) continue; seen.add(n); if (free(w, x + p * ST, z + q * ST)) put(p, q); }
+    if (d < near) return true; for (const [a, b] of DIR) { const p = i + a, q = j + b, n = key(p, q); if (seen.has(n) || Math.abs(p) > 4000 || Math.abs(q) > 4000) continue; seen.add(n); if (free(w, x + p * ST, z + q * ST) && free(w, x + (i + p) / 2 * ST, z + (j + q) / 2 * ST)) put(p, q); /* half-way too, or it slips through slits between houses */ }
   }
   return false;
 }
