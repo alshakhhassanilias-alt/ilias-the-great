@@ -3,6 +3,7 @@
 #   python tools/voices_en.py PART PARTS   -> $WORK/en/<key>.ogg   (Chatterbox Turbo)
 #   python tools/voices_ru.py PART PARTS   -> $WORK/ru/<key>.ogg   (Chatterbox Multilingual)
 #   python tools/voices.py pack    -> assets/voice/*.bin + index.json
+#   python tools/voices.py join    -> puts small packs together; last, after tools/street.py
 # Who sounds like whom is in tools/voices_cast.json: every character has a different real person's voice sample.
 import re,sys,os,json,subprocess,time
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));T=os.environ.get('TTS','tts');W=os.environ.get('WORK',T+'/work');os.makedirs(W,exist_ok=True);sys.path.insert(0,T)
@@ -76,4 +77,18 @@ def pack():
     for t,g,*_ in J['street']: S[t]=[['s'+k for k in(key(s+i,t) for i in'01') if s in g and ok(k,t,s) and put('street','s'+k,f'{W}/ru/{k}.ogg')] for s in'mf']
     for p in P: open(f'{D}/{p}.bin','wb').write(B[p])
     json.dump(dict(p=P,l=L,s=S),open(D+'/index.json','w'),ensure_ascii=False,separators=(',',':'));print(len(P),'packs',sum(map(len,B.values()))//1024,'KB','missing',len(miss))
-{'lines':lines,'pack':pack}[sys.argv[1]]()
+def join(lim=720000):  # small packs that follow each other in the story go into one file: a browser host may allow only so many files
+    D=R+'/assets/voice/';ix=json.load(open(D+'index.json'));assert 'f' not in ix;own={'street','rides','react'};F={};off={};cur=None;n=0
+    for i,p in enumerate(ix['p']):
+        b=open(f'{D}{p}.bin','rb').read()
+        if p in own or len(b)>lim*.6: continue
+        if cur is None or len(cur[1])+len(b)>lim:
+            if cur: open(f'{D}{cur[0]}.bin','wb').write(cur[1])
+            n+=1;cur=(f'v{n:02}',bytearray())
+        F[p]=cur[0];off[i]=len(cur[1]);cur[1].extend(b)
+    if cur: open(f'{D}{cur[0]}.bin','wb').write(cur[1])
+    for v in ix['l'].values():
+        if v[0] in off: v[1]+=off[v[0]]
+    for p in F: os.remove(f'{D}{p}.bin')
+    ix['f']=F;json.dump(ix,open(D+'index.json','w'),ensure_ascii=False,separators=(',',':'));print(len(F),'packs in',n,'files,',len(os.listdir(D)),'files in all')
+{'lines':lines,'pack':pack,'join':join}[sys.argv[1]]()
