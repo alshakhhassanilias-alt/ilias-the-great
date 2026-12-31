@@ -116,6 +116,7 @@ def set_mesh(o, V, F, attrs=None, smooth=False):
     for k, v in (attrs or {}).items(): a = me.attributes.get(k) or me.attributes.new(k, 'FLOAT', 'POINT'); a.data.foreach_set('value', v.astype(np.float32))
     me.update(calc_edges=True)
     if smooth: me.shade_smooth()
+    else: me.set_sharp_from_angle(angle=math.radians(28))          # faces made this way start out smooth, which turned every cut stone into a pillow: keep the corners, only the column shafts stay round
 
 def ring(bays, tiers=(0, 1, 2, 3), seed=1, keep=None):
     """-> V, F, block id per vertex, block centres, tone per vertex. keep(i, t, centres)->bool mask of blocks"""
