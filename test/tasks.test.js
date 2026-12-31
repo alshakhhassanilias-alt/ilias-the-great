@@ -9,6 +9,10 @@ import {
   sortTasks,
   filterTasks,
   stats,
+  restoreTask,
+  isOverdue,
+  searchTasks,
+  toDateKey,
 } from '../src/tasks.js';
 import { loadTasks, saveTasks } from '../src/storage.js';
 
@@ -99,4 +103,44 @@ test('loadTasks survives corrupt data and drops malformed entries', () => {
   };
   assert.equal(loadTasks(mixed, 'k').length, 1);
   assert.deepEqual(loadTasks(undefined, 'k'), []);
+});
+
+test('due dates are optional and validated', () => {
+  assert.equal(addTask([], { title: 'a' })[0].due, null);
+  assert.equal(addTask([], { title: 'a', due: '2027-02-28' })[0].due, '2027-02-28');
+  assert.throws(() => addTask([], { title: 'a', due: '2027-02-30' }), /Invalid due date/);
+  assert.throws(() => addTask([], { title: 'a', due: 'tomorrow' }), /Invalid due date/);
+});
+
+test('isOverdue: only open tasks with a due date before today', () => {
+  const task = addTask([], { title: 'a', due: '2027-01-01' })[0];
+  assert.equal(isOverdue(task, '2027-01-02'), true);
+  assert.equal(isOverdue(task, '2027-01-01'), false);
+  assert.equal(isOverdue({ ...task, done: true }, '2027-01-02'), false);
+  assert.equal(isOverdue({ ...task, due: null }, '2027-01-02'), false);
+  assert.equal(toDateKey(new Date(2027, 0, 5)), '2027-01-05');
+});
+
+test('sortTasks puts earlier due dates first within a priority', () => {
+  const base = { priority: 'medium', done: false, createdAt: 1 };
+  const sorted = sortTasks([
+    { ...base, id: 'none' },
+    { ...base, id: 'late', due: '2027-03-01' },
+    { ...base, id: 'soon', due: '2027-01-01' },
+  ]);
+  assert.deepEqual(sorted.map((t) => t.id), ['soon', 'late', 'none']);
+});
+
+test('searchTasks matches titles case-insensitively', () => {
+  const tasks = addTask(addTask([], { title: 'Buy Milk' }), { title: 'Call mum' });
+  assert.equal(searchTasks(tasks, '  milk ').length, 1);
+  assert.equal(searchTasks(tasks, '').length, 2);
+});
+
+test('restoreTask puts a deleted task back once, at its old position', () => {
+  let tasks = [];
+  for (const id of ['1', '2', '3']) tasks = addTask(tasks, { title: id, id });
+  const restored = restoreTask(removeTask(tasks, '2'), tasks[1], 1);
+  assert.deepEqual(restored.map((t) => t.id), ['1', '2', '3']);
+  assert.equal(restoreTask(restored, tasks[1], 1).length, 3);
 });

@@ -70,6 +70,48 @@ input, select, button {
 
 input[type="text"] { flex: 1; min-width: 0; }
 
+[hidden] { display: none !important; }
+
+.search { width: 100%; margin-bottom: 0.75rem; }
+
+.due {
+  font-size: 0.8rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.due.overdue {
+  color: var(--high);
+  font-weight: 600;
+}
+
+.task:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin-top: 1.5rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  white-space: nowrap;
+}
+
 input:focus, select:focus, button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
@@ -190,4 +232,5 @@ button:hover { border-color: var(--accent); }
 @media (max-width: 480px) {
   .add-form { flex-wrap: wrap; }
   .add-form input[type="text"] { flex-basis: 100%; }
+  .task { flex-wrap: wrap; }
 }

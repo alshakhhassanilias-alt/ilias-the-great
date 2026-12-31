@@ -21,8 +21,11 @@
         <option value="medium" selected>Medium</option>
         <option value="high">High</option>
       </select>
+      <input id="new-due" type="date" aria-label="Due date (optional)" />
       <button type="submit">Add</button>
     </form>
+
+    <input id="search" class="search" type="search" placeholder="Search tasks ( / )" aria-label="Search tasks" />
 
     <div class="toolbar">
       <div class="filters" role="group" aria-label="Filter tasks">
@@ -35,6 +38,12 @@
 
     <ul id="task-list" class="task-list"></ul>
     <p id="empty-state" class="empty" hidden>Nothing here. Add something above.</p>
+    <p class="hint">Keys: / search · n new task · j / k move · x toggle · d delete · u undo</p>
+
+    <div id="toast" class="toast" role="status" hidden>
+      <span id="toast-text"></span>
+      <button type="button" id="undo">Undo</button>
+    </div>
   </main>
 
   <script type="module" src="app.js"></script>

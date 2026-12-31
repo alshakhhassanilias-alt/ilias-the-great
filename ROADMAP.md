@@ -9,13 +9,13 @@ A living backlog. Pick the top unchecked item, build it, ship it, and add at lea
 - [x] v1: progress bar and counts
 - [x] v1: persistence in localStorage
 - [x] v1: pure logic tests (`npm test`)
+- [x] v2: optional due dates with an "overdue" highlight
+- [x] v2: search box
+- [x] v2: undo for delete (5-second toast)
+- [x] v2: keyboard shortcuts (`/`, `n`, `j`/`k`, `x`, `d`, `u`)
 
 ## Next
-- [ ] Keyboard shortcuts: `/` to focus input, `j`/`k` to move, `x` to toggle
-- [ ] Due dates with an "overdue" highlight
 - [ ] Tags/labels and filter by tag
-- [ ] Search box
-- [ ] Undo for delete (5-second toast)
 - [ ] Export and import as JSON
 - [ ] Dark/light theme toggle that respects the OS setting
 - [ ] Drag-to-reorder tasks
@@ -26,6 +26,7 @@ A living backlog. Pick the top unchecked item, build it, ship it, and add at lea
 
 ## Ideas (unsorted)
 - Pomodoro timer attached to a task
+- Edit a task's due date and priority after creating it
 - Share a task list as a read-only link
 - Keyboard-only mode for power use
 - Install as a PWA with offline support
