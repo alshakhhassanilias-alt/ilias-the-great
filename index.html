@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ilias-the-great · tasks</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>Tasks</h1>
+      <p class="progress-text" id="progress-text"></p>
+      <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+    </header>
+
+    <form id="add-form" class="add-form" autocomplete="off">
+      <input id="new-title" type="text" placeholder="What needs doing?" aria-label="Task title" maxlength="200" required />
+      <select id="new-priority" aria-label="Priority">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+      <button type="submit">Add</button>
+    </form>
+
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label="Filter tasks">
+        <button type="button" data-filter="all" class="active">All</button>
+        <button type="button" data-filter="active">Open</button>
+        <button type="button" data-filter="done">Done</button>
+      </div>
+      <button type="button" id="clear-done" class="ghost">Clear done</button>
+    </div>
+
+    <ul id="task-list" class="task-list"></ul>
+    <p id="empty-state" class="empty" hidden>Nothing here. Add something above.</p>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
