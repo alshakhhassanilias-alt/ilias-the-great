@@ -292,11 +292,11 @@ def s08():
     mass = inner_mass(0.1, mat=flat('mass', (.10, .082, .062), .95), n=200, back=14.2); mv = np.zeros(len(mass.data.vertices) * 3); mass.data.vertices.foreach_get('co', mv); mv = mv.reshape(-1, 3); prof = np.array([0, 1, 1, .2, .2, 0]); PH = np.tile([0, 37, 37.5, 4, 4, 0], len(mv) // 6)
     grid('g', 700, 700, 2, 2, None, pbr('gr', A.ph_tex('dry_ground_rocks'), 7, .05, 'World', sat=.6, val=1.2, tint=(1.05, .97, .85)))
     P0, T0, N0 = bay_frame(70); P0, T0, N0 = Vector(P0), Vector(T0), Vector(N0)
-    wd = pbr('wood', A.ph_tex('rough_wood'), 1.2, .02, tint=(.8, .7, .6)); trb = travertine('tb', 1.5, .7, .1, jitter=True)
-    srcs = [stone_block(f's{i}', (2.1, 1., .85), trb, 26, .02, .04, i) for i in range(3)]
+    wd = pbr('wood', A.ph_tex('rough_wood'), 1.2, .02, tint=(.8, .7, .6))
+    r3 = np.random.default_rng(31); srcs = [put(PR.hewn(f's{i}', i, (r3.uniform(1.7, 2.3), r3.uniform(.85, 1.1), .86))[0], (0, 0, 0), 0) for i in range(5)]          # the same scanned stone as in the quarry
     piles = []
     for i in range(46):
-        p = P0 + N0 * rng.uniform(16, 44) + T0 * rng.uniform(-42, 42); piles.append(p); q = bpy.data.objects.new('b', srcs[i % 3].data); bpy.context.scene.collection.objects.link(q); q.location = (p.x, p.y, .42); q.rotation_euler = (0, 0, rng.uniform(0, 3))
+        p = P0 + N0 * rng.uniform(16, 44) + T0 * rng.uniform(-42, 42); piles.append(p); q = bpy.data.objects.new('b', srcs[i % 5].data); bpy.context.scene.collection.objects.link(q); q.location = (p.x, p.y, .42); q.rotation_euler = (0, 0, rng.uniform(0, 3))
         if i % 3 == 0: q2 = q.copy(); bpy.context.scene.collection.objects.link(q2); q2.location.z = 1.28; q2.rotation_euler.z += .2
     for s in srcs: s.location = (0, 0, -40)
     # scaffolding climbs with the wall
