@@ -301,15 +301,15 @@ def s08():
     for s in srcs: s.location = (0, 0, -40)
     # scaffolding climbs with the wall
     sc_ = []
-    for i in range(62, 80):
+    for i in range(51, 90):
         P, Tn, Nn = [Vector(q) for q in bay_frame(i)]
         for L in range(8):
             z0 = L * 5.6; bt = 7.6 * (z0 + 1) / 52 - .25; a = P + Nn * 3.1 - Tn * 3.3
             for u in (0, 3.4): 
-                q = beam('pole', a + Tn * u + Vector((0, 0, z0)), a + Tn * u + Vector((0, 0, z0 + 5.9)), .10, wd); sc_.append((q, bt))
-            sc_.append((beam('led', a + Vector((0, 0, z0 + 5.5)), a + Tn * 6.8 + Vector((0, 0, z0 + 5.5)), .08, wd), bt + .1))
-            if (i + L) % 2: sc_.append((beam('br', a + Vector((0, 0, z0)), a + Tn * 3.4 + Vector((0, 0, z0 + 5.5)), .06, wd), bt + .15))
-            pl = beam('plank', a + Vector((0, 0, z0 + 5.62)) - Nn * .7, a + Tn * 6.8 + Vector((0, 0, z0 + 5.62)) - Nn * .7, .42, wd, True); pl.scale = (.12, 1.4, 1); sc_.append((pl, bt + .2))
+                q = beam('pole', a + Tn * u + Vector((0, 0, z0)), a + Tn * u + Vector((0, 0, z0 + 5.9)), .10, wd); sc_.append((q, bt, L))
+            sc_.append((beam('led', a + Vector((0, 0, z0 + 5.5)), a + Tn * 6.8 + Vector((0, 0, z0 + 5.5)), .08, wd), bt + .1, L))
+            if (i + L) % 2: sc_.append((beam('br', a + Vector((0, 0, z0)), a + Tn * 3.4 + Vector((0, 0, z0 + 5.5)), .06, wd), bt + .15, L))
+            pl = beam('plank', a + Vector((0, 0, z0 + 5.62)) - Nn * .7, a + Tn * 6.8 + Vector((0, 0, z0 + 5.62)) - Nn * .7, .42, wd, True); pl.scale = (.12, 1.4, 1); sc_.append((pl, bt + .2, L))
     # the years run, and so do the people: whole bodies on real errands between the piles and the wall, at three times life
     CC = [weave('c1', (.40, .33, .24)), weave('c2', (.19, .090, .065)), weave('c3', (.52, .46, .36)), weave('c4', (.22, .20, .17)), weave('c5', (.30, .24, .16)), weave('c6', (.46, .42, .36))]; cy = [cycle(f'wk{i}', CC[i], gait, 48, who=w, fine=.10) for i, w in enumerate(WHO08)]; TT = np.arange(0, N / FPS, 1 / 12)
     men = []; ways = []; tries = 0
@@ -329,7 +329,7 @@ def s08():
         keep = FB <= t; v = V.copy(); v[:, 2] += drop * (age > 0)
         used = age > 0; re = np.cumsum(used) - 1; set_mesh(o, v[used], re[F[keep]], {'tone': T[used]}) if keep.any() else None
         h = np.clip((t - .5) / 7.3, 0.01, 1); m2 = mv.copy(); m2[:, 2] = PH * h; mass.data.vertices.foreach_set('co', m2.astype(np.float32).ravel()); mass.data.update()
-        for q, b in sc_: q.hide_render = not (b < t < b + 2.3 + .1 * (hash(q.name) % 9))
+        for i, (q, b, L) in enumerate(sc_): q.hide_render = not (b < t < 8.15 + .13 * (7 - L) + .012 * (i * 37 % 11))          # it stands until the wall is up, then comes down from the top
         for i, (q, a, d, L, v_, ph) in enumerate(men):
             x = (t * v_ + ph) % (2 * L); back = x > L; dd = -d if back else d; p = a + d * (2 * L - x if back else x); k_ = x / STRIDE * 48; q.location = p + dd * (round(k_) - k_) / 48 * STRIDE; q.rotation_euler = (0, 0, math.atan2(dd.x, -dd.y)); cy[i % len(cy)].show(q, round(k_) % 48); q.hide_render = t > 8.3 + i * .04 and i % 4 != 0
         for i, q in enumerate(masts): q.hide_render = t < 8.0 + .008 * (i * 37 % 100)
