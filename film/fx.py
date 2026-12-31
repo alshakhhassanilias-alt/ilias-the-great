@@ -205,7 +205,7 @@ def s14(img, Z, cam, f, t, N):
 
 def s15(img, Z, cam, f, t, N):
     img = haze(img, Z, cam, (.13, .055, .022), .055); img = _sparks(img, Z, cam, t, (0, 2.62, .55), (1.1, .5, .9), 1900, N / 24, 1.7, r=.0042, col=(34, 11., 1.9))
-    return img, dict(exp=1.10, contrast=1.06, sat=.94, vig=.42, bloom=dict(thr=.8, amt=.20, hal=.20), fade=max(0, (t - (N / 24 - .6)) / .6))
+    return img, dict(exp=1.10, contrast=1.06, sat=.94, vig=.42, bloom=dict(thr=.8, amt=.20, hal=.10, hue=.5), fade=max(0, (t - (N / 24 - .6)) / .6))
 
 def s16(img, Z, cam, f, t, N):
     d = 1.15 * t; img = haze(img, Z, cam, (1.15, .78, .48), .010, maxa=.55); r = np.random.default_rng(3); n = 90; b = r.uniform(-1.5, 7, n); g = t - b; ok = (g > 0) & (g < 3.0)
