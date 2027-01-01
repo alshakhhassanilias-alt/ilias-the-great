@@ -86,14 +86,19 @@ def figure(name='man', sex='male', mat=None, level=1, col=None, tunic=None, hood
     for pb in ar.pose.bones: pb.rotation_mode = 'QUATERNION'
     return ar, o, J
 
-def weave(name, col, rough=.92, scale=.42):
+def weave(name, col, rough=.92, scale=.42, folds=0.):
     """dyed cloth: a scanned linen weave carried on the garment's own coordinates, so it never slides when the body moves"""
     t = A.ph_tex('rough_linen'); m, nt, b, out = material(name); uv = nt.add('ShaderNodeUVMap', uv_map='cloth').outputs[0]; M = nt.math
     v = nt.add('ShaderNodeMapping', {'Vector': uv, 'Scale': (1 / scale,) * 3}).outputs[0]
     def im(k, data): n = nt.add('ShaderNodeTexImage', {'Vector': v}); n.image = image(t[k], data); return n.outputs[0]
     lum = nt.maprange(nt.add('ShaderNodeRGBToBW', {0: im('diff', False)}).outputs[0], .10, .60, .62, 1.38); big = nt.maprange(nt.noise(uv, 2.2, 5, .6), .3, .7, .80, 1.16); f = M('MULTIPLY', lum, big)
     c = nt.mix(1., (*col, 1), nt.add('ShaderNodeCombineColor', {0: f, 1: f, 2: f}).outputs[0], 'MULTIPLY'); c = nt.mix(nt.maprange(nt.noise(uv, 5.5, 6, .7), .50, .78, 0, .5), c, (*[x * .45 + .03 * y for x, y in zip(col, (1.1, .9, .65))], 1))          # sweat, dust, old stains
-    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', rough); nt.set(b, 'Specular IOR Level', .2); nt.set(b, 'Sheen Weight', .18); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': im('disp', True), 'Strength': .8, 'Distance': .0035}).outputs[0]); return m
+    nt.set(b, 'Base Color', c); nt.set(b, 'Roughness', rough); nt.set(b, 'Specular IOR Level', .2); nt.set(b, 'Sheen Weight', .18); nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': im('disp', True), 'Strength': .8, 'Distance': .0035}).outputs[0])
+    if folds:                                                        # worn cloth: long soft creases, sharper ones across them, and the grime that settles in both
+        g = nt.add('ShaderNodeMapping', {'Vector': uv, 'Rotation': (0, 0, .35), 'Scale': (5.5, 2.1, 1.)}).outputs[0]; rid = lambda n_: M('SUBTRACT', 1., M('ABSOLUTE', M('SUBTRACT', M('MULTIPLY', n_, 2.), 1.))); h1 = M('POWER', rid(nt.noise(g, 1.5, 2, .45, .9)), 3.); g2 = nt.add('ShaderNodeMapping', {'Vector': uv, 'Rotation': (0, 0, -.9), 'Scale': (4., 9., 1.), 'Location': (3., 1., 0)}).outputs[0]; h2 = M('POWER', rid(nt.noise(g2, 1.7, 3, .5, 1.1)), 5.); h = M('ADD', h1, M('MULTIPLY', h2, .45))
+        n0 = b.inputs['Normal'].links[0].from_socket; nt.set(b, 'Normal', nt.add('ShaderNodeBump', {'Height': h, 'Strength': min(1., folds), 'Distance': .030, 'Normal': n0}).outputs[0]); sh = nt.maprange(h, .0, .9, .66, 1.10); gr = nt.maprange(nt.noise(uv, 3.1, 7, .68, .4), .46, .66, 0., .6, True)
+        c = nt.mix(1., nt.mix(gr, c, (*[x * .32 for x in col], 1)), nt.add('ShaderNodeCombineColor', {0: sh, 1: sh, 2: sh}).outputs[0], 'MULTIPLY'); nt.set(b, 'Base Color', c)
+    return m
 
 def _cloth_uv(me, uv):
     l = me.uv_layers.new(name='cloth'); vi = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', vi); l.data.foreach_set('uv', np.asarray(uv, np.float32)[vi].ravel())
