@@ -6,8 +6,7 @@ def _target(p, co, w):
     for l in gzip.open(D_ + 'targets/' + p + '.target.gz', 'rt'):
         q = l.split()
         if len(q) == 4 and q[0][0] != '#': co[int(q[0])] += w * np.array([float(a) for a in q[1:]])
-def load(age=.80):
-    """age: 1 = MakeHuman's child, 0 = its toddler.  Gives the left arm in metres, x to the body's left, y back, z up"""
+def base():
     co, uv, fv, ft, grp, g = [], [], [], [], {}, 'x'
     for l in open(D_ + '3dobjs/base.obj'):
         q = l.split()
@@ -16,9 +15,15 @@ def load(age=.80):
         elif q[0] == 'vt': uv.append([float(a) for a in q[1:3]])
         elif q[0] == 'g': g = q[1]
         elif q[0] == 'f': a = [k.split('/') for k in q[1:]]; grp.setdefault(g, []).append(len(fv)); fv.append([int(k[0]) - 1 for k in a]); ft.append([int(k[1]) - 1 for k in a])
-    co = np.array(co); uv = np.array(uv)
+    return np.array(co), np.array(uv), fv, ft, grp, g
+def load(age=.80):
+    """age: 1 = MakeHuman's child, 0 = its toddler.  Gives the left arm in metres, x to the body's left, y back, z up"""
+    co, uv, fv, ft, grp, g = base()
     for n, w in (('child', age), ('baby', 1 - age)): _target(f'macrodetails/caucasian-male-{n}', co, w); _target(f'macrodetails/universal-male-{n}-averagemuscle-averageweight', co, w)
     for n, w in (('fingers-length-decr', .45), ('fingers-diameter-incr', .35)): _target('hands/l-hand-' + n, co, w)          # a small child's fingers: shorter and rounder
+    return cut(co, uv, fv, ft, grp)
+def cut(co, uv, fv, ft, grp):
+    """only the left arm of a whole body"""
     co = np.stack([co[:, 0], -co[:, 2], co[:, 1]], 1) * .1                                       # its own units are decimetres, y up
     J = {n[6:]: co[sorted({i for k in f for i in fv[k]})].mean(0) for n, f in grp.items() if n.startswith('joint-l-')}
     W = json.load(open(D_ + 'rigs/standard/weights.default.json'))['weights']; names = {'upperarm01': 'uarm', 'upperarm02': 'uarm', 'shoulder01': 'uarm', 'lowerarm01': 'farm', 'lowerarm02': 'twist', 'wrist': 'hand', **{f'metacarpal{i}': 'hand' for i in range(1, 5)}, **{f'finger{i + 1}-{k + 1}': f'{n}{k}' for i, n in enumerate(FING) for k in range(3)}}
@@ -34,8 +39,8 @@ def rot(a, th):
 def frame(d, p): d = unit(d); p = np.asarray(p, float); p = unit(p - d * (p @ d)); return np.stack([d, p, np.cross(d, p)], 1)
 
 class Arm:
-    def __init__(s, size=1.07, upper=.259, fore=.234, age=.80):
-        a = load(age); s.B = a['B']; s.w = a['w']; s.faces = a['faces']; s.uv = a['uv']; J = {k: v * size for k, v in a['J'].items()}; v = a['co'] * size; S, E, W = J['l-shoulder'], J['l-elbow'], J['l-hand']
+    def __init__(s, size=1.07, upper=.259, fore=.234, age=.80, data=None):
+        a = data or load(age); s.B = a['B']; s.w = a['w']; s.faces = a['faces']; s.uv = a['uv']; J = {k: v * size for k, v in a['J'].items()}; v = a['co'] * size; S, E, W = J['l-shoulder'], J['l-elbow'], J['l-hand']
         L1, L2 = np.linalg.norm(E - S), np.linalg.norm(W - E); u1, u2 = unit(E - S), unit(W - E); st = lambda q: q + np.clip((q - S) @ u1, 0, L1)[..., None] * (upper / L1 - 1) * u1 + np.clip((q - E) @ u2, 0, L2)[..., None] * (fore / L2 - 1) * u2
         s.v = st(v); J = {k: st(q[None])[0] for k, q in J.items() if 'finger' in k or k in ('l-shoulder', 'l-elbow', 'l-hand')}; s.S, s.E, s.W = J['l-shoulder'], J['l-elbow'], J['l-hand']; s.L1, s.L2 = np.linalg.norm(s.E - s.S), np.linalg.norm(s.W - s.E)
         s.J = {f'{n}{k}': J[f'l-finger-{i + 1}-{k + 1}'] for i, n in enumerate(FING) for k in range(4)}

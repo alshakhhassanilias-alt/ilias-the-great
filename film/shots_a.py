@@ -301,57 +301,56 @@ def s04():
     return dict(update=upd, spp=16)
 
 # ------------------------------------------------------------------ 07  the mark
-BLOW07 = [round(1.0 + i * .47, 3) for i in range(20)]
 def s07():
-    from people import figure, pose, fist, ik, orient_hand, weave
-    import faces as FC
-    from mathutils import Quaternion
-    face_of = lambda a, o: FC.face(a, o, 'male', 71, (.03, .02, .012), .6, 'short', .4)
+    """a left-handed mason deepens the last two strokes of the sign.  His body, his blows and their rhythm are one man's recorded hammering (carve.py); the arms are manarm.py; every blow has its own state of the stone"""
+    from people import figure, weave
+    import faces as FC, act as AC, carve as CV, manarm as MA
     frames(int(11.5 * FPS)); N = bpy.context.scene.frame_end
-    world_hdri('qwantani_puresky', .32, 2.1); 
-    s = sun(26, 0, 6.5, (1, .80, .56), .35); d = Vector((-.88, .92, -.44)); s.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    world_hdri('qwantani_puresky', .32, 2.1); s = sun(26, 0, 6.5, (1, .80, .56), .35); d = Vector((-.88, .92, -.44)); s.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     sm = stone_mat('fresh', dust=.10, val=1.02, grit=1.)
-    big = load_stone('dressed', sm); bm = bmesh.new(); bm.from_mesh(big.data)      # everything outside the close-up window
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if abs(v.co.x) < .69 and abs(v.co.z) < .39 and v.co.y < -.42], context='VERTS'); bm.to_mesh(big.data); bm.free()
-    faces = [np.load(f'{A.WORK}/stone/face_p{i:02d}.npz') for i in range(21)]
-    face = load_stone('face_p00', sm); 
-    skin = skin_mat(); cloth = weave('cloth', (.42, .34, .24))
-    man, body, J = figure('mason', 'male', skin, 2, tunic=cloth); face_of(man, body)
-    iron = flat('iron', (.10, .095, .09), .38, Metallic=.9); wood = pbr('wood', A.ph_tex('rough_wood'), .35, .01)
-    CL, GRIP, HL = .27, .105, .25                        # chisel length, where the fist sits on it, mallet head to fist
-    ch = PR.chisel(CL); hh = PR.handle(); hm = PR.mallet(wood)                    # a real worn iron, a real old handle, a head that has been used
-    tl = obj('tL', None); tr = obj('tR', None)
-    ik(man, 'L', tl); ik(man, 'R', tr)
-    FD = {'L': fist(man, 'L', .0085), 'R': fist(man, 'R', .012)}
-    def grasp(sd, tgt, at, ip, away):                    # fist closed round a bar: at = point on the bar, ip = the end on the thumb side, away = where the forearm comes from
-        ip = ip.normalized(); D = -(away - ip * away.dot(ip)).normalized(); n = D.cross(ip) * (1 if sd == 'L' else -1)
-        tgt.location = at - D * FD[sd][0] - n * FD[sd][1]; bpy.context.view_layer.update(); orient_hand(man, sd, D, n)
-    cur = [None]
-    def prog(t): return sum(1 for b in BLOW07 if t >= b)
-    def tip(p):                                          # p blows -> position on the strokes
-        q = min(p / 20 * 4, 3.999); i = int(q); a, b = ST.MARK[i]; u = q - i; return Vector((a[0] + (b[0] - a[0]) * u + ST.MC[0], -.45, a[1] + (b[1] - a[1]) * u + ST.MC[1])), i, u
+    def without(o, f): bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if f(v.co)], context='VERTS'); bm.to_mesh(o.data); bm.free()
+    big = load_stone('dressed', sm); without(big, lambda c: abs(c.x) < .69 and abs(c.z) < .39 and c.y < -.42); (x0, _, z0), (x1, _, z1) = CV.WIN; e = .0030
+    near = load_stone('face_p00', sm); without(near, lambda c: x0 + e < c.x < x1 - e and z0 + e < c.z < z1 - e)                                     # close to the sign the stone is sculpted twice as fine, and again after every blow
+    cuts = [np.load(f'{A.WORK}/stone/cut_{i:02d}.npz') for i in range(len(CV.BLOWS) + 1)]; cuts = [{k: z[k] for k in ('v', 'f', 'cav', 'pit')} for z in cuts]; face = load_stone('cut_00', sm); cur = [0]
+    man, body, J = figure('mason', 'male', skin_mat((.24, .125, .075), .3), 2, tunic=weave('cloth', (.42, .34, .24))); FC.face(man, body, 'male', 71, (.03, .02, .012), .6, 'short', .4); B = man.data.bones; gn = {g.index: g.name for g in body.vertex_groups}; gone = []
+    for v in body.data.vertices:                             # his own arms from the sleeve down
+        q = {gn[g.group]: g.weight for g in v.groups if g.weight > .02 and gn[g.group] in B}; k = max(q, key=q.get) if q else ''
+        if k[:4] in ('farm', 'hand', 'thum', 'inde', 'midd', 'pink') or k[:4] == 'ring': gone.append(v.index)
+        elif k[:4] == 'uarm': b = B[k]; u = b.tail_local - b.head_local; gone += [v.index] if (body.matrix_local @ v.co - b.head_local).dot(u) / u.length_squared > .28 else []
+    bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[q] for q in gone], context='VERTS'); bm.to_mesh(body.data); bm.free()
+    print('CARVE arms taken off:', len(gone), 'left', len(body.data.vertices)); ln = lambda n: (B[n].tail_local - B[n].head_local).length; arm = {sd: MA.build(sd, r, sl, dust=.75, over=int(sd == 'R'), upper=ln('uarm.' + sd), fore=ln('farm.' + sd)) for sd, r, sl in (('R', .0095, 24), ('L', .0150, 18))}; tg = {}
+    for sd, a in arm.items(): MA.hairs(a, seed=5 + (sd == 'L')); tg[sd] = obj('t' + sd, None); c = man.pose.bones['uarm.' + sd].constraints.new('IK'); c.target = tg[sd]; c.chain_count = 1
+    wood = pbr('wood', A.ph_tex('rough_wood'), .35, .01); ch = PR.chisel(CV.CL); hh = PR.handle(); hm = PR.mallet(wood); ham = CV.Mallet()                       # a real worn iron, a real old handle, a head that has been used
+    # where he stands: so that the hand with the iron is where his hand with the nail was; for the lower stroke he goes down in the knees and comes along
+    ST_ = dict(yaw=158., lean=48., sh=(-.38, -.30, -.14)); K = AC.KEEP.index; tt = np.arange(int(CV.SEC * AC.HZ) + 2) / AC.HZ; LEGS = ('femur', 'tibia', 'foot', 'toes'); w_ = (tt > .3) & (tt < 5); T = AC.Take('carve', ST_['yaw'])
+    def stand():                                             # the recorded man bent over a bench; this one stands up to a wall: the same back, straightened at the hips by so many degrees
+        R_ = CV._R(T.R @ np.array([1., 0, 0]), -math.radians(ST_['lean'])) if ST_['lean'] else np.eye(3); hc = (T.P[:, K('lfemur')] + T.P[:, K('rfemur')]) / 2
+        for i, n in enumerate(AC.KEEP):
+            if n != 'root' and n[1:] not in LEGS: T.P[:, i] = hc + (T.P[:, i] - hc) @ R_.T; T.G[:, i] = R_ @ T.G[:, i]
+        for v in ('bend', 'ball', 'sole'): T.__dict__.pop(v, None)
+        gr = np.array([(lambda p, a, e: p + a * CV.GRIP)(*CV.chisel(min(t, CV.BLOWS[-1] + .15))) for t in tt]); w0 = gr[w_].mean(0); AC.play(man, T, 2.5, 0.); S = np.array(man.matrix_basis @ man.pose.bones['uarm.R'].head); dv = w0 + ST_['sh'] - S; G0[0] = float(dv[2]); go = AC.smooth_(gr - w0, 15) * (.75, .5, .85); go += np.array([-.30, -.26, .06]) * CV.sm((tt - CV.BLOWS[-1] - .25) / 1.9)[:, None]; go += (dv[0], dv[1], 0)
+        for i, n in enumerate(AC.KEEP): T.P[:, i] += go * ((0., 0., 0.) if n[1:] in ('foot', 'toes') else (.5, .5, .5) if n[1:] == 'tibia' else (1., 1., 1.)) + np.array([dv[0], dv[1], 0]) * (1. if n[1:] in ('foot', 'toes') else .5 if n[1:] == 'tibia' else 0.)
+        for v in ('bend', 'ball'): T.__dict__.pop(v, None)
+    G0 = [0.]; stand()
+    PL_ = {q: np.array(v) for q, v in dict(R=(0, 0, -1.), L=(-.3, 0, -.6)).items()}; mat = lambda x, y, z, p: Matrix(((x[0], y[0], z[0], p[0]), (x[1], y[1], z[1], p[1]), (x[2], y[2], z[2], p[2]), (0, 0, 0, 1)))
     def upd(f):
-        t = (f - 1) / FPS; p = prog(t)
-        if cur[0] != p:
-            z = faces[min(p, 20)]; update_mesh(face, z['v'], z['f'])
-            for k in ('cav', 'pit'):
-                at = face.data.attributes.get(k) or face.data.attributes.new(k, 'FLOAT', 'POINT'); at.data.foreach_set('value', z[k])
-            cur[0] = p
-        tp, i, u = tip(min(p, 19.99)); a, b = ST.MARK[i]
-        if t > BLOW07[-1] + .35: k = smooth((t - BLOW07[-1] - .35) / .9); tp = tp + Vector((-.45, -.34, -.10)) * k
-        ax = Vector((-.12, -.86, .40)).normalized()          # the chisel stands off the face, struck from above and outside
-        nxt = [b_ for b_ in BLOW07 if b_ > t]
-        if nxt: ph = 1 - min(1, (nxt[0] - t) / .47); lift = math.sin(math.pi * min(1, ph) ** 1.6) ** 1.0 if ph < 1 else 0
-        else: lift = .25 * smooth((t - BLOW07[-1]) / .5)
-        bk = smooth((t - BLOW07[-1] - .5) / 1.8); man.location = (-.47 - .75 * bk, -.88 - .20 * bk, -1.13); man.rotation_euler = (0, 0, math.radians(118)); pose(man, {'spine': (10 - 12 * bk, 0, 0), 'chest': (8, 0, 0), 'head': (18 - 10 * bk, 0, 0)})
-        ch.location = tp + ax * CL / 2; ch.rotation_euler = ax.to_track_quat('Z', 'X').to_euler()
-        # the mallet turns about the wrist: at rest its face is flat on the chisel head
-        side = Vector((-.80, -.16, -.10)); side = (side - ax * side.dot(ax)).normalized(); pv = side.cross(ax).normalized(); q = Quaternion(pv, -math.radians(58) * lift)
-        hx = q @ ax; hd = q @ side; fist = tp + ax * (CL + .06) + side * HL + (ax * .085 + side * .02) * lift; sw = fist - hd * HL
-        hm.location = sw; hm.rotation_euler = hx.to_track_quat('Z', 'X').to_euler(); hh.location = sw + hd * .14; hh.rotation_euler = hd.to_track_quat('Z', 'X').to_euler()
-        grasp('L', tl, tp + ax * GRIP, ax, Vector((-.80, -.25, -.35))); grasp('R', tr, fist, -hd, Vector((-.45, -.55, .10)))
-    camera([(.42, -1.02, -.06), (.40, -1.32, .02), (.34, -1.86, .06)], [(.02, -.45, -.06), (.03, -.45, .0), (.03, -.45, .02)], [46, 46], fstop=4., focus=(0, -.45, 0), shake=.004)
-    return dict(update=upd, spp=14)
+        t = (f - 1) / FPS; k = sum(b <= t for b in CV.BLOWS)
+        if cur[0] != k:
+            z = cuts[k]; update_mesh(face, z['v'], z['f'])
+            for n in ('cav', 'pit'): at = face.data.attributes.get(n) or face.data.attributes.new(n, 'FLOAT', 'POINT'); at.data.foreach_set('value', z[n])
+            cur[0] = k
+        tip, a, ed = CV.chisel(t); c, fc, sh = ham(t); AC.play(man, T, t, G0[0], look=tuple(tip), lw=.6)
+        ch.matrix_world = mat(np.cross(ed, a), ed, a, tip + a * CV.CL / 2); x = np.cross(sh, fc); hc = c - fc * .060; hm.matrix_world = mat(sh, np.cross(fc, sh), fc, hc); hh.matrix_world = mat(fc, np.cross(sh, fc), sh, hc - sh * .145)
+        for sd, at, ip in (('R', tip + a * CV.GRIP, a), ('L', hc - sh * CV.HL, sh)):
+            r = arm[sd]; S = np.array(man.matrix_basis @ man.pose.bones['uarm.' + sd].head); cc = AC._side(sd); el = T.at(t, cc + 'radius'); pole = AC._bend(T, cc)[min(int(round(t * AC.HZ)), T.n - 1)]; el = el + S - T.at(t, cc + 'humerus'); pole = CV.unit(pole) * .5 + PL_[sd]
+            for _ in range(3): v = r.hold(at, ip, at - el, S, pole); el = r.elbow
+            update_mesh(r.o, v); r.hair(v); tg[sd].location = r.elbow; r.miss = float(np.linalg.norm(r.wrist - S) - (r.L1 + r.L2)); r.at = at
+        bpy.context.view_layer.update()
+        for r in arm.values(): u0, u1 = CV.unit(r.wrist - r.elbow), r.Rh @ r.d; r.wb = math.degrees(math.acos(max(-1, min(1, float(u0 @ u1)))))
+        if f % 24 == 1 or os.environ.get('CARVELOG'): print('CARVE', f, *['%s: reach left %.3f forearm turned %.0f wrist bent %.0f |' % (q, -r.miss, r.twist, r.wb) for q, r in arm.items()])
+    way = lambda t: (lambda q: .30 * smooth(q / 5.3) + .25 * smooth((q - 4.9) / 1.6) + .12 * smooth((q - 6.2) / 3.8) + .33 * smooth((q - 9.5) / 2.0))(t * 11.5)
+    camera([(.42, -1.44, .20), (.46, -1.48, .14), (.40, -1.60, .02), (.34, -1.86, .06)], [(-.115, -.50, .165), (-.08, -.50, .115), (-.02, -.48, -.035), (.03, -.45, .02)], [44, 46], fstop=4., focus=[(-.07, -.50, .10), (-.03, -.50, .02), (.0, -.48, -.14), (0, -.45, 0)], shake=.004, ease=way)
+    return dict(update=upd, spp=14, man=man, arm=arm, T=T, PL=PL_, ham=ham, ST=ST_, stand=stand)
 
 def skin_mat(col=(.30, .165, .10), dust=.25):
     m, nt, b, out = material('skin'); w = coords(nt, 'Object')

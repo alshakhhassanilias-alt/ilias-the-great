@@ -56,14 +56,14 @@ def s04(img, Z, cam, f, t, N):
     return img, g
 
 def s07(img, Z, cam, f, t, N):
-    from shots_const import BLOW07; import stone as ST
+    from shots_const import BLOW07; import carve as CV
     img = haze(img, Z, cam, (.75, .60, .42), .03)
     P = []; R = []; D = []; C = []; S = []; Rc = []
     for i, b in enumerate(BLOW07):
         a = t - b
         if a < 0 or a > 1.6: continue
-        q = min((i + 1) / 20 * 4, 3.99); k = int(q); A_, B_ = [np.array(x) for x in ST.MARK[k]]; c = A_ + (B_ - A_) * (q - k) + ST.MC; r = np.random.default_rng(i)
-        n = 9; p = np.array([c[0], -.46, c[1]]); v = np.stack([r.normal(-.05, .10, n), r.uniform(-.22, -.03, n), r.uniform(-.10, .10, n)], 1)
+        c = CV.spot(*CV.done(i + 1)); r = np.random.default_rng(i)
+        n = 9; p = np.array([c[0], -.46, c[2]]); v = np.stack([r.normal(-.05, .10, n), r.uniform(-.22, -.03, n), r.uniform(-.10, .10, n)], 1)
         P.append(p + v * (1 - np.exp(-a * 3)) / 3 * 1.5 + np.array([-.02, 0, -.05]) * a); R.append(r.uniform(.022, .05, n) * (1 + 2.4 * a)); D.append(np.full(n, .060 * min(1, a / .06) * np.exp(-a * 2.2)))
         m = 16; v = np.stack([r.normal(0, .55, m), r.uniform(-1.3, -.2, m), r.uniform(-.2, 1.1, m)], 1); C.append(p + v * a * .8 + np.array([0, 0, -4.9]) * a * a); Rc.append(r.uniform(.0005, .0019, m))
     if P: P = np.concatenate(P); img = splat(img, Z, cam, P, np.concatenate(R), (.70, .57, .41), np.concatenate(D), np.arange(len(P)))
