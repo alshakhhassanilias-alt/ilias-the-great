@@ -232,8 +232,11 @@ def s17():
     for i, (V_, F_) in enumerate(_rocks(700)):                # real broken stones, scanned; flat as flakes are, and sharp where they broke
         c_ = mesh(f'c{i}', [(0, 0, 0)], [], tr, False); k_ = .5 * r.uniform(.085, .17); update_mesh(c_, V_ * k_ * np.array([1, r.uniform(.7, 1), r.uniform(.45, .8)]), np.array(F_)); c_.data.shade_smooth(); c_.data.set_sharp_from_angle(angle=.5); src.append(c_)
     chips = []
-    for i in range(520):
-        a = r.uniform(0, 6.283); d = 1 + abs(r.normal(0, .42)); x, y = math.cos(a) * 1.02 * d, math.sin(a) * .62 * d; o = bpy.data.objects.new('c', src[i % len(src)].data); bpy.context.scene.collection.objects.link(o); s_ = r.uniform(.25, 1.15) ** 1.4; o.scale = (s_,) * 3; o.location = (x, y, -.95 + .03 * s_ + r.uniform(0, .10) * max(0, 1.6 - d)); o.rotation_euler = tuple(r.uniform(0, 6, 3)); chips.append((o, r.uniform(0, 1) ** .9))
+    hm = np.zeros((170, 130)); gx, gy = np.meshgrid(np.arange(170) * .03 - 2.55, np.arange(130) * .03 - 1.95, indexing='ij'); B_ = [np.array([v.co[:] for v in c_.data.vertices]) for c_ in src]
+    for i, at in enumerate(np.sort(r.uniform(0, 1, 520) ** .9)):                # in the order in which they fall: each comes to rest on what lies there already
+        a = r.uniform(0, 6.283); d = 1 + abs(r.normal(0, .42)); x, y = math.cos(a) * 1.02 * d, math.sin(a) * .62 * d; k_ = int(r.integers(len(src))); s_ = r.uniform(.25, 1.15) ** 1.4; e_ = Euler((r.normal(0, .22), r.normal(0, .22), r.uniform(0, 6.28))); q_ = B_[k_] @ np.array(e_.to_matrix()).T * s_; w_ = np.hypot(gx - x, gy - y) < max(.022, .42 * np.ptp(q_[:, :2], axis=0).max())
+        z0 = float(np.quantile(hm[w_], .6)) if w_.any() else 0.; o = bpy.data.objects.new('c', src[k_].data); bpy.context.scene.collection.objects.link(o); o.scale = (s_,) * 3; o.rotation_euler = e_; o.location = (x, y, -.95 + z0 - q_[:, 2].min() - .12 * np.ptp(q_[:, 2])); hm[w_] = np.maximum(hm[w_], z0 + .62 * np.ptp(q_[:, 2])); chips.append((o, float(at)))
+    print('CHIPS highest pile %.3f m' % hm.max())
     for s_ in src: s_.location = (0, 0, -30)
     # drawings, tools, a half-made face in the corner
     e, ob = append_model('marble_bust_01', '1k'); me = [o for o in ob if o.type == 'MESH']; bpy.context.view_layer.update(); c = np.array([o.matrix_world @ Vector(q) for o in me for q in o.bound_box]); k = .62 / (c.max(0) - c.min(0))[2]; e.scale = (k,) * 3; e.location = (2.05, 1.7, -.05); e.rotation_euler = (0, 0, 2.7); pd = stone_block('pd', (.5, .5, .9), tr, 16, .01, .03, 4); pd.location = (2.05, 1.7, -.5)
@@ -244,8 +247,8 @@ def s17():
         ml = PR.mallet(wd); hh = PR.handle(); cz = PR.chisel(CV.CL); men[-1] = (ar, dict(R=fd[0], L=fd[1]), (cz, hh, ml), [o, ml, hh, cz] + list(ar.children))
         for z in [o, ml, hh, cz] + list(ar.children): z.visible_camera = False
     D1, D2 = .82 / 2.6 * 11, 1.82 / 2.6 * 11; ms = {}; M0, M1 = men[0][0], men[1][0]                       # the two nights
-    jobs = ([(Job(M0, (.43, -.45, .12), -.95, .6, 4.2, True, turn=-6), 0., .6, 1.), (Job(M0, (.30, -.44, -.05), -.95, .2, 4.6, True, turn=4), D1, .3, 1.), (Job(M0, (.50, -.42, .05), -.95, 8.1, 11.5, True, turn=-10), D2, 9.827 - (9.45 - D2), 1.)],
-            [(Job(M1, (-.38, -.45, -.02), -.95, 1.6, 5.2, False, turn=5), 0., 1.5, .94), (Job(M1, (-.47, -.44, .14), -.95, 6.2, 9.9, False, turn=12), D1, 6.1, .92), None])
+    jobs = ([(Job(M0, (.43, -.478, .12), -.95, .6, 4.2, True, turn=-6), 0., .6, 1.), (Job(M0, (.30, -.474, -.05), -.95, .2, 4.6, True, turn=4), D1, .3, 1.), (Job(M0, (.50, -.470, .05), -.95, 8.1, 11.5, True, turn=-10), D2, 9.827 - (9.45 - D2), 1.)],
+            [(Job(M1, (-.38, -.478, -.02), -.95, 1.6, 5.2, False, turn=5), 0., 1.5, .94), (Job(M1, (-.47, -.474, .14), -.95, 6.2, 9.9, False, turn=12), D1, 6.1, .92), None])
     cur = [None]
     def upd(f):
         t = f / FPS; p = smooth((t - .9) / 8.6); k = min(64, int(p * 64.999))
