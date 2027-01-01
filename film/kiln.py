@@ -7,13 +7,17 @@ KY, KQ = 2.70, 1.48 / 1.30; os.makedirs(OUT, exist_ok=True)
 
 # ---------------------------------------------------------------- his work: one unbroken take of a real man raking (act.py). his right hand leads; the pole lies in his hands and goes where they take it
 from act import Take, smooth_, HZ, KEEP
-LEN = 2.55; RAD = .021; FRONT = 1.50; GRIP = .30; YAW = float(os.environ.get('YAW', 300)); HIP = (1.46, 1.56)          # metres of pole ahead of the leading hand; between the hands; how he is turned and where he stands
-_MAN = []
+LEN = 2.55; RAD = .021; FRONT = float(os.environ.get('FRONT', 1.62)); GRIP = .30; YAW = float(os.environ.get('YAW', 300)); HIP = eval(os.environ.get('HIP', '(1.30, 1.26)'))          # metres of pole ahead of the leading hand; between the hands; how he is turned and where he stands
+_MAN = []; POST = ((.96, 2.00), (.95, 2.05), (.87, 2.15), (.78, 2.30), (.71, 2.45))
 def man():
     if not _MAN:
         T = Take('rake', YAW, HIP); F = T.P[:, KEEP.index('rhand')]; d = F - T.P[:, KEEP.index('lhand')]; az = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); pi_ = np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1])); m = np.median(az)
-        az = m + math.radians(AZ0) + .45 * smooth_(az - m, 7); pi_ = math.radians(-22) + .40 * smooth_(pi_ + math.radians(22), 7); u = np.stack([np.cos(az) * np.cos(pi_), np.sin(az) * np.cos(pi_), np.sin(pi_)], 1); F = smooth_(F, 2); a = F + u * FRONT
-        lo = bed_z(a[:, 0], a[:, 1]) + float(os.environ.get('LOW', 0.04)); z = np.maximum(a[:, 2], lo); z = lo + (z - lo) / (1 + np.maximum(0, z - lo - .25) * 1.1); a[:, 2] = smooth_(z, 5); d = F - a; d /= np.linalg.norm(d, axis=1)[:, None]; _MAN.append((T, F - d * FRONT, F, d))          # the tip rides over the embers and does not fly up under the arch
+        az = m + math.radians(AZ0) + .45 * smooth_(az - m, 7); pi_ = math.radians(-22) + .40 * smooth_(pi_ + math.radians(22), 7); u = np.stack([np.cos(az) * np.cos(pi_), np.sin(az) * np.cos(pi_), np.sin(pi_)], 1); F = smooth_(F, 2)
+        for _ in range(2):                                           # he knows where the doorpost stands: the pole swings short of it
+            for (px, py) in POST: q = np.arctan2(py - F[:, 1], px - .10 - F[:, 0]); k_ = 25.; az = np.where(F[:, 1] < py - .03, np.log(np.exp(k_ * (az % (2 * np.pi))) + np.exp(k_ * q)) / k_, az)
+            az = smooth_(az, 3)
+        u = np.stack([np.cos(az) * np.cos(pi_), np.sin(az) * np.cos(pi_), np.sin(pi_)], 1); a = F + u * FRONT
+        lo = bed_z(a[:, 0], a[:, 1]) + float(os.environ.get('LOW', 0.04)); z = np.maximum(a[:, 2], lo); z = lo + (z - lo) / (1 + np.maximum(0, z - lo - .25) * 1.1); sl = np.clip((2.27 - a[:, 1]) / (F[:, 1] - a[:, 1]), 0, .6); z = np.maximum(z, np.where(a[:, 1] > 2.27, (.285 - F[:, 2] * sl) / (1 - sl), .285)); a[:, 2] = smooth_(z, 5); d = F - a; d /= np.linalg.norm(d, axis=1)[:, None]; _MAN.append((T, F - d * FRONT, F, d))          # the tip rides over the embers and does not fly up under the arch
     return _MAN[0]
 AZ0 = float(os.environ.get('AZ0', -16))
 def pole(t):
