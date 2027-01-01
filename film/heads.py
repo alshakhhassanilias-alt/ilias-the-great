@@ -138,6 +138,17 @@ def _comb(style, tree, seed, n, r):
         if np.linalg.norm(np.diff(q, axis=0), axis=1).max() < .012 and q[:, 2].min() > 1.478: out.append(q)
     return np.array(out)
 
+GROWN = True
+def _whiskers(me, seed, beard, n, k=6):
+    """a beard hair by hair: rooted in the skin, combed down and a little forward, thinner and shorter towards the cheek and the throat. returns strands (n, k, 3)"""
+    import faces as F; r = np.random.default_rng(seed + 31); P = F._co(me); P = P.copy(); me.calc_loop_triangles(); t = np.zeros(len(me.loop_triangles) * 3, np.int32); me.loop_triangles.foreach_get('vertices', t); t = t.reshape(-1, 3); T = P[t]; fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar_ = np.linalg.norm(fn, axis=1) / 2 + 1e-12
+    vn = np.zeros_like(P); [np.add.at(vn, t[:, i], fn) for i in range(3)]; vn /= np.linalg.norm(vn, axis=1, keepdims=True) + 1e-12
+    b = np.maximum(F.masks(P, EZ, seed)['beard'], F.masks(P + np.array([0, 0, .014]) * F._s((P[:, 1] + .125) / .02)[:, None], EZ, seed)['beard'] * .55)             # a hand's edge further down the throat
+    q = ar_ * np.clip(b[t].mean(1), 0, 1) ** 1.3; i = r.choice(len(t), n, p=q / q.sum()); w = r.dirichlet((1, 1, 1), n); p = (T[i] * w[..., None]).sum(1); N = (vn[t[i]] * w[..., None]).sum(1); N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; m = (b[t[i]] * w).sum(1)
+    D = np.stack([p[:, 0] * 2.0, np.full(n, -.30), np.full(n, -1.)], 1) + r.normal(0, .22, (n, 3)); D -= N * (D * N).sum(1, keepdims=True) * .9; D /= np.linalg.norm(D, axis=1, keepdims=True) + 1e-9; cl = np.stack([F._noise(p, seed + 55 + j, 75) for j in range(3)], 1); D += cl * .9
+    L = (.004 + .013 * beard) * r.uniform(.5, 1.2, n) * (.35 + .65 * np.clip(m, 0, 1)); u = np.linspace(0, 1, k); S = p[:, None] + D[:, None] * (L[:, None] * u)[..., None] + N[:, None] * (L[:, None] * (.50 * u - .22 * u * u) - .0003)[..., None]
+    return S + (cl[:, None] * .5 + np.array([0, .15, -.45])) * (L[:, None] * u * u * .6)[..., None]
+
 RIBBONS = False                                                 # hair as thin ribbons instead of curves, for bodies that are baked to plain meshes (shots_b.cycle)
 def wear(ar, o, seed=0, col=(.36, .21, .13), hair=(.02, .012, .007), beard=1., cut='short_cap', fine=1., gaze=(0, 0)):
     """take the body's own head off and put this one on. beard 0 = shaved .. 1 = full; cut None = bald. returns the new parts, the skinned head first"""
@@ -155,7 +166,7 @@ def wear(ar, o, seed=0, col=(.36, .21, .13), hair=(.02, .012, .007), beard=1., c
     P = reshape(P); chin = F._s((P[:, 1] + .118) / .022); w = F._s((1.500 - P[:, 2]) / .045) * chin; Q = P.copy()
     for i in np.where((w > 0) & (P[:, 2] > 1.36))[0]: h, n_, _, _ = bt.find_nearest(Vector(P[i])); Q[i] = P[i] * (1 - w[i]) + np.array(h + n_ * .0010) * w[i]
     fade = F._s((Q[:, 2] - 1.418 - .012 * F._s((-.02 - Q[:, 1]) / .05)) / .022); me.vertices.foreach_set('co', Q.astype(np.float32).ravel()); a = me.attributes.new('fade', 'FLOAT', 'POINT'); a.data.foreach_set('value', fade.astype(np.float32)); me.update()
-    K = F.masks(P, EZ, seed)
+    K = F.masks(P, EZ, seed, .016)                              # his ears end lower than the other heads': above them hair grows
     nt = mat.node_tree; root = [min(1, c * 1.4 + .006) for c in hair]
     ev = 1 + sum(np.clip(K[k_], 0, 1)[:, None] * (np.array(g_) - 1) for k_, g_ in (('scalp', (1., .87, .74)), ('nose', (.96, 1.20, 1.14)), ('ear', (.95, 1.08, 1.03))))          # measured: his shaved scalp is painted 40 % bluer than his face, his nose and ears redder
     q = me.attributes.new('even', 'FLOAT_COLOR', 'POINT'); q.data.foreach_set('color', np.concatenate([ev, np.ones((len(ev), 1))], 1).astype(np.float32).ravel()); an = nt.nodes.new('ShaderNodeAttribute'); an.attribute_name = 'even'; mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; nt.links.new(cs, mx.inputs[6]); nt.links.new(an.outputs['Color'], mx.inputs[7]); cs = mx.outputs[2]
@@ -194,6 +205,8 @@ def wear(ar, o, seed=0, col=(.36, .21, .13), hair=(.02, .012, .007), beard=1., c
             if f < 1:
                 for i, p in enumerate(P): h, n_, _, d = tree.find_nearest(Vector(p)); P[i] = np.array(h) + (p - np.array(h)) * f if h is not None else p
             e.vertices.foreach_set('co', P.astype(np.float32).ravel()); e.update(); m_ = e.materials[0].copy(); e.materials[0] = m_; _tint(m_, np.clip(np.array(hair) / _mean(m_), .08, 9), False); add(n, e)
+    if beard > .1 and fine >= .2 and not RIBBONS and GROWN:      # real hairs out of the jaw and the throat under it, so the beard has roots and no edge
+        c = bpy.data.hair_curves.new(o.name + 'whiskers'); S = _whiskers(me, seed, min(1, beard), int(26000 * fine ** .8)); n, k = S.shape[:2]; c.add_curves([k] * n); c.points.foreach_set('position', S.astype(np.float32).ravel()); c.points.foreach_set('radius', np.tile(.000058 / fine ** .5 * np.linspace(1, .3, k), n).astype(np.float32)); c.materials.append(_hair_mat('hair_%s' % '_'.join('%.3f' % q for q in hair), hair)); add('whiskers', c)
     if cut:
         S = _comb(cut, tree, seed, (min(9000, int(45000 * fine ** .8)) if RIBBONS else int(45000 * fine ** .8)) if fine >= .2 else 2600, r); n, k = S.shape[:2]; hm = _hair_mat('hair_%s' % '_'.join('%.3f' % c for c in hair), hair); rad = .000062 / max(fine, .05) ** .5 * (2.2 if fine < .2 else 1.7 if RIBBONS else 1)
         if fine >= .2 and not RIBBONS:

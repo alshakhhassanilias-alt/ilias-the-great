@@ -10,10 +10,10 @@ def _noise(P, seed, f):
     for k in range(4): K = r.normal(0, f * (1 + k * .7), (6, 3)); o = o + (np.sin(P @ K.T + r.uniform(0, 6.28, 6))).sum(1) * .5 ** k
     return o / 6
 
-def masks(P, ez, seed=0):
+def masks(P, ez, seed=0, ear_top=.034):
     """where things grow, for points P on the resting body; ez = height of the eyes"""
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2] - ez; n = _noise(P, seed, 60) * .004; head = _s((z + .125) / .01)
-    ear = _s((x - .0795) / .003) * _s((y + .068) / .006) * _s((.030 - y) / .006) * _s((z + .050) / .006) * _s((.034 - z) / .006)
+    ear = _s((x - .0795) / .003) * _s((y + .068) / .006) * _s((.030 - y) / .006) * _s((z + .050) / .006) * _s((ear_top - z) / .006)
     line = np.interp(y, [-.16, -.128, -.108, -.088, -.070, -.052, -.020, .004, .020, .036, .06], [.075, .062, .052, .036, -.004, -.008, .034, .004, -.050, -.078, -.082])
     scalp = _s((z - line + n) / .009 + .5) * (1 - ear) * head
     mouth = _bump(x, .030) * _bump(z + .0685, .0095) * _s((-.120 - y) / .01)

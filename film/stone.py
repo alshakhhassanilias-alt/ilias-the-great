@@ -57,7 +57,7 @@ class Stone:
         d = d + a + (1 - raw) * .0026 * g ** 2 * patch
         s.d = d.astype(np.float32); return s
 
-    def chips(s, n=60, size=(.02, .075), seed=11, k=1.):
+    def chips(s, n=60, size=(.02, .075), seed=11, k=1., rag=0.):
         r = np.random.default_rng(seed); h = S / 2
         for _ in range(n):
             ax = r.choice(3, p=[.55, .22, .23]); c = np.array([r.choice([-1, 1]) * h[i] for i in range(3)])
@@ -69,6 +69,7 @@ class Stone:
             sl = tuple(slice(a, b) for a, b in zip(i0, i1)); st = r.uniform(.6, 1.3, 3)
             dd = np.sqrt(((s.X[sl[0]] - c[0]) * st[0]) ** 2 + ((s.Y[:, sl[1]] - c[1]) * st[1]) ** 2 + ((s.Z[:, :, sl[2]] - c[2]) * st[2]) ** 2) - R
             dd = dd + .10 * R * s.mid[sl] + .004 * s.fin[sl]
+            if rag: tl = r.normal(0, 1, 3); tl /= np.linalg.norm(tl); w = tl[0] * (s.X[sl[0]] - c[0]) + tl[1] * (s.Y[:, sl[1]] - c[1]) + tl[2] * (s.Z[:, :, sl[2]] - c[2]); dd = dd + rag * (.22 * R * s.mid[sl] + .0035 * s.fin[sl] + .10 * R * np.abs(((w / R * 2.6 + .35 * s.mid[sl]) % 2) - 1))          # broken, not scooped: conchoidal steps across the scar
             s.d[sl] = np.maximum(s.d[sl], -dd)
         return s
 
@@ -144,6 +145,13 @@ def build(which):
     if which == 'face':      # close-up window around the mark, 2 mm voxels
         Stone(.0022, (-.46, -.50, -.36), (.46, -.30, .36)).box().vugs().mark(4).save('face')
 
+def walls(vox=.004):
+    """its neighbours in the wall: three other blocks from the same quarry, only the side that shows, pits and chips cut as deep as on the hero"""
+    for i, sd in enumerate((23, 57, 91)):
+        q = Stone(vox, (-1.05, -.50, -.45), (1.05, -.30, .45), seed=sd).box().chips(90, (.008, .035), 100 + sd, rag=1.).chips(9, (.03, .07), 300 + sd, rag=1.).vugs(1.1)
+        if i: q.weather(.0045, .7)
+        q.save(f'wall_{i}')
+
 def face_series(part=0, of=1):
     s = Stone(.0025, (-.70, -.50, -.40), (.70, -.38, .40)).box(); b = s.d.copy()
     for i in range(21):
@@ -151,5 +159,6 @@ def face_series(part=0, of=1):
         s.d = b.copy(); s.vugs().mark(i / 20 * 4).save(f'face_p{i:02d}')
 
 if __name__ == '__main__':
+    if sys.argv[1] == 'walls': walls(); sys.exit()
     if sys.argv[1] == 'series': face_series(int(sys.argv[2]), int(sys.argv[3])); sys.exit()
     for w in sys.argv[1:]: build(w)

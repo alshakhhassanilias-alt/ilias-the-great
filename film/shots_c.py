@@ -109,6 +109,11 @@ def s12():
     def torn(k):
         if stage[0] == k: return
         stage[0] = k; dep = np.maximum(slot, spall * SEC[k] * (.8 + .05 * k)); dep = np.maximum(dep, .105 * sm_((.056 - d_) / .016) + .013 * sm_((.105 - d_) / .012)) if k == 5 else dep; dep = np.where(fr, dep, 0); V = V0.copy(); V[:, 1] += dep.astype(V.dtype); b_.data.vertices.foreach_set('co', V.ravel()); b_.data.attributes['cav'].data.foreach_set('value', C0 - np.clip(dep, 0, .05).astype(np.float32) * .6); b_.data.update(); b_.data.shade_smooth()
+    o_ = bpy.data.objects.get('n0_1_f')                       # the neighbour has the same bed cut for the other end of the iron
+    if o_:
+        bpy.context.view_layer.update(); o_.data = o_.data.copy(); M_ = np.array(o_.matrix_world); V = np.hstack([verts_(o_), np.ones((len(o_.data.vertices), 1))]) @ M_.T; j_ = np_fbm(V[:, 0], V[:, 2], 176, 4, 30.); h_ = np.hypot(V[:, 0] - 1.21, (V[:, 2] - .24) * 1.1) + .008 * j_
+        d_2 = np.maximum(.016 * sm_((.0215 + .002 * j_ - np.abs(V[:, 2] - .24)) / .003) * sm_((1.225 - V[:, 0]) / .004), .010 * sm_((.056 - h_) / .008)); k_ = (d_2 > 0) & (V[:, 1] < -.42); fl_ = sm_((.10 - np.hypot(np.maximum(V[:, 0] - 1.21, 0), V[:, 2] - .24)) / .05) * (V[:, 1] < -.435) * (V[:, 1] > -.47); V[:, 1] += (-.4500 + .0012 * j_ - V[:, 1]) * fl_; V[k_, 1] = np.maximum(V[k_, 1], -.4500 + d_2[k_])
+        o_.data.vertices.foreach_set('co', (V @ np.linalg.inv(M_).T)[:, :3].astype(np.float32).ravel()); o_.data.update()
     iron = pbr('iron', A.ph_tex('rust_coarse_01'), .16, .006, sat=.50, val=.62, tint=(1., .86, .74), var=0.); 
     def cramp(W=.205):                                       # forged iron, from one stone into the next, both ends turned down and set in lead
         pth = [(-W, .085), (-W, .03), (-W + .004, .012), (-W + .014, .003)] + [(x, 0.) for x in np.linspace(-W + .03, W - .03, 60)] + [(W - .014, .003), (W - .004, .012), (W, .03), (W, .085)]; P = np.array(pth); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; n = 40; a = np.arange(n) * 2 * math.pi / n; V = []
