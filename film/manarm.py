@@ -74,12 +74,12 @@ class Arm(CA.Arm):
         c, b = s.bar; ip = unit(ip); x = np.cross(b, s.d); loc = np.stack([b, unit(np.cross(x, b)), unit(x)], 1); y = np.asarray(D, float); y = unit(y - ip * (y @ ip)); wld = np.stack([ip, y, np.cross(ip, y)], 1); Rh = wld @ loc.T
         wr = np.asarray(at, float) - Rh @ (c - s.W); return s.pose(s.P, Rh @ s.d, Rh @ s.p, wrist=wr, shoulder=shoulder, pole=pole)
 
-def skin(name, side, dust=.5, tone=(1., .80, .64)):
+def skin(name, side, dust=.5, tone=(1., .84, .72)):
     """his skin: the photograph, browned by the sun, with the creases, pores and veins the photograph is too small to hold, and stone dust where it gathers"""
     import os; from lib import material, coords, image
     m, nt, b, out = material(name); M = nt.math; u = nt.add('ShaderNodeUVMap', uv_map='skin').outputs[0]; w = nt.add('ShaderNodeAttribute', attribute_name='rest').outputs['Vector']; f = os.path.join(CA.SK_, 'mindfront_aksel_skin'); A_ = lambda n: nt.add('ShaderNodeAttribute', attribute_name=n).outputs['Fac']
     tex = lambda q, d: nt.add('ShaderNodeTexImage', {'Vector': u}, image=image(os.path.join(f, q), d)).outputs[0]
-    c = nt.add('ShaderNodeHueSaturation', {'Color': tex('Aksel_Skin_diffuse.png', False), 'Saturation': 1.12, 'Value': .50}).outputs[0]; c = nt.mix(1., c, (*tone, 1), 'MULTIPLY'); c = nt.mix(nt.maprange(nt.noise(w, 34, 5, .62), .42, .70, 0, .45), c, (.20, .088, .046, 1)); c = nt.mix(nt.maprange(nt.noise(w, 210, 3, .6), .55, .72, 0, .28), c, (.15, .066, .036, 1))
+    c = nt.add('ShaderNodeHueSaturation', {'Color': tex('Aksel_Skin_diffuse.png', False), 'Saturation': .90, 'Value': .50}).outputs[0]; c = nt.mix(1., c, (*tone, 1), 'MULTIPLY'); c = nt.mix(nt.maprange(nt.noise(w, 34, 5, .62), .42, .70, 0, .45), c, (.20, .088, .046, 1)); c = nt.mix(nt.maprange(nt.noise(w, 210, 3, .6), .55, .72, 0, .28), c, (.15, .066, .036, 1))
     vein = M('ABSOLUTE', M('SUBTRACT', nt.noise(nt.add('ShaderNodeMapping', {'Vector': w, 'Scale': (.28, 1, 1)}).outputs[0], 27, 2, .5), .5)); vein = M('MULTIPLY', nt.maprange(vein, .0, .035, 1, 0, True), A_('back'))
     crease = M('ABSOLUTE', M('SUBTRACT', nt.noise(w, 95, 5, .68), .5)); crease = M('MULTIPLY', nt.maprange(crease, 0, .03, 1, 0, True), M('ADD', .12, M('MULTIPLY', A_('joint'), 1.2))); ring = M('MULTIPLY', A_('fold'), 1.)
     vo = nt.add('ShaderNodeTexVoronoi', {'Vector': w, 'Scale': 900.}).outputs[0]; v2 = nt.add('ShaderNodeTexVoronoi', {'Vector': w, 'Scale': 620.}, feature='DISTANCE_TO_EDGE').outputs[0]; net = nt.maprange(v2, 0, .09, 1, 0, True)

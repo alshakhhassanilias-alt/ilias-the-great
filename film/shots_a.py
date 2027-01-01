@@ -7,7 +7,10 @@ from shots_const import np_fbm
 def update_mesh(o, v, f=None):
     """replace geometry in place (numpy)"""
     me = o.data
-    if f is None or (len(me.vertices) == len(v) and len(me.polygons) == len(f)):
+    same = f is None
+    if not same and len(me.vertices) == len(v) and len(me.polygons) == len(f) and len(me.loops) == np.size(f):          # as many points and faces is not yet the same surface
+        i = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', i); same = np.array_equal(i, np.asarray(f).ravel())
+    if same:
         me.vertices.foreach_set('co', np.asarray(v, np.float32).ravel()); me.update(); return
     mats = list(me.materials); me.clear_geometry()
     f = np.asarray(f, np.int32); k = f.shape[1]
@@ -113,16 +116,17 @@ def _dent(t, d, depth, rim, r):
     """a dish pressed into the sand and the little rim pushed up around it; d = distance outside the footprint"""
     return -depth * (1 - np.clip(d / r + .5, 0, 1) ** 2 * (3 - 2 * np.clip(d / r + .5, 0, 1))) + rim * np.exp(-((d - r * .9) / (r * .55)) ** 2) * (.75 + .5 * np_fbm(t.X * 60, t.Y * 60, 31, 3, 1.))
 
-_ROCK = []
+_ROCK = {}
 def _rocks(tris=56):
     """thirteen scanned stones (Poly Haven), brought down to the size of sand: (corners, triangles), half a unit wide at the widest"""
-    if _ROCK: return _ROCK
+    if tris in _ROCK: return _ROCK[tris]
+    R = _ROCK[tris] = []
     for k in ('namaqualand_stones_01', *(f'moon_rock_0{i}' for i in range(1, 8)), 'stone_01'):
         with bpy.data.libraries.load(A.ph_model(k)) as (a, b): b.objects = [n for n in a.objects if n.endswith('_LOD3')]
         for o in b.objects:
             bpy.context.scene.collection.objects.link(o); o.modifiers.clear(); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1., tris / len(o.data.polygons)); q = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); q.calc_loop_triangles()
-            V = np.array([v.co[:] for v in q.vertices]); F = np.array([f.vertices[:] for f in q.loop_triangles]); V = V - (V.max(0) + V.min(0)) / 2; _ROCK.append((V / np.ptp(V, 0).max() * 2, F)); bpy.data.objects.remove(o)
-    print('ROCKS', [len(f) for _, f in _ROCK]); return _ROCK
+            V = np.array([v.co[:] for v in q.vertices]); F = np.array([f.vertices[:] for f in q.loop_triangles]); V = V - (V.max(0) + V.min(0)) / 2; R.append((V / np.ptp(V, 0).max() * 2, F)); bpy.data.objects.remove(o)
+    print('ROCKS', [len(f) for _, f in R]); return R
 
 def _grainmat(t):
     """sand of many colours, standing in the same dancing light as the floor it lies on"""

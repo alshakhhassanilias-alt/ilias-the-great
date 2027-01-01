@@ -227,9 +227,13 @@ def s17():
         beam('bk', (x, -.62, -.485), (x, .62, -.485), .085, wd, True); [beam('lg', (x + sx * .06, sy * .5, -.5), (x + sx * .22, sy * .62, -.95), .05, wd, True) for sx in (-1, 1) for sy in (-1, 1)]
     sm = stone_mat('m', age=.15, dust=.10); hero = load_stone('old', sm); Z = [np.load(f'{A.WORK}/stone/carve_{k:02d}.npz') for k in range(65)]
     # what falls stays where it falls
-    r = np.random.default_rng(8); tr = travertine('chip', .8, .5, 0, jitter=True, tint=(1.05, 1., .92)); src = [stone_block(f'c{i}', (r.uniform(.06, .16), r.uniform(.05, .10), r.uniform(.03, .07)), tr, 7, .06, .25, i) for i in range(7)]; chips = []
+    r = np.random.default_rng(8); tr = travertine('chip', .8, .5, 0, jitter=True, tint=(1.05, 1., .92)); src = []
+    from shots_a import _rocks
+    for i, (V_, F_) in enumerate(_rocks(700)):                # real broken stones, scanned; flat as flakes are, and sharp where they broke
+        c_ = mesh(f'c{i}', [(0, 0, 0)], [], tr, False); k_ = .5 * r.uniform(.085, .17); update_mesh(c_, V_ * k_ * np.array([1, r.uniform(.7, 1), r.uniform(.45, .8)]), np.array(F_)); c_.data.shade_smooth(); c_.data.set_sharp_from_angle(angle=.5); src.append(c_)
+    chips = []
     for i in range(520):
-        a = r.uniform(0, 6.283); d = 1 + abs(r.normal(0, .42)); x, y = math.cos(a) * 1.02 * d, math.sin(a) * .62 * d; o = bpy.data.objects.new('c', src[i % 7].data); bpy.context.scene.collection.objects.link(o); s_ = r.uniform(.25, 1.15) ** 1.4; o.scale = (s_,) * 3; o.location = (x, y, -.95 + .03 * s_ + r.uniform(0, .10) * max(0, 1.6 - d)); o.rotation_euler = tuple(r.uniform(0, 6, 3)); chips.append((o, r.uniform(0, 1) ** .9))
+        a = r.uniform(0, 6.283); d = 1 + abs(r.normal(0, .42)); x, y = math.cos(a) * 1.02 * d, math.sin(a) * .62 * d; o = bpy.data.objects.new('c', src[i % len(src)].data); bpy.context.scene.collection.objects.link(o); s_ = r.uniform(.25, 1.15) ** 1.4; o.scale = (s_,) * 3; o.location = (x, y, -.95 + .03 * s_ + r.uniform(0, .10) * max(0, 1.6 - d)); o.rotation_euler = tuple(r.uniform(0, 6, 3)); chips.append((o, r.uniform(0, 1) ** .9))
     for s_ in src: s_.location = (0, 0, -30)
     # drawings, tools, a half-made face in the corner
     e, ob = append_model('marble_bust_01', '1k'); me = [o for o in ob if o.type == 'MESH']; bpy.context.view_layer.update(); c = np.array([o.matrix_world @ Vector(q) for o in me for q in o.bound_box]); k = .62 / (c.max(0) - c.min(0))[2]; e.scale = (k,) * 3; e.location = (2.05, 1.7, -.05); e.rotation_euler = (0, 0, 2.7); pd = stone_block('pd', (.5, .5, .9), tr, 16, .01, .03, 4); pd.location = (2.05, 1.7, -.5)
