@@ -82,7 +82,7 @@ def build():
     # 12
     t = F('s12'); amb.add(t, crickets(8.2, 5) * env(8.2, .5, .5)[:, None], .010); cl.add(t, fire(8.2, 4) * env(8.2, .3, .3)[:, None], .10); amb.add(t, wind(8.2, 15, 120, 500) * env(8.2, .4, .4)[:, None], .06)
     for b in K.HIT12: hall.add(t + b, st(ting(1200, .18, .6), .35), .13); cl.add(t + b, st(stone(.7, .9), .35), .42); cl.add(t + b + .03, st(debris(.7, 40, .02), .4), .20)
-    for s in (1.2, 2.6, 3.7, 4.6): cl.add(t + s, st(creak(.5, 420), .4), .05)
+    for s in (1.45, 3.25, 5.02, 5.4): cl.add(t + s, st(creak(.5, 420), .4), .05)
     cl.add(t + K.OUT12, st(ting(1650, .5, 1.4), .4), .12); [cl.add(t + K.OUT12 + .62 + s, st(ting(1650 * m, .7 / (1 + i), 1.6), .3), .30 / (1 + i)) for i, (s, m) in enumerate(((0, 1), (.23, 1.02), (.36, .99), (.43, 1.01)))]
     # 13.  (The first version of this shot drew its chances from the same bowl as every later one: draw them again, unheard, so that nothing after it changes.)
     import foley as FL; loud, fx = fx, type('Mute', (), dict(add=lambda *a: None))()

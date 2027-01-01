@@ -71,17 +71,22 @@ def _ball(T, s):
     if s not in T.ball:
         c = _side(s); X = T.P[:, KEEP.index(c + 'toes')]; v = np.linalg.norm(np.gradient(smooth_(X, 6), axis=0), axis=1)[:, None] * HZ; w = np.clip((v - .10) / .15, 0, 1); w = smooth_(w, 6); X = smooth_(X, 40) * (1 - w) + smooth_(X, 3) * w; T.ball[s] = (X, smooth_(T.G[:, KEEP.index(c + 'foot')] @ T.R, 5))          # a foot that stands, stands still
     return T.ball[s]
+def _bend(T, c):
+    """which way the elbow points.  A nearly straight arm does not show it; but an elbow is a hinge, it bends one way only as seen from the upper arm, and the turn of the upper arm was recorded"""
+    if not hasattr(T, 'bend'): T.bend = {}
+    if c not in T.bend: s, e, w = (T.P[:, KEEP.index(c + n)] for n in ('humerus', 'radius', 'wrist')); h = e - (s + w) / 2; G = T.G[:, KEEP.index(c + 'humerus')]; l = np.einsum('tji,tj->ti', G, h); m = (l * np.linalg.norm(l, axis=1)[:, None]).sum(0); T.bend[c] = smooth_(h + .25 * G @ (m / np.linalg.norm(m)), 5)
+    return T.bend[c]
 def hold(ar, s, T, t, at, ip, fd):
     """close a hand round a bar (at: point on it, ip: its direction on the thumb side; world).  Elbow and turn of the arm as recorded"""
     import bpy; from mathutils import Matrix, Vector; import people as PP
-    c = _side(s); B = ar.data.bones; W = ar.matrix_basis; I = W.to_3x3().inverted(); S = ar.pose.bones['uarm.' + s].head.copy(); l1 = (B['farm.' + s].head_local - B['uarm.' + s].head_local).length; l2 = (B['hand.' + s].head_local - B['farm.' + s].head_local).length; rs, re, rw = (Vector(v.tolist()) for v in T.at(t, c + 'humerus', c + 'radius', c + 'wrist')); hint = I @ (re - (rs + rw) / 2); ip = ip.normalized(); E = I @ (re - rs) + S
+    c = _side(s); B = ar.data.bones; W = ar.matrix_basis; I = W.to_3x3().inverted(); S = ar.pose.bones['uarm.' + s].head.copy(); l1 = (B['farm.' + s].head_local - B['uarm.' + s].head_local).length; l2 = (B['hand.' + s].head_local - B['farm.' + s].head_local).length; rs, re, rw = (Vector(v.tolist()) for v in T.at(t, c + 'humerus', c + 'radius', c + 'wrist')); hint = I @ Vector(_bend(T, c)[min(int(round(t * HZ)), T.n - 1)].tolist()); ip = ip.normalized(); E = I @ (re - rs) + S
     for _ in range(4):
         el = W @ E; aw = el - at; D = -(aw - ip * aw.dot(ip)).normalized(); n = D.cross(ip) * (1 if s == 'L' else -1); w = W.inverted() @ (at - D * fd[0] - n * fd[1]); d = w - S; L = min(max(d.length, abs(l1 - l2) + .01), .995 * (l1 + l2)); u = d.normalized(); a = (l1 * l1 - l2 * l2 + L * L) / (2 * L); p = (hint - u * hint.dot(u)).normalized(); E = S + u * a + p * math.sqrt(max(0, l1 * l1 - a * a))
-    wr = S + u * L; Q = {}
+    wr = S + u * L; gap = (w - wr).length; Q = {}
     for b, j, j2, d in (('uarm.', 'humerus', 'radius', E - S), ('farm.', 'radius', 'wrist', wr - E)):
         R = Matrix((I @ Matrix(T.turn(t, c + j).tolist())).tolist() if hasattr(I, 'tolist') else I @ Matrix(T.turn(t, c + j).tolist())); g = I @ (Vector(T.at(t, c + j2).tolist()) - Vector(T.at(t, c + j).tolist())); st = R.inverted() @ g; r0 = (B[b + s].tail_local - B[b + s].head_local); q = R.to_quaternion() @ r0.rotation_difference(st); Q[b] = (q @ r0).rotation_difference(d) @ q
     par = ar.pose.bones['clav.' + s]; Pq = (par.matrix.to_3x3() @ par.bone.matrix_local.to_3x3().inverted()).to_quaternion()
     for b in ('uarm.', 'farm.'): r = B[b + s].matrix_local.to_quaternion(); ar.pose.bones[b + s].rotation_quaternion = r.inverted() @ Pq.inverted() @ Q[b] @ r; Pq = Q[b]
-    bpy.context.view_layer.update(); PP.orient_hand(ar, s, D, n); return d.length - L
+    bpy.context.view_layer.update(); PP.orient_hand(ar, s, D, n); return gap
 
 if __name__ == '__main__' and sys.argv[1] == 'keep': keep(sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]), 'mirror' in sys.argv[6:])

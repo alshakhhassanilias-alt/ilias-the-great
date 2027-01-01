@@ -7,7 +7,7 @@ KY, KQ = 2.70, 1.48 / 1.30; os.makedirs(OUT, exist_ok=True)
 
 # ---------------------------------------------------------------- his work: one unbroken take of a real man raking (act.py). his right hand leads; the pole lies in his hands and goes where they take it
 from act import Take, smooth_, HZ, KEEP
-LEN = 2.55; RAD = .021; FRONT = 1.50; GRIP = .40; YAW = float(os.environ.get('YAW', 300)); HIP = (1.46, 1.56)          # metres of pole ahead of the leading hand; between the hands; how he is turned and where he stands
+LEN = 2.55; RAD = .021; FRONT = 1.50; GRIP = .30; YAW = float(os.environ.get('YAW', 300)); HIP = (1.46, 1.56)          # metres of pole ahead of the leading hand; between the hands; how he is turned and where he stands
 _MAN = []
 def man():
     if not _MAN:
@@ -21,7 +21,10 @@ def pole(t):
     T, A, F, D = man(); x = float(np.clip(t * HZ, 0, len(A) - 1.001)); k = int(x); u = x - k; a, h = A[k] * (1 - u) + A[k + 1] * u, F[k] * (1 - u) + F[k + 1] * u; d = h - a; l = np.linalg.norm(d); return a, h, d / l, l
 def pole_at(i):
     """the pole as it really went, against the wood (simulate, stage 1); i counts from the start of the simulation, PRE frames before the shot"""
-    Q = np.load(f'{OUT}/pole.npy'); i = float(np.clip(i, 0, len(Q) - 1.001)); j = int(i); b = Q[j + 1] * (1 if Q[j, 3:] @ Q[j + 1, 3:] >= 0 else np.r_[1, 1, 1, -1, -1, -1, -1]); q = Q[j] * (1 - i + j) + b * (i - j); q[3:] /= np.linalg.norm(q[3:]); w, x, y, z = q[3:]; d = np.array([2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]); return q[:3], q[:3] + d * FRONT, d, FRONT
+    if not _POLE or _POLE[0][0] != OUT:
+        q = np.load(f'{OUT}/pole.npy'); w, x, y, z = q[:, 3:].T; _POLE[:] = [(OUT, smooth_(q[:, :3], SOFT), smooth_(np.stack([2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)], 1), SOFT))]
+    _, A, D = _POLE[0]; i = float(np.clip(i, 0, len(A) - 1.001)); j = int(i); u = i - j; a = A[j] * (1 - u) + A[j + 1] * u; d = D[j] * (1 - u) + D[j + 1] * u; d = d / np.linalg.norm(d); return a, a + d * FRONT, d, FRONT
+_POLE = []; SOFT = float(os.environ.get('SOFT', 1.6))
 def bed_z(x, y): from shots_a import np_fbm; x = np.asarray(x, float); y = np.asarray(y, float); e = (y - KY); return .02 + .15 * np.exp(-((e - .55) / .5) ** 2) + .05 * np_fbm(x * 3, e * 3, 77, 4, .65) - .10 * np.clip(-e * 3, 0, 1.)
 
 # ---------------------------------------------------------------- the wood: pieces cut from four scanned trees, each about its own middle
@@ -112,7 +115,7 @@ def simulate(stage):
         t = max(0, (f - 1 - PRE) / FPS); a, h, d, l = (pole(t) if XA is None else pole_at(f - 1)); a = a + d * (0 if XA is not None else 1.2 * max(0, 1 - f / (PRE - 8)) if f < PRE - 8 else 0.); pk.location = a; pk.rotation_quaternion = Vector(d).to_track_quat('Z', 'Y'); pk.keyframe_insert('location', frame=f); pk.keyframe_insert('rotation_quaternion', frame=f)
     if XA is None:                                                   # his arms are not a machine: the pole hangs in them on springs, gives way to what it cannot move, and never squeezes a branch until it flies
         hm = bpy.data.meshes.new('hands'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=.01); bm.to_mesh(hm); bm.free(); hn = bpy.data.objects.new('hands', hm); sc.collection.objects.link(hn); hn.rotation_mode = 'QUATERNION'; hn.animation_data_create(); hn.animation_data.action = pk.animation_data.action; hn.animation_data.action_slot = pk.animation_data.action_slot; body(hn, False, 'BOX', kin=True); hn.rigid_body.collision_collections = [i_ == 1 for i_ in range(20)]
-        sc.frame_set(1); pk.animation_data_clear(); body(pk, True, 'CONVEX_HULL', fr=.45, mass=3.); pk.rigid_body.linear_damping = .2; pk.rigid_body.angular_damping = .4; e_ = bpy.data.objects.new('arms', None); sc.collection.objects.link(e_); e_.rotation_mode = 'QUATERNION'; e_.location = pk.location + pk.rotation_quaternion @ Vector((0, 0, FRONT + GRIP / 2)); e_.rotation_quaternion = pk.rotation_quaternion; cc = bpy.data.collections.new('rbc'); w.constraints = cc; cc.objects.link(e_); c_ = e_.rigid_body_constraint; c_.type = 'GENERIC_SPRING'; c_.object1 = hn; c_.object2 = pk; c_.disable_collisions = True; c_.spring_type = 'SPRING2'
+        sc.frame_set(1); pk.animation_data_clear(); body(pk, True, 'CONVEX_HULL', fr=.45, mass=3.); pk.rigid_body.linear_damping = .2; pk.rigid_body.angular_damping = .4; e_ = bpy.data.objects.new('arms', None); sc.collection.objects.link(e_); e_.rotation_mode = 'QUATERNION'; e_.location = pk.location + pk.rotation_quaternion @ Vector((0, 0, FRONT + .20)); e_.rotation_quaternion = pk.rotation_quaternion; cc = bpy.data.collections.new('rbc'); w.constraints = cc; cc.objects.link(e_); c_ = e_.rigid_body_constraint; c_.type = 'GENERIC_SPRING'; c_.object1 = hn; c_.object2 = pk; c_.disable_collisions = True; c_.spring_type = 'SPRING2'
         for a_ in 'xyz': setattr(c_, f'use_spring_{a_}', True); setattr(c_, f'spring_stiffness_{a_}', float(os.environ.get('PUSH', 15000))); setattr(c_, f'spring_damping_{a_}', 200.); setattr(c_, f'use_spring_ang_{a_}', True); setattr(c_, f'spring_stiffness_ang_{a_}', float(os.environ.get('ARM', 7000))); setattr(c_, f'spring_damping_ang_{a_}', float(os.environ.get('ADAMP', 200)))
     else: body(pk, False, 'CONVEX_HULL', fr=.45, kin=True)
     PO = np.zeros((sc.frame_end, 7)); X = np.zeros((sc.frame_end, len(obs), 7), np.float32); print('bodies', len(obs), round(time.time() - t0), 's', flush=True)
