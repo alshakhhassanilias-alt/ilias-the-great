@@ -172,9 +172,9 @@ def s12():
             o_.data.vertices.foreach_set('co', (W - (off if o_ is cr else 0)).astype(np.float32).ravel()); o_.data.update(); o_.hide_render = free > 1.1
         for o_, t0, p0, v0, w0 in CH: q = t - t0; o_.hide_render = not 0 <= q < .9; qq = max(0, q); o_.location = p0 + v0 * (1 - math.exp(-1.2 * qq)) / 1.2 + np.array([0, 0, -4.9]) * qq * qq; o_.rotation_euler = tuple(w0 * qq)
         # the men; the sledge lies in the hands of the second
-        AC.play(ps[0], TA, t, gA); AC.hold(ps[0], 'R', TA, t, tip + d * GA, -d, FD[0]['R']); AC.hold(ps[0], 'L', TA, t, tip + d * GB, -d, FD[0]['L'])
+        ho = Vector((.80, -.46, .24)); AC.play(ps[0], TA, t, gA, look=ho, lw=.35 + .35 * smooth((t - OUT - .15) / .5) * (1 - smooth((t - OUT - 1.5) / .8))); AC.hold(ps[0], 'R', TA, t, tip + d * GA, -d, FD[0]['R']); AC.hold(ps[0], 'L', TA, t, tip + d * GB, -d, FD[0]['L'])
         on = np.array(tip + d * ON) + zz * (.022 + .085); h, ax, head = swing(t, on); pk.location = Vector(head - ax * .47); hv = Vector(ax); fa = Vector(FW); sax = (fa.cross(hv)).cross(hv); sax = (sax - hv * sax.dot(hv)).normalized(); yv = hv.cross(sax); pk.rotation_quaternion = Matrix((sax, yv, hv)).transposed().to_quaternion()
-        tt = warp(t); AC.play(ps[1], TC, tt, gC); AC.hold(ps[1], 'R', TC, tt, Vector(h + ax * .045), hv, FD[1]['R']); AC.hold(ps[1], 'L', TC, tt, Vector(h - ax * .095), hv, FD[1]['L'])
+        tt = warp(t); AC.play(ps[1], TC, tt, gC, look=tip + d * ON, lw=.75); AC.hold(ps[1], 'R', TC, tt, Vector(h + ax * .045), hv, FD[1]['R']); AC.hold(ps[1], 'L', TC, tt, Vector(h - ax * .095), hv, FD[1]['L'])
     camera([(-.55, -3.05, .55), (-.10, -2.78, .52), (.24, -2.40, .42)], [(1.72, -.75, .66), (1.56, -.74, .63), (.66, -.60, .40)], [36, 36, 34], fstop=8., focus=(1.0, -.62, .25), shake=.006, ease=lambda t: t)
     return dict(update=upd, spp=14)
 
@@ -372,7 +372,7 @@ def s15():
     def upd(f):
         t = (f - 1) / FPS; n1, x1, z1 = burn(t); L1.data.energy = 210 * n1; L1.location = (.5 * x1, KM.y - .05, .35 + .4 * z1); L5.data.energy = 85 * n1; L5.location.z = .62 + .35 * z1
         # he works: one unbroken take of a real man raking, from his heels to his head; the pole goes where his hands take it
-        a_, h_, d_, l_ = KL.pole_at(t * 24 + KL.PRE); tip, hd, d = Vector(a_), Vector(h_), Vector(d_); AC.play(ar, TK, t, -.03)
+        a_, h_, d_, l_ = KL.pole_at(t * 24 + KL.PRE); tip, hd, d = Vector(a_), Vector(h_), Vector(d_); eye_ = Vector((.5 * tip.x - .05, 2.75, .30)); AC.play(ar, TK, t, -.03, look=eye_, lw=.5)
         pk.location = tip; pk.rotation_quaternion = d.to_track_quat('Z', 'Y'); AC.hold(ar, 'R', TK, t, hd, -d, fd['R']); AC.hold(ar, 'L', TK, t, hd + d * KL.GRIP, -d, fd['L'])
     camera([(-1.05, -1.95, .92), (-.92, -1.62, .91)], [(-.05, 1.2, .92), (.06, 1.05, .89)], [33, 35], fstop=9., focus=(-.55, 1.1, .8), shake=.004)
     return dict(update=upd, spp=14)

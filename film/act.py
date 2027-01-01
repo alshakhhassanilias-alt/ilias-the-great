@@ -48,8 +48,9 @@ class Take:
 
 # ------------------------------------------------------------------ on one of the film's people
 def _side(s): return 'l' if s == 'L' else 'r'
-def play(ar, T, t, ground=0.):
-    """the whole body as the real one held it: hips, back, neck, head, shoulders, and legs whose feet stay where they stand.  The arms are set by hold()"""
+def play(ar, T, t, ground=0., look=None, lw=.6):
+    """the whole body as the real one held it: hips, back, neck, head, shoulders, and legs whose feet stay where they stand.  The arms are set by hold().
+    look: a place he keeps his eyes on; neck and head turn to it by lw of the way, 40 degrees at most"""
     import bpy; from mathutils import Matrix, Vector; import people as PP
     B = ar.data.bones; Rp = T.turn(t, 'root'); H0 = (B['thigh.L'].head_local + B['thigh.R'].head_local) / 2; hc = (T.at(t, 'lfemur') + T.at(t, 'rfemur')) / 2; M = Matrix(Rp.tolist()).to_4x4(); hc = Vector((hc[0], hc[1], hc[2] - _sole(T) + B['foot.L'].head_local.z + ground)); W = Matrix.Translation(hc) @ M @ Matrix.Translation(-H0); I = Matrix(Rp.T.tolist()); feet = {}
     for s in 'LR':                                                   # the ball of the foot is where it stands; the heel lifts as his did
@@ -59,7 +60,11 @@ def play(ar, T, t, ground=0.):
     dz = 0.
     for s in 'LR': h = W @ B['thigh.' + s].head_local; L = ((B['shin.' + s].head_local - B['thigh.' + s].head_local).length + (B['foot.' + s].head_local - B['shin.' + s].head_local).length) * .994; a = feet[s][0]; dz = max(dz, h.z - a.z - math.sqrt(max(.01, L * L - (h.x - a.x) ** 2 - (h.y - a.y) ** 2)))
     W = Matrix.Translation((0, 0, -dz)) @ W; ar.rotation_mode = 'QUATERNION'; ar.location = W.translation; ar.rotation_quaternion = W.to_quaternion(); q = lambda n: (I @ Matrix(T.turn(t, n).tolist())).to_quaternion()
-    PP._turned(ar, {'spine': q('lowerback').slerp(q('upperback'), .6), 'chest': q('thorax'), 'neck': q('lowerneck').slerp(q('upperneck'), .5), 'head': q('head'), 'clav.L': q('lclavicle'), 'clav.R': q('rclavicle')}); ar.matrix_basis = W
+    nk, hd = q('lowerneck').slerp(q('upperneck'), .5), q('head')
+    if look is not None:
+        from mathutils import Quaternion
+        e = Vector((T.at(t, 'head') + np.array([0, 0, .09 + ar.data.bones['foot.L'].head_local.z - _sole(T) + ground])).tolist()); v = I @ (Vector(look) - e); g = (hd @ Vector((0, -1, -.12))).rotation_difference(v); ax, an = g.to_axis_angle(); an = (an + math.pi) % (2 * math.pi) - math.pi; an *= lw; an = math.copysign(.70 * math.tanh(abs(an) / .70), an); nk, hd = Quaternion(ax, an * .45) @ nk, Quaternion(ax, an) @ hd
+    PP._turned(ar, {'spine': q('lowerback').slerp(q('upperback'), .6), 'chest': q('thorax'), 'neck': nk, 'head': hd, 'clav.L': q('lclavicle'), 'clav.R': q('rclavicle')}); ar.matrix_basis = W
     Wi = W.inverted()
     for s in 'LR': c = _side(s); k = T.at(t, c + 'tibia') - (T.at(t, c + 'femur') + T.at(t, c + 'foot')) / 2; PP.legik(ar, s, Wi @ feet[s][0], I @ feet[s][1], I @ Vector(k.tolist()))
     bpy.context.view_layer.update(); return dz
