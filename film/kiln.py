@@ -8,8 +8,8 @@ KY, KQ = 2.70, 1.48 / 1.30; os.makedirs(OUT, exist_ok=True)
 
 # ---------------------------------------------------------------- his work: where the tip of the pole is, and where his leading hand holds it
 T_ = [0, .7, 1.5, 2.5, 3.1, 3.75, 4.25, 4.9, 5.9, 6.8, 7.5, 8.9, 9.6, 10.6, 11.4, 12.2]
-TIP = np.array([(.42, 2.42, .34), (.56, 2.26, .42), (.58, 2.24, .36), (.10, 2.84, .17), (.06, 2.90, .22), (.00, 2.94, .52), (-.16, 3.20, .58), (.44, 2.42, .60), (.60, 2.22, .46), (.30, 2.56, .42), (-.14, 2.92, .24), (.30, 2.38, .15), (.46, 2.28, .30), (.16, 2.72, .30), (.02, 2.92, .30), (.05, 2.88, .28)])          # rests, draws back, drives in under the log, prises it up, heaves it over, jumps back from the heat, comes again, rakes the embers out, pushes in
-HND = np.array([(.94, 1.66, 1.00), (1.06, 1.58, 1.04), (1.08, 1.56, 1.04), (.80, 1.84, .88), (.78, 1.86, .84), (.80, 1.82, .70), (.70, 1.94, .76), (1.04, 1.58, 1.06), (1.10, 1.54, 1.08), (.96, 1.66, 1.02), (.78, 1.86, .92), (.98, 1.64, .98), (1.04, 1.60, 1.02), (.86, 1.78, .94), (.78, 1.86, .92), (.80, 1.84, .93)])
+TIP = np.array([(.42, 2.42, .34), (.56, 2.26, .42), (.58, 2.24, .36), (.10, 3.02, .205), (.08, 3.05, .25), (.02, 3.06, .50), (-.06, 3.30, .60), (.44, 2.42, .60), (.60, 2.22, .46), (.30, 2.56, .42), (-.14, 2.92, .24), (.30, 2.38, .15), (.46, 2.28, .30), (.16, 2.72, .30), (.02, 2.92, .30), (.05, 2.88, .28)])          # rests, draws back, drives in under the log, prises it up, heaves it over, jumps back from the heat, comes again, rakes the embers out, pushes in
+HND = np.array([(.94, 1.66, 1.00), (1.06, 1.58, 1.04), (1.08, 1.56, 1.04), (.76, 1.92, .66), (.75, 1.93, .66), (.74, 1.90, .74), (.66, 2.06, .84), (1.04, 1.58, 1.06), (1.10, 1.54, 1.08), (.96, 1.66, 1.02), (.78, 1.86, .92), (.98, 1.64, .98), (1.04, 1.60, 1.02), (.86, 1.78, .94), (.78, 1.86, .92), (.80, 1.84, .93)])
 tip_, hnd_ = PCH(T_, TIP), PCH(T_, HND); LEN = 2.45; RAD = .021
 def pole(t): a = tip_(np.clip(t, 0, 12.2)); h = hnd_(np.clip(t, 0, 12.2)); d = h - a; l = np.linalg.norm(d); return a, h, d / l, l
 def bed_z(x, y): from shots_a import np_fbm; x = np.asarray(x, float); y = np.asarray(y, float); e = (y - KY); return .02 + .15 * np.exp(-((e - .55) / .5) ** 2) + .05 * np_fbm(x * 3, e * 3, 77, 4, .65) - .10 * np.clip(-e * 3, 0, 1.)
@@ -66,16 +66,18 @@ def ground(kl, x, y):
         if h is not None: out[i] = max(out[i], h.z)
     return out
 
+EMB = 330
 def layout(nb, nm, ns, seed=11):
     """where everything is dropped from, before the shot: (kind, which, size, place, turn)"""
     r = np.random.default_rng(seed); q = []
-    for w, p, a in ((2, (-.42, 3.02, .26), 1.35), (3, (.40, 3.08, .26), 1.75), (0, (-.05, 2.98, .48), .10), (1, (.02, 3.38, .55), -.22), (2, (-.25, 3.40, .78), .55), (3, (.30, 3.26, .95), -.5), (2, (-.62, 3.10, .60), 1.1), (3, (.66, 3.14, .62), 2.0), (1, (.0, 3.55, .80), .1)): q.append((0, w, 1., p, (r.uniform(0, 6), 0, a)))
+    for w, p, a in ((2, (-.36, 3.16, .30), 1.50), (3, (.42, 3.16, .30), 1.64), (0, (-.02, 3.00, .50), .06), (1, (.02, 3.38, .55), -.22), (2, (-.25, 3.40, .78), .55), (3, (.30, 3.26, .95), -.5), (2, (-.62, 3.10, .60), 1.1), (3, (.66, 3.14, .62), 2.0), (1, (.0, 3.55, .80), .1)): q.append((0, w, 1., p, (r.uniform(0, 6), 0, a)))
     for i in range(20): q.append((1, i % nm, r.uniform(.8, 1.25), (r.uniform(-.80, .80), r.uniform(2.85, 3.55), .75 + .06 * i), tuple(r.uniform(0, 6.28, 3))))
-    for i in range(330): u = r.random(); q.append((2, int(r.integers(ns)), r.uniform(.55, 1.5), (r.uniform(-.82, .82), 2.56 + .95 * u ** .8, .26 + .0022 * i % .5), tuple(r.uniform(0, 6.28, 3))))
+    for i in range(EMB): u = r.random(); q.append((2, int(r.integers(ns)), r.uniform(.55, 1.5), (r.uniform(-.82, .82), 2.56 + .95 * u ** .8, .26 + .0022 * i % .5), tuple(r.uniform(0, 6.28, 3))))
     return q
 
-def simulate():
-    import bpy, time; from mathutils import Vector, Euler; from lib import mesh, real_model; import assets as A; t0 = time.time()
+def simulate(stage):
+    """stage 1: the logs and branches with a few embers, against the pole.  stage 2: all the embers, stirred by logs and pole that move exactly so (an ember weighs a few grams: it does not stop a log)"""
+    import bpy, time; from mathutils import Vector, Euler; from lib import mesh, real_model; import assets as A; t0 = time.time(); global EMB; EMB = 30 if stage == 1 else 330; XA = None if stage == 1 else np.load(f'{OUT}/logs.npy')
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = PRE + N + 1; big, mid, sm = P = pieces(); print([len(x) for x in P], round(time.time() - t0), 's', flush=True)
     bpy.ops.rigidbody.world_add(); w = sc.rigidbody_world; w.substeps_per_frame = int(os.environ.get('SUB', 12)); w.solver_iterations = 20; w.point_cache.frame_start = 1; w.point_cache.frame_end = sc.frame_end; co = bpy.data.collections.new('rb'); w.collection = co
     def body(o, active, shape, mass=1., fr=.8, kin=False, margin=.002):
@@ -89,24 +91,29 @@ def simulate():
         c_ = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', c_); c_ = c_.reshape(-1, 3); c_ = c_[np.unique((c_ @ u_[:k].T).argmax(0))]; bm = bmesh.new(); [bm.verts.new(q) for q in c_.tolist()]; r = bmesh.ops.convex_hull(bm, input=bm.verts[:]); v = bm.calc_volume(); h = bpy.data.meshes.new('h'); bm.to_mesh(h); bm.free(); return h, abs(v)
     H = [[hull(m, (64, 40, 18)[k]) for m in x] for k, x in enumerate(P)]; lay = layout(*[len(x) for x in P])
     for k, i, s, p, e in lay:
-        h, v = H[k][i]; o = bpy.data.objects.new('p', h); sc.collection.objects.link(o); o.location = p; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Euler(e).to_quaternion(); o.scale = (s,) * 3; body(o, True, 'CONVEX_HULL', max(.01, v * s ** 3 * (420 if k < 2 else 300)), .75 if k < 2 else .9); obs.append(o)
+        h, v = H[k][i]; o = bpy.data.objects.new('p', h); sc.collection.objects.link(o); o.location = p; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Euler(e).to_quaternion(); o.scale = (s,) * 3; lead = XA is not None and k < 2; o['lead'] = lead
+        if lead:
+            j_ = len(obs); q_ = XA[:, j_, 3:].copy()
+            for f_ in range(1, len(q_)): q_[f_] *= 1 if (q_[f_] * q_[f_ - 1]).sum() >= 0 else -1
+            for f_ in range(len(q_)): o.location = XA[f_, j_, :3]; o.rotation_quaternion = q_[f_]; o.keyframe_insert('location', frame=f_ + 1); o.keyframe_insert('rotation_quaternion', frame=f_ + 1)
+        body(o, not lead, 'CONVEX_HULL', kin=lead, mass=max(.01, v * s ** 3 * (420 if k < 2 else 300)), fr=(1.1, .75, .9)[k]); obs.append(o)
     import math as m_; n_ = 10; c = [(RAD * m_.cos(6.2832 * i / n_) * k, RAD * m_.sin(6.2832 * i / n_) * k, zz) for zz, k in ((0, .6), (.06, 1.), (LEN, 1.)) for i in range(n_)]; pm = bpy.data.meshes.new('pole'); bm = bmesh.new(); [bm.verts.new(q) for q in c]; bmesh.ops.convex_hull(bm, input=bm.verts[:]); bm.to_mesh(pm); bm.free(); pk = bpy.data.objects.new('pole', pm); sc.collection.objects.link(pk); pk.rotation_mode = 'QUATERNION'
     for f in range(1, sc.frame_end + 1):
         t = max(0, (f - 1 - PRE) / FPS); a, h, d, l = pole(t); a = a + d * (1.2 * max(0, 1 - f / (PRE - 8)) if f < PRE - 8 else 0.); pk.location = a; pk.rotation_quaternion = Vector(d).to_track_quat('Z', 'Y'); pk.keyframe_insert('location', frame=f); pk.keyframe_insert('rotation_quaternion', frame=f)
-    body(pk, False, 'CONVEX_HULL', fr=.6, kin=True); X = np.zeros((N + 1, len(obs), 7), np.float32); print('bodies', len(obs), round(time.time() - t0), 's', flush=True)
+    body(pk, False, 'CONVEX_HULL', fr=.6, kin=True); X = np.zeros((sc.frame_end, len(obs), 7), np.float32); print('bodies', len(obs), round(time.time() - t0), 's', flush=True)
     for f in range(1, sc.frame_end + 1):
         sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
-        if f > PRE:
-            for j, o in enumerate(obs): M = o.evaluated_get(dg).matrix_world; q = M.to_quaternion(); X[f - 1 - PRE, j] = (*M.translation, *q)
+        for j, o in enumerate(obs): M = o.evaluated_get(dg).matrix_world; q = M.to_quaternion(); X[f - 1, j] = (*M.translation, *q)
         if f % 48 == 0: print(f, round(time.time() - t0), 's', flush=True)
-    V = np.linalg.norm(np.diff(X[:, :, :3], axis=0), axis=2) * FPS; kd = np.array([q[0] for q in lay]); np.savez_compressed(f'{OUT}/wood.npz', X=X, kind=kd, which=np.array([q[1] for q in lay]), size=np.array([q[2] for q in lay], np.float32))
+    if stage == 1: np.save(f'{OUT}/logs.npy', X)
+    X = X[PRE:]; V = np.linalg.norm(np.diff(X[:, :, :3], axis=0), axis=2) * FPS; kd = np.array([q[0] for q in lay]); np.savez_compressed(f'{OUT}/wood.npz', X=X, kind=kd, which=np.array([q[1] for q in lay]), size=np.array([q[2] for q in lay], np.float32))
     print('saved', X.shape, 'moved over 5 cm: logs', int((np.ptp(X[:, kd == 0, :3], axis=0).max(1) > .05).sum()), 'branches', int((np.ptp(X[:, kd == 1, :3], axis=0).max(1) > .05).sum()), 'embers', int((np.ptp(X[:, kd == 2, :3], axis=0).max(1) > .05).sum()), 'fell through', int((X[-1, :, 2] < -.3).sum())); print('stir by half second', (V.sum(1)[:288].reshape(24, 12).mean(1)).round(1).tolist())
 
 # ---------------------------------------------------------------- the fire, fed by that wood wherever it lies at the moment
 YB = 4.35; SIZE = (2.4, 2.4, 2.24)                                       # the grid: from the back of the chamber to half a metre in front of the mouth; its y runs towards us
 def quat_rot(q, v): u = q[..., 1:]; w = q[..., :1]; a = np.cross(u, v); return v + 2 * (w * a + np.cross(u, a))
 def load():
-    z = np.load(f'{OUT}/wood.npz'); return z['X'], z['kind'], z['which'], z['size']
+    z = np.load(f'{OUT}/wood.npz'); X = z['X']; X[:, X[0, :, 2] > .95, 2] = -40; return X, z['kind'], z['which'], z['size']          # what landed on the roof of the kiln while the pile was dropped is taken away
 
 def fire(dx=.016, sub=2, warm=60, frames_=N + 1):
     import flames as FL, cv2, time; t0 = time.time(); X, kind, which, size = load(); r = np.random.default_rng(4); P = pieces(); pt, ow = [], []
@@ -130,5 +137,5 @@ def fire(dx=.016, sub=2, warm=60, frames_=N + 1):
         if f % 24 == 0: print(f, 'flame', round(float((F.H > .1).sum() * (dx / 2) ** 3 * 1000), 1), 'litres', 'sparks', len(SP), 'speed', round(float(np.abs(F.W).max() * dx), 1), round(time.time() - t0), 's', flush=True)
     np.save(f'{OUT}/light.npy', np.array(lt))
 if __name__ == '__main__':
-    if sys.argv[1] == 'sim': simulate()
+    if sys.argv[1][:3] == 'sim': simulate(int(sys.argv[1][3:]))
     else: fire(float(sys.argv[2]) if len(sys.argv) > 2 else .016)
