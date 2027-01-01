@@ -66,7 +66,7 @@ def ground(kl, x, y):
         if h is not None: out[i] = max(out[i], h.z)
     return out
 
-EMB = 330
+EMB = 330; FO = os.environ.get('FIRE_OUT', OUT)
 def layout(nb, nm, ns, seed=11):
     """where everything is dropped from, before the shot: (kind, which, size, place, turn)"""
     r = np.random.default_rng(seed); q = []
@@ -115,27 +115,27 @@ def quat_rot(q, v): u = q[..., 1:]; w = q[..., :1]; a = np.cross(u, v); return v
 def load():
     z = np.load(f'{OUT}/wood.npz'); X = z['X']; X[:, X[0, :, 2] > .95, 2] = -40; return X, z['kind'], z['which'], z['size']          # what landed on the roof of the kiln while the pile was dropped is taken away
 
-def fire(dx=.016, sub=2, warm=60, frames_=N + 1):
+def fire(dx=.016, sub=2, warm=60, frames_=N + 1, a0=0):
     import flames as FL, cv2, time; t0 = time.time(); X, kind, which, size = load(); r = np.random.default_rng(4); P = pieces(); pt, ow = [], []
     for j in range(len(kind)):
         me = P[kind[j]][which[j]]; co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); n = (34, 13, 1)[kind[j]]; pt.append(co[r.integers(0, len(co), n)] * size[j]); ow.append(np.full(n, j))
     pt, ow = np.concatenate(pt), np.concatenate(ow); n = len(pt); k = kind[ow]; R = np.where(k == 0, r.uniform(.024, .060, n), np.where(k == 1, r.uniform(.020, .045, n), r.uniform(.016, .030, n))); ph = r.uniform(0, 6.28, (n, 3)); w = r.uniform(.6, 7, (n, 3)); base = np.where(k == 0, r.uniform(-.7, .75, n), np.where(k == 1, r.uniform(-.7, .7, n), r.uniform(-1.3, .35, n)))
-    F = FL.Fire((-SIZE[0] / 2, 0, 0), SIZE, dx, 2, lift=25., rate=1.75, whirl=22., small=.13); gx, gy, gz = np.meshgrid(*[F.lo[a] + (np.arange(F.N[a]) + .5) * dx for a in range(3)], indexing='ij'); wy = YB - gy; az = 1.36 - .30 * np.clip(np.abs(gx) / .9, 0, 1) ** 3          # the front of the kiln with its mouth, and the round chamber behind it
+    F = FL.Fire((-SIZE[0] / 2, 0, 0), SIZE, dx, 2, lift=float(os.environ.get('LIFT', 32)), rate=float(os.environ.get('RATE', 1.40)), whirl=float(os.environ.get('WHIRL', 22)), small=.13); GUST = float(os.environ.get('GUST', .4)); WOOD = float(os.environ.get('WOOD', 1.12)); gx, gy, gz = np.meshgrid(*[F.lo[a] + (np.arange(F.N[a]) + .5) * dx for a in range(3)], indexing='ij'); wy = YB - gy; az = 1.36 - .30 * np.clip(np.abs(gx) / .9, 0, 1) ** 3          # the front of the kiln with its mouth, and the round chamber behind it
     F.solid = (((wy > 2.66) & (wy < 3.0) & ((gz > az) | (np.abs(gx) > .92))) | ((wy >= 3.0) & (np.hypot(gx, (wy - 3.1)) > 1.16))).astype(np.float32); SP = np.zeros((0, 9), np.float32); V = np.zeros_like(X[:, :, :3]); V[1:] = np.diff(X[:, :, :3], axis=0) * FPS; lt = []; dt = 1 / FPS / sub
     cw, ch = 220, 190; cx = (np.arange(cw) + .5) / cw * 2.2 - 1.1; cz = (ch - np.arange(ch) - .5) / ch * 1.9; eye = np.array([0, YB + 2.0, .95]); D = np.stack(np.broadcast_arrays(cx[None, :], np.float64(YB - 3.05) - eye[1], cz[:, None] - eye[2]), -1).astype(float); big = np.full((ch, cw), 9.); C0 = np.zeros((ch, cw, 3), np.float32); T0 = np.zeros((ch, cw), np.float32)
     for f in range(-warm, frames_):
         g = max(f, 0); Q = X[g, ow]; W_ = quat_rot(Q[:, 3:], pt) + Q[:, :3]; L = np.stack([W_[:, 0], YB - W_[:, 1], W_[:, 2]], 1); v = np.linalg.norm(V[g, ow], axis=1) if f > 0 else np.zeros(n); inn = np.exp(-(np.abs(W_[:, 0]) / .80) ** 6) * np.clip((W_[:, 1] - 2.50) / .22, 0, 1) * np.clip((3.95 - W_[:, 1]) / .3, 0, 1) * (W_[:, 2] > -.1)
         for q in range(sub):
-            t = f / FPS + q * dt; A = np.clip((base + .40 * np.sin(ph[:, 0] + w[:, 0] * t) + .35 * np.sin(ph[:, 1] + w[:, 1] * t) + .25 * np.sin(ph[:, 2] + 2 * w[:, 2] * t) + .30 + 1.1 * np.minimum(v, 1.2)) * inn, 0, 1.15); m = A > .02; F.U += dt / dx * (2.6 * math.sin(t * 1.9 + 1) * math.sin(t * .83) + 1.6 * math.sin(t * 4.7)) * np.clip(gz / .8, 0, 1).astype(np.float32); F.V += dt / dx * (1.2 + 1.5 * math.sin(t * 2.6)) * np.clip(gz - .5, 0, 1).astype(np.float32); F.step(dt, L[m], R[m] * (1 + .5 * np.minimum(v[m], 1)), A[m])
+            t = f / FPS + q * dt; A = np.clip((base + .40 * np.sin(ph[:, 0] + w[:, 0] * t) + .35 * np.sin(ph[:, 1] + w[:, 1] * t) + .25 * np.sin(ph[:, 2] + 2 * w[:, 2] * t) + .30 + 1.1 * np.minimum(v, 1.2)) * inn, 0, 1.15); m = A > .02; F.U += GUST * dt / dx * (2.6 * math.sin(t * 1.9 + 1) * math.sin(t * .83) + 1.6 * math.sin(t * 4.7)) * np.clip(gz / .8, 0, 1).astype(np.float32); F.V += GUST * dt / dx * (1.2 + 1.5 * math.sin(t * 2.6)) * np.clip(gz - .5, 0, 1).astype(np.float32); F.step(dt, L[m], WOOD * R[m] * (1 + .5 * np.minimum(v[m], 1)), A[m])
             if f >= -24:                                                 # sparks: thrown off where wood strikes wood, a few at all times, carried by the same air as the flames
                 av = np.linalg.norm(V[g] - V[max(g - 1, 0)], axis=1) if f > 0 else np.zeros(len(kind)); sp = np.linalg.norm(V[g], axis=1); ok = (X[g, :, 2] > -.1) & (X[g, :, 1] > 2.2); lam = ok * np.where(kind == 0, 26., np.where(kind == 1, 9., 2.2)) * np.minimum(np.maximum(av - .12, 0) * 1.1 + np.maximum(sp - .12, 0) * .35, 3.) / sub + ok * np.where(kind == 2, .006, .05); c = np.minimum(r.poisson(lam), 60); j = np.repeat(np.arange(len(kind)), c); m_ = len(j)
                 if m_: b = X[g, j, :3] + r.normal(0, 1, (m_, 3)) * np.where(kind[j] == 0, .16, .05)[:, None]; u = V[g, j] * .5 + r.normal(0, .55, (m_, 3)) + np.stack([0 * b[:, 0], -np.abs(r.normal(0, .5, m_)), np.abs(r.normal(.5, .7, m_))], 1); life = r.uniform(.35, 2.4, m_) ** 1.1; SP = np.r_[SP, np.c_[b, u, life, life, r.uniform(.5, 1.5, m_)].astype(np.float32)]
                 if len(SP):
                     i3 = ((np.stack([SP[:, 0], YB - SP[:, 1], SP[:, 2]], 1) - F.lo) / dx).astype(int); in_ = ((i3 >= 0) & (i3 < np.array(F.N))).all(1); i3 = np.clip(i3, 0, np.array(F.N) - 1); a_ = np.stack([F.U[tuple(i3.T)], -F.V[tuple(i3.T)], F.W[tuple(i3.T)]], 1) * dx; a_[~in_] = (.12, -.05, .9); h_ = 1 - np.exp(-5.5 * dt); SP[:, 3:6] += (a_ + r.normal(0, .9, (len(SP), 3)) - SP[:, 3:6]) * h_ + np.array([0, 0, -1.6]) * dt; SP[:, :3] += SP[:, 3:6] * dt; z_ = bed_z(SP[:, 0], SP[:, 1]); lo_ = SP[:, 2] < z_; SP[lo_, 2] = z_[lo_]; SP[lo_, 3:6] *= .3; SP[:, 6] -= dt; SP = SP[SP[:, 6] > 0]
         if f >= 0:
-            np.savez_compressed(f'{OUT}/fire_{f:04d}.npz', H=np.round(np.clip(F.H, 0, 1) * 255).astype(np.uint8), S=SP); FL.march_fire(F.H, eye, D, big, F.lo, dx / 2, 9., 1.0, .012, np.full((ch, cw), .5), C0, T0); cv2.imwrite(f'{OUT}/card_{f:04d}.hdr', C0[:, :, ::-1]); y = C0.mean(2); lt.append((y.mean(), (y.sum(0) * cx).sum() / max(y.sum(), 1e-6), (y.sum(1) * cz).sum() / max(y.sum(), 1e-6)))
+            np.savez_compressed(f'{FO}/fire_{f:04d}.npz', H=np.round(np.clip(F.H, 0, 1) * 255).astype(np.uint8), S=SP); FL.march_fire(F.H, eye, D, big, F.lo, dx / 2, 9., 1.0, .012, np.full((ch, cw), .5), C0, T0); cv2.imwrite(f'{FO}/card_{f:04d}.hdr', C0[:, :, ::-1]); y = C0.mean(2); lt.append((y.mean(), (y.sum(0) * cx).sum() / max(y.sum(), 1e-6), (y.sum(1) * cz).sum() / max(y.sum(), 1e-6)))
         if f % 24 == 0: print(f, 'flame', round(float((F.H > .1).sum() * (dx / 2) ** 3 * 1000), 1), 'litres', 'sparks', len(SP), 'speed', round(float(np.abs(F.W).max() * dx), 1), round(time.time() - t0), 's', flush=True)
-    np.save(f'{OUT}/light.npy', np.array(lt))
+    np.save(f'{FO}/light.npy', np.array(lt))
 if __name__ == '__main__':
     if sys.argv[1][:3] == 'sim': simulate(int(sys.argv[1][3:]))
-    else: fire(float(sys.argv[2]) if len(sys.argv) > 2 else .016)
+    else: fire(float(sys.argv[2]) if len(sys.argv) > 2 else .016, warm=int(os.environ.get('WARM', 60)), frames_=int(os.environ.get('FR', N + 1)))

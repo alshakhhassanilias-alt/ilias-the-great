@@ -100,50 +100,69 @@ def s11():
 def s12():
     frames(int(8 * FPS)); N = bpy.context.scene.frame_end; t = 0
     world_flat((.10, .16, .30), .06); sn = sun(35, 0, .22, (.5, .65, 1.), 1.); sn.rotation_euler = Vector((.5, .6, -.6)).to_track_quat('-Z', 'Y').to_euler()
-    m, nb = _wall_set(.6); sm = stone_mat('m', age=.55, grit=.7); a_ = load_stone('marked', sm); b_ = load_stone('marked', sm, name='robbed')
-    # the same stone, every pore of it, with only the socket torn open where the iron was
-    from shots_a import verts_; V_ = verts_(b_); q_ = np.stack([V_[:, 0] - .80, (V_[:, 2] - .24) * 1.15], 1); d_ = np.hypot(q_[:, 0], q_[:, 1]) + .016 * np_fbm(V_[:, 0], V_[:, 2], 171, 4, 14.); fr = V_[:, 1] < -.40; sm_ = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1))
-    dep = .105 * sm_((.056 - d_) / .016) + .013 * sm_((.105 - d_) / .012) * (d_ > .03) + .005 * sm_((.150 - d_) / .006) * (np_fbm(V_[:, 0], V_[:, 2], 172, 3, 9.) > .05); dep = np.where(fr, dep, 0); V_[:, 1] += dep.astype(V_.dtype)
-    b_.data.vertices.foreach_set('co', V_.ravel()); c_ = np.zeros(len(V_), np.float32); b_.data.attributes['cav'].data.foreach_get('value', c_); b_.data.attributes['cav'].data.foreach_set('value', c_ - np.clip(dep, 0, .05).astype(np.float32) * .6); b_.data.update(); b_.data.shade_smooth()
+    m, nb = _wall_set(.6); sm = stone_mat('m', age=.55, grit=.7); b_ = load_stone('marked', sm); HIT = K.HIT12; OUT = K.OUT12
+    # the stone gives way blow by blow: the iron lies in a bed cut for it, round it the face breaks off piece after piece, and when it comes out the socket tears open
+    from shots_a import verts_, _rocks; V0 = verts_(b_).copy(); q_ = np.stack([V0[:, 0] - .80, (V0[:, 2] - .24) * 1.15], 1); d_ = np.hypot(q_[:, 0], q_[:, 1]) + .016 * np_fbm(V0[:, 0], V0[:, 2], 171, 4, 14.); fr = V0[:, 1] < -.40; sm_ = lambda t: (lambda c: c * c * (3 - 2 * c))(np.clip(t, 0, 1)); th_ = np.degrees(np.arctan2(q_[:, 1], q_[:, 0])) + 26 * np_fbm(V0[:, 0], V0[:, 2], 173, 3, 11.)
+    C0 = np.zeros(len(V0), np.float32); b_.data.attributes['cav'].data.foreach_get('value', C0); slot = .016 * sm_((.0205 + .0016 * np_fbm(V0[:, 0], V0[:, 2], 174, 3, 40.) - np.abs(V0[:, 2] - .24)) / .003) * sm_((V0[:, 0] - .790) / .004)
+    spall = .013 * sm_((.105 - d_) / .012) * (.55 + .45 * sm_(d_ / .05)) + .005 * sm_((.150 - d_) / .006) * (np_fbm(V0[:, 0], V0[:, 2], 172, 3, 9.) > .05); near = lambda c, w: sm_((w - np.abs((th_ - c + 180) % 360 - 180)) / 5.)
+    SEC = [np.zeros(len(V0)), near(-50, 38)]; SEC.append(np.maximum(SEC[1], near(-118, 40))); SEC.append(np.maximum(SEC[2], near(40, 48))); SEC.append(np.maximum(SEC[3], near(178, 46) * .9)); SEC.append(np.ones(len(V0))); stage = [-1]
+    def torn(k):
+        if stage[0] == k: return
+        stage[0] = k; dep = np.maximum(slot, spall * SEC[k] * (.8 + .05 * k)); dep = np.maximum(dep, .105 * sm_((.056 - d_) / .016) + .013 * sm_((.105 - d_) / .012)) if k == 5 else dep; dep = np.where(fr, dep, 0); V = V0.copy(); V[:, 1] += dep.astype(V.dtype); b_.data.vertices.foreach_set('co', V.ravel()); b_.data.attributes['cav'].data.foreach_set('value', C0 - np.clip(dep, 0, .05).astype(np.float32) * .6); b_.data.update(); b_.data.shade_smooth()
     iron = pbr('iron', A.ph_tex('rust_coarse_01'), .16, .006, sat=.50, val=.62, tint=(1., .86, .74), var=0.); 
     def cramp(W=.205):                                       # forged iron, from one stone into the next, both ends turned down and set in lead
         pth = [(-W, .085), (-W, .03), (-W + .004, .012), (-W + .014, .003)] + [(x, 0.) for x in np.linspace(-W + .03, W - .03, 60)] + [(W - .014, .003), (W - .004, .012), (W, .03), (W, .085)]; P = np.array(pth); T_ = np.gradient(P, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; n = 40; a = np.arange(n) * 2 * math.pi / n; V = []
         for i, (p, tn) in enumerate(zip(P, T_)):
             nm = np.array([-tn[1], tn[0]]); s_ = np.array([i * .13]); hw = .0165 + .0022 * float(np_fbm(s_, s_ * 0, 51, 3, 1.)[0]); hd = .0085 + .0016 * float(np_fbm(s_, s_ * 0 + 4, 52, 3, 1.)[0]); se = lambda v: np.sign(v) * np.abs(v) ** .42
             w_ = hw * se(np.sin(a)); d_n = hd * se(np.cos(a)); no = .0011 * np_fbm(a * 1.6 + 3, a * 0 + i * .35, 53, 4, 1.); w_ = w_ + no * np.sin(a); d_n = d_n + no * np.cos(a); V += [(p[0] + nm[0] * d, p[1] + nm[1] * d, w) for w, d in zip(w_, d_n)]
-        m = len(P); return mesh('cramp', V, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(m - 1) for i in range(n)], iron, True)
-    cr = cramp(); cr.location = (1.005, -.457, .24)
+        m = len(P); k_ = int(np.argmin(np.abs(P[:, 0] - .150) + (np.arange(m) < 20))); V = np.array(V); rows = lambda a, b: [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(b - a - 1) for i in range(n)]
+        brk = .004 * np_fbm(np.cos(a) * 2, np.sin(a) * 2, 54, 4, 1.); V[k_ * n:(k_ + 1) * n, 0] += brk          # where it snaps: a rough break, not a cut
+        return mesh('cramp', V[:(k_ + 1) * n].tolist(), rows(0, k_ + 1) + [tuple(range(k_ * n + n - 1, k_ * n - 1, -1))], iron, True), mesh('stub', V[k_ * n:].tolist(), rows(0, m - k_) + [tuple(range(n))], iron, True)
+    cr, stub = cramp(); Y0 = -.4490; cr.location = stub.location = (1.005, Y0, .24)
     ld = pbr('lead', A.ph_tex('rust_coarse_01'), .11, .004, sat=.10, val=.95, rough=.55); LD = []          # the lead it was poured in
     for x_, sd_ in ((.80, 1), (1.21, 2)):
         q_ = np.linspace(0, 2 * np.pi, 72, endpoint=False); rg = np.linspace(0, 1, 9); r0 = .037 * (1 + .30 * np_fbm(np.cos(q_) * .9 + 7 * sd_, np.sin(q_) * .9, 160, 5, 1.3)); V, F = [(x_, -.4535, .24)], []
         for u in rg[1:]: V += [(x_ + a * u * math.cos(b) * 1.15, -.4575 + .0095 * u ** 3 + .0042 * float(np_fbm(np.array([a * u * math.cos(b) * 60 + 9 * sd_]), np.array([a * u * math.sin(b) * 60]), 161, 4, 1.)[0]), .24 + a * u * math.sin(b)) for a, b in zip(r0, q_)]
         F = [(0, 1 + (i + 1) % 72, 1 + i) for i in range(72)] + [(1 + j * 72 + i, 1 + j * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + i) for j in range(7) for i in range(72)]; LD.append(mesh('leadset', V, F, ld, True))
-    lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045); 
+    lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045)
     ps = []
-    for i, (x, y, s_) in enumerate(((.52, -1.12, 1.), (-.72, -1.05, 1.))):
-        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=weave(f'c{i}', (.15, .12, .09))); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(180 + (12 if i else -10))); ps.append(ar)
-        for q in [o] + list(ar.children): q.visible_camera = False
-    wd = flat('wd', (.2, .12, .06)); bar = real_model('bar', 'crowbar_01', Matrix.Translation((0, 0, -.47)) @ Matrix.Scale(1.71, 4) @ Matrix.Translation((.0, .0, .296))); pk = real_model('sledge', 'sledgehammer_01', Matrix.Translation((0, 0, .33)) @ Matrix.Scale(.80, 4)); hd_ = obj('sledge_head', None); hd_.rotation_mode = pk.rotation_mode = 'QUATERNION'
-    pk.visible_camera = False
-    fd = fist(ps[0], 'R', .015); fist(ps[0], 'L', .015); fist(ps[1], 'L', .015); fist(ps[1], 'R', .015); tg = {k: obj('tg' + k, None) for k in 'LR'}; [ik(ps[0], k, tg[k]) for k in 'LR']
-    HIT = K.HIT12; OUT = K.OUT12
+    for i, (x, y, yw) in enumerate(((1.52, -1.20, 208), (2.28, -1.52, 262))):          # one holds the bar, one swings the sledge
+        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=weave(f'c{i}', ((.20, .15, .10), (.15, .12, .09))[i])); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(yw)); ps.append(ar)
+    bar = real_model('bar', 'crowbar_01', Matrix.Translation((0, 0, -.47)) @ Matrix.Scale(1.71, 4) @ Matrix.Translation((.0, .0, .296))); pk = real_model('sledge', 'sledgehammer_01', Matrix.Translation((0, 0, .33)) @ Matrix.Scale(.80, 4)); pk.rotation_mode = 'QUATERNION'
+    FD = [{q: fist(a_, q, r_) for q in 'LR'} for a_, r_ in zip(ps, (.013, .015))]; TG = [{k: obj(f'tg{i}' + k, None) for k in 'LR'} for i in range(2)]; [ik(ps[i], k, TG[i][k]) for i in range(2) for k in 'LR']
+    # what flies: pieces of scanned stone
+    rg = np.random.default_rng(12); RK = [mesh('chip', V.tolist(), F.tolist(), sm) for V, F in _rocks()]; [setattr(q, 'location', (0, 0, -40)) for q in RK]; CH = []
+    for k, h in enumerate(HIT + [OUT]):
+        for _ in range((10, 14, 18, 22, 46)[k]):
+            o_ = bpy.data.objects.new('chip', RK[int(rg.integers(len(RK)))].data); bpy.context.scene.collection.objects.link(o_); r_ = (.0022 + .0075 * rg.random() ** 2.5) * (1.5 if k == 4 else 1); o_.scale = (r_, r_ * .7, r_ * .9); c_ = math.radians((-50, -118, 40, 178, rg.uniform(0, 360))[k] + rg.normal(0, 18)); e_ = rg.uniform(.03, .09); CH.append((o_, h + rg.uniform(0, .02), np.array([.80 + e_ * math.cos(c_), -.462, .24 + e_ * math.sin(c_)]), np.array([rg.normal(.05, .45) + .5 * math.cos(c_), -rg.uniform(.3, 1.7), rg.normal(.25, .55) + .4 * math.sin(c_)]), rg.normal(0, 14, 3)))
+    vs_ = lambda o_: np.array([v.co[:] for v in o_.data.vertices]); CV, LV = vs_(cr), vs_(LD[0]); CV0 = CV + np.array([1.005, Y0, .24]); HX = 1.150; LIFT = [0, .005, .012, .022, .036]
+    def bent(V, dl): u = np.clip((HX - V[:, 0]) / (HX - .80), 0, 1.2); W = V.copy(); W[:, 1] -= dl * u ** 1.6; W[:, 0] += dl * dl * .9 * u; return W
     def upd(f):
-        t = f / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 120 * fl; lt.location = (-.55 + .22 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.95, .02 + .10 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
-        a_.hide_render = LD[0].hide_render = t >= OUT; b_.hide_render = t < OUT
-        nx = [h for h in HIT if h > t]; ph = 1 - min(1, (nx[0] - t) / .62) if nx else 0; up = math.sin(math.pi * ph ** 1.5) if nx else 0
-        # the bar works the cramp loose
-        hit = min([t - h for h in HIT if t >= h] + [9]); jolt = math.exp(-hit * 14) * math.cos(hit * 70); w = math.sin(t * 5.2) * min(1, max(0, (t - 1.0) / .8)) * (1 if t < OUT else 0) * (1 - up) * smooth(hit / .25); L = smooth((t - 1.2) / (OUT - 1.2)); tip = Vector((.86, -.45 - .02 * L, .20)); d = Vector((.62 + .10 * w + .03 * jolt, -.70 + .05 * w, -.34 + .16 * w + .05 * jolt)).normalized()
-        if t > OUT: tip = tip + Vector((.5, -.5, -.35)) * smooth((t - OUT) / .7)
+        t = (f - 1) / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 150 * fl; lt.location = (-.75 + .10 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.75, .34 + .05 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
+        kh = sum(t >= h for h in HIT); hit = t - HIT[kh - 1] if kh else 9; nx = [h for h in HIT if h > t]; ph = float(np.clip(1 - (nx[0] - t) / .80, 0, 1)) if nx else 0.
+        up = (smooth(ph / .62) if ph < .62 else 1 - ((ph - .62) / .38) ** 2.2) if nx else 0.          # the sledge goes up slowly and comes down fast
+        ring = math.exp(-hit * 13) * math.cos(hit * 75); e_ = smooth(min(1, hit / .05)); pry = smooth((t - 4.58) / (OUT - 4.58)) ** 1.5 if t < OUT else 0.; free = max(0., t - OUT)
+        torn(5 if t >= OUT else kh); dl = (LIFT[kh - 1] + (LIFT[kh] - LIFT[kh - 1]) * e_ if kh else 0.) + .004 * ring * (kh > 0) + .125 * pry + .006 * pry * math.sin(t * 47)
+        # the bar: driven in behind the iron by every blow, then he throws his weight on it
+        dr = (kh - 1 + e_) * .010 if kh else 0.; d = Vector((.742, -.60, -.30)).lerp(Vector((.90, -.33, -.30)), pry); d += Vector((.012 * ring, .0, .020 * ring)); d.normalize(); u_ = (HX - .865) / (HX - .80); tip = Vector((.872 - .3 * dr, Y0 + .0145 - (dl if t < OUT else .165) * u_ ** 1.6, .212 + .75 * dr))
+        if free: w_ = math.exp(-free * 2.4); sw = 1 - math.exp(-free * 9); tip += Vector((.10, -.22, -.10)) * sw + Vector((0, 0, -.16)) * smooth((free - .2) / 1.0); d = Vector((.90, -.33, -.30)).lerp(Vector((.72, -.46, -.10)), sw).normalized()
         bar.location = tip + d * .47; bar.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-        # a sledge in both hands: up over the left shoulder, round, and down on the butt of the bar
-        d0 = Vector((.62, -.70, -.34)).normalized(); butt = Vector((.86, -.45, .20)) + d0 * .945; rest = Vector((.98, -1.34, -.02)); q0 = rest; q1 = Vector((.24, -1.00, .00)); h0 = (butt + d0 * .085 - q0).normalized(); h1 = Vector((-.80, .02, .52)).normalized()
-        hands = q0.lerp(q1, up) + Vector((0, -.10, .10)) * math.sin(math.pi * up); hv = h0.slerp(h1, up); hl = (butt + d0 * .085 - q0).length; hp = hands + hv * hl; sax = (-d0 - hv * (-d0).dot(hv)).normalized()
-        pk.location = hands + hv * (hl - .33); yv = hv.cross(sax); pk.rotation_quaternion = Matrix((sax, yv, hv)).transposed().to_quaternion(); hd_.location = hp; hd_.rotation_quaternion = sax.to_track_quat('Z', 'Y')
-        ps[0].rotation_euler = (0, 0, math.radians(150 + 34 * up)); pose(ps[0], {'spine': (14 - 12 * up, 0, -8 + 14 * up), 'chest': (6 - 6 * up, 0, -6 + 10 * up), 'head': (4, 0, 8 - 16 * up), 'thigh.L': (-22, 0, 0), 'shin.L': (20, 0, 0)}); pose(ps[1], {'spine': (10 + 3 * math.sin(t), 0, -14), 'uarm.L': (-95, 0, 0), 'farm.L': (-35, 0, 0), 'uarm.R': (-20, 0, 0), 'farm.R': (-60, 0, 0), 'head': (-4, 0, -25 + 10 * math.sin(t * 1.3))})
-        sh = ps[0].location + Vector((0, 0, 1.40)); grasp(ps[0], 'R', tg['R'], hands + hv * .10, hv, sh - hands, fd); grasp(ps[0], 'L', tg['L'], hands - hv * .03, hv, sh - hands, fd)
-        if t < OUT: cr.location = (1.005, -.457 - .030 * L ** 2, .24); cr.rotation_euler = (.10 * L * (1 + w), .05 * w * L, .02 * w * L + .15 * L ** 2)
-        else: q = t - OUT; cr.location = Vector((1.005, -.487, .24)) + Vector((-.10, -.55, .5)) * q + Vector((0, 0, -4.9)) * q * q; cr.rotation_euler = (.10 + q * 6, q * 9, .15 + q * 4)
-    camera([(-.28, -1.95, .16), (.02, -1.62, .20)], [(.36, -.45, .10), (.50, -.45, .16)], [34, 36], fstop=3.5, focus=[(.4, -.45, .1), (.7, -.45, .2)], shake=.008)
+        # the iron: bent a little further each time, its root of lead with it; at last it snaps and falls
+        a1 = np.array([1.005, Y0, .24]); 
+        for o_, V_, off in ((cr, CV0, a1), (LD[0], LV, a1)):
+            W = bent(V_, dl if t < OUT else .165)
+            if free: ce = np.array([.97, Y0 - .08, .24]); R_ = np.array(Euler((free * 5.5, free * 7.5, free * -3.)).to_matrix()); W = (W - ce) @ R_.T + ce + np.array([-.16, -.62, .55]) * free + np.array([0, 0, -4.9]) * free * free
+            o_.data.vertices.foreach_set('co', (W - (off if o_ is cr else 0)).astype(np.float32).ravel()); o_.data.update(); o_.hide_render = free > 1.1
+        for o_, t0, p0, v0, w0 in CH: q = t - t0; o_.hide_render = not 0 <= q < .9; qq = max(0, q); o_.location = p0 + v0 * (1 - math.exp(-1.2 * qq)) / 1.2 + np.array([0, 0, -4.9]) * qq * qq; o_.rotation_euler = tuple(w0 * qq)
+        # the sledge: from the shoulder, round, and square on the butt of the bar
+        d0 = d; butt = tip + d * .945; head = butt + d0 * .085; rest = Vector((2.02, -1.42, -.02)); q1 = Vector((2.02, -1.30, .22)); h0 = (head - rest).normalized(); h1 = Vector((.62, -.25, .74)).normalized(); rb = .05 * math.exp(-hit * 6) * smooth(hit / .06) if kh else 0
+        u2 = max(up, rb) if nx or hit < .5 else 0; away = smooth((t - 4.75) / .5); hands = rest.lerp(q1, u2) + Vector((.10, -.05, .10)) * math.sin(math.pi * u2) + Vector((.25, -.1, -.30)) * away; hv = h0.slerp(h1, u2).slerp(Vector((-.35, -.25, -.9)).normalized(), away); hl = (head - rest).length; sax = (-d0 - hv * (-d0).dot(hv)).normalized(); pk.location = hands + hv * (hl - .33); yv = hv.cross(sax); pk.rotation_quaternion = Matrix((sax, yv, hv)).transposed().to_quaternion()
+        fl_ = smooth((ph - .55) / .35) * (1 if nx else 0) + (math.exp(-hit * 4) if kh else 0); br = math.sin(t * 2.6)          # he turns his face from the blow, then looks what it did
+        pose(ps[0], {'spine': (14 + 1.2 * br + 20 * pry + 2.5 * ring - 10 * smooth(free / .25), 0, 6 + 12 * pry), 'chest': (10 + 14 * pry + 2 * ring - 8 * smooth(free / .25), 0, 8 + 10 * pry), 'head': (10 - 10 * min(1, fl_) + 4 * pry, 0, 12 - 30 * min(1, fl_)), 'thigh.L': (-20 - 14 * pry, 0, 0), 'shin.L': (22 + 10 * pry, 0, 0)}); ps[0].location = (1.52 - .04 * pry + .05 * smooth(free / .25), -1.20 + .17 * pry - .10 * smooth(free / .25), -1.42 - .03 * pry)
+        pose(ps[1], {'spine': (16 - 16 * u2, 0, 12 - 26 * u2), 'chest': (10 - 10 * u2, 0, 8 - 18 * u2), 'head': (8, 0, -6 + 16 * u2)})
+        h_ = [tip + d * .36, tip + d * .66]; sh = ps[0].location + Vector((0, 0, 1.38)); grasp(ps[0], 'L', TG[0]['L'], h_[0], -d, sh - h_[0], FD[0]['L']); grasp(ps[0], 'R', TG[0]['R'], h_[1], -d, sh - h_[1], FD[0]['R'])
+        sh = ps[1].location + Vector((0, 0, 1.40)); grasp(ps[1], 'R', TG[1]['R'], hands + hv * .16, hv, sh - hands, FD[1]['R']); grasp(ps[1], 'L', TG[1]['L'], hands - hv * .03, hv, sh - hands, FD[1]['L'])
+    camera([(-.25, -2.30, .24), (.02, -1.72, .26)], [(.55, -.45, .13), (.90, -.45, .18)], [28, 29], fstop=8., focus=(.86, -.46, .22), shake=.006)
     return dict(update=upd, spp=14)
 
 # ------------------------------------------------------------------ 13  the ground let go
@@ -311,7 +330,7 @@ def s15():
     gz_ = KL.ground(kl, bx[ok], by[ok]); far_ = np.clip((by[ok] - 2.30) / .45, 0, 1)
     for x_, y_, i_, zg, fr_ in zip(bx[ok], by[ok], rb.integers(0, len(sm), nb_), gz_, far_): o_ = bpy.data.objects.new('coal', ba[i_].data); bpy.context.scene.collection.objects.link(o_); o_.scale = (rb.uniform(.30, .95) * (.55 + .45 * fr_),) * 3; o_.location = (x_, y_, zg + rb.uniform(-.010, .010)); o_.rotation_euler = tuple(rb.uniform(0, 6.28, 3)); o_.visible_diffuse = False
     for o_ in ba: o_.location = (0, 0, -40)
-    card = mesh('card', [(-1.1, 3.05, 0), (1.1, 3.05, 0), (1.1, 3.05, 1.9), (-1.1, 3.05, 1.9)], [(0, 1, 2, 3)]); l_ = card.data.uv_layers.new(name='UVMap'); [setattr(l_.data[i], 'uv', uv_) for i, uv_ in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; cm = bpy.data.materials.new('card'); cm.node_tree or setattr(cm, 'use_nodes', True); nt = NT(cm.node_tree); nt.n.clear(); ct = nt.add('ShaderNodeTexImage', extension='CLIP'); ct.image = bpy.data.images.load(f'{KL.OUT}/card_0000.hdr', check_existing=False); ce = nt.add('ShaderNodeEmission', {'Color': ct.outputs[0], 'Strength': 6.5}); nt.l.new(ce.outputs[0], nt.add('ShaderNodeOutputMaterial').inputs[0]); card.data.materials.append(cm); card.visible_camera = False; card.visible_shadow = False          # the flames seen by everything but the camera: their light and their mirror image in the marble
+    card = mesh('card', [(-1.1, 3.05, 0), (1.1, 3.05, 0), (1.1, 3.05, 1.9), (-1.1, 3.05, 1.9)], [(0, 1, 2, 3)]); l_ = card.data.uv_layers.new(name='UVMap'); [setattr(l_.data[i], 'uv', uv_) for i, uv_ in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; cm = bpy.data.materials.new('card'); cm.node_tree or setattr(cm, 'use_nodes', True); nt = NT(cm.node_tree); nt.n.clear(); ct = nt.add('ShaderNodeTexImage', extension='CLIP'); ct.image = bpy.data.images.load(f'{KL.OUT}/card_0000.hdr', check_existing=False); ce = nt.add('ShaderNodeEmission', {'Color': ct.outputs[0], 'Strength': 9.}); nt.l.new(ce.outputs[0], nt.add('ShaderNodeOutputMaterial').inputs[0]); card.data.materials.append(cm); card.visible_camera = False; card.visible_shadow = False          # the flames seen by everything but the camera: their light and their mirror image in the marble
     LT = np.load(f'{KL.OUT}/light.npy'); assert len(LT) == len(WX), 'the fire does not last as long as the shot'; lm = LT[:, 0].mean(); L1 = lamp('POINT', (0, KM.y - .05, .62), 120, (1, .42, .11), .24)
     def burn(t):
         i = int(np.clip(round(t * FPS), 0, len(LT) - 1)); old = ct.image; ct.image = bpy.data.images.load(f'{KL.OUT}/card_{i:04d}.hdr', check_existing=False); bpy.data.images.remove(old); q = LT[max(0, i - 1):i + 2].mean(0); [setattr(c_, 'default_value', t * .05) for c_ in clock]
@@ -321,7 +340,7 @@ def s15():
     # what is waiting to be burned
     white = [None]
     e_, obs = append_model('marble_bust_01', '2k'); bb = [o for o in obs if o.type == 'MESH']; [(setattr(q_, 'levels', 2), setattr(q_, 'render_levels', 2)) for o in bb for q_ in [o.modifiers.new('round', 'SUBSURF')]]; zmin = min((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box); ht = max((o.matrix_world @ Vector(c)).z for o in bb for c in o.bound_box) - zmin; s_ = .74 / ht; e_.scale = (s_,) * 3
-    pl = stone_block('pl', (.95, .75, .52), tr, 26, .03, .09, 3); pl.location = (-.98, .55, .20); pl.rotation_euler = (.04, .03, .3); e_.location = (-.98, .52, .45); e_.rotation_euler = (math.radians(3), math.radians(-6), math.radians(38)); L3 = lamp('POINT', (.05, -.45, .98), 30, (1, .46, .15), .16); L4 = lamp('AREA', (-2.6, -1.6, 2.4), 9, (.55, .68, 1.), 1.6, (-.96, .5, .8))
+    pl = stone_block('pl', (.95, .75, .52), tr, 26, .03, .09, 3); pl.location = (-.98, .55, .20); pl.rotation_euler = (.04, .03, .3); e_.location = (-.98, .52, .45); e_.rotation_euler = (math.radians(3), math.radians(-6), math.radians(38)); L3 = lamp('POINT', (.05, -.45, .98), 46, (1, .46, .15), .16); L4 = lamp('AREA', (-2.6, -1.6, 2.4), 9, (.55, .68, 1.), 1.6, (-.96, .5, .8))
     mb = pbr('mb', A.ph_tex('marble_01'), 1.1, .01, val=1.15, sat=.3); r = np.random.default_rng(5)
     BD = [(.6, .38, .30), (.5, .42, .26), (.7, .34, .30), (.45, .35, .34), (.62, .44, .24)]; BK = [PR.hewn(f'brk{i}', i, BD[i], square=.40)[0] for i in range(5)]; BK2 = []          # scanned rocks, broken not cut; two in three are marble
     for m_ in BK: k_ = m_.copy(); k_.materials.clear(); k_.materials.append(mb); k_.polygons.foreach_set('material_index', [0] * len(k_.polygons)); BK2.append(k_)
@@ -338,7 +357,7 @@ def s15():
     TN = -26; PV = Vector((1.62, 1.86, 0)); NW = Vector((1.44, 1.62, 0)); from mathutils import Matrix as Mx; TR = Mx.Rotation(math.radians(TN), 3, 'Z'); at = lambda q_: TR @ (Vector(q_) - PV) + NW          # where he stands and how far he is turned to the mouth
     ar, o, J = figure('burner', 'male', flat('k', (.12, .07, .045)), 1, tunic=weave('c', (.10, .075, .05))); FC.face(ar, o, 'male', 41, (.012, .009, .007), .8, 'long', .5, FC.skin('kb', (.20, .115, .075), dust=.35)); ar.location = (NW.x, NW.y, -.02); ar.rotation_euler = (0, 0, math.radians(-98 + TN)); fd = {s: fist(ar, s, .017) for s in 'LR'}; tg = {s: obj('tg' + s, None) for s in 'LR'}; [ik(ar, s, tg[s]) for s in 'LR']; pk = real_model('pole', 'dead_quiver_trunk', res='1k'); co_ = np.empty(len(pk.data.vertices) * 3, np.float32); pk.data.vertices.foreach_get('co', co_); co_ = co_.reshape(-1, 3); z_ = (co_[:, 2] - co_[:, 2].min()) / np.ptp(co_[:, 2]); b_ = np.clip((z_ * 30).astype(int), 0, 29); mc = np.stack([[np.median(co_[b_ == k_, a_]) if (b_ == k_).any() else 0 for k_ in range(30)] for a_ in (0, 1)], 1); mc = np.stack([np.interp(z_, (np.arange(30) + .5) / 30, mc[:, a_]) for a_ in (0, 1)], 1); xy = co_[:, :2] - mc * .88; xy *= np.minimum(1, .16 / np.maximum(np.linalg.norm(xy, axis=1), 1e-6))[:, None] * KL.RAD / .125; pk.data.vertices.foreach_set('co', np.c_[xy * (.55 + .45 * np.clip(z_ / .05, 0, 1))[:, None], z_ * KL.LEN].astype(np.float32).ravel()); pk.data.update(); pk.data.shade_smooth(); pm_ = charred(pk.data.materials[0], 1., .25, tip=True); pk.data.materials.clear(); pk.data.materials.append(pm_); pk.rotation_mode = 'QUATERNION'; L5 = lamp('POINT', (.50, 1.90, .85), 85, (1, .42, .11), .20)       # firelight that spills out of the mouth onto him
     def upd(f):
-        t = (f - 1) / FPS; n1, x1, z1 = burn(t); L1.data.energy = 120 * n1; L1.location = (.5 * x1, KM.y - .05, .35 + .4 * z1); L5.data.energy = 42 * n1; L5.location.z = .62 + .35 * z1
+        t = (f - 1) / FPS; n1, x1, z1 = burn(t); L1.data.energy = 210 * n1; L1.location = (.5 * x1, KM.y - .05, .35 + .4 * z1); L5.data.energy = 85 * n1; L5.location.z = .62 + .35 * z1
         # he works: in under the log, prises it up, heaves it over, springs back from the heat, comes again and rakes
         a_, h_, d_, l_ = KL.pole(t); tip, hd, d = Vector(a_), Vector(h_), Vector(d_); dr = Vector((-.72, .69, 0)); s_ = lambda a, b: float(np.clip((t - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((t - a) / (b - a), 0, 1))); hl = KL.hnd_(max(0, t - .12)); hl = Vector(hl) if t > .12 else hd
         u = (hl - Vector((1.06, 1.58, 0))).dot(dr); lo = max(0., .98 - hl.z); back = s_(4.35, 4.75) * (1 - s_(5.7, 6.6)); str_ = s_(3.0, 3.4) * (1 - s_(4.1, 4.5)); br = math.sin(t * 2.3) * .5 + .5; step = s_(1.95, 2.35) - s_(4.30, 4.68) + s_(6.75, 7.15) - s_(9.0, 9.45) + s_(9.9, 10.3); lift = sum(math.sin(math.pi * np.clip((t - a) / .40, 0, 1)) for a in (1.95, 4.29, 6.75, 9.03, 9.9))
