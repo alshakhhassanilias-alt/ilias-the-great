@@ -203,7 +203,7 @@ def s14(img, Z, cam, f, t, N):
     img = dots(img, Z, cam, t, 90, (-3, -1.6, 2.2), (4, 5, 4.6), (.12, .02, .015), .0055, (2.6, 1.5, .7), .75, 9, .12)      # insects in the last light
     return img, dict(exp=1.05, contrast=1.06, bloom=dict(thr=1., amt=.14, hal=.03, hue=1.))
 
-GAIN15 = float(__import__('os').environ.get('GAIN15', 9.))
+GAIN15 = float(__import__('os').environ.get('GAIN15', 4.))
 def s15(img, Z, cam, f, t, N):
     import flames as FL, kiln as KL; i = int(np.clip(round(f - 1), 0, N)); q = np.load(f'{KL.OUT}/fire_{i:04d}.npz'); H = q['H'].astype(np.float32) / 255; S = q['S']; cell = KL.SIZE[0] / H.shape[0]; fl = np.array([1., -1., 1.])
     d = (np.stack(np.broadcast_arrays((np.arange(Z.shape[1])[None] + .5 - cam.w / 2) / cam.f, -(np.arange(Z.shape[0])[:, None] + .5 - cam.h / 2) / cam.f, np.float64(-1)), -1) @ cam.m[:3, :3].T) * fl; o = np.array([cam.pos[0] + KL.SIZE[0] / 2, KL.YB - cam.pos[1], cam.pos[2]])

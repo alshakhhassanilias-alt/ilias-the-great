@@ -343,7 +343,7 @@ def s15():
     def burn(t):
         i = int(np.clip(round(t * FPS), 0, len(LT) - 1)); old = ct.image; ct.image = bpy.data.images.load(f'{KL.OUT}/card_{i:04d}.hdr', check_existing=False); bpy.data.images.remove(old); q = LT[max(0, i - 1):i + 2].mean(0); [setattr(c_, 'default_value', t * .05) for c_ in clock]
         for o_, x_ in zip(WO, WX[i]): o_.location = x_[:3] if x_[2] > -.2 else (0, 0, -40); o_.rotation_quaternion = x_[3:]
-        return float(q[0] / lm), float(q[1]), float(q[2])
+        return float(q[0] / lm) ** .7, float(q[1]), float(q[2])
     gr = pbr('g', A.ph_tex('burned_ground_01'), 3., .05, 'World', val=.9); xs = np.linspace(-12, 12, 220); X, Y = np.meshgrid(xs, xs + 4, indexing='ij'); g = mesh('g', [(0, 0, 0)], [], gr); update_mesh(g, np.stack([X, Y, np_fbm(X, Y, 61, 5, .6) * .10 - .05], -1).reshape(-1, 3), gridfaces(220, 220))
     # what is waiting to be burned
     white = [None]
