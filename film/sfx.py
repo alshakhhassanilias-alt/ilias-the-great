@@ -103,7 +103,9 @@ def build():
     # 14
     t = F('s14'); amb.add(t - .2, crickets(9.9, 8) * env(9.9, 1.5, .8)[:, None], .035); amb.add(t, wind(9.7, 18, 250, 1500) * env(9.7, 1, .6)[:, None], .13); amb.add(t + 5.2, st(bell(196, 5), -.6), .022); [amb.add(t + s, st(bell(900 * m, 1.2), .6), .006) for s, m in ((1.4, 1), (1.9, 1.2), (3.3, 1), (6.6, 1.2), (7.1, 1))]
     # 15
-    t = F('s15'); cl.add(t, fire(12.1, 9) * env(12.1, .5, .6)[:, None], .30); fx.add(t, lp(wide(12.1, 1.7, 71), 170) * slow(12.1, 3, .5, 1, 5)[:, None] * env(12.1, .5, .6)[:, None], .34); [cl.add(t + s, st(stone(.6, .7), .5), .12) for s in (2.1, 4.9, 7.5, 10.3)]; [cl.add(t + s, st(Y.mixd((ting(4200, .05, .3), 1), (stone(.1, 1., .3), 1)), -.3), .10) for s in (3.2, 6.8, 9.1)]
+    t = F('s15'); cl.add(t, fire(12.1, 9) * env(12.1, .5, .6)[:, None], .30); fx.add(t, lp(wide(12.1, 1.7, 71), 170) * slow(12.1, 3, .5, 1, 5)[:, None] * env(12.1, .5, .6)[:, None], .34); [cl.add(t + s, st(stone(.6, .7), .12), g) for s, g in ((2.12, .16), (2.34, .10), (3.50, .07), (7.12, .15), (10.35, .09))]          # the pole against wood
+    cl.add(t + 3.90, st(stone(1.5, .9), -.05), .42); [cl.add(t + 3.92 + d, st(stone(.5, .8), .05), g) for d, g in ((.10, .20), (.21, .14), (.37, .09))]; cl.add(t + 3.95, st(debris(1.3, 45, .02, .5), 0), .22); cl.add(t + 3.95, fire(2.6, 14) * env(2.6, .04, 2.2)[:, None], .45)          # the log comes down, the fire leaps up
+    cl.add(t + 7.15, fire(2.4, 15) * env(2.4, .06, 2.)[:, None], .26); [cl.add(t + 7.5 + .17 * i, st(stone(.12, 1.), .1), .05) for i in range(9)]
     # 16
     t = F('s16'); 
     for s in np.arange(.1, 6.9, .68): cl.add(t + s, st(creak(.62, R.choice([150, 185, 210])), R.uniform(-.3, .1)), .11)
