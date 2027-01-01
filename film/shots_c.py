@@ -126,17 +126,25 @@ def s12():
         F = [(0, 1 + (i + 1) % 72, 1 + i) for i in range(72)] + [(1 + j * 72 + i, 1 + j * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + (i + 1) % 72, 1 + (j + 1) * 72 + i) for j in range(7) for i in range(72)]; LD.append(mesh('leadset', V, F, ld, True))
     lt = lamp('POINT', (-.6, -1.7, .1), 120, (1, .50, .18), .045)
     ps = []
-    for i, (x, y, yw) in enumerate(((1.52, -1.20, 208), (2.28, -1.52, 262))):          # one holds the bar, one swings the sledge
-        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=weave(f'c{i}', ((.20, .15, .10), (.15, .12, .09))[i])); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.42); ar.rotation_euler = (0, 0, math.radians(yw)); ps.append(ar)
-    bar = real_model('bar', 'crowbar_01', Matrix.Translation((0, 0, -.47)) @ Matrix.Scale(1.71, 4) @ Matrix.Translation((.0, .0, .296))); pk = real_model('sledge', 'sledgehammer_01', Matrix.Translation((0, 0, .33)) @ Matrix.Scale(.80, 4)); pk.rotation_mode = 'QUATERNION'
+    for i, (x, y, yw) in enumerate(((1.78, -.78, 262), (2.62, -1.86, 250))):          # one holds the bar, one swings the sledge
+        ar, o, J = figure(f'thief{i}', 'male', flat(f'k{i}', (.2, .12, .08)), 1, tunic=weave(f'c{i}', ((.20, .15, .10), (.15, .12, .09))[i])); FC.face(ar, o, 'male', 31 + i, ((.015, .010, .007), (.05, .03, .016))[i % 2], (.7, .35)[i % 2], 'long', .5, FC.skin(f'ks{i}', ((.30, .17, .11), (.38, .23, .15))[i % 2], dust=.4)); ar.location = (x, y, -1.19 if i == 0 else -1.40); ar.rotation_euler = (0, 0, math.radians(yw)); ps.append(ar)
+    bar = real_model('bar', 'crowbar_01', Matrix.Translation((0, 0, -.625)) @ Matrix.Scale(2.27, 4) @ Matrix.Translation((.0, .0, .296))); pk = real_model('sledge', 'sledgehammer_01', Matrix.Translation((0, 0, .33)) @ Matrix.Scale(.80, 4)); pk.rotation_mode = 'QUATERNION'
+    # the scanned tools are of our time: the hook is cut off the bar and the rest drawn out straight, the paint on the handle gives way to ash wood
+    me = bar.data; co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); z0, z1 = co[:, 2].min(), co[:, 2].max(); bm = bmesh.new(); bm.from_mesh(me); cu = bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z0 + .74 * (z1 - z0)), plane_no=(0, 0, 1), clear_outer=True)['geom_cut']; bmesh.ops.holes_fill(bm, edges=[q for q in cu if isinstance(q, bmesh.types.BMEdge)], sides=0); bm.to_mesh(me); bm.free()
+    co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3); u_ = (co[:, 2] - co[:, 2].min()) / np.ptp(co[:, 2]); bi = np.clip((u_ * 40).astype(int), 0, 39); cx = np.array([[co[bi == k, c].min() / 2 + co[bi == k, c].max() / 2 if (bi == k).any() else np.nan for k in range(40)] for c in (0, 1)]); xs = (np.arange(40) + .5) / 40
+    for c in (0, 1): g_ = np.isfinite(cx[c]); co[:, c] -= np.interp(u_, xs[g_], cx[c][g_])
+    co[:, 2] = -.625 + 1.255 * u_; me.vertices.foreach_set('co', co.ravel()); me.update(); print('bar', np.ptp(co, axis=0).round(3))
+    for q_ in pk.data.materials:
+        nt = NT(q_.node_tree); bs = next(n_ for n_ in q_.node_tree.nodes if n_.type == 'BSDF_PRINCIPLED'); c_ = bs.inputs['Base Color'].links[0].from_socket; sp = nt.add('ShaderNodeSeparateColor', {0: c_}); yl = nt.maprange(nt.math('SUBTRACT', sp.outputs[0], sp.outputs[2]), .06, .16, 0., 1., True); hw_ = nt.maprange(nt.add('ShaderNodeSeparateXYZ', {0: coords(nt, 'Object')}).outputs[2], .20, .24, 1., 0., True)
+        nt.set(bs, 'Base Color', nt.mix(nt.math('MAXIMUM', yl, hw_), c_, nt.mix(1., boximg(nt, A.ph_tex('rough_wood')['diff'], coords(nt, 'Object', 1 / .5)), (.62, .50, .38, 1), 'MULTIPLY'))); nt.set(bs, 'Metallic', 0.)
     FD = [{q: fist(a_, q, r_) for q in 'LR'} for a_, r_ in zip(ps, (.013, .015))]; TG = [{k: obj(f'tg{i}' + k, None) for k in 'LR'} for i in range(2)]; [ik(ps[i], k, TG[i][k]) for i in range(2) for k in 'LR']
     # what flies: pieces of scanned stone
     rg = np.random.default_rng(12); RK = [mesh('chip', V.tolist(), F.tolist(), sm) for V, F in _rocks()]; [setattr(q, 'location', (0, 0, -40)) for q in RK]; CH = []
     for k, h in enumerate(HIT + [OUT]):
         for _ in range((10, 14, 18, 22, 46)[k]):
             o_ = bpy.data.objects.new('chip', RK[int(rg.integers(len(RK)))].data); bpy.context.scene.collection.objects.link(o_); r_ = (.0022 + .0075 * rg.random() ** 2.5) * (1.5 if k == 4 else 1); o_.scale = (r_, r_ * .7, r_ * .9); c_ = math.radians((-50, -118, 40, 178, rg.uniform(0, 360))[k] + rg.normal(0, 18)); e_ = rg.uniform(.03, .09); CH.append((o_, h + rg.uniform(0, .02), np.array([.80 + e_ * math.cos(c_), -.462, .24 + e_ * math.sin(c_)]), np.array([rg.normal(.05, .45) + .5 * math.cos(c_), -rg.uniform(.3, 1.7), rg.normal(.25, .55) + .4 * math.sin(c_)]), rg.normal(0, 14, 3)))
-    vs_ = lambda o_: np.array([v.co[:] for v in o_.data.vertices]); CV, LV = vs_(cr), vs_(LD[0]); CV0 = CV + np.array([1.005, Y0, .24]); HX = 1.150; LIFT = [0, .005, .012, .022, .036]
-    def bent(V, dl): u = np.clip((HX - V[:, 0]) / (HX - .80), 0, 1.2); W = V.copy(); W[:, 1] -= dl * u ** 1.6; W[:, 0] += dl * dl * .9 * u; return W
+    vs_ = lambda o_: np.array([v.co[:] for v in o_.data.vertices]); CV, LV = vs_(cr), vs_(LD[0]) + np.array([0, .007, 0]); CV0 = CV + np.array([1.005, Y0, .24]); HX = 1.150; LIFT = [0, .005, .012, .022, .036]
+    def bent(V, dl): u = np.clip((HX - V[:, 0]) / (HX - .80), 0, 1.2); W = V.copy(); W[:, 1] -= .9 * dl * u ** 1.6; W[:, 2] += .5 * dl * u ** 1.6; W[:, 0] += dl * dl * .9 * u; return W
     def upd(f):
         t = (f - 1) / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 150 * fl; lt.location = (-.75 + .10 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.75, .34 + .05 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
         kh = sum(t >= h for h in HIT); hit = t - HIT[kh - 1] if kh else 9; nx = [h for h in HIT if h > t]; ph = float(np.clip(1 - (nx[0] - t) / .80, 0, 1)) if nx else 0.
@@ -144,9 +152,9 @@ def s12():
         ring = math.exp(-hit * 13) * math.cos(hit * 75); e_ = smooth(min(1, hit / .05)); pry = smooth((t - 4.58) / (OUT - 4.58)) ** 1.5 if t < OUT else 0.; free = max(0., t - OUT)
         torn(5 if t >= OUT else kh); dl = (LIFT[kh - 1] + (LIFT[kh] - LIFT[kh - 1]) * e_ if kh else 0.) + .004 * ring * (kh > 0) + .125 * pry + .006 * pry * math.sin(t * 47)
         # the bar: driven in behind the iron by every blow, then he throws his weight on it
-        dr = (kh - 1 + e_) * .010 if kh else 0.; d = Vector((.742, -.60, -.30)).lerp(Vector((.90, -.33, -.30)), pry); d += Vector((.012 * ring, .0, .020 * ring)); d.normalize(); u_ = (HX - .865) / (HX - .80); tip = Vector((.872 - .3 * dr, Y0 + .0145 - (dl if t < OUT else .165) * u_ ** 1.6, .212 + .75 * dr))
-        if free: w_ = math.exp(-free * 2.4); sw = 1 - math.exp(-free * 9); tip += Vector((.10, -.22, -.10)) * sw + Vector((0, 0, -.16)) * smooth((free - .2) / 1.0); d = Vector((.90, -.33, -.30)).lerp(Vector((.72, -.46, -.10)), sw).normalized()
-        bar.location = tip + d * .47; bar.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+        dr = (kh - 1 + e_) * .010 if kh else 0.; d = Vector((.742, -.60, -.30)).lerp(Vector((.70, -.60, -.58)), pry); d += Vector((.012 * ring, .0, .020 * ring)); d.normalize(); u_ = (HX - .865) / (HX - .80); tip = Vector((.872 - .3 * dr, Y0 + .0145 - .9 * (dl if t < OUT else .165) * u_ ** 1.6, .212 + .5 * dr + .5 * (dl if t < OUT else .165) * u_ ** 1.6))
+        if free: w_ = math.exp(-free * 2.4); sw = 1 - math.exp(-free * 9); tip += Vector((.10, -.22, -.10)) * sw + Vector((0, 0, -.16)) * smooth((free - .2) / 1.0); d = Vector((.70, -.60, -.58)).lerp(Vector((.72, -.46, -.10)), sw).normalized()
+        bar.location = tip + d * .625; bar.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
         # the iron: bent a little further each time, its root of lead with it; at last it snaps and falls
         a1 = np.array([1.005, Y0, .24]); 
         for o_, V_, off in ((cr, CV0, a1), (LD[0], LV, a1)):
@@ -155,14 +163,14 @@ def s12():
             o_.data.vertices.foreach_set('co', (W - (off if o_ is cr else 0)).astype(np.float32).ravel()); o_.data.update(); o_.hide_render = free > 1.1
         for o_, t0, p0, v0, w0 in CH: q = t - t0; o_.hide_render = not 0 <= q < .9; qq = max(0, q); o_.location = p0 + v0 * (1 - math.exp(-1.2 * qq)) / 1.2 + np.array([0, 0, -4.9]) * qq * qq; o_.rotation_euler = tuple(w0 * qq)
         # the sledge: from the shoulder, round, and square on the butt of the bar
-        d0 = d; butt = tip + d * .945; head = butt + d0 * .085; rest = Vector((2.02, -1.42, -.02)); q1 = Vector((2.02, -1.30, .22)); h0 = (head - rest).normalized(); h1 = Vector((.62, -.25, .74)).normalized(); rb = .05 * math.exp(-hit * 6) * smooth(hit / .06) if kh else 0
+        d0 = d; butt = tip + d * 1.255; head = butt + d0 * .085; rest = Vector((2.30, -1.66, -.14)); q1 = Vector((2.34, -1.62, .20)); h0 = (head - rest).normalized(); h1 = Vector((.45, -.45, .77)).normalized(); rb = .05 * math.exp(-hit * 6) * smooth(hit / .06) if kh else 0
         u2 = max(up, rb) if nx or hit < .5 else 0; away = smooth((t - 4.75) / .5); hands = rest.lerp(q1, u2) + Vector((.10, -.05, .10)) * math.sin(math.pi * u2) + Vector((.25, -.1, -.30)) * away; hv = h0.slerp(h1, u2).slerp(Vector((-.35, -.25, -.9)).normalized(), away); hl = (head - rest).length; sax = (-d0 - hv * (-d0).dot(hv)).normalized(); pk.location = hands + hv * (hl - .33); yv = hv.cross(sax); pk.rotation_quaternion = Matrix((sax, yv, hv)).transposed().to_quaternion()
         fl_ = smooth((ph - .55) / .35) * (1 if nx else 0) + (math.exp(-hit * 4) if kh else 0); br = math.sin(t * 2.6)          # he turns his face from the blow, then looks what it did
-        pose(ps[0], {'spine': (14 + 1.2 * br + 20 * pry + 2.5 * ring - 10 * smooth(free / .25), 0, 6 + 12 * pry), 'chest': (10 + 14 * pry + 2 * ring - 8 * smooth(free / .25), 0, 8 + 10 * pry), 'head': (10 - 10 * min(1, fl_) + 4 * pry, 0, 12 - 30 * min(1, fl_)), 'thigh.L': (-20 - 14 * pry, 0, 0), 'shin.L': (22 + 10 * pry, 0, 0)}); ps[0].location = (1.52 - .04 * pry + .05 * smooth(free / .25), -1.20 + .17 * pry - .10 * smooth(free / .25), -1.42 - .03 * pry)
+        pose(ps[0], {'spine': (12 + 1.2 * br + 14 * pry + 2.5 * ring - 10 * smooth(free / .25), 0, 4 - 8 * pry), 'chest': (8 + 10 * pry + 2 * ring - 8 * smooth(free / .25), 0, 4 - 6 * pry), 'head': (10 - 10 * min(1, fl_) - 14 * pry + 26 * smooth((free - .12) / .35) * (1 - smooth((free - 1.3) / .7)) - 6 * smooth((free - 1.5) / .8), 0, -6 - 26 * min(1, fl_)), 'thigh.L': (-20 - 14 * pry, 0, 0), 'shin.L': (22 + 10 * pry, 0, 0)}); ps[0].location = (1.78 - .10 * pry + .14 * smooth(free / .25), -.78 + .03 * pry, -1.19 - .17 * pry * (1 - .6 * smooth(free / .3)))
         pose(ps[1], {'spine': (16 - 16 * u2, 0, 12 - 26 * u2), 'chest': (10 - 10 * u2, 0, 8 - 18 * u2), 'head': (8, 0, -6 + 16 * u2)})
-        h_ = [tip + d * .36, tip + d * .66]; sh = ps[0].location + Vector((0, 0, 1.38)); grasp(ps[0], 'L', TG[0]['L'], h_[0], -d, sh - h_[0], FD[0]['L']); grasp(ps[0], 'R', TG[0]['R'], h_[1], -d, sh - h_[1], FD[0]['R'])
+        h_ = [tip + d * (.46 - .02 * pry), tip + d * (.80 - .06 * pry)]; sh = ps[0].location + Vector((0, 0, 1.38)); grasp(ps[0], 'R', TG[0]['R'], h_[0], -d, sh - h_[0], FD[0]['R']); grasp(ps[0], 'L', TG[0]['L'], h_[1], -d, sh - h_[1], FD[0]['L'])
         sh = ps[1].location + Vector((0, 0, 1.40)); grasp(ps[1], 'R', TG[1]['R'], hands + hv * .16, hv, sh - hands, FD[1]['R']); grasp(ps[1], 'L', TG[1]['L'], hands - hv * .03, hv, sh - hands, FD[1]['L'])
-    camera([(-.25, -2.30, .24), (.02, -1.72, .26)], [(.55, -.45, .13), (.90, -.45, .18)], [28, 29], fstop=8., focus=(.86, -.46, .22), shake=.006)
+    camera([(-.35, -2.78, .26), (.05, -2.10, .28)], [(1.02, -.70, .16), (1.04, -.70, .17)], [26, 27], fstop=8., focus=(.95, -.55, .22), shake=.006)
     return dict(update=upd, spp=14)
 
 # ------------------------------------------------------------------ 13  the ground let go
