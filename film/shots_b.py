@@ -238,21 +238,26 @@ def _wall_set(age=0., stage='marked', holes=False, tone_seed=3, open_arch=False)
             b = stone_block(f'n{r}_{k}', (sx, sy, sz), m, 30, .010, .014 + .02 * age, int(rng.integers(1e4)), bevel=.012); b.location = (x, rng.uniform(-.012, .012), r * (sz + J)); out.append(b)
     if os.path.exists(f'{A.WORK}/stone/wall_0.npz'):              # what the lens sees of them is sculpted like our own stone, not painted: real pits, real chips
         ms = [stone_mat(f'wall{i}', age=max(age, .15), val=v_, grit=.7) for i, v_ in enumerate((.94, 1.03, .86))]; src = [load_stone(f'wall_{i}', ms[i]) for i in range(3)]; q_ = np.random.default_rng(tone_seed + 40); last = -1
+        def sculpt(b, dy=0.):
+            nonlocal last; i = int(q_.integers(3)); i = (i + 1) % 3 if i == last else i; last = i; o = bpy.data.objects.new(b.name + '_f', sd_[i]); bpy.context.scene.collection.objects.link(o); o.location = b.location; o.location.y += dy; o.rotation_euler.y = math.pi * int(q_.integers(2)); o.scale.x = (-1, 1)[int(q_.integers(2))]; out.append(o); b.location.y += .05; b.scale = (.985, .96, .975)
+        sd_ = [o.data for o in src]
         for b in list(out):
-            if abs(b.location.x) > 7.5: continue
-            i = int(q_.integers(3)); i = (i + 1) % 3 if i == last else i; last = i; o = bpy.data.objects.new(b.name + '_f', src[i].data); bpy.context.scene.collection.objects.link(o); o.location = b.location; o.rotation_euler.y = math.pi * int(q_.integers(2)); o.scale.x = (-1, 1)[int(q_.integers(2))]; out.append(o); b.location.y += .05; b.scale = (.985, .96, .975)
+            if abs(b.location.x) <= 7.5: sculpt(b)
         [bpy.data.objects.remove(o) for o in src]
     # voussoirs under our course
-    R = 3.0; cz = -.40 - J - .95 - R
+    R = 3.0; cz = -.40 - J - .95 - R; fine = os.path.exists(f'{A.WORK}/stone/arch_0.npz') and os.path.exists(f'{A.WORK}/stone/wall_0.npz')
+    if fine: av = [load_stone(f'arch_{i}', ms[i]) for i in range(3)]; last = -1
     for k in range(-7, 8):
+        if fine: i = int(q_.integers(3)); i = (i + 1) % 3 if i == last else i; last = i; o = bpy.data.objects.new('v', av[i].data); bpy.context.scene.collection.objects.link(o); o.location = (0, 0, cz); o.rotation_euler.y = k * .165; o.scale.x = (-1, 1)[int(q_.integers(2))]; out.append(o); continue
         a0, a1 = (k - .5) * .165, (k + .5) * .165; b = Blocks(); q = lambda a, r_, y: (r_ * math.sin(a), y, cz + r_ * math.cos(a)); D = .47
         b.hexa([q(a0, R, -D), q(a1, R, -D), q(a1, R + .95, -D), q(a0, R + .95, -D), q(a0, R, .45), q(a1, R, .45), q(a1, R + .95, .45), q(a0, R + .95, .45)]); V, F, I, C = b.arrays()
         o = mesh('v', [(0, 0, 0)], [], m); set_mesh(o, V, F); bv = o.modifiers.new('b', 'BEVEL'); bv.width = .02; bv.segments = 2; out.append(o)
+    if fine: [bpy.data.objects.remove(o) for o in av]
     for r in range(-6, 0):                                    # spandrel courses either side of the arch
         for sg in (-1, 1):
             zb = r * (sz + J); y_ = zb + .4 - cz; xi = math.sqrt(max(0, (R + .95) ** 2 - max(0, y_ - .0) ** 2)) if y_ < R + .95 else 0
             x = xi + 1.0
-            while x < 9: b = stone_block('sp', (sx, .86, sz), m, 26, .010, .014, int(rng.integers(1e4)), bevel=.012); b.location = (sg * x, .03, zb); x += sx + J
+            while x < 9: b = stone_block('sp', (sx, .86, sz), m, 26, .010, .014, int(rng.integers(1e4)), bevel=.012); b.location = (sg * x, .03, zb); x += sx + J; sculpt(b, .05) if fine else None
     for r in range(-1, 4):                                    # the backing course, a hand's breadth behind
         for k in range(-4, 5): b = stone_block('bk', (sx, .8, sz), m, 22, .012, .02, int(rng.integers(1e4)), bevel=.014); b.location = (k * (sx + J) + (.5 if r % 2 else -.4), .90, r * (sz + J) - .06)
     core = mesh('core', [(-9, 1.2, -9), (9, 1.2, -9), (9, 1.2, 5), (-9, 1.2, 5)], [(0, 1, 2, 3)], flat('dk', (.03, .025, .02), .9)); core.hide_render = open_arch

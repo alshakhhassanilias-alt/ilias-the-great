@@ -210,6 +210,7 @@ def s01():
 
 # ------------------------------------------------------------------ 17  they cut away a third of me
 def s17():
+    import carve as CV; from mason import Job
     frames(int(11 * FPS)); N = bpy.context.scene.frame_end
     world_flat((.34, .40, .52), .95); sn = sun(30, 0, 9, (1, .82, .58), .5)
     fl = pbr('floor', A.ph_tex('stone_floor'), 2.4, .03, 'World', sat=.6, val=.8); wl = pbr('wall', A.ph_tex('plastered_wall_04'), 2.6, .02, 'World', tint=(.92, .80, .62), val=.8, dirt=.5)
@@ -235,9 +236,12 @@ def s17():
     q = append_model('wooden_crate_01', '1k')[0]; q.location = (-2.4, 1.8, -.95); q.rotation_euler = (0, 0, .3); q = append_model('wooden_ladder', '1k')[0]; q.location = (1.0, 2.35, -.95); q.rotation_euler = (-.12, 0, 0)
     sk = flat('sk', (.2, .12, .08)); men = []
     for i, (x, y, h) in enumerate(((.95, -1.15, 180), (-1.25, -.75, 215))):
-        ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=weave('c', (.2, .16, .12))); FC.face(ar, o, 'male', 51 + i, ((.03, .018, .010), (.09, .055, .028), (.012, .009, .007))[i % 3], (.5, 0., .8)[i % 3], 'long', .6, FC.skin(f'ms{i}', ((.42, .26, .17), (.46, .29, .20), (.33, .19, .12))[i % 3], dust=.25)); ar.location = (x, y, -.95); fd = (fist(ar, 'R', .013), fist(ar, 'L', .010)); men.append((ar, h, x, y))
-        ml = PR.mallet(wd); hh = PR.handle(.32); ml.parent = hh; ml.location = (0, 0, .15); ml.rotation_euler = (math.pi / 2, 0, 0); ar['i'] = i; cz = PR.chisel(.24); men[-1] += (hh, cz, fd)
+        ar, o, J = figure(f'm{i}', 'male', sk, 1, tunic=weave('c', (.2, .16, .12))); FC.face(ar, o, 'male', 51 + i, ((.03, .018, .010), (.09, .055, .028), (.012, .009, .007))[i % 3], (.5, 0., .8)[i % 3], 'long', .6, FC.skin(f'ms{i}', ((.42, .26, .17), (.46, .29, .20), (.33, .19, .12))[i % 3], dust=.25)); ar.location = (x, y, -.95); fd = (fist(ar, 'R', .013 if i == 0 else .010), fist(ar, 'L', .010 if i == 0 else .013)); men.append(0)
+        ml = PR.mallet(wd); hh = PR.handle(); cz = PR.chisel(CV.CL); men[-1] = (ar, dict(R=fd[0], L=fd[1]), (cz, hh, ml), [o, ml, hh, cz] + list(ar.children))
         for z in [o, ml, hh, cz] + list(ar.children): z.visible_camera = False
+    D1, D2 = .82 / 2.6 * 11, 1.82 / 2.6 * 11; ms = {}; M0, M1 = men[0][0], men[1][0]                       # the two nights
+    jobs = ([(Job(M0, (.43, -.45, .12), -.95, .6, 4.2, True, turn=-6), 0., .6, 1.), (Job(M0, (.30, -.44, -.05), -.95, .2, 4.6, True, turn=4), D1, .3, 1.), (Job(M0, (.50, -.42, .05), -.95, 8.1, 11.5, True, turn=-10), D2, 9.827 - (9.45 - D2), 1.)],
+            [(Job(M1, (-.38, -.45, -.02), -.95, 1.6, 5.2, False, turn=5), 0., 1.5, .94), (Job(M1, (-.47, -.44, .14), -.95, 6.2, 9.9, False, turn=12), D1, 6.1, .92), None])
     cur = [None]
     def upd(f):
         t = f / FPS; p = smooth((t - .9) / 8.6); k = min(64, int(p * 64.999))
@@ -245,11 +249,11 @@ def s17():
             z = Z[k]; update_mesh(hero, z['v'], z['f']); [setattr_(hero, a, z[a]) for a in ('cav', 'pit')]; hero.data.shade_smooth(); cur[0] = k
         for o, b in chips: o.hide_render = b > p * 1.02
         cyc = (.18 + t / 11 * 2.6); d = cyc % 1; el = 13 + 15 * math.sin(math.pi * d); az = lerp(14, 58, d); sn.rotation_euler = Vector((math.cos(math.radians(az)) * math.cos(math.radians(el)), math.sin(math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))).to_track_quat('-Z', 'Y').to_euler(); sn.data.energy = 9.5 * min(1, 5 * math.sin(math.pi * d)); sn.data.color = (1, lerp(.62, .88, math.sin(math.pi * d)), lerp(.34, .70, math.sin(math.pi * d)))
-        for i, (ar, h, x, y, hh, cz, fd) in enumerate(men):                       # they shift from place to place along the stone, hammering; when it is done they step away
-            u = t * 1.25 + i * .5; q0, q1 = [np.random.default_rng(int(u) + k_ + i * 50).uniform(-1, 1, 4) for k_ in (0, 1)]; w = smooth(((u % 1) - .45) / .55); q = q0 + (q1 - q0) * w; away = smooth((t - 9.55) / 1.1); up = abs(math.sin(t * 11 + i * 1.3)) * (1 - away)
-            ar.location = (x + .50 * q[0] + (.9 if i == 0 else -.9) * away, y + .12 * q[1] - 1.0 * away, -.95); ar.rotation_euler = (0, 0, math.radians(h + 22 * q[2])); st = math.sin(u * 6.283) * w * (1 - w) * 4
-            pose(ar, {'spine': (24 + 5 * q[3] - 18 * away, 0, 0), 'chest': (10, 0, 0), 'uarm.L': (-58 + 30 * away, 0, 0), 'farm.L': (-38, 0, 0), 'uarm.R': (-45 - 55 * up, 0, 0), 'farm.R': (-55 - 30 * up, 0, 0), 'thigh.L': (-18 * st - 8, 0, 0), 'thigh.R': (18 * st + 4, 0, 0), 'shin.L': (12, 0, 0), 'shin.R': (8, 0, 0)}); bpy.context.view_layer.update()
-            c, ip = in_fist(ar, 'R', fd[0]); hh.location = c + ip * .09; hh.rotation_euler = ip.to_track_quat('Z', 'Y').to_euler(); c, ip = in_fist(ar, 'L', fd[1]); cz.location = c - ip * .03; cz.rotation_euler = ip.to_track_quat('Z', 'Y').to_euler()
+        for i, (ar, fd, tools, sees) in enumerate(men):      # one man's recorded hammering, twice: a right-handed man at one end, a left-handed one at the other.  They take up a new place overnight, when nobody sees it
+            j = jobs[i][min(2, int(cyc))]; on = j is not None
+            for z in sees: z.visible_shadow = on; z.hide_render = not on
+            if on: jb, t0, a0, sp = j; ms[i] = jb(min(a0 + (t - t0) * sp, CV.SEC - .02), fd, tools)
+        if f % 24 == 1: print('MASONS', f, [tuple(round(q, 3) for q in m) for m in ms.values()])
     camera([(-1.55, -3.05, .72), (.15, -2.95, .66), (.95, -2.55, .50)], [(.0, 0, -.06), (0, 0, -.02), (0, 0, .02)], [33, 36], fstop=5.6, focus=(0, -.4, 0), shake=.003)
     return dict(update=upd, spp=15)
 

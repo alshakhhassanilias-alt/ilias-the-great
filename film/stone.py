@@ -152,6 +152,16 @@ def walls(vox=.004):
         if i: q.weather(.0045, .7)
         q.save(f'wall_{i}')
 
+def arch(vox=.0048, R=3., D=.95, w=.165):
+    """the wedge stones of the arch under the block, three of them, sculpted straight and then bent to the curve; the middle of the arch is the origin"""
+    global S
+    S0 = S
+    for i, sd in enumerate((31, 64, 88)):
+        S = np.array([w * (R + D / 2) - .009, .92, D - .004]); h = S / 2 + .03; q = Stone(vox, -h, h, seed=sd).box().chips(40, (.007, .030), 500 + sd, rag=1.).chips(5, (.025, .06), 700 + sd, rag=1.).vugs(1.1)
+        if i: q.weather(.0045, .7)
+        q.save(f'arch_{i}'); fn = f'{OUT}/arch_{i}.npz'; z = dict(np.load(fn)); v = z['v']; r = R + D / 2 + v[:, 2]; a = v[:, 0] / (R + D / 2); z['v'] = np.stack([r * np.sin(a), v[:, 1] - .01, r * np.cos(a)], 1).astype(np.float32); np.savez(fn, **z)
+    S = S0
+
 def face_series(part=0, of=1):
     s = Stone(.0025, (-.70, -.50, -.40), (.70, -.38, .40)).box(); b = s.d.copy()
     for i in range(21):
@@ -160,5 +170,6 @@ def face_series(part=0, of=1):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'walls': walls(); sys.exit()
+    if sys.argv[1] == 'arch': arch(); sys.exit()
     if sys.argv[1] == 'series': face_series(int(sys.argv[2]), int(sys.argv[3])); sys.exit()
     for w in sys.argv[1:]: build(w)
