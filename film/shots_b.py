@@ -287,6 +287,8 @@ def s08():
     lo, hi = birth.min(), birth.max(); birth = (birth - lo) / (hi - lo) * 7.6 + .15
     r2 = np.random.default_rng(12); a2 = np.arctan2(Ci[:, 1], Ci[:, 0]); b2 = Ci[:, 2] / 48.5 + .10 * np_fbm(a2 * 6, Ci[:, 2] * 0, 3, 3, 1.) * np.clip(1.2 - Ci[:, 2] / 48.5, 0, 1) + r2.uniform(0, .018, len(Ci)); b2 = np.maximum(.15, (b2 - lo) / (hi - lo) * 7.6 + .15 - .12)          # the inside goes up with the outside
     F = np.concatenate([F, Fi + len(V)]); I = np.concatenate([I, Ii + nB]); V = np.concatenate([V, Vi]); T = np.concatenate([T, Ti]); birth = np.concatenate([birth, b2])
+    Vf, Ff, If, Cf, Tf = top_floor(bays); b3 = 6.0 + .5 * np.random.default_rng(13).random(len(Cf))          # the gallery floor behind the top wall
+    F = np.concatenate([F, Ff + len(V)]); I = np.concatenate([I, If + len(birth)]); V = np.concatenate([V, Vf]); T = np.concatenate([T, Tf]); birth = np.concatenate([birth, b3])
     tr = travertine('tr', 1.8, .5, 0., blocks='tone', bump=.015, kind='World'); o = mesh('ring', [(0, 0, 0)], [], tr)
     VI = birth[I]; FB = birth[I[F[:, 0]]]
     mass = inner_mass(0.1, mat=flat('mass', (.10, .082, .062), .95), n=200, back=14.2); mv = np.zeros(len(mass.data.vertices) * 3); mass.data.vertices.foreach_get('co', mv); mv = mv.reshape(-1, 3); prof = np.array([0, 1, 1, .2, .2, 0]); PH = np.tile([0, 37, 37.5, 4, 4, 0], len(mv) // 6)

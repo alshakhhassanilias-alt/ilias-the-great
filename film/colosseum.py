@@ -83,8 +83,11 @@ def bay(t, detail=1., rng=None):
             zc = (k + .5) * h
             for q_ in range(3):
                 x = -w + (q_ + .5 + (.25 if k % 2 else 0)) * 2 * w / 3
-                if abs(x) < .9 and abs(zc - H * .42) < .85: continue
-                b.box((x, 0, zc), (w / 3, .95, h / 2))
+                win = abs(zc - H * .42) < .85; x0, x1 = x - w / 3, x + w / 3
+                if win and abs(x) < .9: continue
+                if win: x0, x1 = (x0, -.95) if x < 0 else (.95, x1)                                # the stones beside a window all end on its edge
+                elif abs(zc - h - H * .42) < .85: x0, x1 = ((-w, -1.4), (-1.4, 1.4), (1.4, w))[q_]      # and one long stone carries the wall over it
+                b.box(((x0 + x1) / 2, 0, zc), ((x1 - x0) / 2, .95, h / 2))
         for k in range(3): b.box((-w * .62 + k * w * .62, 1.05, H * .74), (.16, .35, .28))
     # entablature: architrave, frieze, cornice
     for j, (dz, hz, dy) in enumerate(((.0, .62, .10), (.62, .55, .04), (1.17, .30, .30), (1.47, .48 if t < 3 else .15, .62))):
@@ -162,6 +165,18 @@ def inner_ring(bays, tiers=(0, 1, 2), d=7.4, deep=5.6, seed=7, keep=None):
                     re = np.cumsum(vm) - 1; F = re[F[vm[F].all(1)]]; P_ = P_[vm]; I = (np.cumsum(m) - 1)[I[vm]]; Cw = Cw[m]
                 VV.append(P_); FF.append(F + n); II.append(I + k); CC.append(Cw); n += len(P_); k += len(Cw)
     V, F, I, C = np.concatenate(VV), np.concatenate(FF), np.concatenate(II), np.concatenate(CC); return V, F, I, C, rng.random(len(C))[I]
+
+def top_floor(bays, z=TIERS[3][0], y0=-1., y1=-14.6, seed=17):
+    """the paving of the top gallery: it roofs the arches below, so no sun falls in behind them. same output as ring()"""
+    rng = np.random.default_rng(seed); b = Blocks(); w = BW / 2; m = 6; L = (y0 - y1) / m
+    for q_ in range(m):
+        for j in range(2): b.box((-w + (j + .5) * w, y0 - (q_ + .5) * L, .25), (w / 2, L / 2, .25))
+    V, F, I, C = b.arrays(); VV = []; FF = []; II = []; CC = []
+    for e, i in enumerate(bays):
+        P, T, N = bay_frame(i); th = TH[i % NB]; kap = A_ * B_ / ((A_ * math.sin(th)) ** 2 + (B_ * math.cos(th)) ** 2) ** 1.5
+        f = lambda q: P + q[:, :1] * (1 + q[:, 1:2] * kap) * T + q[:, 1:2] * N + np.array([0, 0, 1.]) * (q[:, 2:3] + z)
+        VV.append(f(V)); FF.append(F + e * len(V)); II.append(I + e * len(C)); CC.append(f(C))
+    C = np.concatenate(CC); I = np.concatenate(II); return np.concatenate(VV), np.concatenate(FF), I, C, rng.random(len(C))[I]
 
 def inner_mass(h=30., depth=(3.2, 46.), mat=None, n=160, top=None, arc=None, back=3.6):
     """everything behind the outer ring: the corridor back wall with its openings, as a dark, believable mass"""
