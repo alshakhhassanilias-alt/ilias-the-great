@@ -7,7 +7,7 @@ import plants as PL
 from shots_d import _fountain, water_mat, Film, Pool, Jet, MOUTH, GZ, _box, setattr_, verts
 from colosseum import *
 from people import figure, pose, curl, stride, legik, stand, plant, weave
-import shots_const as K, props as PR_
+import shots_const as K, props as PR_, pageant as PG
 
 # ------------------------------------------------------------------ 05  the title is cut in stone
 def s05():
@@ -33,55 +33,16 @@ def s05():
     return dict(update=upd, spp=18)
 
 # ------------------------------------------------------------------ 19  one frame, four centuries
-def _robe(name, mat, props, pz, hem=.06, flare=.36, scale=1.): ar, o, J = figure(name, 'male', mat, 0, tunic=mat, hem=hem, flare=flare, scale=scale); pose(ar, pz); return ar
-
 def s19():
     frames(int(12.5 * FPS)); N = bpy.context.scene.frame_end; E = K.ERA19
     w = world_hdri('kloofendal_43d_clear_puresky', .3, .4); bg = w.node_tree.nodes['BG']; sn = sun(20, 0, 5., (1, .8, .6), .45); lan = lamp('POINT', (0, -4.2, .2), 0, (1, .52, .2), .035)
     b, wl, st, lion, g = _fountain((1., 1., 1.), 1.0, stone_age=.5); nt = NT(wl.node_tree); bs = nt.n['Principled BSDF']; src = bs.inputs['Base Color'].links[0].from_socket; tn = nt.add('ShaderNodeRGB'); nt.set(bs, 'Base Color', nt.mix(1., src, tn.outputs[0], 'MULTIPLY'))
     pool = Pool(water_mat('pool', (.80, .93, .88))); pool.o.scale = (1.085, 1.33, 1); jet = Jet(water_mat('jet', refr=True), MOUTH); film = Film([b], -.98, .98, -.40, .392, 420, 210, water_mat(), 1, ragged=True); film.settle(.94); V = verts(b); setattr_(b, 'wetm', np.where(V[:, 2] > -.38, .8, 0))
-    k = flat('shadow', (.2, .15, .1)); GR = {n: [] for n in range(4)}; hide = []
-    def add(e, root, x0, v, ph=0., walk=1., y=-6., z=None, sc=1., face=90): GR[e].append(dict(o=root, x=x0, v=v, ph=ph, walk=walk, y=y, z=z, face=face if v > 0 else -face))
-    def prop(ar, m, bone='chest'): m.parent = ar; return m
-    # I. popes: cross, candles, a canopy, the triple crown
-    robe = {'uarm': (-58, 0, 0), 'farm': (-62, 0, 0), 'spine': (4, 0, 0)}
-    def staff(ar, L, top): s = mesh('staff', *cyl(.016, L, 8), k); s.location = (-.04, -.42, L / 2 + .02); s.parent = ar; [setattr(t, 'parent', ar) for t in top]; return s
-    a = _robe('p0', k, 0, robe); c = [mesh('c1', *_box((-.02 - .04, -.62, 2.42), (.02 - .04, -.22, 2.46)), k), mesh('c2', *_box((-.02 - .04, -.44, 2.2), (.02 - .04, -.40, 2.72)), k)]; staff(a, 2.4, c); add(0, a, -.9, 1.25)
-    for i in range(2): a = _robe(f'p{i + 1}', k, 0, robe); staff(a, 1.7, [mesh('fl', *cyl(.035, .10, 8, .004), k)]); a.children[-1].location = (-.04, -.42, 1.78); add(0, a, -1.9 - .85 * i, 1.25, 1. + i)
-    a = _robe('pope', k, 0, {'uarm.R': (-62, 0, 0), 'farm.R': (-60, 0, 0), 'uarm.L': (-75, 0, 0), 'farm.L': (-70, 0, 0)}, flare=.46); pf = [(0, .115), (.06, .125), (.09, .118), (.14, .128), (.17, .118), (.22, .118), (.25, .10), (.31, .06), (.34, .018), (.38, .03), (.41, .004)]; n = 16; vv = [(r * math.cos(6.2832 * i / n), r * math.sin(6.2832 * i / n) - .02, 1.60 + z) for z, r in pf for i in range(n)]
-    ti = mesh('tiara', vv, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(pf) - 1) for i in range(n)], k); ti.parent = a; crv = [(-.04, -.42 + .0, 1.75)] + [(-.04, -.42 - .11 + .11 * math.cos(q), 1.86 + .11 * math.sin(q)) for q in np.linspace(0, 4.4, 14)]; tp = [beam('cr', p, q, .016, k) for p, q in zip(crv, crv[1:])]; staff(a, 1.75, tp); add(0, a, -4.0, 1.25, .4)
-    can = obj('canopy', None); q = mesh('cn', *_box((-.75, -.95, 2.45), (.75, .95, 2.52)), k); q.parent = can; vl_ = []
-    for i in range(24): u = -.95 + 1.9 * i / 24; q = mesh('fr', [(0, u, 2.46), (0, u + .079, 2.46), (0, u + .04, 2.20)], [(0, 1, 2)], k); q.parent = can
-    add(0, can, -4.0, 1.25, 0, 0)
-    for i, dx in enumerate((-.92, .92)): a = _robe(f'cb{i}', k, 0, robe, hem=.3, flare=.30); staff(a, 2.46, []); add(0, a, -4.0 + dx, 1.25, i * 1.3 + .3)
-    # II. plague
-    a = _robe('doc', k, 0, {'spine': (10, 0, 0), 'uarm.R': (-52, 0, 0), 'farm.R': (-40, 0, 0), 'uarm.L': (-40, 0, 0), 'farm.L': (-70, 0, 0), 'head': (4, 0, 0)}, hem=.10, flare=.34); bk = [(0, -.10, 1.66), (0, -.22, 1.60), (0, -.34, 1.52), (0, -.43, 1.42)]
-    for (p, q), (r0, r1) in zip(zip(bk, bk[1:]), ((.055, .04), (.04, .026), (.026, .006))): v, f = cyl(r0, (Vector(q) - Vector(p)).length * 1.08, 12, r1); m = mesh('beak', v, f, k); m.location = (Vector(p) + Vector(q)) / 2; m.rotation_euler = (Vector(q) - Vector(p)).to_track_quat('Z', 'Y').to_euler(); m.parent = a
-    bpy.context.view_layer.update(); hb = a.pose.bones['head']; hq = hb.matrix.to_quaternion() @ hb.bone.matrix_local.to_quaternion().inverted(); ht = hb.head + (hb.tail - hb.head) * .80; print('hat', tuple(round(q, 3) for q in ht), 'head', tuple(round(q, 3) for q in hb.head))
-    for r_, r2, z, h in ((.29, .29, .0, .018), (.118, .105, .075, .17)): m = mesh('hat', *cyl(r_, h, 24, r2), k); m.location = ht + hq @ Vector((0, -.01, z)); m.rotation_mode = 'QUATERNION'; m.rotation_quaternion = hq; m.parent = a       # pulled down on the head, and it nods with it
-    q = mesh('cane', *cyl(.013, 1.25, 8), k); q.location = (-.16, -.56, .66); q.rotation_euler = (.14, 0, 0); q.parent = a; add(1, a, -2.4, .95, 0, .8, y=-2.6)
-    # III. a republic arrives, in step
-    gun0 = real_model('gun0', A.oga('musket-anquite-rifle', 'mosquete.blend'), Matrix(((.316, 0, 0, 0), (0, 0, .316, 0), (0, -.316, 0, 0), (0, 0, 0, 1))), mat=k); gun0.hide_render = True
-    for i in range(7):
-        ar, o, J = figure(f's{i}', 'male', k, 0, tunic=k, hem=.62, flare=.22); pose(ar, {'uarm.R': (-32, 0, 0), 'farm.R': (-100, 0, 0), 'uarm.L': (14, 0, 0)}); m = mesh('shako', *cyl(.105, .22, 14, .135), k); m.location = (0, -.02, 1.80); m.parent = ar; m = mesh('plume', *cyl(.022, .20, 8, .034), k); m.location = (0, -.12, 1.98); m.parent = ar
-        gun = gun0.copy(); bpy.context.scene.collection.objects.link(gun); gun.location = (-.20, -.33, 1.43); gun.rotation_euler = (-.07, 0, 0); gun.parent = ar; m = mesh('bay', *cyl(.010, .46, 4, .002), k); m.location = (0, -.03, .95); m.parent = gun; m = mesh('pack', *_box((-.17, .13, 1.08), (.17, .32, 1.42)), k); m.parent = ar; add(2, ar, 2.4 + i * .84, -1.55, i % 1 * 0., 1.25)
-    # IV. a wasp, and another
-    def scooter(i):
-        e = obj(f'sc{i}', None); L = []
-        for y in (-.60, .62): m = mesh('w', *cyl(.215, .09, 40), k); m.rotation_euler = (0, math.pi / 2, 0); m.location = (0, y, .215); L.append(m)
-        prof = [(-.40, .28), (-.46, .62), (-.50, 1.0), (-.44, 1.03), (-.36, .66), (-.28, .34), (.10, .30), (.20, .62), (.16, .74), (.30, .79), (.86, .74), (.93, .52), (.80, .30), (.55, .40), (.42, .28)]; n = len(prof); v = [(x, y, z) for x in (-.13, .13) for y, z in prof]; m = mesh('body', v, [tuple(range(n)), tuple(range(n, 2 * n))[::-1]] + [(j, (j + 1) % n, n + (j + 1) % n, n + j) for j in range(n)], k); L.append(m)
-        L += [beam('hb', (-.30, -.42, 1.04), (.30, -.42, 1.04), .016, k), beam('fk', (0, -.60, .215), (0, -.45, 1.), .03, k), beam('mir', (.26, -.42, 1.04), (.32, -.44, 1.25), .008, k)]; m = mesh('hl', *cyl(.07, .10, 12), k); m.rotation_euler = (math.pi / 2, 0, 0); m.location = (0, -.53, 1.0); L.append(m); m = mesh('mr', *cyl(.055, .02, 12), k); m.location = (.32, -.44, 1.29); m.rotation_euler = (math.pi / 2, 0, 0); L.append(m)
-        for j in range(1 + (i == 0)):
-            ar, o, J = figure(f'rd{i}{j}', 'male' if j == 0 else 'female', k, 0); ar.location = (0, .28 + .34 * j, -.10); pose(ar, {'spine': (8, 0, 0), 'uarm': (-52 if j == 0 else -40, 0, 0), 'farm': (-26 if j == 0 else -75, 0, 0), 'thigh': (-84, 0, 0), 'shin': (84, 0, 0)}); L.append(ar)
-            if j == 0: m = beam('cap', (0, .10, 1.585), (0, .19, 1.60), .045, k); L.append(m)          # nobody wore a helmet; a flat cap
-            else:
-                for q in range(7): m = beam('scarf', (0, .62 + q * .07, 1.36 + .02 * math.sin(q)), (0, .69 + q * .07, 1.36 + .02 * math.sin(q + 1)), .028 - .002 * q, k); L.append(m)
-        for m in L: m.parent = e
-        return e
-    add(3, scooter(0), -4.2, 4.6, 0, 0); add(3, scooter(1), 9.8, -5.4, 0, 0); add(3, scooter(2), -14.4, 5.2, 0, 0)
-    ALL = lambda o: [o] + [d for c in o.children for d in ALL(c)]
-    for e in GR: 
-        for d in GR[e]: d['all'] = ALL(d['o']); [setattr(q, 'visible_camera', False) for q in d['all']]; [setattr(q, 'visible_glossy', False) for q in d['all']]
+    k = flat('shadow', (.2, .15, .1)); GR = {}
+    # the passers-by: real clothes on recorded steps (pageant.py).  Only their shadows are ever seen
+    for e, build in enumerate((PG.procession, PG.doctor_era, PG.soldiers, PG.scooters)):
+        GR[e] = build() if str(e) in os.environ.get('ERAS', '0123') else []          # (ERAS: for quick looks at one century)
+        for i, q in enumerate(GR[e]): q.o = mesh(f'sh{e}_{i}', [(0, 0, 0)], [], k); q.o.visible_camera = q.o.visible_glossy = q.o.visible_transmission = False
     # what each century leaves in the frame
     PR = {n: [] for n in range(4)}; pot, po = append_model('potted_plant_01', '1k') if False else (None, [])
     wd = pbr('wood', A.ph_tex('rough_wood'), .8, .02, tint=(.6, .5, .4)); dark = flat('dk', (.03, .028, .025), .6); 
@@ -116,18 +77,14 @@ def s19():
         tn.outputs[0].default_value = (*TN[e], 1); az, el = [(-10, 13), (0, 20), (9, 14), (-7, 10)][e]; az += 60 * tr - 60 * out - 1.5 * u; el += 14 * tr + 14 * out; base = Vector((math.sin(math.radians(az)) * math.cos(math.radians(el)), math.cos(math.radians(az)) * math.cos(math.radians(el)), -math.sin(math.radians(el)))); sn.rotation_euler = base.to_track_quat('-Z', 'Y').to_euler()
         night = e == 1; sn.data.energy = sn['k'] * (.30 if night else 5.6) * dim; sn.data.color = [(1, .80, .56), (.5, .66, 1.), (1, .92, .80), (1, .68, .40)][e]; bg.inputs[1].default_value = (.06 if night else .28) * (.35 + .65 * dim); fl = 1 + .20 * mnoise.noise((t * 6, 0, 0)) + .1 * mnoise.noise((t * 14, 2, 0)); lan.data.energy = 900 * fl * dim if night else 0
         for i in range(4):
-            for d in GR[i]:
-                for q in d['all']: q.hide_render = i != e
-        for d in GR[e]:
-            x = d['x'] + d['v'] * u; o = d['o']; y = d['y']
-            if night: lan.location = (x - .55 + .04 * math.sin(t * 3), -6.2, GZ + 1.02 + .03 * math.sin(t * 6)); z = GZ
-            else: dy = .3 - y; z = GZ - .02 + math.tan(math.radians(el)) * dy; x -= base.x / base.y * dy
-            s = math.sin(u * 5.6 * d['walk'] + d['ph']); c = math.cos(u * 5.6 * d['walk'] + d['ph']); o.location = (x, y, z + (.02 * abs(c) if d['walk'] else .006 * math.sin(u * 40))); o.rotation_euler = (0, 0, math.radians(d['face']))
-            if d['walk'] and o.type == 'ARMATURE':                      # the feet of a shadow keep to the ground as well
-                S_ = 1.34 if e == 2 else .92; X_ = abs(d['v']) * u + d['ph'] / 6.2832 * S_
-                keep = {b: o.pose.bones[b].rotation_quaternion.copy() for b in ('spine', 'chest', 'head', 'uarm.L', 'farm.L', 'uarm.R', 'farm.R')}; o.location.z = z + stride(o, X_, S_, lift=.07 if e == 2 else .04, arms=24. if e == 2 else 0.)
-                for b, q_ in keep.items():
-                    if e != 2 or b not in ('spine', 'chest', 'uarm.L', 'farm.L'): o.pose.bones[b].rotation_quaternion = q_
+            for q in GR[i]: q.o.hide_render = i != e
+        for q in GR[e]:
+            P = q.at(u); D_ = -2.6 if night else -3.2
+            if hasattr(q, 'shake'): P[:, 2] += .004 * math.sin(u * 41 + q.shake) + .005 * math.sin(u * 23 + 2 * q.shake)          # cobbles
+            if night: P[:, 1] += D_; P[:, 2] += GZ                                  # somebody follows him with a light
+            else: P[:, 2] += GZ + math.tan(math.radians(el)) * (.3 - D_ - P[:, 1]); P[:, 0] -= base.x / base.y * (.3 - D_); P[:, 1] += D_      # where the sun will throw it on the wall, both feet on the ground
+            update_mesh(q.o, P, q.tri)
+        if night and GR[1]: c = GR[1][0]; x = c.x0 + .80 * u; lan.location = (x - .55 + .04 * math.sin(t * 3), -6.2, GZ + 1.02 + .03 * math.sin(t * 6))
         jet.step(t + 9, 0, .392, 1.05); pool.step(t + 20, .392, 1., (0, -.0)); film.step(t + 5, .9)
     camera([(0, -7.0, .72), (0, -7.0, .72)], [(0, .4, .62), (0, .4, .62)], [36, 36])
     return dict(update=upd, spp=16)
