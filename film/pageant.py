@@ -191,3 +191,135 @@ def faces(fig):
     F = []; n = 0
     for s in fig['skins']: F += [tuple(q + n for q in f) for f in s.F]; n += len(s.V)
     return F
+
+# ---- cloth: real garments, pushed about by the legs inside them (Blender's cloth solver)
+def rotlog(R): a = np.arccos(np.clip((np.trace(R, axis1=-2, axis2=-1) - 1) / 2, -1, 1)); v = np.stack([R[..., 2, 1] - R[..., 1, 2], R[..., 0, 2] - R[..., 2, 0], R[..., 1, 0] - R[..., 0, 1]], -1); return v * (a / np.maximum(2 * np.sin(a), 1e-6))[..., None]
+def part(R, t): v = rotlog(R) * t; a = np.linalg.norm(v); return axis(v / a, a) if a > 1e-7 else np.eye(3)
+def lead_in(fig, n):
+    """n frames before the walk begins: out of the pose the clothes were made in, already moving at walking pace"""
+    rig, D, pel = fig['rig'], fig['D'], fig['pel']; v = (pel[12] - pel[0]) / 12 * [1, 1, 0]; E = {b: np.stack([part(R[0], 3 * (i / n) ** 2 - 2 * (i / n) ** 3) for i in range(n)]) for b, R in D.items()}; r0 = rig.H0['pelvis']; q = np.stack([pel[0] + v * (i - n) + (0, 0, (r0 - pel[0])[2] * (1 - i / n)) for i in range(n)])
+    return {b: np.concatenate([E[b], D[b]]) for b in D}, np.concatenate([q, pel])
+def pc2(path, X):
+    with open(path, 'wb') as f: f.write(b'POINTCACHE2\0' + struct.pack('<iiffi', 1, X.shape[1], 1., 1., X.shape[0])); f.write(X.astype('<f4').tobytes())
+def drape(name, fig, cloth, pin, bodies, pre=24, mass=.35, bend=.6, stiff=18., quality=8, gap=.006, air=1., shrink=0.):
+    """the garment 'cloth' (a Skin) in every frame.  pin: how firmly each point is held by the body (1 = sewn on)"""
+    import bpy
+    D, pel = lead_in(fig, pre); H, W = fig['rig'].solve(D, pel); n = len(pel); S = bpy.context.scene; os.makedirs(OUT, exist_ok=True); S.frame_start, S.frame_end = 1, n; new = []
+    def ob(nm, V, F): me = bpy.data.meshes.new(nm); me.from_pydata(V.tolist(), [], F); o = bpy.data.objects.new(nm, me); S.collection.objects.link(o); new.append(o); return o
+    def cache(o, X): p = f'{OUT}{name}_{o.name}.pc2'; pc2(p, X); m = o.modifiers.new('mc', 'MESH_CACHE'); m.cache_format = 'PC2'; m.filepath = p; m.frame_start = 1; m.interpolation = 'LINEAR'; return p
+    tmp = []
+    BV = [np.concatenate([b.at(H, W, i) for b in bodies]) for i in range(n)]; BF = []; k = 0
+    for b in bodies: BF += [tuple(q + k for q in f) for f in b.F]; k += len(b.V)
+    fl = ob('floor', np.array([[-3., -12, 0], [3, -12, 0], [3, 4, 0], [-3, 4, 0]]), [(0, 1, 2, 3)]); fl.modifiers.new('col', 'COLLISION'); fl.collision.thickness_outer = .004; fl.collision.cloth_friction = 2
+    o = ob('body', BV[0], BF); tmp.append(cache(o, np.stack(BV))); c = o.modifiers.new('col', 'COLLISION'); o.collision.thickness_outer = gap; o.collision.cloth_friction = .4; o.collision.damping = .3
+    g = ob('cloth', cloth.at(H, W, 0), cloth.F); tmp.append(cache(g, np.stack([cloth.at(H, W, i) for i in range(n)]))); vg = g.vertex_groups.new(name='pin'); [vg.add([i], float(w), 'REPLACE') for i, w in enumerate(pin) if w > 0]
+    m = g.modifiers.new('cl', 'CLOTH'); s = m.settings; s.quality = quality; s.mass = mass; s.air_damping = air; s.tension_stiffness = s.compression_stiffness = stiff; s.shear_stiffness = stiff * .5; s.bending_stiffness = bend; s.tension_damping = s.compression_damping = 8; s.bending_damping = .6; s.vertex_group_mass = 'pin'; s.pin_stiffness = 1.; s.shrink_min = shrink; m.collision_settings.collision_quality = 3; m.collision_settings.distance_min = gap; m.point_cache.frame_start, m.point_cache.frame_end = 1, n
+    out = []
+    for i in range(n):
+        S.frame_set(i + 1); e = g.evaluated_get(bpy.context.evaluated_depsgraph_get()); q = np.empty(len(cloth.V) * 3, np.float32); e.data.vertices.foreach_get('co', q); out.append(q.reshape(-1, 3))
+    for o in new: bpy.data.objects.remove(o)
+    for p in tmp: os.remove(p)
+    return np.stack(out)[pre:]
+
+def tpose():
+    """the infantryman's rig and body with the arms held out, as the vestments were modelled"""
+    if 'T' not in _C:
+        rig, sk = infantry(); D = {}
+        for s, x in (('l', 1.), ('r', -1.)):
+            for a, b in (('upperarm', 'lowerarm'), ('lowerarm', 'hand')): D[f'{a}_{s}'] = swing(rig.H0[f'{b}_{s}'] - rig.H0[f'{a}_{s}'], (x, 0, 0))
+            D[f'hand_{s}'] = D[f'lowerarm_{s}']
+        r2, W = rig.posed(D); H2 = {b: r2.H0[b][None] for b in r2.order}; W2 = {b: W[b][None] for b in W}; _C['T'] = r2, {k: Skin(s.at(H2, W2, 0), s.F, s.b, s.ix, s.w, r2, k) for k, s in sk.items()}
+    return _C['T']
+def weld(V, F, d=.0006):
+    """glTF splits points along seams: sew them together again"""
+    q = np.round(V / d).astype(np.int64); _, a, inv = np.unique(q, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); return V[a], [t for t in (tuple(dict.fromkeys(int(inv[i]) for i in f)) for f in F) if len(t) > 2]
+def subdiv(V, F, n=1):
+    import bpy
+    me = bpy.data.meshes.new('sd'); me.from_pydata(np.asarray(V).tolist(), [], F); o = bpy.data.objects.new('sd', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('s', 'SUBSURF'); m.levels = n; m.boundary_smooth = 'PRESERVE_CORNERS'; bpy.context.view_layer.update(); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); q = np.empty(len(e.data.vertices) * 3, np.float32); e.data.vertices.foreach_get('co', q); G_ = [tuple(f.vertices) for f in e.data.polygons]; bpy.data.objects.remove(o); return q.reshape(-1, 3).astype(float), G_
+def vestments():
+    """the long robe of 'Cardinal Ecclesiarchy' (CC BY), without its fantasy"""
+    if 'v' not in _C:
+        R, _, _ = glb('867f4af0'); rig, sk = tpose(); body = [sk['Jacket'], sk['Trousers'], sk['Hands']]; BV = np.concatenate([b.V for b in body]); BX = Skin(BV, [], body[0].b, np.concatenate([b.ix for b in body]), np.concatenate([b.w for b in body]), rig); o = {}
+        for k in ('UpperRobe', 'Uppershirt', 'shoulders', 'lowerSkirt', 'Head', 'upperDrapes'):
+            v, F, *_ = next(x for q, x in R.items() if q.startswith(k)); v, F = weld(v + [0, .004, .02], F)
+            if k == 'lowerSkirt': z = v[:, 2]; u = np.clip((1.0 - z) / 1.0, 0, 1); v = v.copy(); v[:, 2] = 1.0 - (1.0 - z) * np.where(z < 1, (1.0 - .085) / (1.0 - z.min()), 1); back = np.maximum(v[:, 1] - .20, 0); v[:, 1] -= back * .62; v, F = subdiv(v, F)          # taken up to the ankle, and without its train
+            if k == 'Head': o[k] = Skin(v, F, ['head', 'neck_01'], np.tile([0, 1], (len(v), 1)), np.stack([np.clip((v[:, 2] - 1.60) / .05, 0, 1), 1 - np.clip((v[:, 2] - 1.60) / .05, 0, 1)], 1), rig, k)
+            else: ix, w = borrow(v, BX, 10); o[k] = Skin(v, F, BX.b, ix, w, rig, k)
+        _C['v'] = o
+    return _C['v']
+def walker(name, a, b, rate=1., speed=None, stoop=0.):
+    rig, sk = tpose(); tk = Take(name, a, b, rate=rate); D, pel = retarget(rig, tk, stoop)
+    if speed: pel[:, 1] *= speed / (-(pel[-1, 1] - pel[0, 1]) / (len(pel) - 1) * 24)
+    info = plant(rig, D, pel, tk); H, W = rig.solve(D, pel); return dict(rig=rig, H=H, W=W, D=D, pel=pel, n=len(pel), info=info)
+
+def cope():
+    """the red cope of the 18th century (National Museum in Krakow / Malopolska's Virtual Museums, CC0): its outer surface measured from the scan on an even weave, open in front"""
+    if 'cope' not in _C:
+        from mathutils.bvhtree import BVHTree
+        q = np.load(OUT + 'cope_raw.npz'); V = q['V'] @ axis((0, 0, 1), math.pi / 2).T; V = V * 1.10; V[:, 2] += .035; top = 1.575; c = V[(V[:, 2] > 1.2) & (V[:, 2] < 1.45)].mean(0) * [1, 1, 0]; V = V - c + [0, .035, 0]; t = BVHTree.FromPolygons(V.tolist(), [tuple(f) for f in q['F']]); nth, nz = 150, 72; th = np.linspace(-math.pi + .10, math.pi - .10, nth) - math.pi / 2 + math.pi; zz = np.linspace(.07, top, nz); g = np.full((nz, nth), np.nan)
+        for i, z in enumerate(zz):
+            for j, a in enumerate(th):
+                d = np.array([math.cos(a), math.sin(a), 0]); h = t.ray_cast((d * 2 + [0, .035, z]).tolist(), (-d).tolist())[0]
+                if h is not None: g[i, j] = math.hypot(h[0], h[1] - .035)
+        for i in range(nz):                                                       # where the scan has a hole, its neighbours say where the cloth is
+            ok = ~np.isnan(g[i]); g[i] = np.interp(np.arange(nth), np.where(ok)[0], g[i][ok]) if ok.sum() > 20 else g[i - 1]
+        import cv2
+        g = cv2.medianBlur(g.astype(np.float32), 3); P = np.stack([np.cos(th)[None] * g, np.sin(th)[None] * g + .035, np.repeat(zz[:, None], nth, 1)], -1).reshape(-1, 3).astype(float); F = [(i * nth + j, i * nth + j + 1, (i + 1) * nth + j + 1, (i + 1) * nth + j) for i in range(nz - 1) for j in range(nth - 1)]; rig, sk = tpose(); z = P[:, 2]
+        bn = ['spine_03', 'spine_01', 'pelvis']; w = np.stack([np.clip((z - 1.10) / .2, 0, 1), np.clip(1 - abs(z - 1.10) / .2, 0, 1), np.clip((1.10 - z) / .2, 0, 1)], 1) + 1e-6; _C['cope'] = Skin(P, F, bn, np.tile([0, 1, 2], (len(P), 1)), w, rig, 'cope')
+    return _C['cope']
+def museum(key, h, up=(0, 0, 1), front=(0, -1, 0), pick=None, n=14000):
+    """a museum scan at its true size: h metres tall, standing on its own foot at the origin; thinned to n faces"""
+    k = ('m', key, h)
+    if k not in _C:
+        import bpy
+        R, _, _ = glb(key); V = []; F = []; m = 0
+        for q, (v, f, *_) in R.items():
+            if pick and not pick(q): continue
+            V.append(v); F += [tuple(x + m for x in t) for t in f]; m += len(v)
+        V = np.concatenate(V); u = unit(np.array(up, float)); f_ = np.array(front, float); M = np.stack([-np.cross(u, f_) * -1, -f_, u]); M = M if np.linalg.det(M) > 0 else np.stack([-M[0], M[1], M[2]]); V = V @ M.T; V = (V - [0, 0, V[:, 2].min()]) * h / np.ptp(V[:, 2]); c = (V.min(0) + V.max(0)) / 2; V -= [c[0], c[1], 0]; V, F = weld(V, F, .0004)
+        if len(F) > n: me = bpy.data.meshes.new('d'); me.from_pydata(V.tolist(), [], F); o = bpy.data.objects.new('d', me); bpy.context.scene.collection.objects.link(o); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = n / len(F); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()); x = np.empty(len(e.data.vertices) * 3, np.float32); e.data.vertices.foreach_get('co', x); V = x.reshape(-1, 3).astype(float); F = [tuple(p.vertices) for p in e.data.polygons]; bpy.data.objects.remove(o)
+        _C[k] = V, F
+    return _C[k]
+def rod(a, b, r, n=14):
+    a, b = np.asarray(a, float), np.asarray(b, float); M = swing((0, 0, 1), b - a); L = np.linalg.norm(b - a); q = np.linspace(0, 2 * math.pi, n, endpoint=False); V = np.concatenate([np.stack([r * np.cos(q), r * np.sin(q), np.full(n, z)], 1) for z in (0, L)]) @ M.T + a; return V, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)] + [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+def rigid(rig, V, F, bone, name='p'): return Skin(V, F, [bone], np.zeros((len(V), 1), int), np.ones((len(V), 1)), rig, name)
+def hold(fig, s, at, bone='spine_03', elbow=None, grip=55):
+    """hand s on a point of the body's own space (rest pose), following the chest"""
+    rig, H, W, D = (fig[k] for k in ('rig', 'H', 'W', 'D')); x = 1 if s == 'l' else -1; t = H[bone] + mul(W[bone], np.asarray(at, float) - rig.H0[bone]); e = np.array([.34 * x, .10, 1.12]) if elbow is None else np.asarray(elbow, float); e = H[bone] + mul(W[bone], e - rig.H0[bone]); ik2(H, W, D, rig, f'upperarm_{s}', f'lowerarm_{s}', f'hand_{s}', t, e); H, W = rig.solve(D, fig['pel']); D[f'hand_{s}'] = W[f'lowerarm_{s}']; curl(rig, W, D, s, grip); fig['H'], fig['W'] = rig.solve(D, fig['pel'])
+def still(D, k=.35):
+    """the arms of somebody carrying something do not swing as in the recording"""
+    return D
+MITRE = '576134aa'; CROSIER = '3743a288'; CROSS = 'c394785c'; SEDIA = '3ed4c455'
+def mitre(rig):
+    V, F = museum(MITRE, .33, up=(0, 0, 1)); V = V.copy(); return V, F
+def saved(name, make):
+    p = OUT + name + '.npz'
+    if not os.path.exists(p): np.savez(p, X=make().astype(np.float32))
+    return np.load(p)['X']
+
+def crook(): return museum(CROSIER, .52, up=(0, -1, 0), front=(0, 0, 1))
+def throne(): return museum(SEDIA, 1.72, up=(0, -1, 0), front=(0, 0, -1), n=26000)
+def mitre_on(rig):
+    V, F = museum(MITRE, .32, front=(0, 1, 0), n=9000); V = V.copy(); a = V[V[:, 2] > .05]; V -= [0, (a[:, 1].min() + a[:, 1].max()) / 2, 0]; d = np.maximum(V[:, 1] - .10, 0); V[:, 2] -= d * .97; V[:, 1] -= d * .9           # its two ribbons hang down the neck
+    h = vestments()['Head'].V; t = h[h[:, 2] > h[:, 2].max() - .10]; c = (t.min(0) + t.max(0)) / 2; a = V[(V[:, 2] > 0) & (V[:, 2] < .06) & (abs(V[:, 1]) < .12)]; s = (np.ptp(t[:, 0]) + .022) / np.ptp(a[:, 0]) * 1.0; V = V * [s, max(s, 1.), 1.]; return rigid(rig, V @ axis((1, 0, 0), -.10).T + [0, c[1], h[:, 2].max() - .085], F, 'head', 'mitre')
+WALK = {'a': ('07_05', 12, 250, .92), 'b': ('07_04', 6, 220, .88), 'c': ('08_11', 8, 182, .80)}
+SPEED0 = .92                                                                      # the pace of a procession, metres a second
+def clergy(w, what):
+    """one of those who walk before the pope, in the cope: 'cross', 'crosier' or 'hands'"""
+    f = walker(*WALK[w], speed=SPEED0); rig, sk = tpose(); v = vestments(); c = cope(); legs = [sk['Trousers']]
+    X = saved(f'skirt_{w}', lambda: drape('s' + w, f, v['lowerSkirt'], np.clip((v['lowerSkirt'].V[:, 2] - 1.02) / .10, 0, 1), legs))
+    C = saved(f'cope_{w}', lambda: drape('c' + w, f, c, np.clip((c.V[:, 2] - 1.36) / .10, 0, 1), legs + [sk['Jacket']] * 0, mass=.5, bend=3., stiff=22.))
+    sk_ = [v['Head'], sk['Hands'], sk['Shoes'], sk['Trousers'], v['Uppershirt']]
+    if what == 'cross':
+        hold(f, 'r', (-.03, -.36, 1.34), elbow=(-.34, -.02, 1.10)); hold(f, 'l', (.03, -.33, 1.10), elbow=(.34, .02, 1.02)); V, F = museum(CROSS, .56); a = np.array([0, -.40, .55]); b = np.array([0, -.44, 2.25]); M = swing((0, 0, 1), b - a); q, g = rod(a, b, .016); sk_ += [rigid(rig, V @ M.T + b, F, 'spine_03', 'cross'), rigid(rig, q, g, 'spine_03', 'staff')]
+    elif what == 'crosier':
+        hold(f, 'r', (-.16, -.38, 1.28), elbow=(-.36, -.02, 1.08)); hold(f, 'l', (.02, -.27, 1.20), elbow=(.34, .05, 1.05), grip=15); V, F = crook(); a = np.array([-.16, -.42, .14]); b = np.array([-.16, -.44, 1.62]); q, g = rod(a, b, .014); sk_ += [rigid(rig, V + b, F, 'spine_03', 'crosier'), rigid(rig, q, g, 'spine_03', 'staff'), mitre_on(rig)]
+    else: hold(f, 'r', (-.03, -.30, 1.30), elbow=(-.34, .02, 1.08), grip=5); hold(f, 'l', (.03, -.30, 1.30), elbow=(.34, .02, 1.08), grip=5); sk_ += [mitre_on(rig)]
+    f['skins'] = sk_; f['cloth'] = [(X, v['lowerSkirt'].F), (C, c.F)]; return f
+_pts = points; _fcs = faces
+def points(fig, i):
+    i = min(i, fig['n'] - 1); return np.concatenate([_pts(fig, i)] + [x[i].astype(float) for x, _ in fig.get('cloth', [])])
+def faces(fig):
+    F = _fcs(fig); n = sum(len(s.V) for s in fig['skins'])
+    for x, f in fig.get('cloth', []): F += [tuple(int(q) + n for q in t) for t in f]; n += x.shape[1]
+    return F
