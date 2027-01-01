@@ -2,16 +2,26 @@
 Everything that lies in the fire is a scanned piece of wood.  The same pieces, built the same way, are simulated here and drawn in shots_c.s15."""
 import os, sys, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from scipy.interpolate import PchipInterpolator as PCH
-WORK = os.environ.get('SPOLIA_WORK', '/tmp/claude-0/s/085673141659/scratchpad'); OUT = f'{WORK}/kiln'; FPS = 24; N = 288; PRE = 72          # the pile settles for three seconds before the shot begins
+WORK = os.environ.get('SPOLIA_WORK', '/tmp/claude-0/s/085673141659/scratchpad'); OUT = os.environ.get('KILN_OUT', f'{WORK}/kiln'); FPS = 24; N = 288; PRE = 72          # the pile settles for three seconds before the shot begins
 KY, KQ = 2.70, 1.48 / 1.30; os.makedirs(OUT, exist_ok=True)
 
-# ---------------------------------------------------------------- his work: where the tip of the pole is, and where his leading hand holds it
-T_ = [0, .7, 1.5, 2.5, 3.1, 3.75, 4.25, 4.9, 5.9, 6.8, 7.5, 8.9, 9.6, 10.6, 11.4, 12.2]
-TIP = np.array([(.42, 2.42, .34), (.56, 2.26, .42), (.58, 2.24, .36), (.10, 3.02, .205), (.08, 3.05, .25), (.02, 3.06, .50), (-.06, 3.30, .60), (.44, 2.42, .60), (.60, 2.22, .46), (.30, 2.56, .42), (-.14, 2.92, .24), (.24, 2.56, .27), (.46, 2.28, .36), (.16, 2.72, .32), (.02, 2.92, .30), (.05, 2.88, .28)])          # rests, draws back, drives in under the log, prises it up, heaves it over, jumps back from the heat, comes again, rakes the embers out, pushes in
-HND = np.array([(.94, 1.66, 1.00), (1.06, 1.58, 1.04), (1.08, 1.56, 1.04), (.76, 1.92, .66), (.75, 1.93, .66), (.74, 1.90, .74), (.66, 2.06, .84), (1.04, 1.58, 1.06), (1.10, 1.54, 1.08), (.96, 1.66, 1.02), (.78, 1.86, .92), (.98, 1.64, .98), (1.04, 1.60, 1.02), (.86, 1.78, .94), (.78, 1.86, .92), (.80, 1.84, .93)])
-tip_, hnd_ = PCH(T_, TIP), PCH(T_, HND); LEN = 2.45; RAD = .021
-def pole(t): a = tip_(np.clip(t, 0, 12.2)); h = hnd_(np.clip(t, 0, 12.2)); d = h - a; l = np.linalg.norm(d); return a, h, d / l, l
+# ---------------------------------------------------------------- his work: one unbroken take of a real man raking (act.py). his right hand leads; the pole lies in his hands and goes where they take it
+from act import Take, smooth_, HZ, KEEP
+LEN = 2.55; RAD = .021; FRONT = 1.50; GRIP = .40; YAW = float(os.environ.get('YAW', 300)); HIP = (1.46, 1.56)          # metres of pole ahead of the leading hand; between the hands; how he is turned and where he stands
+_MAN = []
+def man():
+    if not _MAN:
+        T = Take('rake', YAW, HIP); F = T.P[:, KEEP.index('rhand')]; d = F - T.P[:, KEEP.index('lhand')]; az = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); pi_ = np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1])); m = np.median(az)
+        az = m + math.radians(AZ0) + .45 * smooth_(az - m, 7); pi_ = math.radians(-22) + .40 * smooth_(pi_ + math.radians(22), 7); u = np.stack([np.cos(az) * np.cos(pi_), np.sin(az) * np.cos(pi_), np.sin(pi_)], 1); F = smooth_(F, 2); a = F + u * FRONT
+        lo = bed_z(a[:, 0], a[:, 1]) + float(os.environ.get('LOW', 0.04)); z = np.maximum(a[:, 2], lo); z = lo + (z - lo) / (1 + np.maximum(0, z - lo - .25) * 1.1); a[:, 2] = smooth_(z, 5); d = F - a; d /= np.linalg.norm(d, axis=1)[:, None]; _MAN.append((T, F - d * FRONT, F, d))          # the tip rides over the embers and does not fly up under the arch
+    return _MAN[0]
+AZ0 = float(os.environ.get('AZ0', -16))
+def pole(t):
+    """tip, leading hand, direction from tip to hand, distance"""
+    T, A, F, D = man(); x = float(np.clip(t * HZ, 0, len(A) - 1.001)); k = int(x); u = x - k; a, h = A[k] * (1 - u) + A[k + 1] * u, F[k] * (1 - u) + F[k + 1] * u; d = h - a; l = np.linalg.norm(d); return a, h, d / l, l
+def pole_at(i):
+    """the pole as it really went, against the wood (simulate, stage 1); i counts from the start of the simulation, PRE frames before the shot"""
+    Q = np.load(f'{OUT}/pole.npy'); i = float(np.clip(i, 0, len(Q) - 1.001)); j = int(i); b = Q[j + 1] * (1 if Q[j, 3:] @ Q[j + 1, 3:] >= 0 else np.r_[1, 1, 1, -1, -1, -1, -1]); q = Q[j] * (1 - i + j) + b * (i - j); q[3:] /= np.linalg.norm(q[3:]); w, x, y, z = q[3:]; d = np.array([2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)]); return q[:3], q[:3] + d * FRONT, d, FRONT
 def bed_z(x, y): from shots_a import np_fbm; x = np.asarray(x, float); y = np.asarray(y, float); e = (y - KY); return .02 + .15 * np.exp(-((e - .55) / .5) ** 2) + .05 * np_fbm(x * 3, e * 3, 77, 4, .65) - .10 * np.clip(-e * 3, 0, 1.)
 
 # ---------------------------------------------------------------- the wood: pieces cut from four scanned trees, each about its own middle
@@ -67,7 +77,7 @@ def ground(kl, x, y):
     return out
 
 EMB = 330; FO = os.environ.get('FIRE_OUT', OUT)
-def layout(nb, nm, ns, seed=11):
+def layout(nb, nm, ns, seed=int(os.environ.get('SEED', 5))):
     """where everything is dropped from, before the shot: (kind, which, size, place, turn)"""
     r = np.random.default_rng(seed); q = []
     for w, p, a in ((2, (-.36, 3.16, .30), 1.50), (3, (.42, 3.16, .30), 1.64), (0, (-.02, 3.00, .50), .06), (1, (.02, 3.38, .55), -.22), (2, (-.25, 3.40, .78), .55), (3, (.30, 3.26, .95), -.5), (2, (-.62, 3.10, .60), 1.1), (3, (.66, 3.14, .62), 2.0), (1, (.0, 3.55, .80), .1)): q.append((0, w, 1., p, (r.uniform(0, 6), 0, a)))
@@ -79,10 +89,10 @@ def simulate(stage):
     """stage 1: the logs and branches with a few embers, against the pole.  stage 2: all the embers, stirred by logs and pole that move exactly so (an ember weighs a few grams: it does not stop a log)"""
     import bpy, time; from mathutils import Vector, Euler; from lib import mesh, real_model; import assets as A; t0 = time.time(); global EMB; EMB = 30 if stage == 1 else 330; XA = None if stage == 1 else np.load(f'{OUT}/logs.npy')
     sc = bpy.context.scene; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = PRE + N + 1; big, mid, sm = P = pieces(); print([len(x) for x in P], round(time.time() - t0), 's', flush=True)
-    bpy.ops.rigidbody.world_add(); w = sc.rigidbody_world; w.substeps_per_frame = int(os.environ.get('SUB', 12)); w.solver_iterations = 20; w.point_cache.frame_start = 1; w.point_cache.frame_end = sc.frame_end; co = bpy.data.collections.new('rb'); w.collection = co
+    bpy.ops.rigidbody.world_add(); w = sc.rigidbody_world; w.substeps_per_frame = int(os.environ.get('SUB', 12)); w.solver_iterations = 40; w.point_cache.frame_start = 1; w.point_cache.frame_end = sc.frame_end; co = bpy.data.collections.new('rb'); w.collection = co
     def body(o, active, shape, mass=1., fr=.8, kin=False, margin=.002):
-        co.objects.link(o); b = o.rigid_body; b.type = 'ACTIVE' if active or kin else 'PASSIVE'; b.kinematic = kin; b.collision_shape = shape; b.friction = fr; b.restitution = .05; b.use_margin = True; b.collision_margin = margin
-        if active: b.mass = mass; b.linear_damping = .12; b.angular_damping = .25
+        co.objects.link(o); b = o.rigid_body; b.type = 'ACTIVE' if active or kin else 'PASSIVE'; b.kinematic = kin; b.collision_shape = shape; b.friction = fr; b.restitution = 0.; b.use_margin = True; b.collision_margin = margin
+        if active: b.mass = mass; b.linear_damping = .30; b.angular_damping = .60
     gx, gy = np.meshgrid(np.linspace(-1.6, 1.6, 90), np.linspace(1.9, 4.4, 70), indexing='ij'); z = bed_z(gx, gy) + .9 * np.clip(np.abs(gx) - .95, 0, 1) * 2.2 * (gy > KY + .35) + np.clip(gy - 3.75, 0, 1) * 2.2; I = np.arange(90 * 70).reshape(90, 70); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4)
     g = mesh('hearth', np.stack([gx, gy, z], -1).reshape(-1, 3).tolist(), F.tolist()); body(g, False, 'MESH', fr=.9); kl = shell(); body(kl, False, 'MESH', fr=.9)
     import bmesh; ms = []; obs = []
@@ -96,16 +106,22 @@ def simulate(stage):
             j_ = len(obs); q_ = XA[:, j_, 3:].copy()
             for f_ in range(1, len(q_)): q_[f_] *= 1 if (q_[f_] * q_[f_ - 1]).sum() >= 0 else -1
             for f_ in range(len(q_)): o.location = XA[f_, j_, :3]; o.rotation_quaternion = q_[f_]; o.keyframe_insert('location', frame=f_ + 1); o.keyframe_insert('rotation_quaternion', frame=f_ + 1)
-        body(o, not lead, 'CONVEX_HULL', kin=lead, mass=max(.01, v * s ** 3 * (420 if k < 2 else 300)), fr=(1.1, .75, .9)[k]); obs.append(o)
+        body(o, not lead, 'CONVEX_HULL', kin=lead, mass=max(.01, v * s ** 3 * (float(os.environ.get('DENS', 260)) if k < 2 else 300)), fr=(float(os.environ.get('FRI', 0.5)), .6, .8)[k]); obs.append(o)
     import math as m_; n_ = 10; c = [(RAD * m_.cos(6.2832 * i / n_) * k, RAD * m_.sin(6.2832 * i / n_) * k, zz) for zz, k in ((0, .6), (.06, 1.), (LEN, 1.)) for i in range(n_)]; pm = bpy.data.meshes.new('pole'); bm = bmesh.new(); [bm.verts.new(q) for q in c]; bmesh.ops.convex_hull(bm, input=bm.verts[:]); bm.to_mesh(pm); bm.free(); pk = bpy.data.objects.new('pole', pm); sc.collection.objects.link(pk); pk.rotation_mode = 'QUATERNION'
     for f in range(1, sc.frame_end + 1):
-        t = max(0, (f - 1 - PRE) / FPS); a, h, d, l = pole(t); a = a + d * (1.2 * max(0, 1 - f / (PRE - 8)) if f < PRE - 8 else 0.); pk.location = a; pk.rotation_quaternion = Vector(d).to_track_quat('Z', 'Y'); pk.keyframe_insert('location', frame=f); pk.keyframe_insert('rotation_quaternion', frame=f)
-    body(pk, False, 'CONVEX_HULL', fr=.6, kin=True); X = np.zeros((sc.frame_end, len(obs), 7), np.float32); print('bodies', len(obs), round(time.time() - t0), 's', flush=True)
+        t = max(0, (f - 1 - PRE) / FPS); a, h, d, l = (pole(t) if XA is None else pole_at(f - 1)); a = a + d * (0 if XA is not None else 1.2 * max(0, 1 - f / (PRE - 8)) if f < PRE - 8 else 0.); pk.location = a; pk.rotation_quaternion = Vector(d).to_track_quat('Z', 'Y'); pk.keyframe_insert('location', frame=f); pk.keyframe_insert('rotation_quaternion', frame=f)
+    if XA is None:                                                   # his arms are not a machine: the pole hangs in them on springs, gives way to what it cannot move, and never squeezes a branch until it flies
+        hm = bpy.data.meshes.new('hands'); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=.01); bm.to_mesh(hm); bm.free(); hn = bpy.data.objects.new('hands', hm); sc.collection.objects.link(hn); hn.rotation_mode = 'QUATERNION'; hn.animation_data_create(); hn.animation_data.action = pk.animation_data.action; hn.animation_data.action_slot = pk.animation_data.action_slot; body(hn, False, 'BOX', kin=True); hn.rigid_body.collision_collections = [i_ == 1 for i_ in range(20)]
+        sc.frame_set(1); pk.animation_data_clear(); body(pk, True, 'CONVEX_HULL', fr=.45, mass=3.); pk.rigid_body.linear_damping = .2; pk.rigid_body.angular_damping = .4; e_ = bpy.data.objects.new('arms', None); sc.collection.objects.link(e_); e_.rotation_mode = 'QUATERNION'; e_.location = pk.location + pk.rotation_quaternion @ Vector((0, 0, FRONT + GRIP / 2)); e_.rotation_quaternion = pk.rotation_quaternion; cc = bpy.data.collections.new('rbc'); w.constraints = cc; cc.objects.link(e_); c_ = e_.rigid_body_constraint; c_.type = 'GENERIC_SPRING'; c_.object1 = hn; c_.object2 = pk; c_.disable_collisions = True; c_.spring_type = 'SPRING2'
+        for a_ in 'xyz': setattr(c_, f'use_spring_{a_}', True); setattr(c_, f'spring_stiffness_{a_}', float(os.environ.get('PUSH', 15000))); setattr(c_, f'spring_damping_{a_}', 200.); setattr(c_, f'use_spring_ang_{a_}', True); setattr(c_, f'spring_stiffness_ang_{a_}', float(os.environ.get('ARM', 7000))); setattr(c_, f'spring_damping_ang_{a_}', float(os.environ.get('ADAMP', 200)))
+    else: body(pk, False, 'CONVEX_HULL', fr=.45, kin=True)
+    PO = np.zeros((sc.frame_end, 7)); X = np.zeros((sc.frame_end, len(obs), 7), np.float32); print('bodies', len(obs), round(time.time() - t0), 's', flush=True)
     for f in range(1, sc.frame_end + 1):
         sc.frame_set(f); dg = bpy.context.evaluated_depsgraph_get()
         for j, o in enumerate(obs): M = o.evaluated_get(dg).matrix_world; q = M.to_quaternion(); X[f - 1, j] = (*M.translation, *q)
-        if f % 48 == 0: print(f, round(time.time() - t0), 's', flush=True)
-    if stage == 1: np.save(f'{OUT}/logs.npy', X)
+        M = pk.evaluated_get(dg).matrix_world; PO[f - 1] = (*M.translation, *M.to_quaternion())
+        if f % 96 == 0: print(f, round(time.time() - t0), 's', flush=True)
+    if stage == 1: np.save(f'{OUT}/logs.npy', X); np.save(f'{OUT}/pole.npy', PO)
     X = X[PRE:]; V = np.linalg.norm(np.diff(X[:, :, :3], axis=0), axis=2) * FPS; kd = np.array([q[0] for q in lay]); np.savez_compressed(f'{OUT}/wood.npz', X=X, kind=kd, which=np.array([q[1] for q in lay]), size=np.array([q[2] for q in lay], np.float32))
     print('saved', X.shape, 'moved over 5 cm: logs', int((np.ptp(X[:, kd == 0, :3], axis=0).max(1) > .05).sum()), 'branches', int((np.ptp(X[:, kd == 1, :3], axis=0).max(1) > .05).sum()), 'embers', int((np.ptp(X[:, kd == 2, :3], axis=0).max(1) > .05).sum()), 'fell through', int((X[-1, :, 2] < -.3).sum())); print('stir by half second', (V.sum(1)[:288].reshape(24, 12).mean(1)).round(1).tolist())
 

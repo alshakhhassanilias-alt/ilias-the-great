@@ -219,10 +219,10 @@ def grasp(ar, side, tgt, at, ip, away, fd):
 
 # ------------------------------------------------------------------ walking: a foot that is down stays where it is
 def _rq(ar, bone): return ar.pose.bones[bone].bone.matrix_local.to_quaternion()
-def legik(ar, side, ankle, R3):
+def legik(ar, side, ankle, R3, knee=None):
     """put an ankle somewhere (figure space) with the foot turned by R3 (3x3, figure space); the knee bends forward. The pelvis must not be posed."""
     B = ar.data.bones; H = B['thigh.' + side].head_local; K = B['shin.' + side].head_local; F = B['foot.' + side].head_local; L1 = (K - H).length; L2 = (F - K).length; d = Vector(ankle) - H; D = min(d.length, .9985 * (L1 + L2)); u = d.normalized()
-    f = Vector((.10 if side == 'L' else -.10, -1, 0)); f = f @ Matrix.Identity(3); f = (R3 @ Vector((0, -1, 0))) * .35 + f; p = (f - u * f.dot(u)).normalized(); a = (L1 * L1 - L2 * L2 + D * D) / (2 * D); h = math.sqrt(max(0, L1 * L1 - a * a)); K2 = H + u * a + p * h; A2 = H + u * D
+    f = Vector((.10 if side == 'L' else -.10, -1, 0)); f = f @ Matrix.Identity(3); f = (R3 @ Vector((0, -1, 0))) * .35 + f; f = f.normalized() * .05 + knee if knee is not None else f; p = (f - u * f.dot(u)).normalized(); a = (L1 * L1 - L2 * L2 + D * D) / (2 * D); h = math.sqrt(max(0, L1 * L1 - a * a)); K2 = H + u * a + p * h; A2 = H + u * D
     def fr(y, fwd): y = y.normalized(); z = (fwd - y * fwd.dot(y)).normalized(); return Matrix((y.cross(z), y, z)).transposed()
     f0 = Vector((0, -1, 0)); R1 = fr(K2 - H, p) @ fr(K - H, f0).transposed(); R2 = fr(A2 - K2, p) @ fr(F - K, f0).transposed(); par = Matrix.Identity(3)
     for n, R in (('thigh.', R1), ('shin.', R2), ('foot.', R3)): r = _rq(ar, n + side); q = (par.transposed() @ R).to_quaternion(); ar.pose.bones[n + side].rotation_quaternion = r.inverted() @ q @ r; par = R
