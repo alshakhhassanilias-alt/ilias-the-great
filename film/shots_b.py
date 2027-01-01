@@ -240,7 +240,7 @@ def _wall_set(age=0., stage='marked', holes=False, tone_seed=3, open_arch=False)
         ms = [stone_mat(f'wall{i}', age=max(age, .15), val=v_, grit=.7) for i, v_ in enumerate((.94, 1.03, .86))]; src = [load_stone(f'wall_{i}', ms[i]) for i in range(3)]; q_ = np.random.default_rng(tone_seed + 40); last = -1
         for b in list(out):
             if abs(b.location.x) > 7.5: continue
-            i = int(q_.integers(3)); i = (i + 1) % 3 if i == last else i; last = i; o = bpy.data.objects.new(b.name + '_f', src[i].data); bpy.context.scene.collection.objects.link(o); o.location = b.location; o.rotation_euler.y = math.pi * int(q_.integers(2)); o.scale.x = (-1, 1)[int(q_.integers(2))]; b.location.y += .05; b.scale = (.985, .96, .975)
+            i = int(q_.integers(3)); i = (i + 1) % 3 if i == last else i; last = i; o = bpy.data.objects.new(b.name + '_f', src[i].data); bpy.context.scene.collection.objects.link(o); o.location = b.location; o.rotation_euler.y = math.pi * int(q_.integers(2)); o.scale.x = (-1, 1)[int(q_.integers(2))]; out.append(o); b.location.y += .05; b.scale = (.985, .96, .975)
         [bpy.data.objects.remove(o) for o in src]
     # voussoirs under our course
     R = 3.0; cz = -.40 - J - .95 - R
