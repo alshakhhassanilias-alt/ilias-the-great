@@ -28,7 +28,7 @@ def shards(h, n, rng):
 def build():
     """the wall as data: blocks (box fitted to each), chunk and sheet of each, shards of each"""
     from colosseum import ring, bay_frame, BW
-    V, F, I, C, T = ring(BAYS); n = len(C); P0, T0, N0 = bay_frame(MID); od = np.argsort(I, kind='stable'); st = np.searchsorted(I[od], np.arange(n + 1)); rng = np.random.default_rng(12)
+    V, F, I, C, T = ring(BAYS, ragged=True); n = len(C); P0, T0, N0 = bay_frame(MID); od = np.argsort(I, kind='stable'); st = np.searchsorted(I[od], np.arange(n + 1)); rng = np.random.default_rng(12)
     bays = np.array([bay_frame(i)[0] for i in BAYS]); near = np.argmin(np.linalg.norm(C[:, None, :2] - bays[None, :, :2], axis=2), 1); R = np.zeros((n, 3, 3)); H = np.zeros((n, 3)); O = np.zeros((n, 3))
     for k in range(n):
         _, t, nn = bay_frame(BAYS[near[k]]); B = np.stack([t, nn, [0, 0, 1.]], 1); B[:, 0] *= np.sign(np.linalg.det(B)); q = V[od[st[k]:st[k + 1]]]
@@ -46,7 +46,10 @@ def build():
     S = []; vol = H.prod(1) * 8
     for k in range(n):
         m = int(np.clip(round(1.4 + vol[k] ** .62 * rng.uniform(.9, 1.7)), 2, 9)); a = np.argmax(H[k]); S.append(shards(H[k] * .985, m, rng) if loose[k] else [])
-    return dict(V=V, F=F, I=I, C=C, T=T, R=R, H=H, O=O, s=s, sheet=sheet, chunk=chunk, loose=loose, S=S, P0=P0, T0=T0, N0=N0, vol=vol)
+    # the stones as they are seen: round the attic windows they were recut after the fall was simulated. same stones, same order, same turn; each rides on the body it had in the simulation
+    Vn, Fn, In, _, _ = ring(BAYS); assert len(Vn) == len(V) and (In == I).all(); Hn, On = H.copy(), O.copy()
+    for k in np.unique(I[np.abs(Vn - V).max(1) > 1e-9]): l = Vn[od[st[k]:st[k + 1]]] @ R[k]; lo, hi = l.min(0), l.max(0); Hn[k] = np.maximum((hi - lo) / 2, .05); On[k] = R[k] @ ((lo + hi) / 2)
+    return dict(Vn=Vn, Fn=Fn, Hn=Hn, On=On, V=V, F=F, I=I, C=C, T=T, R=R, H=H, O=O, s=s, sheet=sheet, chunk=chunk, loose=loose, S=S, P0=P0, T0=T0, N0=N0, vol=vol)
 
 def neighbours(O, H, R, idx):
     from scipy.spatial import cKDTree

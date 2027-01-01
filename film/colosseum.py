@@ -51,7 +51,7 @@ class Blocks:
     def _add(s, v, f): s.V.append(v); s.F.append(f + s.n); s.n += len(v); s.id.append(np.full(len(v), s.k)); s.c.append(v.mean(0)); s.k += 1
     def arrays(s): return np.concatenate(s.V), np.concatenate(s.F), np.concatenate(s.id), np.array(s.c)
 
-def bay(t, detail=1., rng=None):
+def bay(t, detail=1., rng=None, ragged=False):
     """one bay of tier t in local coords: x along the wall, y outward (+), z up from tier base"""
     b = Blocks(); H = TIERS[t][1]; w = BW / 2; D = 1.35                       # wall half-depth
     r = 2.12; spring = H * .40 if t else H * .42; ent = H - 1.95
@@ -85,7 +85,8 @@ def bay(t, detail=1., rng=None):
                 x = -w + (q_ + .5 + (.25 if k % 2 else 0)) * 2 * w / 3
                 win = abs(zc - H * .42) < .85; x0, x1 = x - w / 3, x + w / 3
                 if win and abs(x) < .9: continue
-                if win: x0, x1 = (x0, -.95) if x < 0 else (.95, x1)                                # the stones beside a window all end on its edge
+                if ragged: pass                                                                     # the attic as the earthquake was simulated on it (see collapse.build)
+                elif win: x0, x1 = (x0, -.95) if x < 0 else (.95, x1)                                # the stones beside a window all end on its edge
                 elif abs(zc - h - H * .42) < .85: x0, x1 = ((-w, -1.4), (-1.4, 1.4), (1.4, w))[q_]      # and one long stone carries the wall over it
                 b.box(((x0 + x1) / 2, 0, zc), ((x1 - x0) / 2, .95, h / 2))
         for k in range(3): b.box((-w * .62 + k * w * .62, 1.05, H * .74), (.16, .35, .28))
@@ -121,9 +122,9 @@ def set_mesh(o, V, F, attrs=None, smooth=False):
     if smooth: me.shade_smooth()
     else: me.set_sharp_from_angle(angle=math.radians(28))          # faces made this way start out smooth, which turned every cut stone into a pillow: keep the corners, only the column shafts stay round
 
-def ring(bays, tiers=(0, 1, 2, 3), seed=1, keep=None):
+def ring(bays, tiers=(0, 1, 2, 3), seed=1, keep=None, ragged=False):
     """-> V, F, block id per vertex, block centres, tone per vertex. keep(i, t, centres)->bool mask of blocks"""
-    rng = np.random.default_rng(seed); VV = []; FF = []; II = []; CC = []; n = k = 0; cache = {t: bay(t) for t in tiers}
+    rng = np.random.default_rng(seed); VV = []; FF = []; II = []; CC = []; n = k = 0; cache = {t: bay(t, ragged=ragged) for t in tiers}
     for i in bays:
         for t in tiers:
             V, F, I, C = cache[t]; P = place(V, i, TIERS[t][0]); Cw = place(C, i, TIERS[t][0])

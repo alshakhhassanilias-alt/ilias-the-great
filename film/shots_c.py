@@ -168,7 +168,7 @@ def s13():
     world_hdri('kloofendal_overcast_puresky', .75, 1.); sn = sun(26, 0, 2.6, (1, .82, .62), 2.); sn.rotation_euler = (T0 * .75 - N0 * .55 + Vector((0, 0, -.48))).to_track_quat('-Z', 'Y').to_euler()
     tr = travertine('tr', 1.8, .7, .8, blocks='tone', bump=.02, kind='@rest'); still = travertine('trs', 1.8, .7, .8, blocks='tone', bump=.02, kind='World')
     # the wall that can move, stone by stone
-    V, F, I, T = w['V'], w['F'], w['I'], w['T']; L = V - O[I]; o = mesh('fall', [(0, 0, 0)], [], tr); set_mesh(o, V, F, {'tone': T}); _vec(o.data, 'rest', V)
+    V, F, I, T = w['Vn'], w['Fn'], w['I'], w['T']; L = V - O[I]; o = mesh('fall', [(0, 0, 0)], [], tr); set_mesh(o, V, F, {'tone': T}); _vec(o.data, 'rest', V)
     rng = np.random.default_rng(9); rest = [i % 80 for i in list(range(46, Q.BAYS[0])) + list(range(Q.BAYS[-1] + 1, 88))]
     def kp(i, t, c, cw): return ~((t == 3) & (np_fbm(cw[:, 0] * .13, cw[:, 1] * .13 + cw[:, 2] * .05, 9, 3, 1.) > .25) & (abs(i - Q.MID) > 9)) & (rng.random(len(c)) > .008)
     V2, F2, I2, C2, T2 = ring(rest, keep=kp); o2 = mesh('stand', [(0, 0, 0)], [], still); set_mesh(o2, V2, F2, {'tone': T2}); inner_mass(22, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.35, sat=.8), back=13.2)
@@ -179,7 +179,7 @@ def s13():
     # the broken pieces
     vs, own, fre, res = [], [], [], []; bt = np.zeros(len(O)); bt[I] = T; q_ = 0
     for k in range(len(O)):
-        for v in w['S'][k]: p, fr = broken(v, w['H'][k], O[k], q_); vs.append((p - v.mean(0)) @ R0[k].T); res.append(O[k] + p @ R0[k].T); own.append(np.full(len(p), q_)); fre.append(np.clip(bt[k] * .6 + .45 * fr + .1, 0, 1.25)); q_ += 1
+        for v in w['S'][k]: p, fr = broken(v * w['Hn'][k] / w['H'][k], w['Hn'][k], w['On'][k], q_); p = p + (w['On'][k] - O[k]) @ R0[k]; vs.append((p - v.mean(0)) @ R0[k].T); res.append(O[k] + p @ R0[k].T); own.append(np.full(len(p), q_)); fre.append(np.clip(bt[k] * .6 + .45 * fr + .1, 0, 1.25)); q_ += 1
     SV, SI, SR, ST = np.concatenate(vs), np.concatenate(own), np.concatenate(res), np.concatenate(fre); o4 = mesh('shards', [(0, 0, 0)], [], tr); set_mesh(o4, SV, np.arange(len(SV)).reshape(-1, 3)[:, [0, 1, 2, 2]], {'tone': ST}); _vec(o4.data, 'rest', SR); print('shards', q_, 'points', len(SV))
     # gravel: scanned stones, small
     src = []
