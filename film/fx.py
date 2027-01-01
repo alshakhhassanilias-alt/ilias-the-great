@@ -203,9 +203,15 @@ def s14(img, Z, cam, f, t, N):
     img = dots(img, Z, cam, t, 90, (-3, -1.6, 2.2), (4, 5, 4.6), (.12, .02, .015), .0055, (2.6, 1.5, .7), .75, 9, .12)      # insects in the last light
     return img, dict(exp=1.05, contrast=1.06, bloom=dict(thr=1., amt=.14, hal=.03, hue=1.))
 
+GAIN15 = float(__import__('os').environ.get('GAIN15', 9.))
 def s15(img, Z, cam, f, t, N):
-    img = haze(img, Z, cam, (.13, .055, .022), .055); img = _sparks(img, Z, cam, t, (0, 2.62, .55), (1.1, .5, .9), 1900, N / 24, 1.7, r=.0042, col=(34, 11., 1.9))
-    return img, dict(exp=1.10, contrast=1.06, sat=.94, vig=.42, bloom=dict(thr=.8, amt=.20, hal=.10, hue=.5), fade=max(0, (t - (N / 24 - .6)) / .6))
+    import flames as FL, kiln as KL; i = int(np.clip(round(f - 1), 0, N)); q = np.load(f'{KL.OUT}/fire_{i:04d}.npz'); H = q['H'].astype(np.float32) / 255; S = q['S']; cell = KL.SIZE[0] / H.shape[0]; fl = np.array([1., -1., 1.])
+    d = (np.stack(np.broadcast_arrays((np.arange(Z.shape[1])[None] + .5 - cam.w / 2) / cam.f, -(np.arange(Z.shape[0])[:, None] + .5 - cam.h / 2) / cam.f, np.float64(-1)), -1) @ cam.m[:3, :3].T) * fl; o = np.array([cam.pos[0] + KL.SIZE[0] / 2, KL.YB - cam.pos[1], cam.pos[2]])
+    img = haze(img, Z, cam, (.13, .055, .022), .045); c = np.zeros(img.shape, np.float32); T = np.ones(Z.shape, np.float32); j = np.random.default_rng(int(f)).random(Z.shape).astype(np.float32); FL.march_fire(H, o, d, np.minimum(Z, 50.).astype(np.float64), np.zeros(3), cell, GAIN15, 1.0, .011, j, c, T); c = cv2.GaussianBlur(c, (0, 0), .7); img = img * T[..., None] + c
+    if len(S):                                                           # every spark a streak as long as the shutter was open, cooling from yellow to red
+        a = np.clip(S[:, 6] / S[:, 7], 0, 1); col = np.array([30., 10., 1.8])[None] * np.stack([a ** .5, a ** 1.2, a ** 2.], 1) * S[:, 8:9]
+        for k in range(7): img = splat(img, Z, cam, S[:, :3] - S[:, 3:6] * (k / 6 / 48), .0016 + .0016 * S[:, 8] * a, col, np.full(len(S), .34), sprite='dot', soft=6, add=True)
+    return img, dict(exp=1.06, contrast=1.08, sat=.98, vig=.42, bloom=dict(thr=.9, amt=.16, hal=.08, hue=.5), fade=max(0, (t - (N / 24 - .6)) / .6))
 
 def s16(img, Z, cam, f, t, N):
     d = 1.15 * t; img = haze(img, Z, cam, (1.15, .78, .48), .010, maxa=.55); r = np.random.default_rng(3); n = 90; b = r.uniform(-1.5, 7, n); g = t - b; ok = (g > 0) & (g < 3.0)
