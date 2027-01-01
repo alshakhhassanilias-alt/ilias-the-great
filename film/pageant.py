@@ -83,11 +83,11 @@ def retarget(rig, tk, stoop=0.):
     pel = tk.P['root'] * k; pel[:, 2] += rig.H0['foot_l'][2] - np.percentile(np.concatenate([tk.P['lfoot'][:, 2], tk.P['rfoot'][:, 2]]), 12) * k
     return D, pel
 
-def ik2(H, W, D, rig, a, b, c, tgt, pole=None, w=None):
+def ik2(H, W, D, rig, a, b, c, tgt, pole=None, w=None, soft=0.):
     """bend the limb a-b-c so that its end c reaches tgt (per frame); the joint b stays in its plane, or is drawn towards pole"""
     A = H[a]; l1 = np.linalg.norm(rig.H0[a] - rig.H0[b]); l2 = np.linalg.norm(rig.H0[b] - rig.H0[c]); tgt = np.broadcast_to(tgt, A.shape)
     if w is not None: tgt = H[c] + (tgt - H[c]) * w[:, None]
-    d = tgt - A; L = np.clip(np.linalg.norm(d, axis=1), abs(l1 - l2) * 1.02, (l1 + l2) * .9995); u = unit(d); B = H[b] if pole is None else np.broadcast_to(pole, A.shape); p = B - A; p = unit(p - (p * u).sum(1, keepdims=True) * u)
+    d = tgt - A; L = np.clip(np.linalg.norm(d, axis=1), abs(l1 - l2) * 1.02, (l1 + l2) * .9995); m = (l1 + l2) * .9995; q = m * (1 - soft); L = np.where(L > q, q + (m - q) * (1 - np.exp(-(L - q) / (m - q))), L) if soft else L; u = unit(d); B = H[b] if pole is None else np.broadcast_to(pole, A.shape); p = B - A; p = unit(p - (p * u).sum(1, keepdims=True) * u)
     ca = np.clip((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1); nb = A + l1 * (ca[:, None] * u + np.sqrt(1 - ca ** 2)[:, None] * p); nc = A + u * L[:, None]
     for q, o0, o1, n0, n1 in ((a, H[a], H[b], A, nb), (b, H[b], H[c], nb, nc)): D[q] = swing(o1 - o0, n1 - n0) @ W[q]
 
@@ -111,7 +111,7 @@ def plant(rig, D, pel, tk, lo=.055, vmax=.28, fps=24, heel=True):
         # how far the hips must come down for this leg to reach
         h = H[f'thigh_{s}']; q = np.linalg.norm((tg[s] - h)[:, :2], axis=1); need = np.maximum(need, np.where(wt > 0, h[:, 2] - tg[s][:, 2] - np.sqrt(np.maximum(L * L - q * q, 0)), 0))
     c = np.percentile(need, 80); ex = np.maximum(need - c, 0); ex = np.array([ex[max(0, i - 3):i + 4].max() for i in range(n)]); pel[:, 2] -= c + smooth1(ex, 2.); H, W = rig.solve(D, pel); info['drop'] = round(float(c), 3)
-    for s in 'lr': ik2(H, W, D, rig, f'thigh_{s}', f'calf_{s}', f'foot_{s}', tg[s])
+    for s in 'lr': ik2(H, W, D, rig, f'thigh_{s}', f'calf_{s}', f'foot_{s}', tg[s], pole=H[f'calf_{s}'] + mul(W[f'thigh_{s}'], np.array([0, -.35, 0])), soft=.022)          # a knee only ever bends forwards, however straight the leg
     return info
 
 # ---- meshes
@@ -303,6 +303,10 @@ def still(D, k=.35):
 MITRE = '576134aa'; CROSIER = '3743a288'; CROSS = 'c394785c'; SEDIA = '3ed4c455'
 def mitre(rig):
     V, F = museum(MITRE, .33, up=(0, 0, 1)); V = V.copy(); return V, F
+def calm(X, pel, s=.8):
+    """takes the single-frame twitches out of simulated cloth, in the space of the one who wears it"""
+    from scipy.ndimage import gaussian_filter1d
+    n = min(len(X), len(pel)); o = pel[:n, None].astype(np.float32); return gaussian_filter1d(X[:n] - o, s, axis=0, mode='nearest') + o
 def saved(name, make):
     p = OUT + name + '.npz'
     if not os.path.exists(p): np.savez(p, X=make().astype(np.float32))
@@ -331,7 +335,7 @@ def dressed(f, w, cw=True):
     rig, sk = tpose(); v = vestments(); c = cope(); legs = limbs(rig)
     X = saved(f'skirt_{w}', lambda: drape('s' + w, f, v['lowerSkirt'], np.clip((v['lowerSkirt'].V[:, 2] - 1.02) / .10, 0, 1), legs, bend=1.2))
     C = saved(f'cope_{w}', lambda: drape('c' + w, f, c, np.clip((c.V[:, 2] - 1.36) / .10, 0, 1), legs, mass=.5, bend=3., stiff=22., gap=.012))
-    f['skins'] = [v['Head'], sk['Hands'], sk['Shoes'], sk['Trousers'], sk['Jacket'], v['Uppershirt']]; f['cloth'] = [(X, v['lowerSkirt'].F), (C, c.F)]; return f
+    f['skins'] = [v['Head'], sk['Hands'], sk['Shoes'], sk['Trousers'], sk['Jacket'], v['Uppershirt']]; f['cloth'] = [(calm(X, f['pel']), v['lowerSkirt'].F), (calm(C, f['pel']), c.F)]; return f
 def turn_head(f, deg):
     """looks aside, the neck sharing the turn"""
     D = f['D']; D['neck_01'] = D['neck_01'] @ axis((0, 0, 1), math.radians(deg * .4)); D['head'] = D['head'] @ axis((0, 0, 1), math.radians(deg)); f['H'], f['W'] = f['rig'].solve(D, f['pel'])
@@ -408,7 +412,7 @@ def doctor(take=('07_04', 6, 220, .86), speed=.80, stoop=.16):
         k = max(j for j in range(len(hit)) if hit[j] <= i); u = (i - hit[k]) / (hit[k + 1] - hit[k]); a, b = y(hit[k]) - .48, y(hit[k + 1]) - .48; s = np.clip((u - .62) / .38, 0, 1); q = s * s * (3 - 2 * s); tip[i] = (-.33, a + (b - a) * q, .13 * math.sin(math.pi * s))
     sh = H['upperarm_r']; grip = np.stack([np.full(n, -.31), pel[:, 1] - .36 + .18 * np.clip(tip[:, 1] - pel[:, 1] + .40, -.5, .3), np.full(n, 1.02)], 1); grip = np.stack([smooth1(grip[:, j], 1.5) for j in range(3)], 1); L = 1.02; grip = tip + unit(grip - tip) * L
     ik2(H, W, D, rig, 'upperarm_r', 'lowerarm_r', 'hand_r', grip + [0, .05, .03], pole=pel + [-.50, .25, .12]); H, W = rig.solve(D, pel); D['hand_r'] = W['lowerarm_r'].copy(); H, W = rig.solve(D, pel); curl(rig, W, D, 'r', 70); f['H'], f['W'] = rig.solve(D, pel); hold(f, 'l', (.10, -.30, 1.12), elbow=(.36, .0, 1.08), grip=40)
-    f['skins'] = [c['hood'], sk['Jacket'], sk['Hands'], sk['Trousers'], sk['Shoes']]; f['cloth'] = [(X, c['coat'].F)]; f['cane'] = (tip, grip + unit(grip - tip) * .06); return f
+    f['skins'] = [c['hood'], sk['Jacket'], sk['Hands'], sk['Trousers'], sk['Shoes']]; f['cloth'] = [(calm(X, pel), c['coat'].F)]; f['cane'] = (tip, grip + unit(grip - tip) * .06); return f
 
 # ---- two-wheelers and the people on them
 def joined(key, skip=()):
@@ -489,7 +493,7 @@ def scooter(i, n=72):
     if i == 0:
         rg, SS, sk = woman_rig(); g = sit(rg, n, (0, .425, seat + .11), .13, (.19, .17, .30 + .10), (.165, .03, 1.10), kn=.24, el=(.40, 1.05)); g['skins'] = SS
         for s, x in (('l', 1), ('r', -1)): g['D'][f'foot_{s}'] = g['D'][f'foot_{s}'] @ axis((1, 0, 0), .10)
-        g['H'], g['W'] = rg.solve(g['D'], g['pel']); X = saved('skirt_ride', lambda: drape('ride', g, sk, np.clip((sk.V[:, 2] - 1.045) / .05, 0, 1), [b for b in SS if b.part.startswith('body')], pre=36, mass=.22, bend=.5, stiff=15., wind=26., air=1.5)); g['cloth'] = [(X, sk.F)]; figs.append(g)
+        g['H'], g['W'] = rg.solve(g['D'], g['pel']); X = saved('skirt_ride', lambda: drape('ride', g, sk, np.clip((sk.V[:, 2] - 1.045) / .05, 0, 1), [b for b in SS if b.part.startswith('body')], pre=36, mass=.22, bend=.5, stiff=15., wind=26., air=1.5)); g['cloth'] = [(calm(X, g['pel']), sk.F)]; figs.append(g)
     return o, figs
 
 # ---- the whole procession of shadows, one object per figure
@@ -506,9 +510,9 @@ def procession():
     import bpy
     B = [bearer('b', False, 1), bearer('a', True, 1), bearer('c', False, 1), bearer('b', True, 1)]; n = 82; z = np.mean([b['H']['spine_03'][:n, 2] for b in B], 0); bob = np.zeros((87, 3)); bob[:n, 2] = smooth1(z - z.mean(), 1.); bob[n:] = bob[n - 1]; p = pope(bob); c = []
     for X, F in p['cloth']: m = np.arange(87); q = np.minimum(22 + m * 64 / 86, 86); a = np.floor(q).astype(int); b = np.minimum(a + 1, 86); w = (q - a)[:, None, None]; c.append(((X[a] - bob[a][:, None]) * (1 - w) + (X[b] - bob[b][:, None]) * w + bob[:, None], F))      # by then the cloth has come to rest in the chair
-    p['cloth'] = c; x = -2.85; o = [Shadow(clergy('a', 'cross'), 1.95), Shadow(clergy('b', 'crosier'), .50), Shadow(p, x, v=SPEED0, dz=1.45 - POLE[1])]; o[-1].y0 = 0.
-    return o + [Shadow(b, x + d) for b, d in zip(B, (1.85, 1.05, -1.0, -1.8))]
-def doctor_era(): return [Shadow(doctor(), -2.1)]
+    p['cloth'] = c; x = -2.85; o = [Shadow(clergy('a', 'cross'), 1.95, dz=.02), Shadow(clergy('b', 'crosier'), .50, dz=.02), Shadow(p, x, v=SPEED0, dz=1.45 - POLE[1])]; o[-1].y0 = 0.
+    return o + [Shadow(b, x + d, dz=.02) for b, d in zip(B, (1.85, 1.05, -1.0, -1.8))]
+def doctor_era(): return [Shadow(doctor(), -2.1, dz=.02)]
 def soldiers():
     o = []
     for i in range(9): f = soldier(i % 2, mir=(i // 2) % 2 == 1, seed=i); o.append(Shadow(f, -.1 + i * 1.02, -1, dz=.018)); n = min(f['n'], 70); o[-1].y0 = float((f['pel'][:n, 1] + 1.27 * np.arange(n) / 24).mean())          # evenly spaced
