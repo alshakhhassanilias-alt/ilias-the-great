@@ -410,6 +410,15 @@ def s16():
     trees = [real_model(f'fir{k_}', 'fir_sapling_medium', only=lambda q, k_=k_: q.name.endswith(f'medium_{k_}_LOD1'), res='1k') for k_ in 'abc']; bpy.context.scene.cycles.transparent_max_bounces = 96     # real evergreens beside the road, drawn in slim like cypresses: only their shade passes
     for t_ in trees: t_.location = (0, 0, -60)
     for i in range(16): tx = -8 + i * 3.4 + r.uniform(-.5, .5); instancer('cy', trees[i % 3], [((tx - 2.2, -5.4, -.1), (0, 0, r.uniform(0, 6.28)), (.30, .30, 7.6 / trees[i % 3].dimensions.z))])
+    # the country behind the road: fields, umbrella pines, the hills round the city
+    import land as LD; from shots_e import _pines; grid('far', 3000, 1600, 1, 1, None, LD.groundmat('fields', (.30, .25, .13), (.085, .085, .04), 60., .42), loc=(0, 812, .62)); PS = _pines(); q_ = np.random.default_rng(16)
+    for ang, R_ in ((-16, 300), (-13, 420), (-11.8, 395), (-9.6, 250), (-6.8, 345), (-5.4, 360), (-1, 520), (4, 480), (38.5, 420), (40.2, 270), (42.4, 300), (46.5, 250), (48, 380), (52, 300)):
+        a_ = math.radians(ang); k_ = q_.uniform(.75, 1.05); a0 = q_.uniform(0, 6.28)
+        for j_ in range(3):                                                 # three crowns through one another: a stone pine lets no sky through
+            e = PS[(int(R_) + j_) % 3]; E_ = obj('pn', None); E_.location = (3. + R_ * math.sin(a_), -4. + R_ * math.cos(a_), .4); E_.scale = (k_ * 1.05, k_ * 1.05, k_ * (.82, .86, .78)[j_]); E_.rotation_euler = (0, 0, a0 + 2.1 * j_)
+            for c_ in e.children: o_ = bpy.data.objects.new('p', c_.data); bpy.context.scene.collection.objects.link(o_); o_.matrix_local = c_.matrix_local.copy(); o_.parent = E_
+    for e in PS: e.location = (0, 0, -300)
+    LD.hills([(700, 22, 5, 30, 20, (.30, .25, .13), (.055, .065, .03)), (1600, 105, 6, 47, 18, (.24, .21, .12), (.05, .06, .035)), (3200, 300, 8, -9, 16, (.20, .18, .12), (.045, .055, .04))], (3., -4.), -35, 70)
     wd = pbr('wood', A.ph_tex('weathered_planks') if False else A.ph_tex('rough_wood'), .9, .02, tint=(.75, .66, .56)); par = obj('cart', None); hero = load_stone('old', stone_mat('m', age=.35)); hero.location = (.48, -.67, 1.42); hero.rotation_euler = (0, 0, .02); kids = [hero]
     for k in range(6): kids.append(PR.board('bed', (-1.5 + .03 * (k * 7 % 3), -1.215 + k * .186, .950), (1.72 - .04 * (k * 5 % 3), -1.215 + k * .186 + .176, .990 + .004 * (k % 2)), 7 + k * 3))
     for y_ in (-1.18, -.16): kids.append(PR.board('rail', (-1.7, y_ - .06, .82), (3.9, y_ + .06, .950), 8 if y_ < -1 else 14, .007))
@@ -421,7 +430,7 @@ def s16():
     wm = PR.wheel_mat('wm', (1.0, .86, .72), 1.15)
     for y_ in (-1.42, .08): q = PR.cartwheel('wh', .72, wm, 1.1); q.data = q.data; q.location = (-.38, y_, .72); q.rotation_mode = 'XYZ'; W.append(q); kids.append(q)
     rp = flat('rope', (.38, .29, .16), .95)
-    for x_ in (-.12, 1.10): kids += [ropeline('rp', [(x_, -1.20, .80), (x_, -1.262, .86)] + sorted_ + [(x_, -.078, .86), (x_, -.14, .80)], .013, rp) for sorted_ in ([p for p in (lambda q: q if q[0][1] < q[-1][1] else q[::-1])(taut(hero, x_, .013, [(-1.262, .93), (-.078, .93)]))],)]
+    for x_ in (-.12, 1.10): kids += [ropeline('rp', [(x_, -.70, .803), (x_, -1.17, .803), (x_, -1.235, .806), (x_, -1.262, .86)] + sorted_ + [(x_, -.078, .86), (x_, -.105, .806), (x_, -.17, .803), (x_, -.69, .803)], .013, rp) for sorted_ in ([p for p in (lambda q: q if q[0][1] < q[-1][1] else q[::-1])(taut(hero, x_, .013, [(-1.262, .93), (-.078, .93)]))],)]
     for k in kids: k.parent = par
     # the ox that pulls: seen as shadow and flank only
     ar, o, J = figure('carter', 'male', flat('k', (.2, .12, .08)), 1, tunic=weave('c', (.28, .2, .13))); [setattr(q, 'visible_camera', False) for q in ar.children]
