@@ -286,7 +286,7 @@ def s14():
     frames(int(9.5 * FPS)); N = bpy.context.scene.frame_end
     world_hdri('qwantani_sunset_puresky', .75, math.radians(35)); sn = sun(7, 0, 6.4, (1, .60, .32), .9); sd = Vector((.96, .03, -.19)); sn.rotation_euler = sd.to_track_quat('-Z', 'Y').to_euler()
     H = lambda x, y: 2.4 * np.exp(-((x + 1) / 11) ** 2 - ((y - 9) / 8) ** 2) + np_fbm(x, y, 51, 5, .16) * .7 + np_fbm(x, y, 52, 3, 1.1) * .05
-    x = np.linspace(-34, 34, 420); y = np.linspace(-6, 62, 420); X, Y = np.meshgrid(x, y, indexing='ij'); Z = H(X, Y); gm = pbr('turf', A.ph_tex('sparse_grass'), 3.2, .05, 'World', val=.75, sat=.35, tint=(.92, 1., .62)); o = mesh('hill', [(0, 0, 0)], [], gm); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420)); grid('far', 1600, 1600, 1, 1, None, pbr('fields', A.ph_tex('sparse_grass'), 9., .05, 'World', val=1.5, sat=.55, tint=(1.15, 1.02, .62)), loc=(0, 300, -.4))
+    x = np.linspace(-34, 34, 420); y = np.linspace(-6, 62, 420); X, Y = np.meshgrid(x, y, indexing='ij'); Z = H(X, Y); gm = pbr('turf', A.ph_tex('sparse_grass'), 3.2, .05, 'World', val=.75, sat=.35, tint=(.92, 1., .62)); o = mesh('hill', [(0, 0, 0)], [], gm); update_mesh(o, np.stack([X, Y, Z], -1).reshape(-1, 3), gridfaces(420, 420)); grid('far', 1600, 1600, 1, 1, None, __import__('land').groundmat('fields', (.30, .25, .13), (.085, .085, .04), 60., .42), loc=(0, 300, -.4))
     hero = load_stone('old', stone_mat('m', age=.6)); hz = float(H(np.array(.55), np.array(1.9))); hero.location = (.55, 1.9, hz + .30); hero.rotation_euler = (.10, -.13, -.30)
     tr = travertine('rub', 1.5, .8, .8, jitter=True); r = np.random.default_rng(6); HW = [PR.hewn(f's{i}', i, (r.uniform(1., 2.2), r.uniform(.7, 1.1), r.uniform(.6, .9)), .5 + .05 * (i % 4)) for i in range(8)]; PR.weather([m for q_ in HW for m in q_[0].materials], (.92, .92, .84)); src = [bpy.data.objects.new('s', q_[0]) for q_ in HW]
     for i in range(120):
@@ -311,9 +311,8 @@ def s14():
                 e = PS[(int(R) + j) % 3]; E_ = obj('pn', None); E_.location = (px, py, -.5); E_.scale = (k * 1.05, k * 1.05, k * (.82, .86, .78)[j]); E_.rotation_euler = (0, 0, a0 + 2.1 * j)
                 for c_ in e.children: o_ = bpy.data.objects.new('p', c_.data); bpy.context.scene.collection.objects.link(o_); o_.matrix_local = c_.matrix_local.copy(); o_.parent = E_
     for e in PS: e.location = (0, 0, -300)
-    for k, (R, h, sd_, c_) in enumerate(((620, 15, 5, (.085, .085, .05)), (1500, 95, 6, (.10, .105, .09)), (3200, 300, 8, (.13, .14, .17)))):
-        th_ = np.radians(np.linspace(15, 85, 700)); z = h * (.34 + .5 * np_fbm(th_ * 5. + 3 * k, 0 * th_, sd_, 6, 1.) + .5 * np.exp(-((np.degrees(th_) - 52) / 13) ** 2)) - 2; dx, dy = np.sin(th_), np.cos(th_); n = len(th_)
-        mesh('hill', np.concatenate([np.stack([dx * R, dy * R, z], 1), np.stack([dx * R * .7, dy * R * .7, 0 * z - 3], 1)]).tolist(), [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], flat(f'hl{k}', c_, .95), True)
+    import land as LD
+    LD.hills([(620, 13, 5, 60, 20, (.30, .25, .13), (.055, .065, .03)), (1500, 95, 6, 47, 12, (.24, .21, .12), (.05, .06, .035)), (3200, 330, 8, 57, 15, (.20, .18, .12), (.045, .055, .04))], (-1.3, -2.), 15, 85)
     rng = np.random.default_rng(9); P0, T0, N0 = [Vector(q) for q in bay_frame(20)]
     def kp(i, t, c, cw): e = 8.5 + 3.2 * math.sin(i * 1.3); hi = np.interp(i, [10, 15, 17, 19, 22, 26, 34], [0, 0, 11, 23, 36, 50, 50]) + 3 * np_fbm(cw[:, 0] * .3, cw[:, 2] * .2, 4, 3, 1.); return cw[:, 2] < hi
     V2, F2, I2, C2, T2 = ring(range(10, 36), keep=kp); th = math.pi; o2 = mesh('ruin', [(0, 0, 0)], [], travertine('tr', 1.8, .7, .8, blocks='tone', bump=.02, kind='World'))

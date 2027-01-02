@@ -343,8 +343,8 @@ def s21():
     def kp(i, t, c, cw): hi = 50 if i < 38 or i > 76 else 31; return (cw[:, 2] < hi + 2.5 * np.sin(i * 2.1))
     V2, F2, I2, C2, T2 = ring(list(range(0, 80, 1)), keep=kp); o2 = mesh('colosseum', [(0, 0, 0)], [], trc); set_mesh(o2, V2, F2, {'tone': T2}); ms = inner_mass(30, mat=pbr('im', A.ph_tex('medieval_wall_01'), 6, .08, 'World', val=.5), back=13.2); V3, F3, I3, C3, T3 = inner_ring(range(80), d=6.35); o3 = mesh('second', [(0, 0, 0)], [], trc); set_mesh(o3, V3, F3, {'tone': T3})
     for q in (o2, o3, ms): q.location = (128, 330, -1.); q.rotation_euler = (0, 0, 2.5)
-    for k, (y, h, sd_, c) in enumerate(((900, 42, 5, (.10, .115, .10)), (1700, 130, 6, (.12, .135, .15)), (3000, 330, 8, (.15, .17, .21)))):
-        x = np.linspace(-1.3 * y, 1.3 * y, 600); z = h * (.30 + .5 * np_fbm(x / y * 2.4 + 5 * k, 0 * x, sd_, 6, 1.) + .5 * np.exp(-((x / y + .25) / .4) ** 2)) - 6; V3 = np.concatenate([np.stack([x, 0 * x + y, z], 1), np.stack([x, 0 * x + y - .25 * y, 0 * x - 12], 1)]); n = len(x); mesh('hill', V3.tolist(), [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], flat(f'hl{k}', c, .95), True)
+    import land as LD
+    LD.hills([(900, 42, 5, -14, 16, (.20, .18, .10), (.05, .06, .032)), (1700, 130, 6, -14, 16, (.18, .165, .10), (.045, .055, .034)), (3000, 330, 8, -14, 17, (.15, .14, .10), (.04, .05, .038))], (0., 0.), -58, 58, -12.)
     def upd(f):
         t = f / FPS
         if t < 9:
