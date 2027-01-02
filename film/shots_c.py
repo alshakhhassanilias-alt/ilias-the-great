@@ -183,7 +183,9 @@ def s12():
         yv = hv.cross(sax); pk.rotation_quaternion = Matrix((sax, yv, hv)).transposed().to_quaternion()
         tt = warp(t); AC.play(ps[1], TC, tt, gC, look=tip + d * ON, lw=.75); AC.hold(ps[1], 'R', TC, tt, Vector(h + ax * .045), hv, FD[1]['R']); AC.hold(ps[1], 'L', TC, tt, Vector(h - ax * .095), hv, FD[1]['L'])
     camera([(-.55, -3.05, .55), (-.10, -2.78, .52), (.24, -2.40, .42)], [(1.62, -.75, .40), (1.50, -.74, .40), (.66, -.60, .36)], [34, 35, 34], fstop=8., focus=(1.0, -.62, .25), shake=.006, ease=lambda t: t)
-    return dict(update=upd, spp=14)
+    ob_ = bpy.data.objects['thief0']; gi = {g.index for g in ob_.vertex_groups if g.name[:5] in ('thigh', 'shin.')}; vg = ob_.vertex_groups.new(name='under')      # bent, his knee came through the tunic: the legs inside the cloth are not drawn
+    vg.add([v.index for v in ob_.data.vertices if .36 < v.co.z < .80 and sum(g.weight for g in v.groups if g.group in gi) > .5], 1., 'REPLACE'); mk = ob_.modifiers.new('under', 'MASK'); mk.vertex_group = 'under'; mk.invert_vertex_group = True
+    return dict(update=upd, spp=14, region=lambda: [ps[0].matrix_world @ ps[0].pose.bones['shin' + s_].head + Vector(q) for s_ in ('.L', '.R') for q in [(a_, b_, c_) for a_ in (-.13, .13) for b_ in (-.13, .13) for c_ in (-.13, .13)]])
 
 # ------------------------------------------------------------------ 13  the ground let go
 def _vec(me, name, v):
