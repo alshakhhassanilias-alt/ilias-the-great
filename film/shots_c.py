@@ -409,7 +409,7 @@ def s16():
     px, py = r.uniform(-5, 45, 500), r.uniform(-1.1, -.4, 500); PL.tufts('gr2', PL.grass(('small',)), np.stack([px, py, 0 * px - .01], 1), .75, mg, 5)
     trees = [real_model(f'fir{k_}', 'fir_sapling_medium', only=lambda q, k_=k_: q.name.endswith(f'medium_{k_}_LOD1'), res='1k') for k_ in 'abc']; bpy.context.scene.cycles.transparent_max_bounces = 96     # real evergreens beside the road, drawn in slim like cypresses: only their shade passes
     for t_ in trees: t_.location = (0, 0, -60)
-    for i in range(16): tx = -8 + i * 3.4 + r.uniform(-.5, .5); instancer('cy', trees[i % 3], [((tx - 2.2, -5.4, -.1), (0, 0, r.uniform(0, 6.28)), (.30, .30, 7.6 / trees[i % 3].dimensions.z))])
+    for i in range(16): tx = -8 + i * 3.4 + r.uniform(-.5, .5); instancer('cy', trees[i % 3], [((tx - 2.2, -5.4, -.1), (0, 0, r.uniform(0, 6.28)), (.30, .30, 7.6 / trees[i % 3].dimensions.z))])[0].visible_camera = False
     # the country behind the road: fields, umbrella pines, the hills round the city
     import land as LD; from shots_e import _pines; grid('far', 3000, 1600, 1, 1, None, LD.groundmat('fields', (.30, .25, .13), (.085, .085, .04), 60., .42), loc=(0, 812, .62)); PS = _pines(); q_ = np.random.default_rng(16)
     for ang, R_ in ((-16, 300), (-13, 420), (-11.8, 395), (-9.6, 250), (-6.8, 345), (-5.4, 360), (-1, 520), (4, 480), (38.5, 420), (40.2, 270), (42.4, 300), (46.5, 250), (48, 380), (52, 300)):
@@ -426,7 +426,8 @@ def s16():
     bpy.context.view_layer.update(); mi = hero.matrix_world.inverted(); under = lambda x_: min((hero.matrix_world @ q[1]).z for q in (hero.ray_cast(mi @ Vector((x_ + a, -.67 + b, 0)), mi.to_3x3() @ Vector((0, 0, 1))) for a in np.linspace(-.05, .05, 5) for b in np.linspace(-.36, .36, 15)) if q[0])
     u0 = max(under(.0), under(.92)); hero.location.z += 1.068 - u0; hero.location.z = round(hero.location.z, 4); bpy.context.view_layer.update()
     for x_ in (.0, .92): mi = hero.matrix_world.inverted(); kids.append(PR.board('bearer', (x_ - .06, -1.17, .985), (x_ + .06, -.17, under(x_) + .008), 11, .003))
-    kids.append(beam('axle', (-.38, -1.66, .72), (-.38, .32, .72), .055, wd)); W = []
+    pr_ = [(-.985, .0), (-.985, .030), (-.983, .050), (-.977, .063), (-.966, .071), (-.950, .0755)] + [(q_ / 20, .0775) for q_ in range(-18, 19)] + [(.985, .0755)]; an_ = np.linspace(0, 2 * np.pi, 72, endpoint=False); Ax = np.array([[(-.38 + (r_ + .0012 * mnoise.noise((math.cos(a_) * 3, y_ * 2, math.sin(a_) * 3))) * math.cos(a_), -.67 + y_, .72 + r_ * math.sin(a_)) for a_ in an_] for y_, r_ in pr_])      # turned on a lathe, its end rounded, filling the hole in the hub
+    ax_ = mesh('axle', Ax.reshape(-1, 3).tolist(), [(k * 72 + i, k * 72 + (i + 1) % 72, (k + 1) * 72 + (i + 1) % 72, (k + 1) * 72 + i) for k in range(len(pr_) - 1) for i in range(72)], wd, True); kids.append(ax_); W = []      # a real trunk, as thick as the hole in the hub
     wm = PR.wheel_mat('wm', (1.0, .86, .72), 1.15)
     for y_ in (-1.42, .08): q = PR.cartwheel('wh', .72, wm, 1.1); q.data = q.data; q.location = (-.38, y_, .72); q.rotation_mode = 'XYZ'; W.append(q); kids.append(q)
     rp = flat('rope', (.38, .29, .16), .95)

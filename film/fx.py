@@ -214,7 +214,8 @@ def s15(img, Z, cam, f, t, N):
     return img, dict(exp=1.06, contrast=1.08, sat=.98, vig=.42, bloom=dict(thr=.9, amt=.16, hal=.08, hue=.5), fade=max(0, (t - (N / 24 - .6)) / .6))
 
 def s16(img, Z, cam, f, t, N):
-    d = 1.15 * t; img = haze(img, Z, cam, (.86, .62, .43), .0007, maxa=.42); r = np.random.default_rng(3); n = 90; b = r.uniform(-1.5, 7, n); g = t - b; ok = (g > 0) & (g < 3.0)
+    za = ZA[0]; ZA[0] = np.where(cv2.dilate(Z, np.ones((3, 3))) > 1e5, 1e6, za if za is not None and za.shape == Z.shape else Z).astype(np.float32)      # the pixels where stone and sky meet take the sky's air, or a blue line stays round the block
+    d = 1.15 * t; img = haze(img, Z, cam, (.86, .62, .43), .0007, maxa=.42); ZA[0] = za; r = np.random.default_rng(3); n = 90; b = r.uniform(-1.5, 7, n); g = t - b; ok = (g > 0) & (g < 3.0)
     P = np.stack([1.15 * b + r.normal(0, .25, n), np.where(r.random(n) < .5, -1.42, .08) + r.normal(0, .08, n), .05 + .16 * g], 1); img = splat(img, Z, cam, P[ok], (.10 + .22 * g)[ok], (1.15, .88, .60), (.26 * np.exp(-np.maximum(g, 0) * 1.1))[ok], np.arange(n)[ok])
     img = dust(img, Z, cam, t, 120, (cam.pos[0] - 2, -2.6, 0), (cam.pos[0] + 2, .5, 2.4), (.10, 0, .02), .0016, (1.8, 1.3, .8), .6, 3)
     return img, dict(exp=1.0, contrast=1.06)
