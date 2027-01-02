@@ -1,9 +1,11 @@
 """The final assembly: finished clips, dissolves, captions, end card, credits, sound. python edit.py [--proxy] [--still 243,250]"""
-import numpy as np, subprocess, os, sys, cv2, argparse
+import numpy as np, subprocess, os, sys, cv2, argparse, itertools, functools
 from PIL import Image, ImageDraw, ImageFont
 from timeline import *; from conform import W, H, FPS, WORK, CLIPS, frames_of
 import comp as C, shots_const as K
 FT = lambda n, s: ImageFont.truetype(f'{WORK}/dl/fonts/{n}.ttf', s)
+@functools.lru_cache
+def COVER(n): from fontTools.ttLib import TTFont; return set(TTFont(f'{WORK}/dl/fonts/{n}.ttf').getBestCmap())
 def text(lines, W=W, H=H):
     """lines: (string, font, size, x anchor, x, y, tracking) -> coverage map"""
     im = Image.new('L', (W * 2, H * 2), 0); d = ImageDraw.Draw(im)
@@ -11,7 +13,12 @@ def text(lines, W=W, H=H):
         F = FT(f, int(sz * 2)); w = [d.textlength(c, font=F) + tr * 2 for c in s] if tr else None; tw = sum(w) - tr * 2 if tr else d.textlength(s, font=F); X = x * 2 - (tw / 2 if an == 'm' else tw if an == 'r' else 0)
         if tr:
             for c, k in zip(s, w): d.text((X, y * 2), c, font=F, fill=255, anchor='ls'); X += k
-        else: d.text((X, y * 2), s, font=F, fill=255, anchor='ls')
+        else:
+            cm = COVER(f); E = FT('garamond-ext', int(sz * 2)) if f == 'garamond' and any(ord(c) not in cm for c in s) else None      # letters the plain file lacks come from its extension
+            if E is None: d.text((X, y * 2), s, font=F, fill=255, anchor='ls')
+            else:
+                R = [(G, ''.join(q)) for G, q in itertools.groupby(s, key=lambda c: E if ord(c) not in cm else F)]; X = x * 2 - sum(d.textlength(q, font=G) for G, q in R) * (.5 if an == 'm' else 1 if an == 'r' else 0)
+                for G, q in R: d.text((X, y * 2), q, font=G, fill=255, anchor='ls'); X += d.textlength(q, font=G)
     return np.asarray(im.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
 ss = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
 CAP = {}
@@ -22,8 +29,10 @@ def caption(o, m, k):
 yy, xx = np.mgrid[-1:1:H * 1j, -1:1:W * 1j].astype(np.float32); GLOW = (np.exp(-(xx ** 2 * 1.2 + yy ** 2 * 1.6)))[..., None] * np.array([.030, .027, .022], np.float32) + np.array([.018, .017, .016], np.float32)
 INK = np.array([.93, .89, .81], np.float32)
 E1 = text([('spolia', 'garamond-i', 74, 'm', W / 2, H / 2 - 62, 0)]); E2 = text([('Latin, plural noun', 'garamond', 25, 'm', W / 2, H / 2 - 16, 2.4)]); E3 = text([('stones taken from one building', 'garamond', 40, 'm', W / 2, H / 2 + 62, 0), ('to make another', 'garamond', 40, 'm', W / 2, H / 2 + 114, 0)])
-CR = text([('SPOLIA', 'cinzel', 46, 'm', W / 2, 262, 16), ('Written, modelled, lit, scored and cut by Claude', 'garamond', 29, 'm', W / 2, 338, 0), ('The voice is synthesised. The block, its mark and its fountain are invented.', 'garamond-i', 27, 'm', W / 2, 384, 0),
-           ('Made with Blender. Scanned materials, skies and models from Poly Haven, ambientCG, OpenGameArt, Blender Studio and museum collections (CC0).', 'garamond', 21, 'm', W / 2, 474, 0), ('Voice: Qwen3-TTS.  In-betweens: RIFE.  Instruments: MuseScore General.  Lettering: Cinzel, EB Garamond.', 'garamond', 21, 'm', W / 2, 506, 0), ('Walks recorded from real people: CMU Graphics Lab Motion Capture Database.', 'garamond', 21, 'm', W / 2, 538, 0), ('Heads after "Bearded Man" by Kaitlyn Andrus and "Realistic Human Eye" by Dessen (CC BY 4.0, altered).  Hair and the child\'s arm: MakeHuman (CC0).', 'garamond', 21, 'm', W / 2, 570, 0), ('Sounds recorded by contributors to Freesound (CC0), from the FSD50K collection.', 'garamond', 21, 'm', W / 2, 602, 0), ('The fire was filmed by zfootage.com and NatureClip (CC BY 3.0, altered).', 'garamond', 21, 'm', W / 2, 634, 0)])
+CR = text([('SPOLIA', 'cinzel', 46, 'm', W / 2, 212, 16), ('Written, modelled, lit, scored and cut by Claude', 'garamond', 29, 'm', W / 2, 288, 0), ('The voice is synthesised. The block, its mark and its fountain are invented.', 'garamond-i', 27, 'm', W / 2, 334, 0),
+           ('Made with Blender. Scanned materials, skies and models from Poly Haven, ambientCG, OpenGameArt, Blender Studio and museum collections (CC0).', 'garamond', 21, 'm', W / 2, 424, 0), ('Voice: Qwen3-TTS.  Instruments: MuseScore General.  Lettering: Cinzel, EB Garamond.', 'garamond', 21, 'm', W / 2, 456, 0), ('Movement recorded from real people: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217.', 'garamond', 21, 'm', W / 2, 488, 0), ('Heads after "Bearded Man" by Kaitlyn Andrus and "Realistic Human Eye" by Dessen (CC BY 4.0, altered).  Hair and the child\'s arm: MakeHuman (CC0).', 'garamond', 21, 'm', W / 2, 520, 0), ('Sounds recorded by contributors to Freesound (CC0), from the FSD50K collection.', 'garamond', 21, 'm', W / 2, 552, 0), ('The fire was filmed by zfootage.com and NatureClip (CC BY 3.0, altered).', 'garamond', 21, 'm', W / 2, 584, 0),
+           ('Shadows of the square after models by Andy Woodhead, Janovich, Cingerle Massimo, Avmifi, Graham, Warloo, SANYABEAST,', 'garamond', 21, 'm', W / 2, 616, 0),
+           ('graphix, Alex_Z, DineshThennarasan, Michal Cavrnoch and Ali Şahan Yalçın (CC BY 4.0, altered).', 'garamond', 21, 'm', W / 2, 648, 0)])
 def card(s, t, gf):
     o = GLOW.copy(); P = [(E1, .8, 1.6), (E2, 1.9, 1.4), (E3, 3.4, 1.8)] if s == 'end' else [(CR, .5, 1.2)]; L = LEN[s]
     for m, a, d in P: k = ss((t - a) / d) * (1 - ss((t - (L - 1.3)) / 1.1)); o = o * (1 - (m * k)[..., None]) + INK * (m * k)[..., None]
