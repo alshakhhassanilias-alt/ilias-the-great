@@ -300,6 +300,18 @@ def s14():
         g, V, U, R, ph, _ = PL.tufts('gr', PL.grass(kinds), np.stack([px, py, H(px, py) - .012], 1), h, m, sd_, tilt=.16); return g, V, U, R, ph
     mg = PL.grassmat('dry', season=.62, val=1.15)                             # late summer: more straw than green
     G = [tuft(5200, -3.4, 4.2, -.6, 4.5, 1.05, 1, ('tall', 'midlo'), mg), tuft(3200, -3.4, 4.2, -.6, 4.5, 1.35, 6, ('smalllo',), mg), tuft(60, -1.8, 2.8, -.4, .9, 1.25, 4, ('tall',), mg)]; tuft(9000, -14, 14, 4, 18, 1.6, 2, ('far',), mg)      # the far ones are too small to be seen moving
+    tuft(15000, 5, 34, 2, 30, 1.7, 12, ('far',), mg); tuft(9000, 20, 34, 24, 61, 2.2, 13, ('far',), mg)
+    # the open country to the south-east: umbrella pines in clumps, and the Alban hills (arcs about the camera, by compass angle from straight ahead)
+    from shots_e import _pines
+    PS = _pines(); q = np.random.default_rng(14); polar = lambda a, R: (-1.3 + R * math.sin(math.radians(a)), -2. + R * math.cos(math.radians(a)))
+    for a, R, n, w in ((44, 150, 4, 5), (49, 245, 7, 9), (53.5, 118, 2, 2), (57, 205, 6, 8), (62, 170, 5, 6), (40, 330, 6, 20), (55, 390, 10, 40)):
+        for _ in range(n):
+            px, py = polar(a + math.degrees(q.normal(0, w) / R), R + q.normal(0, 1.6 * w)); k = q.uniform(.62, .95); e = PS[int(q.integers(3))]; E_ = obj('pn', None); E_.location = (px, py, -.5); E_.scale = (k * q.uniform(.9, 1.1), k, k); E_.rotation_euler = (q.normal(0, .03), q.normal(0, .03), q.uniform(0, 6.28))
+            for c_ in e.children: o_ = bpy.data.objects.new('p', c_.data); bpy.context.scene.collection.objects.link(o_); o_.matrix_local = c_.matrix_local.copy(); o_.parent = E_
+    for e in PS: e.location = (0, 0, -300)
+    for k, (R, h, sd_, c_) in enumerate(((620, 15, 5, (.085, .085, .05)), (1500, 95, 6, (.10, .105, .09)), (3200, 300, 8, (.13, .14, .17)))):
+        th_ = np.radians(np.linspace(15, 85, 700)); z = h * (.34 + .5 * np_fbm(th_ * 5. + 3 * k, 0 * th_, sd_, 6, 1.) + .5 * np.exp(-((np.degrees(th_) - 52) / 13) ** 2)) - 2; dx, dy = np.sin(th_), np.cos(th_); n = len(th_)
+        mesh('hill', np.concatenate([np.stack([dx * R, dy * R, z], 1), np.stack([dx * R * .7, dy * R * .7, 0 * z - 3], 1)]).tolist(), [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)], flat(f'hl{k}', c_, .95), True)
     rng = np.random.default_rng(9); P0, T0, N0 = [Vector(q) for q in bay_frame(20)]
     def kp(i, t, c, cw): e = 8.5 + 3.2 * math.sin(i * 1.3); hi = np.interp(i, [10, 15, 17, 19, 22, 26, 34], [0, 0, 11, 23, 36, 50, 50]) + 3 * np_fbm(cw[:, 0] * .3, cw[:, 2] * .2, 4, 3, 1.); return cw[:, 2] < hi
     V2, F2, I2, C2, T2 = ring(range(10, 36), keep=kp); th = math.pi; o2 = mesh('ruin', [(0, 0, 0)], [], travertine('tr', 1.8, .7, .8, blocks='tone', bump=.02, kind='World'))
