@@ -174,7 +174,7 @@ def s12(img, Z, cam, f, t, N):
             r = np.random.default_rng(i); n = 14 if i < len(HIT12) else 30; p = np.stack([.80 + r.normal(0, .05, n), np.full(n, -.48), .24 + r.normal(0, .05, n)], 1); v = np.stack([r.normal(0, .16, n), r.uniform(-.35, -.05, n), r.uniform(-.2, .12, n)], 1)
             img = splat(img, Z, cam, p + v * (1 - np.exp(-a * 3)) * .7 + np.array([0, 0, -.08]) * a, r.uniform(.03, .08, n) * (1 + a), (1.0, .50, .20), .12 * np.exp(-a * 2), np.arange(n)); m = 26; v = np.stack([r.normal(-.1, .5, m), r.uniform(-1.4, -.2, m), r.uniform(-.2, 1., m)], 1)
             img = splat(img, Z, cam, np.array([.80, -.48, .24]) + v * a * .8 + np.array([0, 0, -4.9]) * a * a, r.uniform(.001, .004, m), (1.4, .7, .3), 1., sprite='dot', soft=4)
-    return img, dict(exp=1.15, contrast=1.05, sat=.95, vig=.45, bloom=dict(thr=.7, amt=.16, hal=.16))
+    return img, dict(exp=1.28, contrast=1.10, sat=.95, vig=.45, bloom=dict(thr=.7, amt=.16, hal=.16))
 
 _Q = {}
 def _dust13(i):

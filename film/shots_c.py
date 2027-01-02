@@ -162,7 +162,7 @@ def s12():
     vs_ = lambda o_: np.array([v.co[:] for v in o_.data.vertices]); CV, LV = vs_(cr), vs_(LD[0]) + np.array([0, .007, 0]); CV0 = CV + np.array([1.005, Y0, .24]); HX = 1.150; LIFT = [0, .010, .022, .036]
     def bent(V, dl, dz): u = np.clip((HX - V[:, 0]) / (HX - .80), 0, 1.2); W = V.copy(); W[:, 1] -= .9 * dl * u ** 1.6; W[:, 2] += dz * u ** 1.6; W[:, 0] += dl * dl * .9 * u; return W
     def upd(f):
-        t = (f - 1) / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 165 * fl; lt2.data.energy = 34 * (1 + .18 * mnoise.noise((t * 6, 21, 0)) + .10 * mnoise.noise((t * 15, 23, 0))); lt.location = (-.75 + .10 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.75, .34 + .05 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
+        t = (f - 1) / FPS; fl = 1 + .22 * mnoise.noise((t * 7, 1, 0)) + .12 * mnoise.noise((t * 17, 3, 0)); lt.data.energy = 165 * fl; lt2.data.energy = 66 * (1 + .18 * mnoise.noise((t * 6, 21, 0)) + .10 * mnoise.noise((t * 15, 23, 0))); lt.location = (-.75 + .10 * math.sin(t * .7) + .02 * mnoise.noise((t * 9, 0, 0)), -1.75, .34 + .05 * math.sin(t * .9) + .03 * mnoise.noise((t * 8, 5, 0)))
         kh = sum(t >= h for h in HIT); hit = t - HIT[kh - 1] if kh else 9
         ring = math.exp(-hit * 13) * math.cos(hit * 75); e_ = smooth(min(1, hit / .05)); wr = float(np.clip((LZ(t) - z1_) / (LZ(OUT) - z1_), 0, 1)) if HIT[-1] < t < OUT else float(t >= OUT); pry = wr ** 1.3; free = max(0., t - OUT)
         torn(5 if t >= OUT else kh); lf = (LIFT[kh - 1] + (LIFT[kh] - LIFT[kh - 1]) * e_ if kh else 0.) + .004 * ring * (kh > 0); dl, dz = lf + .125 * pry, .5 * lf - .050 * pry
